@@ -157,7 +157,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 ## 10. Spesifikasi Halaman
 
 ### 10.1 Home/Convert
-1. Tombol besar "Convert File" → action sheet (Camera, Photos, Files, Google Drive, OneDrive — kondisional jika terpasang di device)
+1. Tombol besar "Convert File" → langsung membuka picker sistem (SAF — Storage Access Framework) yang menampilkan Files serta Google Drive/OneDrive secara otomatis jika terpasang di device. Action sheet terpisah tidak diperlukan karena picker SAF sudah mencakup semua sumber file yang relevan (docx/pptx/xlsx/pdf) — Camera dan Photos tidak relevan karena aplikasi ini menerima dokumen terstruktur, bukan gambar (divalidasi Fase 4 Batch 3b).
 2. Pilih file → **halaman konfirmasi**:
    - Validasi otomatis: ukuran file, format didukung, sisa kuota harian (tombol "Convert" disabled + pesan error jika gagal validasi)
    - Preview singkat (thumbnail halaman/slide pertama)

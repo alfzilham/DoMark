@@ -282,7 +282,7 @@ Tidak ada benchmark baru di fase ini — semua konversi masih on-device lewat pi
 
 4. **Item drawer "Tentang Aplikasi" / "Bantuan / FAQ" / "Kebijakan Privasi" tampil non-interaktif.** Ketiganya memang disebut `SPEC.md` section 8, tapi `SPEC.md` section 10 tidak mendefinisikan halaman maupun isi untuk mereka. Menampilkannya sebagai dead end tanpa penjelasan lebih buruk daripada menandainya "Segera hadir" — dan mengarang konten kebijakan privasi untuk app yang menangani dokumen pengguna adalah keputusan yang sama sekali bukan milik tim teknis.
 
-5. **CTA "Convert File" di Home dirender nonaktif.** Isi Home (action sheet Camera/Photos/Files/Drive/OneDrive, halaman konfirmasi, progress liquid fill) adalah scope Fase 4. Tombol sengaja `onPressed: null` — menampilkan CTA aktif yang tidak melakukan apa pun lebih buruk daripada terlihat grey. Elemen ini juga berfungsi sebagai target sorotan nyata untuk App Tour step 1.
+5. **CTA "Convert File" di Home dirender nonaktif.** Isi Home (picker SAF, halaman konfirmasi, progress liquid fill) adalah scope Fase 4. Catatan: opsi Camera/Photos/Drive yang pernah tertulis di sini sudah dibuang oleh revisi `SPEC.md` section 10.1 di Batch 3b. Tombol sengaja `onPressed: null` — menampilkan CTA aktif yang tidak melakukan apa pun lebih buruk daripada terlihat grey. Elemen ini juga berfungsi sebagai target sorotan nyata untuk App Tour step 1.
 
 6. **Logo splash digambar `CustomPaint`, bukan aset gambar.** `DESIGN.md` section 8 menyatakan app icon custom sedang didesain terpisah dan di luar cakupan dokumen. Ilustrasi line-art dibuat dari token `primary`, jadi ketika aset logo tersedia **hanya satu widget** (`AppLineArtLogo`) yang perlu diganti — halaman splash-nya tidak tersentuh. Sesuai `DESIGN.md` section 4.3, digambar line-art (garis saja, tanpa fill) supaya netral terhadap palet tema.
 
@@ -303,7 +303,7 @@ Tidak ada benchmark baru di fase ini — semua konversi masih on-device lewat pi
 - [x] **Batch 1 — kontrak inti tanpa UI** (`ConversionProgress` + `jobId`, EventChannel wrapper, `progress_cb` per format, `conversionControllerProvider`) — selesai, lihat "Catatan Implementasi — Batch 1"
 - [x] **Batch 2** — liquid fill, checkpoint resume, `quotaGuard` — selesai, lihat "Catatan Implementasi — Batch 2"
 - [x] **Batch 3a** — impor file ke produksi + orkestrasi alur (`ConvertFlowController`, gerbang validasi, urutan kuota) — selesai, lihat "Catatan Implementasi — Batch 3"
-- [ ] **Batch 3b** — UI Home: action sheet, halaman konfirmasi, progress liquid fill tersambung ke alur
+- [x] **Batch 3b** — UI Home: picker SAF, halaman konfirmasi, halaman hasil, progress liquid fill tersambung ke alur — selesai, lihat "Catatan Implementasi — Batch 3b"
 - [ ] **Batch 4** — Riwayat + Preview (Preview = Premium; free tier hanya Copy/Share/Download)
 - [ ] **Batch 5** — error handling `SPEC.md` §7, notifikasi, polish
 
@@ -650,15 +650,82 @@ sisinya. Perbaikannya: `exceedsFreeLimit` memakai `kFreeMaxFileBytes`.
 | `reset` membersihkan state | 1 | OK |
 | **Total suite** | `flutter test` | **192/192 hijau** |
 
-**Belum dikerjakan: UI**
+#### Catatan Implementasi — Batch 3b (UI Home, konfirmasi, hasil)
 
-`ConvertFlowController` dan `DocumentImporterChannel` sudah siap, tapi
-halaman Home masih placeholder dengan CTA nonaktif. Action sheet, halaman konfirmasi, dan progress yang tersambung ke liquid fill belum dibangun.
+**Yang dibangun**
 
-**Sisa yang belum dikerjakan (sengaja, masuk Batch 3+)**
+| Bagian | Berkas | Isi |
+|---|---|---|
+| Home | `features/convert/presentation/convert_page.dart` | CTA tersambung ke picker; navigasi ke konfirmasi SETELAH file ada |
+| Konfirmasi | `features/convert/presentation/confirm_convert_page.dart` | File, sisa kuota, thumbnail PDF, liquid fill |
+| Hasil | `features/convert/presentation/convert_result_page.dart` | Status, statistik, Copy/Share, catatan paywall |
+| Native | `OutputStore.kt` | `shareFile` via `ACTION_SEND` + FileProvider |
+| Tes | `test/convert_pages_test.dart` | 9 tes widget |
+
+**Share tanpa dependency baru**
+
+SPEC.md section 4 mewajibkan Copy/Share/Download di paket gratis. Yang
+biasanya dikerjakan dengan `share_plus`, di sini memakai `ACTION_SEND` +
+FileProvider yang sudah terdaftar. Alasannya: menambah dependency untuk
+satu Intent yang sudah punya API bawaan tidak sebanding, dan bridge native
+sudah jadi pola di project ini (`OutputStore`, `ProgressBridge`,
+`DocumentImporter`). Dua batasan yang menjadi jaring pengaman:
+
+- Path harus berada di dalam `filesDir`, dicek lewat perbandingan path
+  kanonik — sama seperti `deleteIfOwned`.
+- MIME diturunkan dari ekstensi, bukan dari input user.
+
+`spike_file_paths.xml` diperluas ke folder `converted/` dan `imported/`;
+sebelumnya hanya `spike_src/`.
+
+**REVISI SPEC.md section 10.1 — action sheet dibuang (keputusan final)**
+
+Dulu section 10.1 menyebut action sheet dengan Camera, Photos, Files,
+Google Drive, OneDrive. Sekarang: CTA langsung membuka picker SAF.
+Ini keputusan yang sudah diambil, bukan gap yang menunggu review.
+
+| Sumber di spec lama | Kenapa tidak relevant |
+|---|---|
+| Camera, Photos | Menghasilkan gambar. Input yang didukung hanya .docx/.pptx/.xlsx/.pdf. Memakai kamera berarti butuh OCR, di luar scope. |
+| Google Drive, OneDrive | Tidak butuh entri terpisah. Kalau terpasang, keduanya mendaftarkan DocumentsProvider dan sudah muncul sebagai pilihan di picker SAF. Entri yang memanggil picker yang sama hanya menambah langkah tanpa menambah pilihan. |
+
+Action sheet dengan satu opsi tidak menambah pilihan apa pun.
+
+**Bug yang tertangkap oleh 9 tes widget baru**
+
+| # | Temuan | Dampak kalau tidak diperbaiki |
+|---|---|---|
+| 19 | Halaman hasil tidak pernah menampilkan kegagalan | `convert()` mengembalikan stage ke `confirming` saat error, sedangkan navigasi ke hasil hanya saat stage `done`. Jadi seluruh markup "gagal" di halaman hasil adalah dead code, dan user yang konversinya gagal justru dilempar balik ke halaman konfirmasi seolah tidak terjadi apa-apa. Diperbaiki dengan stage `failed` terpisah. |
+| 20 | Pesan kuota `file_too_large` menyebut jumlah file | "Maksimal 2 file per hari" muncul pada pesan ukuran file. Dua aturan berbeda (jumlah harian vs ukuran per file) tercampur karena memakai variabel yang sama. |
+| 21 | Nama file hasil dari `Platform.pathSeparator` | Benar di Android (`/`), tapi asumsi platform yang rapuh. Paket `path` sudah jadi dependency, jadi `p.basename` lebih aman. |
+| 22 | Statistik hasil dipecah jadi dua `Text` | "Karakter: 43" terbaca screen reader sebagai dua item terpisah yang tidak berhubungan. Digabung jadi satu `Text` ber-span. |
+
+**Kesalahan sendiri yang tertangkap lebih dulu**
+
+Tes pertama memakai reason code karangan (`QUOTA_EXHAUSTED`) yang tidak
+pernah dihasilkan `QuotaGuard`, jadi kode itu jatuh ke pesan fallback dan
+tes menyimpulkan "alasan tidak tampil" — padahal yang salah tesnya.
+Garis kode yang belum pernah dipakai adalah tanda orang menebak nama
+field: pola yang sudah tiga kali menyesatkan di project ini
+(`image_summary` #12, `output.path` #4, batas 10 MB #18).
+
+**Verifikasi**
+
+| Yang diuji | Hasil |
+|---|---|
+| `flutter test` | 201/201 hijau (192 → 201) |
+| `dart analyze` | bersih |
+| APK debug boot di Galaxy A07 | CTA aktif, tanpa crash |
+
+**Belum terverifikasi: alur picker sungguhan di device.** DocumentsUI
+mengabaikan input sintetik `adb input`, jadi langkah memilih file harus
+dilakukan manual. Gate ini harus lulus sebelum Batch 4 dianggap
+terverifikasi penuh.
+
+**Sisa yang belum dikerjakan (sengaja, masuk Batch 4+)**
 
 - Kompatibilitas resume yang benar-benar melanjutkan parse belum ada — lihat catatan jujur di `CheckpointRecorder` (`kResumeParseSupported = false`).
-- Integrasi checkpoint ke halaman Home belum ada; tabel dan service sudah siap, tinggal disambungkan saat ada layar.
+- Integrasi checkpoint ke UI belum ada; tabel dan service sudah siap, tinggal disambungkan.
 - Preview, Riwayat, dan error state `SPEC.md` section 7 lengkap masih Batch 4-5.
 - Notifikasi push saat convert selesai belum ada (Batch 5).
 - Sinkronisasi NTP untuk anti-cheat kuota **ditunda ke v2** (`SPEC.md` section 6) - keputusan sudah diambil, bukan open question lagi. Deteksi rollback berbasis device-clock sudah cukup untuk skala kuota gratis.

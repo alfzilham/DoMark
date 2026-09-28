@@ -3,21 +3,14 @@
 // Alur: tombol "Convert File" -> picker native -> halaman konfirmasi
 // (validasi + preview singkat) -> progress liquid fill -> halaman hasil.
 //
-// CATATAN TENTANG ACTION SHEET. SPEC.md section 10.1 menyebut action sheet
-// dengan Camera, Photos, Files, Google Drive, OneDrive. Yang diimplementasi
-// sekarang hanya satu jalur: picker `ACTION_OPEN_DOCUMENT` (Storage Access
-// Framework). Alasannya:
-//   - Camera dan Photos menghasilkan gambar, sedangkan format input yang
-//     didukung hanya .docx/.pptx/.xlsx/.pdf. Mengambil foto butuh OCR,
-//     yang sama sekali di luar scope. Dua opsi itu tidak punya tujuan.
-//   - Google Drive dan OneDrive TIDAK butuh entri terpisah: kalau aplikasi
-//     Drive/OneDrive terpasang, keduanya mendaftarkan DocumentsProvider, jadi
-//     sudah muncul sebagai pilihan di dalam picker SAF. Menulis entri
-//     "Google Drive" yang memanggil picker yang sama hanya menambah langkah.
-//
-// Action sheet dengan satu opsi tidak menambah pilihan apa pun, jadi CTA
-// langsung membuka picker. Penyimpangan dari SPEC ini dicatat di
-// IMPLEMENTATION_PLAN.md untuk ditinjau, bukan diam-diam diputuskan.
+// CTA membuka picker sistem (SAF) secara langsung - ini yang ditulis di
+// SPEC.md section 10.1 setelah revisi Batch 3b, BUKAN penyimpangan dari
+// SPEC. Alasannya sudah dikunci di sana: picker SAF menampilkan Files
+// serta Google Drive/OneDrive secara otomatis kalau aplikasi tersebut
+// terpasang (keduanya mendaftarkan DocumentsProvider), sehingga entri
+// terpisah tidak menambah pilihan apa pun; Camera dan Photos tidak
+// relevan karena aplikasi ini menerima dokumen terstruktur, bukan
+// gambar - mengambil foto berarti butuh OCR yang di luar scope.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
