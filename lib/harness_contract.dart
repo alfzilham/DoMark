@@ -20,6 +20,8 @@ import 'package:domark/features/convert/application/conversion_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'shared/widgets/app_liquid_fill_progress.dart';
+
 /// Berkas yang sudah di-push ke internal storage oleh SpikeFileImport.
 const Map<String, String> kCases = {
   'docx kecil': 'sample.docx',
@@ -282,10 +284,17 @@ class _ContractHarnessPageState extends ConsumerState<ContractHarnessPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Progress dibaca dari state controller yang sama dengan log di bawah.
+    // Kalau liquid fill bergerak tapi log diam (atau sebaliknya), berarti
+    // satu dari keduanya tidak tersambung ke sumber yang sama.
+    final conv = ref.watch(conversionControllerProvider);
+    final fraction = conv.asData?.value.fraction ?? 0.0;
+    final label = conv.asData?.value.progress?.detailLabel ?? 'Menunggu';
+
     return Scaffold(
       key: const ValueKey('harness'),
       appBar: AppBar(
-        title: const Text('Kontrak progress - Batch 1'),
+        title: const Text('Kontrak progress - Batch 1/2'),
         actions: [
           TextButton(
             onPressed: _running ? null : _run,
@@ -295,6 +304,22 @@ class _ContractHarnessPageState extends ConsumerState<ContractHarnessPage> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // DESIGN.md section 4.4: liquid fill memakai token
+                // `primary`, jadi tidak ada warna baru di sini.
+                AppLiquidFillProgress(value: fraction, height: 14),
+                const SizedBox(height: 6),
+                Text(
+                  '$label - ${(fraction * 100).toStringAsFixed(0)}%',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),

@@ -26,6 +26,7 @@ import '../../../core/platform_channel/conversion_progress.dart';
 import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/validation/conversion_validator.dart';
+import 'checkpoint_service.dart';
 
 /// Tahap kerja yang dilihat UI. Dipisah dari `ConversionProgress.stage`
 /// karena yang dihitung di sini adalah fase produk, bukan fase internal.
@@ -173,6 +174,9 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         current.progress?.stage == event.stage) {
       return;
     }
+    // Dicatat ke checkpoint SETELAH filter jobId lolos di atas, supaya
+    // checkpoint tidak ikut berubah karena event milik pekerjaan lain.
+    checkpointRecorder?.note(event);
     state = AsyncData(current.copyWith(progress: event));
   }
 
@@ -180,6 +184,12 @@ class ConversionController extends AsyncNotifier<ConversionState> {
   ///
   /// [path] harus sudah berupa path file di penyimpanan internal aplikasi
   /// (ARCHITECTURE.md section 3.2) - caller yang memutuskan, bukan layer ini.
+  /// Rekaman checkpoint untuk satu pekerjaan.
+  ///
+  /// Nullable supaya bisa diuji tanpa database, dan supaya controller tidak
+  /// perlu tahu apa itu checkpoint. Kalau null, checkpoint dilewati.
+  CheckpointRecorder? checkpointRecorder;
+
   Future<void> start(
     String path, {
     String? displayName,
@@ -194,6 +204,8 @@ class ConversionController extends AsyncNotifier<ConversionState> {
 
     final fileName = displayName ?? path.split(RegExp(r'[/\\]')).last;
     final format = _formatFrom(fileName);
+
+    checkpointRecorder?.start(jobId, sourceName: fileName, format: format ?? '');
 
     state = AsyncData(
       ConversionState(
@@ -355,6 +367,19 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         imageCount: (data['images_extracted'] as num?)?.toInt() ?? 0,
       ),
     );
+
+    // Checkpoint dibuang di sini, bukan disimpan: hasilnya sudah masuk
+    // state sukses dan akan masuk Riwayat, jadi tidak akan pernah
+    // dibutuhkan lagi. `unawaited` dipakai supaya state `done` tidak
+    // menunda tampilnya - menghapus satu baris SQLite tidak boleh
+    // menjadi alasan user menunggu.
+    unawaited(
+      checkpointRecorder?.finish(
+            markdown: markdown,
+            assets: _assetNames(data),
+          ) ??
+          Future<void>.value(),
+    );
   }
 
   /// Path file hasil, sesuai bentuk balasan `api.convert_document`.
@@ -371,10 +396,15 @@ class ConversionController extends AsyncNotifier<ConversionState> {
   }
 
   void _fail(String message, String detail) {
-    // SATU sumber kebenaran: kegagalan adalah AsyncError. Earlier
-    // state juga menaruh pesan di `phase: failed`, dan itu membuat dua
-    // tempat yang harus dijaga sinkron - kalau salah satunya lupa,
-    // UI bisa menampilkan "gagal" tanpa pesan atau sebaliknya.
+    // Checkpoint disimpan dengan state `failed` supaya user bisa mencoba
+    // lagi. Markdown parsial dikosongkan karena protokol progress tidak
+    // membawanya - lihat catatan di `CheckpointRecorder`.
+    unawaited(checkpointRecorder?.fail() ?? Future<void>.value());
+
+    // SATU sumber kebenaran: kegagalan adalah AsyncError. State juga
+    // pernah menyimpan pesan di `phase: failed`, dan itu dua tempat yang
+    // harus dijaga sinkron - kalau salah satunya lupa, UI bisa menampilkan
+    // "gagal" tanpa pesan atau sebaliknya.
     state = AsyncError(
       ConversionFailure(message: message, detail: detail),
       StackTrace.current,

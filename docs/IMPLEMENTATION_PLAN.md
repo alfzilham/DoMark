@@ -451,14 +451,121 @@ Tiga detail yang penting:
 
 Harness on-device melaporkan **0 masalah** untuk seluruh 14 konversi (8 kasus kontrak + 3 tabrakan `.zip` + 3 tabrakan `.md`).
 
-**Sisa yang belum dikerjakan (sengaja, masuk Batch 2+)**
+#### Catatan Implementasi — Batch 2 (liquid fill, checkpoint, kuota)
 
-- Checkpoint resume belum ada — `ProgressReporter.on_stage_done()` sudah tersedia sebagai hook, belum ada yang memasangnya.
-- Kuota harian & `quotaGuard` belum ada.
-- Liquid fill belum dibuat; Batch 2 menyambungkannya ke progress riil.
-- `schemaVersion` masih 2 (tabel checkpoint akan menaikkan ke 3).
+**Yang dibangun**
 
+| Bagian | Berkas | Isi |
+|---|---|---|
+| Liquid fill | `lib/shared/widgets/app_liquid_fill_progress.dart` | `AppLiquidFillProgress`, DESIGN.md section 4.4 |
+| Tabel checkpoint | `lib/core/database/app_database.dart` | `ConversionCheckpoints`, `CheckpointState`, schemaVersion 3 |
+| Service checkpoint | `lib/features/convert/application/checkpoint_service.dart` | `CheckpointStore`, `DriftCheckpointStore`, `CheckpointRecorder` |
+| Kuota | `lib/features/convert/application/quota_guard.dart` | `QuotaGuard`, `TrustedClock`, `ClockAnomaly` |
 
+**Liquid fill (DESIGN.md section 4.4)**
+
+- Permukaan cairan dari dua gelombang sinus berlawanan arah yang saling
+  overlap, dirata-ratakan supaya geraknya organik dan bukan mekanis.
+- Warna `primary` — **tidak ada token warna baru**, karena DESIGN.md
+  section 4.4 sudah menyebut "warna primary".
+- `MediaQuery.disableAnimations` dihormati: permukaan jadi rata, tinggi
+  cairan tetap benar. Animasi yang lambat lebih baik daripada user yang
+  kehilangan informasi progres.
+- `Semantics` melaporkan percentage ("60 persen") supaya TalkBack
+  membacakan angka, bukan sekadar "bar".
+- `RepaintBoundary` + `shouldRepaint` ketat: repaint hanya kalau level,
+  amplitudo, panjang gelombang, warna, atau fase benar-benar berubah.
+  Tanpa ini, animasi gelombang akan memicu repaint seisi layar selama
+  konversi 50 MB.
+
+**Checkpoint (schemaVersion 2 -> 3)**
+
+Kolom: `jobId` (primary key), `sourcePath`, `sourceName`, `sourceFormat`,
+`elementIndex`, `elementTotal`, `stage`, `permille`, `assetsSoFar`,
+`markdownSoFar`, `state`, `createdAt`, `updatedAt`.
+
+Granularitas per elemen besar mengikuti `ProgressReporter` persis, supaya
+checkpoint jatuh di tempat yang sudah ada event-nya.
+
+**BATASAN YANG DISEDIAKAN DENGAN SADAR — dan kenapa**
+
+`kResumeParseSupported = false`. Checkpoint ini menyimpan dan menampilkan
+posisi, tapi **belum bisa melanjutkan parse**, karena:
+
+- `ProgressReporter` hanya melaporkan indeks elemen selesai; ia tidak
+  menyerahkan state internal parser. Melanjutkan python-docx dari
+  paragraf 12.000 butuh object tree yang sudah dibangun.
+- Markdown parsial saja tidak cukup: bisa kehilangan gambar yang
+  direferensikannya, dan tabel bisa terpotong di tengah baris.
+
+Menyalakan flag itu tanpa parser yang benar akan menghasilkan Markdown
+terpotong yang disajikan sebagai "hasil konversi" — lebih buruk daripada
+mengatakan belum didukung.
+
+**Konsekuensi kedua, ketahuan saat menulis tes:** protokol progress hanya
+membawa lima nilai (`jobId`, `stage`, `permille`, `done`, `total`). Jadi
+`markdownSoFar` dan `assetsSoFar` **tidak bisa diisi di tengah jalan** —
+keduanya baru diketahui setelah Python selesai. Mengirimnya berulang lewat
+progress event berarti memindahkan puluhan megabyte lewat JNI tanpa ada
+yang memakainya. Keduanya karena itu diisi pada `finish()` / `fail()`.
+Tes mengunci kejujuran ini secara eksplisit.
+
+**Kuota (SPEC.md section 4 dan 6)**
+
+- Batas gratis: 2 file/hari, maks 10 MB/file, 1 file per proses.
+- Reset berbasis **UTC 00:00**, bukan jam lokal.
+- `TrustedClock` di-_inject_, jadi seluruh skenario waktu bisa diuji tanpa
+  menunggu tengah malam dan tanpa memanipulasi jam device.
+
+Tiga bug nyata yang tertangkap tes di bagian ini:
+
+| # | Temuan | Dampak kalau tidak diperbaiki |
+|---|---|---|
+| 14 | Pencarian baris kuota memakai jam **yang justru dicurigai** | Jam mundur mencari baris kosong, kuota terlihat 0, dan cheat BERHASIL justru karena deteksi anomali |
+| 15 | Premium tetap subjected pada batas kuota harian | SPEC.md section 4 menetapkan premium "Unlimited" |
+| 16 | Arah pengurangan selisih hari terbalik saat menghitung lompatan maju | `jumpedForward` tidak pernah terdeteksi |
+
+Bug 14 adalah yang paling penting: tanpa itu, seluruh mekanisme anti-cheat
+justru menjadi jalan yang membuat cheat berhasil. Perbaikannya: semua
+perbandingan memakai kolom `date` yang tersimpan (`db.latestUsage()`), yang
+tidak bergantung pada jam device sama sekali.
+
+**Keputusan yang TIDAK diambil sendiri**
+
+- **Sinkronisasi NTP** (`SPEC.md` section 6 menyebut time-server) belum
+  diimplementasikan. Alasannya: positioning app adalah "0 server"
+  (`SPEC.md` section 1.3), endpoint mana yang dipakai belum diputuskan,
+  dan tanpa internet deteksi rollback hanya bisa mengandalkan jam device
+  yang bisa dimanipulasi. `TrustedClock` sengaja dibuat interface supaya
+  penyuntikan sumber waktu eksternal nanti cukup jadi satu implementasi
+  baru. **Perlu keputusan produk: apakah NTP diaktifkan, dan ke endpoint
+  mana.**
+
+**Verifikasi**
+
+| Yang diuji | Cara | Hasil |
+|---|---|---|
+| Liquid fill: render, clamp, NaN | 3 tes widget | OK |
+| Liquid fill: semantics percentage | 2 tes widget | bulat, bukan dipotong |
+| Liquid fill: `shouldRepaint` | 2 tes widget | false saat tidak berubah |
+| Liquid fill: animasi jalan / non-animasi | 2 tes widget | OK |
+| Kuota: format, ukuran, multi-file | 12 tes | termasuk batas tepat 10 MB |
+| Kuota: 2 file/hari + pesan reset | 4 tes | `check()` tidak menambah kuota |
+| Kuota: reset UTC 00:00 | 2 tes | sebelum/sesudah tengah malam UTC |
+| Kuota: rollback jam | 7 tes | termasuk toleransi 5 menit dan deteksi ulang |
+| Kuota: premium | 1 tes | tidak dibatasi kuota harian |
+| Checkpoint: upsert, `createdAt`, prune | 6 tes | `createdAt` tidak bergeser saat update |
+| Checkpoint: JSON aset rusak | 1 tes | markdown tetap terbaca |
+| Checkpoint: `fail` menyimpan, `finish` membuang | 1 tes | OK |
+| `kResumeParseSupported` | 1 tes | terkunci `false` |
+| **Total suite** | `flutter test` | **180/180 hijau** |
+
+**Sisa yang belum dikerjakan (sengaja, masuk Batch 3+)**
+
+- Hompatibilitas resume yang benar-benar melanjutkan parse belum ada — lihat catatan jujur di `CheckpointRecorder` (`kResumeParseSupported = false`).
+- Integrasi checkpoint ke halaman Home belum ada; tabel dan service sudah siap, tinggal disambungkan saat ada layar.
+- Preview, Riwayat, dan error state `SPEC.md` section 7 lengkap masih Batch 4-5.
+- Notifikasi push saat convert selesai belum ada (Batch 5).
 
 ### Acceptance Criteria
 - [ ] Given user gratis sudah convert 2 file hari ini, when mencoba convert file ke-3, then muncul pesan limit + waktu reset + CTA upgrade

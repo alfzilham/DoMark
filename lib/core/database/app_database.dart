@@ -113,7 +113,134 @@ class UserProfile extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
-@DriftDatabase(tables: [ConversionHistory, DailyUsage, UserProfile])
+/// Status satu pekerjaan konversi yang sedang berjalan atau yang sudah
+/// berhenti di tengah jalan.
+///
+///[String tersimpan] adalah nilai yang dikirim Python lewat
+/// `ProgressReporter.stage()`. Dipakai apa adanya, bukan diterjemahkan,
+/// supaya Dart dan Python tidak punya dua daftar nama yang bisa melenceng.
+enum CheckpointState {
+  /// Sedang berjalan. Dipakai ulang kalau user menekan "Coba lagi".
+  running('running'),
+
+  /// Berhasil. Baris dibuang setelah hasil masuk ke Riwayat, jadi tabel
+  /// ini tidak menumpuk.
+  done('done'),
+
+  /// Gagal di tengah jalan. INI yang bikin resume mungkin terjadi - tanpa
+  /// state ini, `elementIndex` tidak ada artinya.
+  failed('failed'),
+
+  /// Dibatalkan user.
+  cancelled('cancelled');
+
+  const CheckpointState(this.stored);
+
+  /// Nilai yang ditulis ke database. Tidak pernah berubah setelah
+  /// dipakai, karena baris yang sudah tersimpan harus tetap bisa dibaca.
+  final String stored;
+
+  static CheckpointState fromStored(String value) => values.firstWhere(
+        (s) => s.stored == value,
+        orElse: () => CheckpointState.failed,
+      );
+}
+
+/// Checkpoint resume proses konversi (Fase 4 Batch 2).
+///
+/// Dipakai untuk "Resume proses gagal di tengah jalan" (SPEC.md section 4).
+///
+/// KENAPA granularitas per-elemen-besar. Baseline terukur: docx 50 MB
+/// text-heavy butuh 71 detik. Kalau checkpoint hanya per-file, user yang
+/// kehilangan progres di menit ke-9 harus mengulang 9 menit penuh. Karena
+/// itu `elementIndex` disimpan per elemen besar (paragraf batch / slide /
+/// sheet / halaman) - persis granularitas yang dipakai `ProgressReporter`
+/// supaya checkpoint jatuh di tempat yang sudah ada event-nya.
+///
+/// CATATAN PENTING soal apa yang BELUM disimpan. Tabel ini menyimpan
+/// cukup untuk/user tahu "sudah sampai mana", dan cukup untuk/MainApp
+/// menampilkan progres tersimpan. Ia BELUM menyimpan markdown parsial
+/// yang bisa langsung dipakai - untuk itu butuh konverter yang bisa
+/// melanjutkan, dan itu pekerjaan terpisah. Karena itu `resumeSupported`
+/// di service layer bernilai false untuk sekarang, dan `elementIndex`
+/// dipakai untuk REPORTING, bukan untuk benar-benar melanjutkan parse.
+@DataClassName('ConversionCheckpointEntry')
+class ConversionCheckpoints extends Table {
+  /// Id pekerjaan. Sama dengan `jobId` yang dibuat Dart dan diteruskan
+  /// ke Python, jadi progress dan checkpoint bisa selalu dipasangkan.
+  ///
+  /// Primary key: satu baris per pekerjaan. Dua percobaan pada file yang
+  /// sama adalah dua pekerjaan berbeda, jadi tidak saling menimpa.
+  TextColumn get jobId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {jobId};
+
+  /// Path sumber di internal storage. Kalau file sudah dihapus dari
+  /// storage, resume tidak mungkin - service layer akan menolak dengan
+  /// pesan yang jelas, bukan diam-diam gagal.
+  TextColumn get sourcePath => text()();
+
+  TextColumn get sourceName => text()();
+
+  /// docx / pptx / xlsx / pdf. Dit menyimpan supaya service layer tidak
+  /// perlu menebak dari ekstensi tiap kali.
+  TextColumn get sourceFormat => text()();
+
+  /// Indeks elemen besar terakhir yang SELESAI diproses.
+  ///
+  /// Titik ini yang menentukan dari mana pekerjaan dilanjutkan: ia
+  /// berarti "elemen 0..N sudah beres". Nilai 0 berarti belum ada elemen
+  /// yang selesai, jadi pekerjaan baru.
+  IntColumn get elementIndex => integer().withDefault(const Constant(0))();
+
+  /// Berapa elemen besar total yang harus diproses, kalau diketahui.
+  /// 0 berarti belum diketahui (beberapa format memberi tahu belakangan).
+  IntColumn get elementTotal =>
+      integer().withDefault(const Constant(0))();
+
+  /// Tahap terakhir yang dilaporkan: buka / parse / gambar / rakit /
+  /// tulis / selesai. Persis sama dengan `ProgressReporter.STAGE_WEIGHTS`
+  /// di Python.
+  TextColumn get stage => text().withDefault(const Constant('parse'))();
+
+  /// Kemajuan 0..1000, sama dengan permille yang dikirim Python.
+  IntColumn get permille => integer().withDefault(const Constant(0))();
+
+  /// Nama aset gambar yang sudah terekstraksi sejauh ini.
+  ///
+  /// Disimpan sebagai JSON, bukan tabel terpisah: jumlahnya kecil (tipikal
+  /// < 50 per dokumen) dan hanya dibutuhkan utk resume/menampilkan asset
+  /// yang sudah ada. Tabel terpisah akan menambah migrasi tanpa
+  /// mayonnaise yang sebcwara.
+  TextColumn get assetsSoFar => text().withDefault(const Constant('[]'))();
+
+  /// Markdown yang sudah terkumpul sejauh ini.
+  ///
+  /// Disimpan sebagai-isinya, bukan base64 - ini SQLite terenkripsi
+  /// (SQLCipher), jadi isinya tidak perlu di-encode dua kali.
+  ///
+  /// Batasannya jelas: kolom ini dipakai untuk MENAMPILKAN hasil parsial
+  /// dan mengukur progres. Ini BELUM cukup untuk melanjutkan parse - lihat
+  /// catatan di atas soal `elementIndex`.
+  TextColumn get markdownSoFar => text().withDefault(const Constant(''))();
+
+  /// Salah satu nilai [CheckpointState.stored].
+  TextColumn get state =>
+      text().withDefault(const Constant('running'))();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+@DriftDatabase(
+  tables: [
+    ConversionHistory,
+    DailyUsage,
+    UserProfile,
+    ConversionCheckpoints,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -121,7 +248,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -131,6 +258,12 @@ class AppDatabase extends _$AppDatabase {
         // UserProfile diperkenalkan di Fase 3 (onboarding SPEC.md section 9).
         await m.createTable(userProfile);
       }
+      if (from < 3) {
+        // ConversionCheckpoints diperkenalkan di Fase 4 Batch 2 (resume
+        // proses gagal, SPEC.md section 4). Tabel BARU, jadi tidak ada
+        // data lama yang harus dimigrasi - `createTable` cukup.
+        await m.createTable(conversionCheckpoints);
+      }
     },
     beforeOpen: (details) async {
       // SQLCipher: pastikan key benar-benar terpakai. Query ini gagal kalau
@@ -138,6 +271,116 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('SELECT count(*) FROM sqlite_master;');
     },
   );
+
+  // ------------------------------------------------------- checkpoint queries
+
+  /// Simpan atau perbarui checkpoint satu pekerjaan.
+  ///
+  /// `insertOnConflictUpdate` dipakai karena `jobId` primary key: resume
+  /// memakai id yang sama, jadi baris yang sama harus diperbarui, bukan
+  /// diduplikasi. `createdAt` tidak berubah saat update - kalau tidak,
+  /// "kapan pekerjaan ini dimulai" ikut bergeser setiap kali progress
+  /// disimpan.
+  Future<void> upsertCheckpoint(ConversionCheckpointsCompanion entry) {
+    // `createdAt` TIDAK BOLEH berubah saat baris diperbarui - itu berarti
+    // "kapan pekerjaan ini dimulai". Kalau ikut bergeser setiap kali
+    // progress disimpan, maknanya hilang. Invariant ditegakkan di sini,
+    // bukan di pemanggil, supaya berlaku untuk siapa pun yang memanggil.
+    //
+    // Read-modify-write eksplisit dipilih daripada `DoUpdate` supaya
+    // pemiliknya jelas terlihat: baris lama dibaca, `createdAt` lama
+    // dipertahankan, sisanya ditimpa.
+    final jobId = entry.jobId.value;
+    if (jobId.isEmpty) {
+      throw ArgumentError('upsertCheckpoint butuh jobId yang tidak kosong');
+    }
+    return transaction(() async {
+      final existing = await checkpointFor(jobId);
+      if (existing == null) {
+        await into(conversionCheckpoints).insert(entry);
+        return;
+      }
+      await (update(conversionCheckpoints)
+            ..where((t) => t.jobId.equals(jobId)))
+          .write(entry.copyWith(createdAt: Value(existing.createdAt)));
+    });
+  }
+
+  Future<ConversionCheckpointEntry?> checkpointFor(String jobId) {
+    return (select(conversionCheckpoints)
+          ..where((t) => t.jobId.equals(jobId)))
+        .getSingleOrNull();
+  }
+
+  /// Checkpoint yang masih layak dilanjutkan: masih `running` atau
+  /// `failed`, dan sumbernya masih ada di storage.
+  ///
+  /// `running` ikut diambil karena app bisa mati mendadak (dibunuh OS,
+  /// baterai habis) tanpa sempat mengubah state - itu justru kasus yang
+  /// paling butuh resume.
+  Future<List<ConversionCheckpointEntry>> resumableCheckpoints() {
+    return (select(conversionCheckpoints)
+          ..where((t) =>
+              t.state.isIn([CheckpointState.running.stored,
+                CheckpointState.failed.stored]))
+          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+        .get();
+  }
+
+  Future<void> setCheckpointState(
+    String jobId,
+    CheckpointState state, {
+    String? stage,
+    int? permille,
+    int? elementIndex,
+  }) {
+    final now = DateTime.now();
+    // `Value.absent()` untuk kolom yang tidak diubah. Bentuk `if (x != null)
+    // kolom: Value(x)` TIDAK bisa dipakai di daftar named argument Dart,
+    // jadi kondisinya ditulis eksplisit di dalam setiap `Value`.
+    return (update(conversionCheckpoints)..where((t) => t.jobId.equals(jobId)))
+        .write(ConversionCheckpointsCompanion(
+      state: Value(state.stored),
+      updatedAt: Value(now),
+      stage: stage == null ? const Value.absent() : Value(stage),
+      permille: permille == null ? const Value.absent() : Value(permille),
+      elementIndex:
+          elementIndex == null ? const Value.absent() : Value(elementIndex),
+    ));
+  }
+
+  /// Buang checkpoint. Dipanggil setelah hasil masuk Riwayat, supaya
+  /// tabel ini tidak menumpuk baris yang tidak akan pernah dipakai lagi.
+  Future<void> deleteCheckpoint(String jobId) {
+    return (delete(conversionCheckpoints)
+          ..where((t) => t.jobId.equals(jobId)))
+        .go();
+  }
+
+  Future<int> countCheckpoints() async {
+    // Tabel ini tidak punya kolom `id` - primary key-nya `jobId`. Jadi
+    // yang dihitung adalah jumlah nilai jobId yang tidak NULL.
+    final count = conversionCheckpoints.jobId.count();
+    final row = await (selectOnly(conversionCheckpoints)..addColumns([count]))
+        .getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// Buang checkpoint selesai/cancelled yang lebih tua dari [maxAge].
+  ///
+  /// Dipanggil saat app dibuka supaya app yang sering dipakai tidak
+  /// menyimpan history checkpoint selamanya.
+  Future<int> pruneCheckpoints({
+    Duration maxAge = const Duration(days: 7),
+  }) {
+    final cutoff = DateTime.now().subtract(maxAge);
+    return (delete(conversionCheckpoints)
+          ..where((t) =>
+              t.state.isIn([CheckpointState.done.stored,
+                CheckpointState.cancelled.stored]) &
+              t.updatedAt.isSmallerThanValue(cutoff)))
+        .go();
+  }
 
   // ---------------------------------------------------------------- queries
 
@@ -185,6 +428,32 @@ class AppDatabase extends _$AppDatabase {
       await into(dailyUsage).insertOnConflictUpdate(next);
       return next.usageCount;
     });
+  }
+
+  /// Baris kuota dengan tanggal TERAKHIR yang tercatat.
+  ///
+  /// PENTING: pencarian ini TIDAK memakai jam perangkat, hanya mengurutkan
+  /// kolom `date` yang sudah tersimpan. Deteksi jam mundur harus bisa
+  /// bekerja justru ketika jam itu salah - kalau pencarian ikut memakai
+  /// jam device, jam yang dimundurkan akan mencari baris kosong dan
+  /// anomali tidak pernah terdeteksi sama sekali.
+  Future<DailyUsageEntry?> latestUsage() {
+    return (select(dailyUsage)
+          ..orderBy([(t) => OrderingTerm.desc(t.date)])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Catat waktu reset terakhir untuk satu tanggal UTC.
+  ///
+  /// Dipakai `QuotaGuard` sebagai titik pembanding deteksi jam mundur
+  /// (SPEC.md section 6). Aturan "nilai ini tidak boleh dimundurkan"
+  /// ditegakkan di sisi `QuotaGuard`, yang tidak memanggil fungsi ini saat
+  /// anomali terdeteksi. Fungsi ini hanya menyimpan apa yang diminta.
+  Future<void> setLastResetAt(String date, DateTime utcNow) {
+    return (update(dailyUsage)..where((t) => t.date.equals(date))).write(
+          DailyUsageCompanion(lastResetAt: Value(utcNow)),
+        );
   }
 
   Future<int> totalConvertedFiles() async {

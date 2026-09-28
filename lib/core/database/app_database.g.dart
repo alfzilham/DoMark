@@ -1401,6 +1401,824 @@ class UserProfileCompanion extends UpdateCompanion<UserProfileEntry> {
   }
 }
 
+class $ConversionCheckpointsTable extends ConversionCheckpoints
+    with TableInfo<$ConversionCheckpointsTable, ConversionCheckpointEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConversionCheckpointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _jobIdMeta = const VerificationMeta('jobId');
+  @override
+  late final GeneratedColumn<String> jobId = GeneratedColumn<String>(
+    'job_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceNameMeta = const VerificationMeta(
+    'sourceName',
+  );
+  @override
+  late final GeneratedColumn<String> sourceName = GeneratedColumn<String>(
+    'source_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceFormatMeta = const VerificationMeta(
+    'sourceFormat',
+  );
+  @override
+  late final GeneratedColumn<String> sourceFormat = GeneratedColumn<String>(
+    'source_format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _elementIndexMeta = const VerificationMeta(
+    'elementIndex',
+  );
+  @override
+  late final GeneratedColumn<int> elementIndex = GeneratedColumn<int>(
+    'element_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _elementTotalMeta = const VerificationMeta(
+    'elementTotal',
+  );
+  @override
+  late final GeneratedColumn<int> elementTotal = GeneratedColumn<int>(
+    'element_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _stageMeta = const VerificationMeta('stage');
+  @override
+  late final GeneratedColumn<String> stage = GeneratedColumn<String>(
+    'stage',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('parse'),
+  );
+  static const VerificationMeta _permilleMeta = const VerificationMeta(
+    'permille',
+  );
+  @override
+  late final GeneratedColumn<int> permille = GeneratedColumn<int>(
+    'permille',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _assetsSoFarMeta = const VerificationMeta(
+    'assetsSoFar',
+  );
+  @override
+  late final GeneratedColumn<String> assetsSoFar = GeneratedColumn<String>(
+    'assets_so_far',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _markdownSoFarMeta = const VerificationMeta(
+    'markdownSoFar',
+  );
+  @override
+  late final GeneratedColumn<String> markdownSoFar = GeneratedColumn<String>(
+    'markdown_so_far',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('running'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    jobId,
+    sourcePath,
+    sourceName,
+    sourceFormat,
+    elementIndex,
+    elementTotal,
+    stage,
+    permille,
+    assetsSoFar,
+    markdownSoFar,
+    state,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conversion_checkpoints';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConversionCheckpointEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('job_id')) {
+      context.handle(
+        _jobIdMeta,
+        jobId.isAcceptableOrUnknown(data['job_id']!, _jobIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jobIdMeta);
+    }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourcePathMeta);
+    }
+    if (data.containsKey('source_name')) {
+      context.handle(
+        _sourceNameMeta,
+        sourceName.isAcceptableOrUnknown(data['source_name']!, _sourceNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceNameMeta);
+    }
+    if (data.containsKey('source_format')) {
+      context.handle(
+        _sourceFormatMeta,
+        sourceFormat.isAcceptableOrUnknown(
+          data['source_format']!,
+          _sourceFormatMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceFormatMeta);
+    }
+    if (data.containsKey('element_index')) {
+      context.handle(
+        _elementIndexMeta,
+        elementIndex.isAcceptableOrUnknown(
+          data['element_index']!,
+          _elementIndexMeta,
+        ),
+      );
+    }
+    if (data.containsKey('element_total')) {
+      context.handle(
+        _elementTotalMeta,
+        elementTotal.isAcceptableOrUnknown(
+          data['element_total']!,
+          _elementTotalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('stage')) {
+      context.handle(
+        _stageMeta,
+        stage.isAcceptableOrUnknown(data['stage']!, _stageMeta),
+      );
+    }
+    if (data.containsKey('permille')) {
+      context.handle(
+        _permilleMeta,
+        permille.isAcceptableOrUnknown(data['permille']!, _permilleMeta),
+      );
+    }
+    if (data.containsKey('assets_so_far')) {
+      context.handle(
+        _assetsSoFarMeta,
+        assetsSoFar.isAcceptableOrUnknown(
+          data['assets_so_far']!,
+          _assetsSoFarMeta,
+        ),
+      );
+    }
+    if (data.containsKey('markdown_so_far')) {
+      context.handle(
+        _markdownSoFarMeta,
+        markdownSoFar.isAcceptableOrUnknown(
+          data['markdown_so_far']!,
+          _markdownSoFarMeta,
+        ),
+      );
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {jobId};
+  @override
+  ConversionCheckpointEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConversionCheckpointEntry(
+      jobId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}job_id'],
+      )!,
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      )!,
+      sourceName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_name'],
+      )!,
+      sourceFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_format'],
+      )!,
+      elementIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}element_index'],
+      )!,
+      elementTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}element_total'],
+      )!,
+      stage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stage'],
+      )!,
+      permille: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}permille'],
+      )!,
+      assetsSoFar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assets_so_far'],
+      )!,
+      markdownSoFar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}markdown_so_far'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ConversionCheckpointsTable createAlias(String alias) {
+    return $ConversionCheckpointsTable(attachedDatabase, alias);
+  }
+}
+
+class ConversionCheckpointEntry extends DataClass
+    implements Insertable<ConversionCheckpointEntry> {
+  /// Id pekerjaan. Sama dengan `jobId` yang dibuat Dart dan diteruskan
+  /// ke Python, jadi progress dan checkpoint bisa selalu dipasangkan.
+  ///
+  /// Primary key: satu baris per pekerjaan. Dua percobaan pada file yang
+  /// sama adalah dua pekerjaan berbeda, jadi tidak saling menimpa.
+  final String jobId;
+
+  /// Path sumber di internal storage. Kalau file sudah dihapus dari
+  /// storage, resume tidak mungkin - service layer akan menolak dengan
+  /// pesan yang jelas, bukan diam-diam gagal.
+  final String sourcePath;
+  final String sourceName;
+
+  /// docx / pptx / xlsx / pdf. Dit menyimpan supaya service layer tidak
+  /// perlu menebak dari ekstensi tiap kali.
+  final String sourceFormat;
+
+  /// Indeks elemen besar terakhir yang SELESAI diproses.
+  ///
+  /// Titik ini yang menentukan dari mana pekerjaan dilanjutkan: ia
+  /// berarti "elemen 0..N sudah beres". Nilai 0 berarti belum ada elemen
+  /// yang selesai, jadi pekerjaan baru.
+  final int elementIndex;
+
+  /// Berapa elemen besar total yang harus diproses, kalau diketahui.
+  /// 0 berarti belum diketahui (beberapa format memberi tahu belakangan).
+  final int elementTotal;
+
+  /// Tahap terakhir yang dilaporkan: buka / parse / gambar / rakit /
+  /// tulis / selesai. Persis sama dengan `ProgressReporter.STAGE_WEIGHTS`
+  /// di Python.
+  final String stage;
+
+  /// Kemajuan 0..1000, sama dengan permille yang dikirim Python.
+  final int permille;
+
+  /// Nama aset gambar yang sudah terekstraksi sejauh ini.
+  ///
+  /// Disimpan sebagai JSON, bukan tabel terpisah: jumlahnya kecil (tipikal
+  /// < 50 per dokumen) dan hanya dibutuhkan utk resume/menampilkan asset
+  /// yang sudah ada. Tabel terpisah akan menambah migrasi tanpa
+  /// mayonnaise yang sebcwara.
+  final String assetsSoFar;
+
+  /// Markdown yang sudah terkumpul sejauh ini.
+  ///
+  /// Disimpan sebagai-isinya, bukan base64 - ini SQLite terenkripsi
+  /// (SQLCipher), jadi isinya tidak perlu di-encode dua kali.
+  ///
+  /// Batasannya jelas: kolom ini dipakai untuk MENAMPILKAN hasil parsial
+  /// dan mengukur progres. Ini BELUM cukup untuk melanjutkan parse - lihat
+  /// catatan di atas soal `elementIndex`.
+  final String markdownSoFar;
+
+  /// Salah satu nilai [CheckpointState.stored].
+  final String state;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const ConversionCheckpointEntry({
+    required this.jobId,
+    required this.sourcePath,
+    required this.sourceName,
+    required this.sourceFormat,
+    required this.elementIndex,
+    required this.elementTotal,
+    required this.stage,
+    required this.permille,
+    required this.assetsSoFar,
+    required this.markdownSoFar,
+    required this.state,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['job_id'] = Variable<String>(jobId);
+    map['source_path'] = Variable<String>(sourcePath);
+    map['source_name'] = Variable<String>(sourceName);
+    map['source_format'] = Variable<String>(sourceFormat);
+    map['element_index'] = Variable<int>(elementIndex);
+    map['element_total'] = Variable<int>(elementTotal);
+    map['stage'] = Variable<String>(stage);
+    map['permille'] = Variable<int>(permille);
+    map['assets_so_far'] = Variable<String>(assetsSoFar);
+    map['markdown_so_far'] = Variable<String>(markdownSoFar);
+    map['state'] = Variable<String>(state);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ConversionCheckpointsCompanion toCompanion(bool nullToAbsent) {
+    return ConversionCheckpointsCompanion(
+      jobId: Value(jobId),
+      sourcePath: Value(sourcePath),
+      sourceName: Value(sourceName),
+      sourceFormat: Value(sourceFormat),
+      elementIndex: Value(elementIndex),
+      elementTotal: Value(elementTotal),
+      stage: Value(stage),
+      permille: Value(permille),
+      assetsSoFar: Value(assetsSoFar),
+      markdownSoFar: Value(markdownSoFar),
+      state: Value(state),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ConversionCheckpointEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConversionCheckpointEntry(
+      jobId: serializer.fromJson<String>(json['jobId']),
+      sourcePath: serializer.fromJson<String>(json['sourcePath']),
+      sourceName: serializer.fromJson<String>(json['sourceName']),
+      sourceFormat: serializer.fromJson<String>(json['sourceFormat']),
+      elementIndex: serializer.fromJson<int>(json['elementIndex']),
+      elementTotal: serializer.fromJson<int>(json['elementTotal']),
+      stage: serializer.fromJson<String>(json['stage']),
+      permille: serializer.fromJson<int>(json['permille']),
+      assetsSoFar: serializer.fromJson<String>(json['assetsSoFar']),
+      markdownSoFar: serializer.fromJson<String>(json['markdownSoFar']),
+      state: serializer.fromJson<String>(json['state']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'jobId': serializer.toJson<String>(jobId),
+      'sourcePath': serializer.toJson<String>(sourcePath),
+      'sourceName': serializer.toJson<String>(sourceName),
+      'sourceFormat': serializer.toJson<String>(sourceFormat),
+      'elementIndex': serializer.toJson<int>(elementIndex),
+      'elementTotal': serializer.toJson<int>(elementTotal),
+      'stage': serializer.toJson<String>(stage),
+      'permille': serializer.toJson<int>(permille),
+      'assetsSoFar': serializer.toJson<String>(assetsSoFar),
+      'markdownSoFar': serializer.toJson<String>(markdownSoFar),
+      'state': serializer.toJson<String>(state),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ConversionCheckpointEntry copyWith({
+    String? jobId,
+    String? sourcePath,
+    String? sourceName,
+    String? sourceFormat,
+    int? elementIndex,
+    int? elementTotal,
+    String? stage,
+    int? permille,
+    String? assetsSoFar,
+    String? markdownSoFar,
+    String? state,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => ConversionCheckpointEntry(
+    jobId: jobId ?? this.jobId,
+    sourcePath: sourcePath ?? this.sourcePath,
+    sourceName: sourceName ?? this.sourceName,
+    sourceFormat: sourceFormat ?? this.sourceFormat,
+    elementIndex: elementIndex ?? this.elementIndex,
+    elementTotal: elementTotal ?? this.elementTotal,
+    stage: stage ?? this.stage,
+    permille: permille ?? this.permille,
+    assetsSoFar: assetsSoFar ?? this.assetsSoFar,
+    markdownSoFar: markdownSoFar ?? this.markdownSoFar,
+    state: state ?? this.state,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ConversionCheckpointEntry copyWithCompanion(
+    ConversionCheckpointsCompanion data,
+  ) {
+    return ConversionCheckpointEntry(
+      jobId: data.jobId.present ? data.jobId.value : this.jobId,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
+      sourceName: data.sourceName.present
+          ? data.sourceName.value
+          : this.sourceName,
+      sourceFormat: data.sourceFormat.present
+          ? data.sourceFormat.value
+          : this.sourceFormat,
+      elementIndex: data.elementIndex.present
+          ? data.elementIndex.value
+          : this.elementIndex,
+      elementTotal: data.elementTotal.present
+          ? data.elementTotal.value
+          : this.elementTotal,
+      stage: data.stage.present ? data.stage.value : this.stage,
+      permille: data.permille.present ? data.permille.value : this.permille,
+      assetsSoFar: data.assetsSoFar.present
+          ? data.assetsSoFar.value
+          : this.assetsSoFar,
+      markdownSoFar: data.markdownSoFar.present
+          ? data.markdownSoFar.value
+          : this.markdownSoFar,
+      state: data.state.present ? data.state.value : this.state,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversionCheckpointEntry(')
+          ..write('jobId: $jobId, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('sourceName: $sourceName, ')
+          ..write('sourceFormat: $sourceFormat, ')
+          ..write('elementIndex: $elementIndex, ')
+          ..write('elementTotal: $elementTotal, ')
+          ..write('stage: $stage, ')
+          ..write('permille: $permille, ')
+          ..write('assetsSoFar: $assetsSoFar, ')
+          ..write('markdownSoFar: $markdownSoFar, ')
+          ..write('state: $state, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    jobId,
+    sourcePath,
+    sourceName,
+    sourceFormat,
+    elementIndex,
+    elementTotal,
+    stage,
+    permille,
+    assetsSoFar,
+    markdownSoFar,
+    state,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConversionCheckpointEntry &&
+          other.jobId == this.jobId &&
+          other.sourcePath == this.sourcePath &&
+          other.sourceName == this.sourceName &&
+          other.sourceFormat == this.sourceFormat &&
+          other.elementIndex == this.elementIndex &&
+          other.elementTotal == this.elementTotal &&
+          other.stage == this.stage &&
+          other.permille == this.permille &&
+          other.assetsSoFar == this.assetsSoFar &&
+          other.markdownSoFar == this.markdownSoFar &&
+          other.state == this.state &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ConversionCheckpointsCompanion
+    extends UpdateCompanion<ConversionCheckpointEntry> {
+  final Value<String> jobId;
+  final Value<String> sourcePath;
+  final Value<String> sourceName;
+  final Value<String> sourceFormat;
+  final Value<int> elementIndex;
+  final Value<int> elementTotal;
+  final Value<String> stage;
+  final Value<int> permille;
+  final Value<String> assetsSoFar;
+  final Value<String> markdownSoFar;
+  final Value<String> state;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ConversionCheckpointsCompanion({
+    this.jobId = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.sourceName = const Value.absent(),
+    this.sourceFormat = const Value.absent(),
+    this.elementIndex = const Value.absent(),
+    this.elementTotal = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.permille = const Value.absent(),
+    this.assetsSoFar = const Value.absent(),
+    this.markdownSoFar = const Value.absent(),
+    this.state = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConversionCheckpointsCompanion.insert({
+    required String jobId,
+    required String sourcePath,
+    required String sourceName,
+    required String sourceFormat,
+    this.elementIndex = const Value.absent(),
+    this.elementTotal = const Value.absent(),
+    this.stage = const Value.absent(),
+    this.permille = const Value.absent(),
+    this.assetsSoFar = const Value.absent(),
+    this.markdownSoFar = const Value.absent(),
+    this.state = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : jobId = Value(jobId),
+       sourcePath = Value(sourcePath),
+       sourceName = Value(sourceName),
+       sourceFormat = Value(sourceFormat),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ConversionCheckpointEntry> custom({
+    Expression<String>? jobId,
+    Expression<String>? sourcePath,
+    Expression<String>? sourceName,
+    Expression<String>? sourceFormat,
+    Expression<int>? elementIndex,
+    Expression<int>? elementTotal,
+    Expression<String>? stage,
+    Expression<int>? permille,
+    Expression<String>? assetsSoFar,
+    Expression<String>? markdownSoFar,
+    Expression<String>? state,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (jobId != null) 'job_id': jobId,
+      if (sourcePath != null) 'source_path': sourcePath,
+      if (sourceName != null) 'source_name': sourceName,
+      if (sourceFormat != null) 'source_format': sourceFormat,
+      if (elementIndex != null) 'element_index': elementIndex,
+      if (elementTotal != null) 'element_total': elementTotal,
+      if (stage != null) 'stage': stage,
+      if (permille != null) 'permille': permille,
+      if (assetsSoFar != null) 'assets_so_far': assetsSoFar,
+      if (markdownSoFar != null) 'markdown_so_far': markdownSoFar,
+      if (state != null) 'state': state,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConversionCheckpointsCompanion copyWith({
+    Value<String>? jobId,
+    Value<String>? sourcePath,
+    Value<String>? sourceName,
+    Value<String>? sourceFormat,
+    Value<int>? elementIndex,
+    Value<int>? elementTotal,
+    Value<String>? stage,
+    Value<int>? permille,
+    Value<String>? assetsSoFar,
+    Value<String>? markdownSoFar,
+    Value<String>? state,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ConversionCheckpointsCompanion(
+      jobId: jobId ?? this.jobId,
+      sourcePath: sourcePath ?? this.sourcePath,
+      sourceName: sourceName ?? this.sourceName,
+      sourceFormat: sourceFormat ?? this.sourceFormat,
+      elementIndex: elementIndex ?? this.elementIndex,
+      elementTotal: elementTotal ?? this.elementTotal,
+      stage: stage ?? this.stage,
+      permille: permille ?? this.permille,
+      assetsSoFar: assetsSoFar ?? this.assetsSoFar,
+      markdownSoFar: markdownSoFar ?? this.markdownSoFar,
+      state: state ?? this.state,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (jobId.present) {
+      map['job_id'] = Variable<String>(jobId.value);
+    }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
+    if (sourceName.present) {
+      map['source_name'] = Variable<String>(sourceName.value);
+    }
+    if (sourceFormat.present) {
+      map['source_format'] = Variable<String>(sourceFormat.value);
+    }
+    if (elementIndex.present) {
+      map['element_index'] = Variable<int>(elementIndex.value);
+    }
+    if (elementTotal.present) {
+      map['element_total'] = Variable<int>(elementTotal.value);
+    }
+    if (stage.present) {
+      map['stage'] = Variable<String>(stage.value);
+    }
+    if (permille.present) {
+      map['permille'] = Variable<int>(permille.value);
+    }
+    if (assetsSoFar.present) {
+      map['assets_so_far'] = Variable<String>(assetsSoFar.value);
+    }
+    if (markdownSoFar.present) {
+      map['markdown_so_far'] = Variable<String>(markdownSoFar.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversionCheckpointsCompanion(')
+          ..write('jobId: $jobId, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('sourceName: $sourceName, ')
+          ..write('sourceFormat: $sourceFormat, ')
+          ..write('elementIndex: $elementIndex, ')
+          ..write('elementTotal: $elementTotal, ')
+          ..write('stage: $stage, ')
+          ..write('permille: $permille, ')
+          ..write('assetsSoFar: $assetsSoFar, ')
+          ..write('markdownSoFar: $markdownSoFar, ')
+          ..write('state: $state, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1408,6 +2226,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ConversionHistoryTable(this);
   late final $DailyUsageTable dailyUsage = $DailyUsageTable(this);
   late final $UserProfileTable userProfile = $UserProfileTable(this);
+  late final $ConversionCheckpointsTable conversionCheckpoints =
+      $ConversionCheckpointsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1416,6 +2236,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     conversionHistory,
     dailyUsage,
     userProfile,
+    conversionCheckpoints,
   ];
 }
 
@@ -2168,6 +2989,403 @@ typedef $$UserProfileTableProcessedTableManager =
       UserProfileEntry,
       PrefetchHooks Function()
     >;
+typedef $$ConversionCheckpointsTableCreateCompanionBuilder =
+    ConversionCheckpointsCompanion Function({
+      required String jobId,
+      required String sourcePath,
+      required String sourceName,
+      required String sourceFormat,
+      Value<int> elementIndex,
+      Value<int> elementTotal,
+      Value<String> stage,
+      Value<int> permille,
+      Value<String> assetsSoFar,
+      Value<String> markdownSoFar,
+      Value<String> state,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ConversionCheckpointsTableUpdateCompanionBuilder =
+    ConversionCheckpointsCompanion Function({
+      Value<String> jobId,
+      Value<String> sourcePath,
+      Value<String> sourceName,
+      Value<String> sourceFormat,
+      Value<int> elementIndex,
+      Value<int> elementTotal,
+      Value<String> stage,
+      Value<int> permille,
+      Value<String> assetsSoFar,
+      Value<String> markdownSoFar,
+      Value<String> state,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ConversionCheckpointsTableFilterComposer
+    extends Composer<_$AppDatabase, $ConversionCheckpointsTable> {
+  $$ConversionCheckpointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get jobId => $composableBuilder(
+    column: $table.jobId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceName => $composableBuilder(
+    column: $table.sourceName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceFormat => $composableBuilder(
+    column: $table.sourceFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get elementIndex => $composableBuilder(
+    column: $table.elementIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get elementTotal => $composableBuilder(
+    column: $table.elementTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get permille => $composableBuilder(
+    column: $table.permille,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assetsSoFar => $composableBuilder(
+    column: $table.assetsSoFar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get markdownSoFar => $composableBuilder(
+    column: $table.markdownSoFar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConversionCheckpointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConversionCheckpointsTable> {
+  $$ConversionCheckpointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get jobId => $composableBuilder(
+    column: $table.jobId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceName => $composableBuilder(
+    column: $table.sourceName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceFormat => $composableBuilder(
+    column: $table.sourceFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get elementIndex => $composableBuilder(
+    column: $table.elementIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get elementTotal => $composableBuilder(
+    column: $table.elementTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stage => $composableBuilder(
+    column: $table.stage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get permille => $composableBuilder(
+    column: $table.permille,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assetsSoFar => $composableBuilder(
+    column: $table.assetsSoFar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get markdownSoFar => $composableBuilder(
+    column: $table.markdownSoFar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConversionCheckpointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConversionCheckpointsTable> {
+  $$ConversionCheckpointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get jobId =>
+      $composableBuilder(column: $table.jobId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceName => $composableBuilder(
+    column: $table.sourceName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceFormat => $composableBuilder(
+    column: $table.sourceFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get elementIndex => $composableBuilder(
+    column: $table.elementIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get elementTotal => $composableBuilder(
+    column: $table.elementTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stage =>
+      $composableBuilder(column: $table.stage, builder: (column) => column);
+
+  GeneratedColumn<int> get permille =>
+      $composableBuilder(column: $table.permille, builder: (column) => column);
+
+  GeneratedColumn<String> get assetsSoFar => $composableBuilder(
+    column: $table.assetsSoFar,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get markdownSoFar => $composableBuilder(
+    column: $table.markdownSoFar,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ConversionCheckpointsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConversionCheckpointsTable,
+          ConversionCheckpointEntry,
+          $$ConversionCheckpointsTableFilterComposer,
+          $$ConversionCheckpointsTableOrderingComposer,
+          $$ConversionCheckpointsTableAnnotationComposer,
+          $$ConversionCheckpointsTableCreateCompanionBuilder,
+          $$ConversionCheckpointsTableUpdateCompanionBuilder,
+          (
+            ConversionCheckpointEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $ConversionCheckpointsTable,
+              ConversionCheckpointEntry
+            >,
+          ),
+          ConversionCheckpointEntry,
+          PrefetchHooks Function()
+        > {
+  $$ConversionCheckpointsTableTableManager(
+    _$AppDatabase db,
+    $ConversionCheckpointsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConversionCheckpointsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ConversionCheckpointsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ConversionCheckpointsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> jobId = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
+                Value<String> sourceName = const Value.absent(),
+                Value<String> sourceFormat = const Value.absent(),
+                Value<int> elementIndex = const Value.absent(),
+                Value<int> elementTotal = const Value.absent(),
+                Value<String> stage = const Value.absent(),
+                Value<int> permille = const Value.absent(),
+                Value<String> assetsSoFar = const Value.absent(),
+                Value<String> markdownSoFar = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConversionCheckpointsCompanion(
+                jobId: jobId,
+                sourcePath: sourcePath,
+                sourceName: sourceName,
+                sourceFormat: sourceFormat,
+                elementIndex: elementIndex,
+                elementTotal: elementTotal,
+                stage: stage,
+                permille: permille,
+                assetsSoFar: assetsSoFar,
+                markdownSoFar: markdownSoFar,
+                state: state,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String jobId,
+                required String sourcePath,
+                required String sourceName,
+                required String sourceFormat,
+                Value<int> elementIndex = const Value.absent(),
+                Value<int> elementTotal = const Value.absent(),
+                Value<String> stage = const Value.absent(),
+                Value<int> permille = const Value.absent(),
+                Value<String> assetsSoFar = const Value.absent(),
+                Value<String> markdownSoFar = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ConversionCheckpointsCompanion.insert(
+                jobId: jobId,
+                sourcePath: sourcePath,
+                sourceName: sourceName,
+                sourceFormat: sourceFormat,
+                elementIndex: elementIndex,
+                elementTotal: elementTotal,
+                stage: stage,
+                permille: permille,
+                assetsSoFar: assetsSoFar,
+                markdownSoFar: markdownSoFar,
+                state: state,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ConversionCheckpointsTable,
+                    ConversionCheckpointEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConversionCheckpointsTable,
+                    ConversionCheckpointEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConversionCheckpointsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ConversionCheckpointsTable,
+      ConversionCheckpointEntry,
+      $$ConversionCheckpointsTableFilterComposer,
+      $$ConversionCheckpointsTableOrderingComposer,
+      $$ConversionCheckpointsTableAnnotationComposer,
+      $$ConversionCheckpointsTableCreateCompanionBuilder,
+      $$ConversionCheckpointsTableUpdateCompanionBuilder,
+      (
+        ConversionCheckpointEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $ConversionCheckpointsTable,
+          ConversionCheckpointEntry
+        >,
+      ),
+      ConversionCheckpointEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2178,4 +3396,6 @@ class $AppDatabaseManager {
       $$DailyUsageTableTableManager(_db, _db.dailyUsage);
   $$UserProfileTableTableManager get userProfile =>
       $$UserProfileTableTableManager(_db, _db.userProfile);
+  $$ConversionCheckpointsTableTableManager get conversionCheckpoints =>
+      $$ConversionCheckpointsTableTableManager(_db, _db.conversionCheckpoints);
 }
