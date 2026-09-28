@@ -1,0 +1,91 @@
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+    // Applied last so it sees the final minSdk/abiFilters from the block below.
+    id("com.chaquo.python")
+}
+
+android {
+    namespace = "com.domark.domark"
+    compileSdk = flutter.compileSdkVersion
+    // Flutter's Gradle plugin injects this onto the android extension itself
+    // (FlutterExtension.kt), so the NDK must be installed even though Chaquopy
+    // ships pre-compiled native libs and this spike compiles no C/C++.
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        applicationId = "com.domark.domark"
+        // Chaquopy 17 requires minSdk >= 24 (was >= 21 in Chaquopy 13).
+        minSdk = 24
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+
+        // ARCHITECTURE.md section 7: the three ABIs are required to keep
+        // armeabi-v7a, which Chaquopy only supports on Python 3.11 and older.
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
+    }
+
+    buildTypes {
+        release {
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+flutter {
+    source = "../.."
+}
+
+// FASE 0 spike - Chaquopy DSL (Chaquopy 17 top-level `chaquopy { defaultConfig { } }`).
+// Python 3.11 is the newest version that still supports the armeabi-v7a ABI that
+// ARCHITECTURE.md section 7 requires.
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        // Chaquopy 17 requires a build-machine Python matching the app's version.
+        buildPython("C:/Users/LENOVO/AppData/Local/Programs/Python/Python311/python.exe")
+
+        pip {
+            // Fully offline wheel mirror. The connection to pypi.org and the
+            // Chaquopy CDN is unreliable on this machine: pip's downloader
+            // hangs on connections that stay ESTABLISHED while transferring
+            // zero bytes, with no timeout to break out of it. `--no-index`
+            // disables the remote indexes entirely so pip resolves everything
+            // from the local mirror and never touches the network. This is the
+            // documented Chaquopy approach for an unreliable pip repository,
+            // and it also makes the build reproducible.
+            // android/wheels holds every wheel for all three ABIs plus the
+            // pure-Python dependencies, so add new deps there too.
+            options("--no-index", "--find-links", "../wheels")
+
+            // SPEC.md section 2.1 - core converters
+            install("python-docx")
+            install("python-pptx")
+            install("openpyxl")
+            // FASE 0 verdict: PyMuPDF has no Android wheel and pdfplumber has
+            // no x86_64 wheel, so neither can ship alongside the three ABIs
+            // required by ARCHITECTURE.md section 7. pypdf is the PDF engine:
+            // pure Python, and verified to satisfy both paths of SPEC.md 3.4
+            // (reader.outline for the outline-first route, plus
+            // extract_text(visitor_text=...) font sizes for the fallback).
+            install("pypdf")
+        }
+    }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Hanya untuk SPIKE FASE 0a.
+
+  FileProvider dipakai sebagai sumber `content://` milik app sendiri,
+  supaya jalur salinan (ContentResolver -> internal storage) bisa diuji
+  end-to-end tanpa ketergantungan pada picker yang menolak input sintetis.
+
+  Jalur PRODUKSI tidak memakai ini. Produksi memakai URI dari
+  `ACTION_OPEN_DOCUMENT`, yang memberi grant per-URI tanpa permission
+  apa pun. Yang diuji di sini adalah bagian SESUDAH URI diperoleh:
+  openInputStream, salin, hitung sha256, lalu render thumbnail.
+-->
+<paths>
+    <files-path name="spike_files" path="spike_src/" />
+</paths>

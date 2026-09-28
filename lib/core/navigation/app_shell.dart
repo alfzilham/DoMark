@@ -1,0 +1,228 @@
+// SPEC.md section 8 - Struktur Navigasi.
+//
+// Bottom navigation 4 tab: Home/Convert, Riwayat, Editor, Settings.
+// Sidebar/drawer: profil/akun, subscription detail, tentang aplikasi,
+// bantuan/FAQ, kebijakan privasi.
+//
+// DESAIN CATATAN (deviasi dari DESIGN.md section 4.2, lihat laporan Fase 3):
+// DESIGN.md meminta ikon "filled" untuk state tab aktif. Lucide Icons -
+// satu-satunya library yang DESIGN.md section 4.2 tetapkan - memang
+// tidak punya varian filled sama sekali (seluruh ikonnya outline, itu
+// sifat intrinsic set-nya). Deviasi: state aktif dibedakan lewat
+//   1. warna `primary` (DESIGN.md section 2 memang sudah menentukan
+//      `primary` untuk "ikon aktif"), dan
+//   2. stroke lebih tebal (varian bereksikusi 600 untuk aktif vs 200
+//      untuk non-aktif, sesuai API thickness package tersebut).
+// Efeknya konsisten dengan "filled = aktif" tanpa mengganti library.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_typography.dart';
+import '../../features/convert/presentation/convert_page.dart';
+import '../../features/editor/presentation/editor_page.dart';
+import '../../features/history/presentation/history_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
+import 'app_routes.dart';
+import 'drawer_items.dart';
+
+/// Key elemen yang boleh disorot App Tour (SPEC.md section 9 step 3).
+class TourAnchors {
+  const TourAnchors({
+    required this.convertCta,
+    required this.tabHistory,
+    required this.tabEditor,
+    required this.tabSettings,
+  });
+
+  final GlobalKey convertCta;
+  final GlobalKey tabHistory;
+  final GlobalKey tabEditor;
+  final GlobalKey tabSettings;
+
+  static TourAnchors create() => TourAnchors(
+    convertCta: GlobalKey(debugLabel: 'tour.convertCta'),
+    tabHistory: GlobalKey(debugLabel: 'tour.tabHistory'),
+    tabEditor: GlobalKey(debugLabel: 'tour.tabEditor'),
+    tabSettings: GlobalKey(debugLabel: 'tour.tabSettings'),
+  );
+
+  Map<String, GlobalKey> asMap() => <String, GlobalKey>{
+    'convertCta': convertCta,
+    'tabHistory': tabHistory,
+    'tabEditor': tabEditor,
+    'tabSettings': tabSettings,
+  };
+}
+
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key, this.tourAnchors});
+
+  /// Tinggi bottom nav. Diekspos supaya overlay (App Tour) bisa menyisakan
+  /// ruang yang sama - kalau tidak, tombol aksi tour menimpa tab yang
+  /// justru sedang disorot.
+  static const double bottomNavHeight = 64;
+
+  /// Kalau null, App Tour tidak bisa menyorot elemen nyata dan akan
+  /// memakai fallback panel full-screen.
+  final TourAnchors? tourAnchors;
+
+  @override
+  ConsumerState<AppShell> createState() => AppShellState();
+}
+
+class AppShellState extends ConsumerState<AppShell> {
+  int _index = 0;
+
+  /// Dipanggil dari dalam tab (misal tombol CTA empty state Riwayat) untuk
+  /// pindah tab tanpa memunculkan navigator baru.
+  static void goToTab(BuildContext context, AppTab tab) {
+    context.findAncestorStateOfType<AppShellState>()?.select(tab);
+  }
+
+  void select(AppTab tab) {
+    if (!mounted || _index == tab.index) return;
+    setState(() => _index = tab.index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final anchors = widget.tourAnchors;
+    final profile = ref.watch(currentProfileProvider).value;
+
+    // DESIGN.md section 4.4: transisi navigasi lain di luar liquid fill
+    // TIDAK dikustomisasi, jadi pakai fade bawaan IndexedStack.
+    final pages = <Widget>[
+      ConvertPage(tourAnchorKey: anchors?.convertCta),
+      HistoryPage(tourAnchorKey: anchors?.tabHistory),
+      EditorPage(tourAnchorKey: anchors?.tabEditor),
+      SettingsPage(tourAnchorKey: anchors?.tabSettings),
+    ];
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      drawer: AppDrawer(profile: profile),
+      body: SafeArea(
+        // IndexedStack, bukan PageView: tiap tab harus mempertahankan
+        // scroll & state-nya sendiri saat user pindah-pindah tab.
+        child: IndexedStack(index: _index, children: pages),
+      ),
+      bottomNavigationBar: _BottomNav(
+        current: AppTab.values[_index],
+        onSelect: (t) => select(t),
+        anchors: anchors,
+      ),
+    );
+  }
+}
+
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({
+    required this.current,
+    required this.onSelect,
+    required this.anchors,
+  });
+
+  final AppTab current;
+  final ValueChanged<AppTab> onSelect;
+  final TourAnchors? anchors;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          // DESIGN.md section 7: tinggi baris cukup memberi 48dp+ per ikon.
+          height: AppShell.bottomNavHeight,
+          child: Row(
+            children: [
+              _NavItem(
+                tab: AppTab.convert,
+                isActive: current == AppTab.convert,
+                onTap: onSelect,
+              ),
+              _NavItem(
+                tab: AppTab.history,
+                isActive: current == AppTab.history,
+                onTap: onSelect,
+                anchorKey: anchors?.tabHistory,
+              ),
+              _NavItem(
+                tab: AppTab.editor,
+                isActive: current == AppTab.editor,
+                onTap: onSelect,
+                anchorKey: anchors?.tabEditor,
+              ),
+              _NavItem(
+                tab: AppTab.settings,
+                isActive: current == AppTab.settings,
+                onTap: onSelect,
+                anchorKey: anchors?.tabSettings,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.tab,
+    required this.isActive,
+    required this.onTap,
+    this.anchorKey,
+  });
+
+  final AppTab tab;
+  final bool isActive;
+  final ValueChanged<AppTab> onTap;
+  final GlobalKey? anchorKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final color = isActive ? colors.primary : colors.textSecondary;
+
+    return Expanded(
+      child: Semantics(
+        selected: isActive,
+        button: true,
+        label: tab.label,
+        child: InkWell(
+          key: anchorKey,
+          onTap: () => onTap(tab),
+          // DESIGN.md section 7: 48x48dp minimum.
+          child: SizedBox(
+            height: AppSpacing.minTapTarget,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(tab.iconFor(isActive: isActive), size: 24, color: color),
+                const SizedBox(height: 2),
+                Text(
+                  tab.label,
+                  style: AppTypography.caption.copyWith(
+                    color: color,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

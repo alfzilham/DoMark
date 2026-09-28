@@ -1,0 +1,19 @@
+# Dependencies for the fixture generators.
+
+# These are AUTHORING tools that run on a desktop machine, not part of the
+# shipped app. Versions below are the ones the committed fixtures were
+# generated with; newer versions will produce slightly different bytes, which
+# is fine for functional testing but means the fixtures are no longer
+# byte-identical to the committed ones.
+
+# Authoring the PDF fixtures. NOT used by the app - DoMark reads PDFs with
+# pypdf because PyMuPDF has no Android wheel (IMPLEMENTATION_PLAN.md, Fase 0).
+PyMuPDF>=1.24,<2
+
+# Same versions the app bundles via the wheel mirror (android/wheels/).
+python-docx==1.2.0
+python-pptx==1.0.2
+openpyxl==3.1.5
+
+# Gradient + noise image authoring.
+Pillow>=10,<13

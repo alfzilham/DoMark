@@ -1,0 +1,39 @@
+Copyright (c) 2026 Alfiz Ilham. All Rights Reserved.
+
+NOTICE: This software and its accompanying documentation are the confidential
+and proprietary property of Alfiz Ilham. Unauthorized copying, modification,
+distribution, or use of this software, in whole or in part, is strictly
+prohibited without the prior written permission of the copyright holder.
+
+This software is NOT licensed under any open source license. The presence of
+a public repository URL does not imply any grant of rights to use, copy, or
+redistribute this software.
+
+Third-party dependencies
+-------------------------
+
+This project depends on third-party packages distributed under their own
+licenses, including but not limited to:
+
+  - Flutter and the Dart SDK          - BSD-3-Clause
+  - Riverpod (flutter_riverpod)       - MIT
+  - Drift                             - MIT
+  - package:sqlite3 (SQLCipher)       - MIT (SQLCipher itself: BSD-style)
+  - Lucide Icons                      - ISC
+  - lucide_icons_flutter              - MIT
+  - Manrope (font)                    - SIL Open Font License 1.1
+  - JetBrains Mono (font)             - SIL Open Font License 1.1
+  - python-docx                       - MIT
+  - python-pptx                       - MIT
+  - openpyxl                          - MIT
+  - pypdf                             - BSD-3-Clause
+  - Flutter native asset hooks        - BSD-3-Clause
+
+Those licenses apply to the respective third-party components only. They do
+not grant any rights to this software. A full dependency inventory with exact
+versions is available in `pubspec.yaml` and `pubspec.lock`, and for the Python
+side in `android/app/src/main/python/requirements.txt`.
+
+The bundled binaries under `android/wheels/` and `android/native_assets/`
+remain subject to the licenses of their respective upstream projects, as
+recorded in those files and their accompanying metadata.

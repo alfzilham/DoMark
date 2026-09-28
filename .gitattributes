@@ -1,0 +1,50 @@
+# Aturan line ending dan tipe file.
+#
+# Kenapa file ini perlu ada: `core.autocrlf` di mesin Windows bernilai true,
+# yang membuat git mengubah line ending sendiri-sendiri. Untuk repo yang
+# meng-commit wheel Python, pustaka native SQLCipher, Gradle wrapper jar, dan
+# font, itu satu sumber masalah yang tidak terlihat sampai Geosnya rusak.
+# Jadi ditulis eksplisit di sini, bukan diserahkan ke deteksi otomatis.
+
+# Default: teks dengan LF, apa pun platformnya.
+* text=auto eol=lf
+
+# Skrip Windows butuh CRLF - tanpa ini gradlew.bat rusak di Windows.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Skrip shell: harus LF, kalau tidak gagal di Linux/macOS/WSL.
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Biner. Ditandai eksplisit karena kalau salah deteksi, byte-nya bisa
+# berubah dan build offline gagal dengan error yang membingungkan.
+*.whl binary
+*.jar binary
+*.aar binary
+*.so  binary
+*.dll binary
+*.dylib binary
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+
+# Fixture spike adalah dokumen biner asli, bukan teks - jangan diubah
+# penamaannya, jangan diubah isinya.
+spike_fixtures/** binary
+
+# Hasil generate: tidak pernah di-commit, tapi dicatat supaya tidak
+# ikut terstaging kalau suatu saat `git add -A` dijalankan.
+*.g.dart linguist-generated=true
+app_database.g.dart linguist-generated=true

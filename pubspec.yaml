@@ -1,0 +1,161 @@
+name: domark
+description: "DoMark - convert documents to Markdown on-device"
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^1.0.8
+
+  # ARCHITECTURE.md section 5: Riverpod for all async state.
+  flutter_riverpod: ^3.4.3
+
+  # SPEC.md section 2 + 6: Drift on top of SQLite, encrypted with SQLCipher.
+  # NOTE: sqlcipher_flutter_libs / sqlite3_flutter_libs are EOL ("update to
+  # version 3.x of package:sqlite3 instead"). sqlite3 3.x bundles the native
+  # library through Dart native assets, and SQLCipher is selected with the
+  # hooks.user_defines block at the bottom of this file.
+  drift: ^2.35.0
+  sqlite3: ^3.6.0
+  path_provider: ^2.1.6
+  path: ^1.9.1
+
+  # DESIGN.md section 4.2: Lucide Icons.
+  lucide_icons_flutter: ^3.1.20
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+
+  # SPEC.md section 6: Drift code generation.
+  drift_dev: ^2.35.0
+  build_runner: ^2.16.1
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # DESIGN.md section 3: Manrope for the whole UI, JetBrains Mono for the raw
+  # Markdown view. Fonts are bundled as assets rather than fetched at runtime
+  # so the app stays fully offline (SPEC.md section 1.3).
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+
+# SPEC.md section 6: encrypt the Drift database with SQLCipher.
+# sqlite3 3.x ships pre-built SQLCipher binaries as Dart native assets; the
+# source is selected here. These binaries are fetched from the package's
+# GitHub releases at build time.
+hooks:
+  user_defines:
+    sqlite3:
+      # `test-sqlcipher` = precompiled SQLCipher resolved from a LOCAL
+      # directory, via the `directory` key below.
+      #
+      # Kenapa bukan `source: sqlcipher`? Yang itu selalu mengunduh dari
+      # GitHub Releases saat build (class PrecompiledFromGithubAssets memakai
+      # HttpClient, jadi `url_pattern: file://` juga tidak akan dipakai).
+      # Di lingkungan ini koneksi ke luar tidak stabil - sudah terbukti
+      # menggantung di Fase 0, jadi build tidak boleh bergantung padanya.
+      # Prinsip yang sama dengan wheel mirror Python, lihat
+      # IMPLEMENTATION_PLAN.md Fase 1 "Build Pipeline".
+      source: test-sqlcipher
+      # CATATAN: resolusi `directory` (diverifikasi empiris 2026-09-27).
+      # Nilai di-resolve relatif ROOT PROJECT, lalu SEGMENT TERAKHIRNYA
+      # dibuang (perilaku p.dirname). Jadi `directory` harus menunjuk
+      # PARENT dari lokasi file:
+      #   android/native_assets/sqlcipher  ->  <root>/android/native_assets/<file>
+      # Hook mencari nama file PERSIS `libsqlcipher.<abi>.android.so`.
+      # Ketiga .so disimpan di android/native_assets/.
+      directory: "android/native_assets/sqlcipher"
+      # `flutter test` (desktop host) juga menjalankan native-assets build
+      # dan butuh binary Windows. File .dll di-mirror dengan nama yang
+      # sama seperti polanya di atas.
+      windows:
+        source: test-sqlcipher
+        directory: "android/native_assets/sqlcipher"
+
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package

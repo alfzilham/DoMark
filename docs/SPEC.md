@@ -1,0 +1,233 @@
+# SPEC.md — DoMark Mobile
+
+**Status:** Approved for planning
+**Tanggal:** 2026-09-26
+**Motto:** "Save your AI tokens by converting document files to Markdown with 0 AI"
+
+---
+
+## 1. Ringkasan Produk
+
+DoMark Mobile adalah aplikasi Android yang mengonversi dokumen (.docx, .pptx, .xlsx/.xls, .pdf) menjadi Markdown, sepenuhnya **on-device** tanpa AI dan tanpa server. Target utama: mahasiswa/pelajar yang sering kehabisan token AI karena upload dokumen mentah.
+
+Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzilham/DoMark), sebagai evolusi ke platform mobile.
+
+### 1.1 Target Pengguna
+- **Primer:** Mahasiswa/pelajar aktif pengguna AI (ChatGPT/Claude/dll)
+- **Sekunder:** Developer/knowledge worker umum
+
+### 1.2 Use Case Utama
+1. Konversi cepat sekali pakai — sebelum paste ke AI, hemat token
+2. Kumpulan knowledge base Markdown — dipakai berulang (misal semua materi 1 semester)
+
+### 1.3 Prinsip Arsitektur Inti
+- **0 AI**: konversi murni berbasis library parsing per format, tanpa model AI/ML
+- **0 Server**: seluruh proses konversi berjalan on-device (Python dibundel ke APK via Chaquopy/Python-for-Android/BeeWare — bukan didownload saat runtime, sehingga sesuai kebijakan Google Play soal dynamic code loading)
+- **Privasi**: dokumen user tidak pernah meninggalkan device untuk proses konversi
+
+---
+
+## 2. Tech Stack
+
+| Layer | Teknologi |
+|---|---|
+| UI Mobile | Flutter/Dart |
+| Engine Konversi | Python (dibundel on-device via Chaquopy/Python-for-Android) |
+| Database Lokal | Drift (ORM di atas SQLite) + SQLCipher untuk enkripsi |
+| Payment | Google Play Billing (native, subscription) |
+| Platform MVP | Android saja (iOS & Desktop = roadmap masa depan, butuh riset teknis terpisah karena Chaquopy Android-only) |
+
+### 2.1 Library Konversi per Format (perlu validasi teknis saat implementation plan)
+- **.docx** → `python-docx`
+- **.pptx** → `python-pptx`
+- **.xlsx/.xls** → `openpyxl`
+- **.pdf** → `pypdf` (tervalidasi Fase 0: bekerja di 3 ABI, memenuhi kedua jalur mapping — baca outline/bookmark dan ekstraksi teks untuk fallback heuristik font-size)
+
+---
+
+## 3. Aturan Mapping Konversi
+
+### 3.1 DOCX
+- Heading: prioritas style resmi Word ("Heading 1" → `#`, dst), fallback ke heuristik font size/bold jika style tidak dipakai penulis dokumen
+- Bold, italic, hyperlink, tabel dipertahankan sesuai formatting asli
+
+### 3.2 PPTX
+- Setiap slide → `## Slide N: <Judul>`
+- Teks dengan formatting asli dipertahankan (bold/italic)
+- Antar slide dipisahkan divider `---`
+
+### 3.3 XLSX/XLS
+- Setiap sheet → tabel Markdown terpisah
+- `## <Nama Sheet>` sebagai heading pemisah antar sheet
+
+### 3.4 PDF
+- Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia — banyak PDF hasil export Word/Docs/LaTeX punya ini
+- Fallback ke heuristik font-size relatif jika outline kosong (misal PDF hasil scan) — font size per span diambil lewat `reader.pages[i].extract_text(visitor_text=...)` yang melaporkan ukuran font tiap potongan teks, lalu dibandingkan secara relatif terhadap ukuran font badan teks
+
+### 3.5 Gambar → Assets → Wikilink
+- Semua gambar dalam dokumen diekstrak ke folder `assets/`
+- Penamaan file: deskriptif per lokasi asal (misal `slide-3-image-1.png`, `page-5-image-2.png`, `sheet-2-image-1.png`)
+- Format link gambar: **toggle di Settings**
+  - Default: Markdown standar `![alt](assets/nama-file.png)`
+  - Alternatif: Obsidian-style `![[nama-file.png]]`
+
+### 3.6 Struktur Output File
+- **Tanpa gambar** → langsung file `.md` saja, penamaan mengikuti nama asli (`contoh.pdf` → `contoh.md`)
+- **Dengan gambar** → dibungkus `.zip`, isi: folder `<nama-dokumen>/` berisi `<nama-dokumen>.md` + `<nama-dokumen>/assets/`
+
+---
+
+## 4. Fitur MVP
+
+| Fitur | Gratis | Premium |
+|---|---|---|
+| Convert (docx/pptx/xlsx/pdf) | 2 file/hari, maks 10 MB/file, 1 file per proses | Unlimited, maks 50 MB/file, multi-file per proses |
+| Riwayat/library hasil konversi | ✅ | ✅ |
+| Gabung file jadi satu | ❌ | ✅ |
+| Preview mode | ❌ | ✅ |
+| Editor mode | ❌ | ✅ |
+| Resume proses gagal di tengah jalan | ✅ | ✅ |
+| Notifikasi push saat convert selesai | ✅ | ✅ |
+
+### 4.1 Fitur Ditunda ke v2
+- Graph view ala Obsidian (kompleksitas & waktu development tinggi, bukan prioritas MVP)
+
+---
+
+## 5. Model Bisnis & Pricing
+
+- **Model:** Freemium
+- **Harga reguler:** Rp12.500/bulan (harga resmi di Google Play Console)
+- **Introductory price:** Rp6.500/bulan untuk 3 bulan pertama (fitur native Google Play Billing), otomatis naik ke harga reguler setelahnya
+- **Payment:** Google Play Billing (subscription, auto-renewing)
+  - Potongan Google: ~15% (10% service fee + 5% billing fee, untuk developer <$1M/tahun)
+  - Net per periode introductory (Rp6.500): ~Rp5.525
+
+---
+
+## 6. Keamanan & Validasi Kuota
+
+- **Database:** Drift (SQLite) dengan enkripsi via SQLCipher
+- **Anti-cheat reset kuota harian:**
+  - Reset berbasis **UTC 00:00**, bukan local time device
+  - Timestamp `last_reset_at` & `usage_count` tersimpan di DB terenkripsi, tidak bisa diedit manual dari luar app
+  - Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan) untuk validasi — hanya untuk cek waktu, bukan untuk proses konversi (tetap offline)
+  - Deteksi anomali: jika device time mundur drastis dibanding `last_reset_at` tersimpan, kuota TIDAK direset (anggap indikasi kecurangan)
+
+---
+
+## 7. Error Handling
+
+| Skenario | Penanganan |
+|---|---|
+| File corrupt/tidak bisa dibuka | Pesan jelas: "File tidak dapat dibaca — mungkin rusak atau bukan format yang valid", tidak crash |
+| File password-protected | Deteksi sebelum proses, minta input password (jika library support) atau pesan "File terkunci password" |
+| Format tidak didukung | Validasi ekstensi sebelum convert, tolak di awal + list format didukung |
+| Melebihi limit ukuran file | Pesan limit + ukuran dokumen vs batas + tawaran upgrade premium |
+| Proses gagal di tengah jalan | Tangkap exception, simpan progress parsial untuk resume, opsi "Coba lagi" tanpa crash total |
+| Melebihi limit convert harian | Pesan sisa kuota + waktu reset + tombol upgrade premium |
+
+---
+
+## 8. Struktur Navigasi
+
+**Bottom Navigation (4 tab):**
+1. Home/Convert
+2. Riwayat
+3. Editor
+4. Settings
+
+**Sidebar/Drawer (item sekunder):** profil/akun, subscription detail, tentang aplikasi, bantuan/FAQ, kebijakan privasi
+
+---
+
+## 9. Alur Onboarding (First Launch)
+
+1. **Input nama** — untuk personalisasi
+2. **Pilih role** (dropdown: Mahasiswa, Dosen/Pengajar, Profesional/Pekerja, Lainnya)
+   - Jika bukan "Lainnya" → field tambahan bidang/jurusan (opsional) muncul, tombol Submit aktif begitu Role dipilih
+   - Jika "Lainnya" → 2 field: Role (diketik manual) + bidang/jurusan (opsional), tombol Submit aktif begitu Role (teks) terisi
+3. **App Tour** — interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
+4. **Modal bottom-sheet penawaran premium** — judul + 3-4 bullet fitur premium + harga (Rp6.500/bulan introductory, dicoret dari Rp12.500) + tombol "Berlangganan" / "Nanti saja"
+
+---
+
+## 10. Spesifikasi Halaman
+
+### 10.1 Home/Convert
+1. Tombol besar "Convert File" → action sheet (Camera, Photos, Files, Google Drive, OneDrive — kondisional jika terpasang di device)
+2. Pilih file → **halaman konfirmasi**:
+   - Validasi otomatis: ukuran file, format didukung, sisa kuota harian (tombol "Convert" disabled + pesan error jika gagal validasi)
+   - Preview singkat (thumbnail halaman/slide pertama)
+   - Toggle setting (misal format wikilink gambar)
+3. Tap "Convert" → proses (loading, dengan resume capability jika gagal) → notifikasi push saat selesai
+4. Hasil tampil di Preview
+5. Home juga menampilkan quick-access riwayat terakhir
+
+### 10.2 Preview Mode (Premium)
+- Full-screen rendering Markdown rapi
+- Toolbar: Copy, Share/Download (.md atau .zip), Edit (buka di Editor)
+- Toggle Preview ↔ Raw Markdown
+
+### 10.3 Riwayat
+- List: nama file, tanggal convert, icon format asal
+- Search/filter (nama, format, tanggal) + swipe-to-delete
+- Checkbox multi-select → tombol "Gabungkan" (Premium)
+
+### 10.4 Gabung File (Premium)
+1. Pilih beberapa riwayat via checkbox → tap "Gabungkan"
+2. Halaman preview urutan — drag-reorder file
+3. Opsi: judul custom untuk file gabungan, toggle Table of Contents otomatis
+4. Dipisah `---` antar file asal
+5. Tap "Gabungkan" final → hasil masuk sebagai entry baru di Riwayat
+
+### 10.5 Editor Mode (Premium)
+- Masuk dari Preview (tombol "Edit") atau Riwayat (long-press)
+- Edit teks bebas, syntax highlighting Markdown, auto-save
+- Toolbar formatting cepat (Bold, Italic, Heading, Insert Table, Insert Link) sebagai **floating pill bottom bar**
+
+### 10.6 Settings
+- Toggle format wikilink gambar (default: Markdown standar)
+- Status subscription + tombol upgrade/manage
+- Tentang aplikasi (versi, link GitHub DoMark), kebijakan privasi
+- Tema (Light/Dark/System), bahasa aplikasi (ID/EN)
+- Hapus semua riwayat (clear data)
+- Statistik penggunaan (total file dikonversi, kuota terpakai bulan ini)
+- User Profile (Account): nama, role/bidang (dari onboarding, bisa diedit)
+
+### 10.7 Subscription Page
+- Halaman custom dalam app: perbandingan tabel fitur Gratis vs Premium, harga (Rp6.500 introductory / Rp12.500 reguler)
+- Tombol "Subscribe" → memicu Google Play Billing dialog native
+
+---
+
+## 11. Autentikasi
+
+- **Tanpa login/sign up** — subscription divalidasi langsung via Google Play Billing (terikat ke Google Play Account user)
+- Tidak ada sinkronisasi data lintas device di MVP (konsisten dengan platform Android-only)
+
+---
+
+## 12. Kebijakan Platform (Validated)
+
+Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat build (bukan didownload dinamis setelah install). Ini sesuai dengan kebijakan update Google Play soal larangan memodifikasi diri sendiri di luar mekanisme update resmi dan larangan download kode executable dari luar Google Play — pengecualian berlaku untuk kode yang berjalan di virtual machine/interpreter yang dibundel bersama app.
+
+**Batasan ke depan:** Tidak boleh menambahkan fitur "download plugin/library tambahan setelah install" — ini akan melanggar kebijakan di atas.
+
+---
+
+## 13. Roadmap Masa Depan (Out of Scope MVP)
+
+- Graph view ala Obsidian
+- Versi iOS (perlu riset ulang pendekatan teknis — Chaquopy tidak tersedia untuk iOS)
+- Versi Desktop
+- Sinkronisasi akun/lintas device
+
+---
+
+## 14. Celah Terbuka untuk Implementation Plan
+
+Hal-hal berikut disepakati secara prinsip namun detail teknisnya perlu divalidasi/diputuskan saat penyusunan implementation plan:
+- ~~Validasi final kelayakan library Python (python-docx, python-pptx, openpyxl, pypdf) berjalan stabil di Chaquopy/Python-for-Android dari sisi ukuran APK dan performa di device low-end~~ — **SELESAI (Fase 0)**. Terverifikasi di Galaxy A07 (Android 16, 3 ABI): `python-docx`, `python-pptx`, `openpyxl`, `pypdf` berjalan stabil di `armeabi-v7a`/`arm64-v8a`/`x86_64`. `PyMuPDF` dan `pdfplumber` tidak dapat dipakai — tidak ada wheel Android untuk `PyMuPDF`, dan `pypdfium2` (dependency `pdfplumber`) tidak punya wheel `x86_64`. Dokumen 50 MB text-heavy: ~71 detik, peak RSS 700 MB, tanpa OOM. Detail di `IMPLEMENTATION_PLAN.md` Fase 0.
+- Endpoint/mekanisme time-server untuk sinkronisasi anti-cheat kuota
+- Skema detail resume proses gagal (checkpoint granularity)

@@ -1,0 +1,40 @@
+gradle-wrapper.jar
+/.gradle
+/captures/
+/gradlew
+/gradlew.bat
+/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Remember to never publicly share your keystore.
+# See https://flutter.dev/to/reference-keystore
+key.properties
+**/*.keystore
+**/*.jks
+
+# ---------------------------------------------------------------------------
+# OVERRIDE template Flutter: Gradle wrapper WAJIB di-commit.
+#
+# Baris 1, 4, dan 5 di atas (gradle-wrapper.jar, /gradlew, /gradlew.bat)
+# berasal dari template `flutter create`, yang mengabaikan wrapper dengan
+# asumsi Android Studio akan menghasilkannya ulang. Asumsi itu SALAH untuk
+# project ini, karena:
+#
+#   1. `gradle-wrapper.jar` menetapkan versi Gradle yang dipakai. Tanpa file
+#      ini, build memakai Gradle bawaan mesin - hasilnya bisa berbeda, dan di
+#      lingkungan tanpa internet wrapper tidak bisa diunduh.
+#   2. `gradlew` adalah satu-satunya cara build yang reproducible di semua
+#      mesin. Kalau hilang, tiap developer harus memasang Gradle versi tertentu
+#      secara manual dan harus cocok.
+#   3. Build project ini sudah terbukti bergantung pada lingkungan tanpa
+#      koneksi internet (lihat IMPLEMENTATION_PLAN.md "Build Pipeline"), jadi
+#      "nanti saja akan diunduh" bukan opsi yang bisa diandalkan.
+#
+# Negasi harus diletakkan di file yang sama: `.gitignore` di subdirektori
+# selalu menang atas file di direktori induk, jadi menulis negasi di root
+# .gitignore tidak akan berlaku.
+# ---------------------------------------------------------------------------
+!/gradlew
+!/gradlew.bat
+!gradle-wrapper.jar
