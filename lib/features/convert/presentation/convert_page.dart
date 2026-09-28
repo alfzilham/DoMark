@@ -1,15 +1,23 @@
-// Placeholder tab Home/Convert.
+// Home/Convert (SPEC.md section 10.1).
 //
-// ISI LENGKAP Home ada di Fase 4 (SPEC.md section 10.1: tombol Convert File
-// -> action sheet Camera/Photos/Files/Drive, halaman konfirmasi, progress
-// liquid fill). Fase 3 hanya diminta membangun navigasinya, jadi halaman ini
-// sengaja dibuat dengan CTA Convert yang INERT - tombolnya tampil supaya App
-// Tour (SPEC.md section 9 step 3) punya target sorotan yang nyata, tapi
-// tidak menjalankan konversi apa pun.
+// Alur: tombol "Convert File" -> picker native -> halaman konfirmasi
+// (validasi + preview singkat) -> progress liquid fill -> halaman hasil.
 //
-// Memasang CTA di sini sebagai implementasi sementara. Kalau Fase 4
-// mengganti halaman ini, tour anchor ikut hilang dan AppTourPage sudah
-// punya fallback panel full-screen, jadi tidak crash.
+// CATATAN TENTANG ACTION SHEET. SPEC.md section 10.1 menyebut action sheet
+// dengan Camera, Photos, Files, Google Drive, OneDrive. Yang diimplementasi
+// sekarang hanya satu jalur: picker `ACTION_OPEN_DOCUMENT` (Storage Access
+// Framework). Alasannya:
+//   - Camera dan Photos menghasilkan gambar, sedangkan format input yang
+//     didukung hanya .docx/.pptx/.xlsx/.pdf. Mengambil foto butuh OCR,
+//     yang sama sekali di luar scope. Dua opsi itu tidak punya tujuan.
+//   - Google Drive dan OneDrive TIDAK butuh entri terpisah: kalau aplikasi
+//     Drive/OneDrive terpasang, keduanya mendaftarkan DocumentsProvider, jadi
+//     sudah muncul sebagai pilihan di dalam picker SAF. Menulis entri
+//     "Google Drive" yang memanggil picker yang sama hanya menambah langkah.
+//
+// Action sheet dengan satu opsi tidak menambah pilihan apa pun, jadi CTA
+// langsung membuka picker. Penyimpangan dari SPEC ini dicatat di
+// IMPLEMENTATION_PLAN.md untuk ditinjau, bukan diam-diam diputuskan.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +29,9 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
+import '../../convert/application/convert_flow_controller.dart';
 import '../../onboarding/domain/user_role.dart';
+import 'confirm_convert_page.dart';
 
 class ConvertPage extends ConsumerWidget {
   const ConvertPage({super.key, this.tourAnchorKey});
@@ -50,11 +60,7 @@ class ConvertPage extends ConsumerWidget {
                 label: 'Convert File',
                 icon: LucideIcons.fileText,
                 size: AppButtonSize.large,
-                // Fase 4 mengisi action sheet Camera / Photos / Files /
-                // Drive. Tombol sengaja nonaktif sekarang: menampilkan CTA
-                // aktif yang tidak melakukan apa pun lebih buruk daripada
-                // terlihat grey.
-                onPressed: null,
+                onPressed: () => _startFlow(context, ref),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -89,6 +95,30 @@ class ConvertPage extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+
+  /// Buka picker, lalu navigasi ke halaman konfirmasi.
+  ///
+  /// Navigasi dilakukan SETELAH picker selesai, bukan sebelum. Kalau
+  /// halaman konfirmasi dibuka lebih dulu dan user batal memilih, kita
+  /// meninggalkan user di layar yang isinya "Tidak ada file yang dipilih" -
+  /// experiences yang membingungkan. Picker dulu, baru pindah halaman.
+  Future<void> _startFlow(BuildContext context, WidgetRef ref) async {
+    final flow = ref.read(convertFlowProvider.notifier);
+    final navigator = Navigator.of(context);
+
+    await flow.pick();
+
+    // `pick()` mengembalikan void, jadi yang menentukan "ada file" adalah
+    // state. Kalau stage kembali ke `picking`, berarti user membatalkan
+    // atau impor gagal - keduanya sudah punya messaging-nya sendiri di Home.
+    if (!context.mounted) return;
+    if (ref.read(convertFlowProvider).stage == FlowStage.picking) return;
+
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
     );
   }
 

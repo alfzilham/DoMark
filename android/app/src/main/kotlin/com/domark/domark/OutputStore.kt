@@ -35,6 +35,7 @@ package com.domark.domark
 // file tidak bisa dihapus.
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -53,12 +54,32 @@ object OutputStore {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var filesDir: File? = null
+    private var appContext: Context? = null
+
+    private val filesDir: File?
+        get() = appContext?.filesDir
+
+    @Volatile
+    private var activity: android.app.Activity? = null
 
     fun attach(context: Context, messenger: BinaryMessenger) {
-        filesDir = context.filesDir
+        appContext = context.applicationContext
+        activity = context as? android.app.Activity
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
+                "shareFile" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrEmpty()) {
+                        result.success(false)
+                    } else {
+                        try {
+                            result.success(shareFile(path))
+                        } catch (t: Throwable) {
+                            Log.w(TAG, "gagal menyiapkan Intent share: ${t.message}")
+                            result.success(false)
+                        }
+                    }
+                }
                 "deleteIfExists" -> {
                     val path = call.argument<String>("path")
                     if (path.isNullOrEmpty()) {
@@ -105,5 +126,68 @@ object OutputStore {
         }
         if (!target.exists()) return false
         return target.delete()
+    }
+
+    /**
+     * Siapkan `ACTION_SEND` untuk satu file hasil, lalu buka chooser.
+     *
+     * Mengembalikan true kalau Intent berhasil disiapkan. Sheet share di
+     * Android tidak memberi hasil balik, jadi nilai ini hanya berarti
+     * "penyusunan berhasil", bukan "user benar-benar membagikan".
+     *
+     * KENAPA TANPA `share_plus`. Paket itu adalah pilihan yang wajar, tapi
+     * menambah dependency untuk satu Intent yang sudah punya API bawaan.
+     * Bridge native sudah jadi pola di project ini (`OutputStore`,
+     * `ProgressBridge`), jadi konsisten/additif nol.
+     *
+     * File harus diubah jadi `content://` lewat FileProvider dulu -
+     * Intent `file://` ditolak sejak Android 7 (FileUriExposedException),
+     * dan/share ini dijalankan di luar app kita.
+     */
+    private fun shareFile(path: String): Boolean {
+        val root = filesDir
+            ?: throw IllegalStateException("filesDir belum di-set")
+        val target = File(path).canonicalFile
+        val rootPath = root.canonicalPath
+        // Path di luar area aplikasi ditolak, sama seperti
+        // `deleteIfOwned`. Share intent adalah jalur yang bisa
+        //_serializing file; batasi ke file milik app sendiri.
+        if (target.path != rootPath &&
+            !target.path.startsWith("$rootPath${File.separator}")
+        ) {
+            throw SecurityException("path di luar filesDir: ${target.path}")
+        }
+        if (!target.exists()) {
+            throw IllegalStateException("file tidak ada: ${target.path}")
+        }
+
+        val ctx = appContext
+            ?: throw IllegalStateException("context belum di-set")
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            ctx,
+            "${ctx.packageName}.spikefileprovider",
+            target,
+        )
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mimeOf(target)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(send, "Bagikan hasil konversi")
+        // Chooser dibawa ke activity yang sedang berjalan. Kalau tidak,
+        //sistem Android akan complain "no activity found" - dan itu user
+        // yang melihat, bukan log.
+        val current = activity
+            ?: throw IllegalStateException(
+                "tidak ada activity untuk menampilkan chooser")
+        current.startActivity(chooser)
+        return true
+    }
+
+    private fun mimeOf(f: File): String = when (f.extension.lowercase()) {
+        "zip" -> "application/zip"
+        "md" -> "text/markdown"
+        "pdf" -> "application/pdf"
+        else -> "application/octet-stream"
     }
 }

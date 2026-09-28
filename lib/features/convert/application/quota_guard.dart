@@ -137,8 +137,8 @@ class QuotaCheck {
         'Kuota hari ini habis. Kamu sudah memakai $usedToday dari '
             '$dailyLimit file. Reset pukul ${_resetClock()}.',
       'file_too_large' =>
-        'File terlalu besar untuk paket gratis. Maksimal $dailyLimit file '
-            'per hari, dan ukuran maksimum per file adalah 10 MB.',
+        'File terlalu besar untuk paket gratis. Ukuran maksimum satu file '
+            'adalah ${kFreeMaxFileBytes ~/ (1024 * 1024)} MB.',
       'unsupported_format' =>
         'Format file ini belum didukung. Paket gratis mendukung .docx, '
             '.pptx, .xlsx, dan .pdf.',

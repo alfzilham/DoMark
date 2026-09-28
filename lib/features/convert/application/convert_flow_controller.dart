@@ -20,7 +20,7 @@
 // menutupnya adalah rate limiting, bukan menghitung lebih awal.
 //
 // Kenapa (2) sebelum (3): konversi 50 MB memakan 71 detik. Menjalankan itu
-// baru lalu memberitahu user file-nya melebihi batas adalah cara-Сара yang
+// baru lalu memberitahu user file-nya melebihi batas adalah cara yang
 // paling membuang waktu dan kesabaran.
 
 import 'dart:async';
@@ -46,8 +46,18 @@ enum FlowStage {
   /// Sedang mengonversi.
   converting,
 
-  /// Sudah selesai.
+  /// Selesai dan berhasil.
   done,
+
+  /// Selesai, tapi gagal.
+  ///
+  /// Stage TERPISAHA dari [FlowStage.done], bukan Bedakan lewat
+  /// `conversion.hasError` saja. Alasannya: user menekan "Convert",
+  /// menunggu, lalu berhak atas layar yang menjelaskan apa yang terjadi.
+  /// Kalau kegagalan hanya disembunyikan di dalam `hasError`, satu-satunya
+  /// jalan untuk menampilkannya adalah keeps user di halaman konfirmasi -
+  /// dan itu terasa seperti aplikasinya tidak bereaksi.
+  failed,
 }
 
 /// Alur konversi lengkap, dari picker sampai hasil.
@@ -194,8 +204,10 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
 
     final result = ref.read(conversionControllerProvider);
     if (result.hasError) {
+      // Gagal tetap diakhiri dengan layar hasil, bukan dikembalikan ke
+      // halaman konfirmasi.
       state = state.copyWith(
-        stage: FlowStage.confirming,
+        stage: FlowStage.failed,
         conversion: result,
         message: result.userMessage,
       );
@@ -204,8 +216,10 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
 
     final converted = result.asData?.value;
     if (converted == null || converted.markdown == null) {
+      // Hasil kosong tanpa exception. Tetap gagal dari sudut pandang user:
+      // dia menekan Convert dan tidak mendapat dokumen.
       state = state.copyWith(
-        stage: FlowStage.confirming,
+        stage: FlowStage.failed,
         conversion: result,
         message: 'Konversi selesai tapi hasilnya tidak terbaca.',
       );
