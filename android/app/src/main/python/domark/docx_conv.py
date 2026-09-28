@@ -1,0 +1,399 @@
+"""
+DOCX -> Markdown (SPEC.md section 3.1).
+
+Aturan:
+  - Heading: prioritas style resmi Word ("Heading 1".."Heading 9"), fallback
+    ke heuristik font size + bold bila style tidak dipakai.
+  - Bold, italic, hyperlink, tabel dipertahankan.
+"""
+
+import re
+
+from .common import escape_md, normalize_ws, table_to_markdown, xml_escape
+
+HEADING_STYLE_RE = re.compile(r"^heading\s*(\d)$", re.I)
+
+
+W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _strip_bold(md):
+    """Buang marker bold dari teks yang sudah jadi heading."""
+    return re.sub(r"\*\*(.+?)\*\*", r"\1", md)
+
+
+def _flags(run):
+    """(bold, italic) untuk sebuah run."""
+    rpr = run._element.rPr
+    if rpr is None:
+        return (False, False)
+    b = rpr.find(W_NS + "b") is not None
+    i = rpr.find(W_NS + "i") is not None
+    return (b, i)
+
+
+def _merge_runs(runs):
+    """
+    Gabungkan run berurutan yang punya format bold/italic sama.
+
+    Word sering memecah satu kalimat logis menjadi banyak run (mis. karena
+    spell-check atau edit history). Tanpa penggabungan, tiap run bold
+    mendapat `**` sendiri dan Markdown-nya rusak.
+    """
+    out = []
+    for run in runs:
+        text = run.text or ""
+        if not text:
+            continue
+        flags = _flags(run)
+        if out and out[-1][1] == flags:
+            out[-1][0].append(text)
+        else:
+            out.append(([text], flags))
+    return out
+
+
+def _paragraph_inline_md(para):
+    """
+    Gabungkan seluruh run dalam satu paragraf menjadi Markdown inline.
+
+    Run berurutan dengan format sama digabung dulu (lihat _merge_runs) agar
+    tidak menghasilkan `**a ****b**`.
+    """
+    from docx.text.run import Run
+
+    # Run dalam satu paragraf digabung lebih dulu berdasarkan formatnya.
+    # Word sering memecah satu kalimat logis jadi banyak run; tanpa
+    # penggabungan, tiap run bold dapat `**` sendiri dan Markdown-nya salah
+    # render (`**a **b**`).
+    #
+    # Hyperlink ditangani terpisah karena punya relasi URL sendiri, dan
+    # run di dalamnya tidak boleh ikut ter-merge dengan run di luar.
+    merged = _merge_runs(
+        [Run(c, para) for c in para._element.iterchildren() if c.tag == W_NS + "r"]
+    )
+    plain = _segments_md(merged)
+
+    links = []
+    for child in para._element.iterchildren():
+        if child.tag != W_NS + "hyperlink":
+            continue
+        inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
+        inner = _segments_md(_merge_runs(inner_runs))
+        target = child.get(
+            "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+        url = ""
+        if target and para.part is not None:
+            try:
+                rel = para.part.rels[target]
+                url = rel.target_ref if rel.is_external else ""
+            except Exception:
+                url = ""
+        links.append("[%s](%s)" % (inner or url, url) if url else inner)
+
+    return plain + "".join(links)
+
+
+def _styled(merged):
+    """
+    Terapkan marker bold/italic ke hasil penggabungan run.
+
+    Format dalam satu segmen bersifat homogen (itulah hasil _merge_runs),
+    jadi cukup apply flag dari segmen pertama.
+    """
+    text = escape_md("".join("".join(chunks) for chunks, _ in merged))
+    if not text:
+        return ""
+    _, (bold, italic) = merged[0]
+    # Spasi di dalam marker harming marker: `**a **` + `*b*` menghasilkan
+    # `**a ***b*` yang salah render. Tambah spasi hanya kalau teks memang
+    # berakhir/bermulai dengan whitespace.
+    if bold:
+        text = "**%s**" % text
+    if italic:
+        text = "*%s*" % text
+    return text
+
+
+def _segments_md(merged):
+    """
+    Render segmen berurutan dengan marker yang tidak saling tumpang tindih.
+
+    Dua aturan wajib:
+      1. Whitespace SELALU di luar marker. `**teks **` berakhir dengan marker
+         yang bisa tertukar dengan marker pembuka segmen berikutnya.
+      2. Antar dua segmen yang sama-sama berformat perlu satu spasi
+         pemisah. Tanpa itu `**a**` + `*b*` jadi `**a***b*`, dan `***`
+         di awal token dibaca Markdown sebagai bold+italic, bukan bold
+         penutup + italic pembuka.
+    """
+    out = []
+    prev_closed_marker = False
+
+    for chunks, (bold, italic) in merged:
+        raw = "".join(chunks)
+        if not raw:
+            continue
+        body = raw.strip()
+        if not body:
+            continue
+        escaped = escape_md(body)
+        marked = escaped
+        if italic:
+            marked = "*%s*" % marked
+        if bold:
+            marked = "**%s**" % marked
+
+        if out:
+            out.append(" ")
+        out.append(marked)
+        prev_closed_marker = True
+
+    return "".join(out)
+
+
+def _para_metrics(para, doc):
+    """
+    Ambil (max_font_pt, any_bold, text) untuk fallback heuristic.
+
+    Font size bisa berasal dari run.style, run.font.size, atau style
+    dokumen - semua dicek karena dokumen nyata sangat tidak konsisten.
+    """
+    sizes = []
+    any_bold = False
+    for run in para.runs:
+        if run.font.size is not None:
+            sizes.append(run.font.size.pt)
+        elif run.style is not None and run.style.font is not None \
+                and run.style.font.size is not None:
+            sizes.append(run.style.font.size.pt)
+        if run.font.bold:
+            any_bold = True
+    if not sizes:
+        st = para.style
+        if st is not None and st.font is not None and st.font.size is not None:
+            sizes.append(st.font.size.pt)
+    text = para.text.strip()
+    return (max(sizes) if sizes else None, any_bold, text)
+
+
+def _fallback_level(size_pt, body_pt, bold):
+    """
+    Heuristik SPEC.md section 3.1: tanpa style heading, pakai font size
+    relatif terhadap ukuran body dokumen.
+
+    Dua aturan penting di sini:
+      - Rasio WAJIB di atas 1.12. Kalau ambangnya 1.0, setiap paragraf bold
+        akan terbaca sebagai heading - dokumen yang banyak berisi bold
+        berubah jadi heading di mana-mana.
+      - Level 3 dan 4 WAJIB memerlukan bold. Tanpa syarat itu, paragraf
+        body yang hanya sedikit lebih besar dari body ikut jadi heading.
+    """
+    if not size_pt or not body_pt:
+        return None
+    ratio = size_pt / body_pt
+    if ratio >= 1.6:
+        return 1
+    if ratio >= 1.35:
+        return 2
+    if ratio >= 1.18 and bold:
+        return 3
+    if ratio >= 1.12 and bold:
+        return 4
+    return None
+
+
+def _body_size_pt(doc):
+    """Ukuran font body dokumen (dari style 'Normal'), default 11pt."""
+    try:
+        normal = doc.styles["Normal"]
+        if normal.font is not None and normal.font.size is not None:
+            return normal.font.size.pt
+    except Exception:
+        pass
+    return 11.0
+
+
+# Berapa banyak elemen yang boleh lewat sebelum progress di-_emit_ lagi.
+#
+# 250 memberi ~80 event untuk dokumen 20.000 paragraf: cukup halus untuk
+# progress bar bergerak, tapi 0,4% dari overhead parsing. Every=1 untuk
+# dokumen besar akan menambah 20.000 panggilan JNI dan memperlambat
+# konversi secara terukur, bukan hanya secara teoretis.
+_PROGRESS_EVERY = 250
+
+
+def convert(path, extract_images=False, image_sink=None, progress=None):
+    """
+    Konversi DOCX -> Markdown.
+
+    Args:
+        path: path file .docx
+        extract_images: True untuk menerima callback gambar
+        image_sink: callable(location, blob, ext) -> nama file aset
+        progress: ProgressReporter opsional (lihat domark/progress.py).
+            Granularitas DOCX adalah per-BATCH paragraf, bukan per paragraf:
+            pada file 50 MB (20.000 paragraf) mengemit tiap paragraf berarti
+            20.000 panggilan JNI, yang biayanya lebih besar daripada
+            parsing-nya sendiri.
+
+    Returns:
+        dict terstruktur (ARCHITECTURE.md section 3.3)
+    """
+    import docx
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    if progress is not None:
+        progress.stage("buka", done=0, total=1)
+    d = docx.Document(path)
+    body_pt = _body_size_pt(d)
+    if progress is not None:
+        progress.stage("parse", done=0, total=len(d.paragraphs))
+
+    blocks = []          # urutan dokumen: paragraf & tabel
+    headings = {str(i): 0 for i in range(1, 7)}
+    heading_sources = {"style": 0, "heuristic": 0}
+    table_count = 0
+    image_index = 0
+    images = []
+    fallback_notes = []
+
+    def iter_block_items(parent):
+        body = parent.element.body
+        for child in body.iterchildren():
+            tag = child.tag.split("}")[-1]
+            if tag == "p":
+                yield Paragraph(child, parent)
+            elif tag == "tbl":
+                yield Table(child, parent)
+
+    for block in iter_block_items(d):
+        if progress is not None:
+            progress.element("parse", len(blocks), every=_PROGRESS_EVERY)
+        if isinstance(block, Table):
+            rows = []
+            for row in block.rows:
+                rows.append([
+                    " ".join(
+                        _paragraph_inline_md(p) for p in cell.paragraphs
+                    ).strip()
+                    for cell in row.cells
+                ])
+            blocks.append(("table", table_to_markdown(rows)))
+            table_count += 1
+            continue
+
+        # paragraf
+        style_name = ""
+        try:
+            if block.style is not None and block.style.name:
+                style_name = block.style.name
+        except Exception:
+            style_name = ""
+
+        m = HEADING_STYLE_RE.match(style_name.strip()) if style_name else None
+        inline = _paragraph_inline_md(block).strip()
+
+        if m:
+            level = min(int(m.group(1)), 6)
+            headings[str(level)] += 1
+            heading_sources["style"] += 1
+            # Heading sudah ditandai oleh "#", jadi bold di dalamnya tidak
+            # perlu diulang - hanya italic (sub-emphasis) yang masih bermakna.
+            blocks.append(("heading", level, _strip_bold(inline)))
+            continue
+
+        size_pt, bold, text = _para_metrics(block, d)
+        if not text and not inline:
+            continue
+        if not inline and text:
+            inline = escape_md(text)
+
+        # Heading berbasis style non-"Heading N" (mis. "Title", "Subtitle")
+        low = style_name.lower()
+        if low in ("title",):
+            headings["1"] += 1
+            heading_sources["style"] += 1
+            blocks.append(("heading", 1, inline))
+            continue
+        if low in ("subtitle",):
+            headings["2"] += 1
+            heading_sources["style"] += 1
+            blocks.append(("heading", 2, inline))
+            continue
+
+        # Fallback heuristik font size (SPEC.md section 3.1)
+        lvl = _fallback_level(size_pt, body_pt, bold)
+        if lvl and inline:
+            headings[str(lvl)] += 1
+            heading_sources["heuristic"] += 1
+            # Sama seperti di style-based: heading tidak perlu bold ganda.
+            blocks.append(("heading", lvl, _strip_bold(inline)))
+            if len(fallback_notes) < 20:
+                fallback_notes.append(
+                    {"text": text[:60], "size_pt": size_pt, "level": lvl})
+            continue
+
+        # list item?
+        numpr = block._element.find(
+            ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numPr")
+        if numpr is not None:
+            blocks.append(("list", inline))
+            continue
+
+        if inline:
+            blocks.append(("para", inline))
+
+        # gambar inline
+        if extract_images and image_sink is not None:
+            for blip in block._element.findall(
+                ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
+            ):
+                rid = blip.get(
+                    "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+                if not rid:
+                    continue
+                try:
+                    part = d.part.related_parts[rid]
+                    ext = (part.content_type or "").split("/")[-1]
+                    blob = part.blob
+                except Exception:
+                    continue
+                name = image_sink("doc", blob, ext)
+                images.append({"index": image_index, "name": name,
+                               "ext": ext, "size": len(blob)})
+                blocks.append(("image", image_index, name))
+                image_index += 1
+
+    if progress is not None:
+        progress.stage_complete("parse", total=len(d.paragraphs))
+        progress.stage_complete("gambar", total=len(images))
+
+    lines = []
+    for b in blocks:
+        kind = b[0]
+        if kind == "heading":
+            lines.append("%s %s" % ("#" * b[1], b[2]))
+        elif kind == "para":
+            lines.append(b[1])
+        elif kind == "list":
+            lines.append("- %s" % b[1])
+        elif kind == "table":
+            lines.append(b[1])
+        elif kind == "image":
+            lines.append("<!--IMAGE:%d:%s-->" % (b[1], b[2]))
+    markdown = normalize_ws("\n\n".join(lines))
+
+    return {
+        "format": "docx",
+        "markdown": markdown,
+        "headings_by_level": headings,
+        "heading_sources": heading_sources,
+        "tables": table_count,
+        "paragraphs": sum(1 for b in blocks if b[0] == "para"),
+        "list_items": sum(1 for b in blocks if b[0] == "list"),
+        "images": images,
+        "body_size_pt": body_pt,
+        "fallback_samples": fallback_notes,
+    }

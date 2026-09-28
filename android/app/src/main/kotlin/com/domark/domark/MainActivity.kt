@@ -1,0 +1,183 @@
+package com.domark.domark
+
+// FASE 0 SPIKE - rough on purpose.
+//
+// Native host for the Chaquopy bridge. Two things here are not negotiable,
+// they come straight from ARCHITECTURE.md:
+//   - section 3.1: Python must never run on the UI thread. Every call is
+//     dispatched onto Dispatchers.IO via Coroutines.
+//   - section 3.2: documents cross as a path, parse results as one JSON
+//     string, images as a raw byte array (never base64).
+
+import android.content.Intent
+import android.util.Log
+import androidx.annotation.NonNull
+import com.chaquo.python.PyObject
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : FlutterActivity() {
+
+    private companion object {
+        const val CHANNEL = "com.domark/converter"
+        const val TAG = "DoMarkSpike"
+    }
+
+    // Background pool for Python work. ARCHITECTURE.md section 3.1.
+    private val pythonScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+            .setMethodCallHandler { call, result -> handle(call, result) }
+        ProgressBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
+        OutputStore.attach(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger,
+        )
+        SpikeBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
+        SpikeFileImport.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (SpikeFileImport.onActivityResult(requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        val path: String? = call.argument("path")
+
+        pythonScope.launch {
+            try {
+                if (!Python.isStarted()) {
+                    Python.start(AndroidPlatform(applicationContext))
+                }
+                val spike = Python.getInstance().getModule("spike")
+
+                when (call.method) {
+                    "manifest" -> result.success(spike.callAttr("spike_manifest").toString())
+
+                    "spikeProgress" -> {
+                        val fn = call.argument<String>("fn") ?: "report"
+                        val n = call.argument<Int>("n") ?: 10
+                        val sleepMs = call.argument<Int>("sleepMs") ?: 350
+                        val mod = Python.getInstance().getModule("spike_progress")
+                        // Sengaja TIDAK result.success() sebelum panggilan
+                        // Python selesai: MethodChannel ini sengaja dibiarkan
+                        // pending supaya teruji apakah event tetap sampai ke Dart.
+                        val fnObj = when (fn) {
+                            "batch" -> mod.callAttr("spike_batch_process", n, sleepMs / 1000.0)
+                            "realdocx" -> mod.callAttr(
+                                "spike_real_docx",
+                                require(path),
+                                call.argument<Int>("every") ?: 2000,
+                            )
+                            else -> mod.callAttr("spike_report", n, sleepMs / 1000.0)
+                        }
+                        // PENTING: toString() dipanggil DI THREAD INI (thread
+                        // Python), bukan di dalam withContext(Main).
+                        // PyObject.toString() butuh GIL; menjalankannya di main
+                        // thread memblokir UI, dan pada spike ini membuat
+                        // result.success() tidak pernah terkirim sama sekali.
+                        val payload: String = fnObj.toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    "convertDocument" -> {
+                        val imageMode = call.argument<String>("imageMode") ?: "obsidian"
+                        val writeOutput = call.argument<Boolean>("writeOutput") ?: false
+                        // `jobId` dibuat oleh Dart lalu diteruskan apa adanya.
+                        // Python tidak pernah membuat id sendiri, jadi
+                        // progress dari pekerjaan lama mustahil sampai ke
+                        // pekerjaan baru.
+                        val jobId: String? = call.argument("jobId")
+                        val api = Python.getInstance().getModule("domark.api")
+
+                        // `toString()` WAJIB dipanggil di thread ini (thread
+                        // Python), bukan di main thread: PyObject butuh GIL,
+                        // dan menjalankannya di main thread memblokir UI.
+                        // L1: balas ini JSON hasil `json.dumps`, bukan repr.
+                        val payload: String = api.callAttr(
+                            "convert_document",
+                            require(path),
+                            imageMode,
+                            writeOutput,
+                            jobId,
+                        ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    "spikeDocx" -> result.success(
+                        spike.callAttr("spike_docx", require(path)).toString()
+                    )
+
+                    "spikePptx" -> result.success(
+                        spike.callAttr("spike_pptx", require(path)).toString()
+                    )
+
+                    "spikeXlsx" -> result.success(
+                        spike.callAttr("spike_xlsx", require(path)).toString()
+                    )
+
+                    "spikePdf" -> result.success(
+                        spike.callAttr("spike_pdf", require(path)).toString()
+                    )
+
+                    "spikeExtractImage" -> {
+                        val index = call.argument<Int>("index") ?: 0
+                        val tuple = spike.callAttr(
+                            "spike_extract_image", require(path), index
+                        ).asList()
+                        val meta: String = tuple[1].toString()
+                        // On a Python-side error the first element is None.
+                        // Guard it, otherwise toJava() NPEs and we lose the
+                        // real error message from the Python traceback.
+                        if (tuple[0] == null) {
+                            withContext(Dispatchers.Main) {
+                                result.error("SPIKE_PY_ERROR", "python returned no bytes", meta)
+                            }
+                        } else {
+                            // Raw byte array straight out of Python bytes.
+                            // No base64 anywhere on this path.
+                            val bytes: ByteArray = tuple[0].toJava(ByteArray::class.java)
+                            // MethodChannel codecs already know Uint8List, so
+                            // the byte array crosses as binary, not text.
+                            withContext(Dispatchers.Main) {
+                                result.success(mapOf("bytes" to bytes, "meta" to meta))
+                            }
+                        }
+                    }
+
+                    else -> withContext(Dispatchers.Main) {
+                        result.notImplemented()
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "spike call failed: ${call.method}", t)
+                withContext(Dispatchers.Main) {
+                    result.error(
+                        "SPIKE_ERROR",
+                        "${t::class.java.simpleName}: ${t.message}",
+                        Log.getStackTraceString(t)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun require(path: String?): String =
+        path ?: throw IllegalArgumentException("missing 'path' argument")
+}

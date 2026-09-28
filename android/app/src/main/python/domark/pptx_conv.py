@@ -1,0 +1,148 @@
+"""
+PPTX -> Markdown (SPEC.md section 3.2).
+
+Aturan:
+  - Setiap slide -> `## Slide N: <Judul>`
+  - Teks dengan formatting asli dipertahankan (bold/italic)
+  - Antar slide dipisahkan divider `---`
+"""
+
+from .common import escape_md, is_cjk, normalize_ws, xml_escape
+
+
+def _para_md(para):
+    """Paragraf text-frame -> Markdown inline (bold/italic)."""
+    parts = []
+    for run in para.runs:
+        t = run.text or ""
+        if not t:
+            continue
+        t = escape_md(t)
+        f = run.font
+        if f is not None:
+            if f.bold:
+                t = "**%s**" % t
+            if f.italic:
+                t = "*%s*" % t
+            if f.underline:
+                t = "<u>%s</u>" % t
+        parts.append(t)
+    return "".join(parts).strip()
+
+
+def _img_ph(rec):
+    """Placeholder gambar, diganti link final oleh pipeline."""
+    return "<!--IMAGE:%d:%s-->" % (rec["index"], rec["name"])
+
+
+def _shape_md(shape):
+    """Ambil teks dari satu shape."""
+    out = []
+    if shape.has_text_frame:
+        for para in shape.text_frame.paragraphs:
+            t = _para_md(para)
+            if t:
+                out.append(t)
+    if getattr(shape, "has_table", False) and shape.has_table:
+        from .common import table_to_markdown
+        rows = []
+        for row in shape.table.rows:
+            rows.append([c.text.strip() for c in row.cells])
+        t = table_to_markdown(rows)
+        if t:
+            out.append(t)
+    return out
+
+
+def convert(path, extract_images=False, image_sink=None, progress=None):
+    """
+    Konversi PPTX -> Markdown (SPEC.md section 3.2).
+
+    Granularitas progress adalah per-SLIDE: deck jarang punya ribuan slide,
+    jadi mengemit per slide cukup halus tanpa perlu penghematan event.
+    """
+    from pptx import Presentation
+
+    if progress is not None:
+        progress.stage("buka", done=0, total=1)
+    prs = Presentation(path)
+    n_slides = len(prs.slides)
+    if progress is not None:
+        progress.stage("parse", done=0, total=n_slides)
+
+    slides = []
+    images = []
+    image_index = 0
+    pic_type = 13  # MSO_SHAPE_TYPE.PICTURE
+
+    for i, slide in enumerate(prs.slides, start=1):
+        title = None
+        try:
+            if slide.shapes.title is not None:
+                title = slide.shapes.title.text_frame.text.strip() or None
+        except Exception:
+            title = None
+
+        body = []
+        slide_images = []
+        for shape in slide.shapes:
+            # gambar
+            try:
+                if shape.shape_type == pic_type:
+                    if extract_images and image_sink is not None:
+                        ext = shape.image.ext
+                        name = image_sink("slide-%d" % i, shape.image.blob, ext)
+                        rec = {"index": image_index, "name": name, "ext": ext,
+                               "size": len(shape.image.blob), "slide": i}
+                        images.append(rec)
+                        slide_images.append(image_index)
+                        body.append(_img_ph(rec))
+                        image_index += 1
+                    else:
+                        slide_images.append(None)
+                    continue
+            except Exception:
+                pass
+
+            # lewati title (sudah jadi heading)
+            try:
+                if shape == slide.shapes.title:
+                    continue
+            except Exception:
+                pass
+
+            for t in _shape_md(shape):
+                if t:
+                    body.append(t)
+
+        slides.append({
+            "index": i,
+            "title": title,
+            "body": body,
+            "image_indices": [x for x in slide_images if x is not None],
+        })
+        if progress is not None:
+            progress.stage("parse", done=i, total=n_slides)
+
+    if progress is not None:
+        progress.stage_complete("parse", total=n_slides)
+        progress.stage_complete("gambar", total=len(images))
+        progress.stage_complete("rakit", total=1)
+
+    # SPEC.md section 3.2: setiap slide diawali `## Slide N: <Judul>`,
+    # dan antar slide dipisahkan divider `---`.
+    blocks = []
+    for s in slides:
+        chunk = ["## Slide %d: %s" % (s["index"], s["title"] or "(tanpa judul)")]
+        chunk.extend(s["body"])
+        blocks.append("\n\n".join(chunk))
+    markdown = normalize_ws("\n\n---\n\n".join(blocks))
+
+    return {
+        "format": "pptx",
+        "markdown": markdown,
+        "slide_count": len(slides),
+        "slides": slides,
+        "images": images,
+        "divider": "---",
+    }

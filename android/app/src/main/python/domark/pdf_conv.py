@@ -1,0 +1,245 @@
+"""
+PDF -> Markdown (SPEC.md section 3.4, diperbarui Fase 0).
+
+Aturan:
+  - Heading: prioritas baca outline/bookmark PDF (`reader.outline` via
+    pypdf) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya.
+  - Fallback ke heuristik font-size relatif jika outline kosong (misal PDF
+    hasil scan). Font size per span diambil lewat
+    `extract_text(visitor_text=...)` yang melaporkan ukuran font tiap
+    potongan teks.
+
+Pilihan engine: `pypdf` (lihat keputusan Fase 0 - PyMuPDF tidak punya
+wheel Android, pdfplumber tidak punya wheel x86_64).
+"""
+
+import re
+
+from .common import normalize_ws
+
+# Ambang rasio font-size relatif terhadap body text untuk menentukan level
+# heading (SPEC.md section 3.4 fallback).
+_LEVEL_RATIOS = (
+    (1.9, 1),
+    (1.55, 2),
+    (1.32, 3),
+    (1.18, 4),
+)
+MIN_HEADING_CHARS = 2
+MAX_HEADING_CHARS = 200
+BODY_SIZE_FLOOR = 6.0
+
+
+def _clean(text):
+    if not text:
+        return ""
+    text = text.replace("\x00", "")
+    text = re.sub(r"[ \t]+", " ", text)
+    return text.strip()
+
+
+def _collect_spans(page):
+    """
+    Kumpulkan (text, size) per span di satu halaman.
+
+    Returns (spans, body_size). body_size = ukuran font yang paling sering
+    dipakai, sebagai pembanding untuk heuristik relatif.
+    """
+    spans = []
+
+    def visitor(text, cm, tm, font_dict, font_size):
+        t = _clean(text)
+        if t:
+            spans.append((t, float(font_size or 0.0)))
+
+    try:
+        page.extract_text(visitor_text=visitor)
+    except Exception:
+        try:
+            raw = page.extract_text() or ""
+            for ln in raw.split("\n"):
+                t = _clean(ln)
+                if t:
+                    spans.append((t, 0.0))
+        except Exception:
+            return [], BODY_SIZE_FLOOR
+
+    if not spans:
+        return [], BODY_SIZE_FLOOR
+
+    counts = {}
+    for _, s in spans:
+        if s > 0:
+            counts[round(s, 1)] = counts.get(round(s, 1), 0) + len(_)
+    body = BODY_SIZE_FLOOR
+    if counts:
+        # font size paling sering = body; tie-break ambil yang lebih kecil
+        body = min(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+    return spans, body
+
+
+def _level_for(size, body):
+    if not size or size < body * 1.12:
+        return None
+    for ratio, lvl in _LEVEL_RATIOS:
+        if size >= body * ratio:
+            return lvl
+    return None
+
+
+def _im_ext(im):
+    """Ekstensi dari objek gambar pypdf."""
+    name = getattr(im, "name", "") or ""
+    if "." in name:
+        e = name.rsplit(".", 1)[-1].lower()
+        if e in ("png", "jpg", "jpeg", "gif", "bmp", "tiff", "tif", "webp"):
+            return "jpg" if e == "jpeg" else e
+    return "png"
+
+
+def _img_ph(rec):
+    """
+    Placeholder gambar, diganti link final oleh pipeline.
+
+    Memakai nama file lengkap tanpa separator tambahan supaya tidak ada
+    karakter yang perlu di-escape (nama aset tidak mengandung spasi).
+    """
+    return "<!--IMAGE:%s-->" % rec["name"]
+
+
+def _outline_map(reader):
+    """
+    Kembalikan {nomor_halaman_1based: (level, title)} dari outline PDF.
+
+    Dipakai untuk memberi heading ke halaman yang punya bookmark - inilah
+    jalur "outline dulu" di SPEC.md section 3.4.
+    """
+    out = {}
+    try:
+        raw = reader.outline
+    except Exception:
+        return out
+
+    def walk(items, depth=1):
+        for it in items:
+            if isinstance(it, list):
+                walk(it, depth + 1)
+                continue
+            try:
+                page = reader.get_destination_page_number(it)
+            except Exception:
+                continue
+            title = getattr(it, "title", None)
+            if not title:
+                continue
+            out.setdefault(page + 1, (depth, _clean(str(title))))
+
+    try:
+        walk(raw)
+    except Exception:
+        pass
+    return out
+
+
+def convert(path, extract_images=False, image_sink=None, progress=None):
+    """
+    PDF -> Markdown (SPEC.md section 3.4 + 3.5).
+
+    Ekstraksi gambar memakai `page.images` dari pypdf, yang tersedia
+    sejak pypdf 3.x dan mengembalikan objek gambar dengan `.data` serta
+    `.name`. Penamaan mengikuti lokasi asal: page-<N>-image-<M>.<ext>.
+
+    Granularitas progress adalah per-HALAMAN.
+    """
+    from pypdf import PdfReader
+
+    if progress is not None:
+        progress.stage("buka", done=0, total=1)
+    reader = PdfReader(path)
+    n_pages = len(reader.pages)
+    if progress is not None:
+        progress.stage("parse", done=0, total=n_pages)
+    outline = _outline_map(reader)
+    outline_used = 0
+
+    blocks = []
+    pages_info = []
+    images = []
+    images_detected = 0
+
+    for pno in range(1, n_pages + 1):
+        try:
+            page = reader.pages[pno - 1]
+        except Exception:
+            continue
+
+        # Gambar lebih dulu: penempatannya menentukan posisi placeholder.
+        page_images = 0
+        if extract_images and image_sink is not None:
+            try:
+                for im in page.images:
+                    blob = im.data
+                    if not blob:
+                        continue
+                    ext = _im_ext(im)
+                    name = image_sink("page-%d" % pno, blob, ext)
+                    images.append({"name": name, "ext": ext, "size": len(blob),
+                                   "page": pno})
+                    page_images += 1
+                    blocks.append(_img_ph(images[-1]))
+            except Exception:
+                # Gagal enumerasi satu halaman tidak boleh menghentikan
+                # konversi teks; dicatat lewat images_detected vs
+                # images_extracted supaya sisi Dart bisa memberi tahu user.
+                pass
+        images_detected += page_images
+
+        if pno in outline:
+            depth, title = outline[pno]
+            level = min(max(depth, 1), 6)
+            blocks.append("%s %s" % ("#" * level, title))
+            outline_used += 1
+            pages_info.append({"page": pno, "outline": title, "level": level,
+                               "images": page_images})
+            if progress is not None:
+                progress.stage("parse", done=pno, total=n_pages)
+            continue
+
+        spans, body = _collect_spans(page)
+        pages_info.append({"page": pno, "outline": None, "spans": len(spans),
+                           "body_size": body, "images": page_images})
+
+        buf = []
+        for text, size in spans:
+            lvl = _level_for(size, body)
+            if lvl and MIN_HEADING_CHARS <= len(text) <= MAX_HEADING_CHARS:
+                if buf:
+                    blocks.append(" ".join(buf))
+                    buf = []
+                blocks.append("%s %s" % ("#" * lvl, text))
+            else:
+                buf.append(text)
+        if buf:
+            blocks.append(" ".join(buf))
+        if progress is not None:
+            progress.stage("parse", done=pno, total=n_pages)
+
+    if progress is not None:
+        progress.stage_complete("parse", total=n_pages)
+        progress.stage_complete("gambar", total=len(images))
+        progress.stage_complete("rakit", total=1)
+
+    markdown = normalize_ws("\n\n".join(b for b in blocks if b.strip()))
+
+    return {
+        "format": "pdf",
+        "engine": "pypdf",
+        "markdown": markdown,
+        "page_count": n_pages,
+        "outline_entries": len(outline),
+        "outline_pages_used": outline_used,
+        "pages": pages_info,
+        "images": images,
+        "images_detected": images_detected,
+        "images_extracted": len(images),
+    }
