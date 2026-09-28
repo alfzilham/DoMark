@@ -1,0 +1,285 @@
+// Alur happy path konversi (Fase 4 Batch 3).
+//
+// Menyatukan tiga hal yang sebelumnya terpisah: impor file, gerbang
+// validasi, dan menjalankan konversi.
+//
+// URUTAN YANG WAJIB DIPERHATIKAN - ini inti dari orkestrasi ini:
+//
+//   1. Picker (impor ke internal storage)
+//   2. Validasi: format, ukuran, kuota   <- SEBELUM keluar biaya
+//   3. Konversi (progress streaming)
+//   4. Validasi hasil (gerbang dari ARCHITECTURE.md section 4)
+//   5. Kuota baru bertambah DI SINI, setelah (4) lolos
+//   6. Simpan ke Riwayat
+//
+// Kenapa (5) setelah (4): kalau kuota bertambah sebelum validasi hasil,
+// satu dokumen corrupt cukup menghabiskan kuota user. User membayar kuota
+// untuk hasil, bukan untuk usaha. Konsekuensinya ada celah yang tidak bisa
+// ditutup tanpa transaksi lintas lapisan - user bisa memulai lalu
+// membatalkan, lalu mencoba lagi tanpa dibayar. Itu diterima; cara
+// menutupnya adalah rate limiting, bukan menghitung lebih awal.
+//
+// Kenapa (2) sebelum (3): konversi 50 MB memakan 71 detik. Menjalankan itu
+// baru lalu memberitahu user file-nya melebihi batas adalah cara-Сара yang
+// paling membuang waktu dan kesabaran.
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/platform_channel/document_importer_channel.dart';
+import '../../../core/providers.dart';
+import 'conversion_controller.dart';
+import 'quota_guard.dart';
+
+/// Tahap alur yang dilihat UI.
+enum FlowStage {
+  /// Belum ada file dipilih.
+  picking,
+
+  /// File sudah disalin, menunggu konfirmasi user.
+  confirming,
+
+  /// Sedang memvalidasi format/ukuran/kuota.
+  validating,
+
+  /// Sedang mengonversi.
+  converting,
+
+  /// Sudah selesai.
+  done,
+}
+
+/// Alur konversi lengkap, dari picker sampai hasil.
+class ConvertFlowState {
+  const ConvertFlowState({
+    this.stage = FlowStage.picking,
+    this.document,
+    this.quota,
+    this.conversion,
+    this.message,
+    this.historyId,
+  });
+
+  final FlowStage stage;
+
+  /// File yang sudah diimpor. Non-null begitu picker selesai.
+  final ImportedDocument? document;
+
+  /// Hasil pengecekan kuota. Non-null setelah [FlowStage.validating].
+  final QuotaCheck? quota;
+
+  /// State dari [ConversionController].
+  final AsyncValue<ConversionState>? conversion;
+
+  /// Pesan error atau informasi yang layak ditampilkan.
+  final String? message;
+
+  /// Id entry Riwayat, kalau sudah tersimpan.
+  final int? historyId;
+
+  bool get isBusy =>
+      stage == FlowStage.validating || stage == FlowStage.converting;
+
+  /// Tombol "Convert" hanya aktif kalau semua gerbang lolos.
+  ///
+  /// Menampilkan tombol aktif yang pasti ditolak lebih buruk daripada
+  /// tombol yang terlihat grey beserta alasannya.
+  bool get canConvert =>
+      stage == FlowStage.confirming &&
+      document != null &&
+      quota?.allowed == true;
+
+  ConvertFlowState copyWith({
+    FlowStage? stage,
+    ImportedDocument? document,
+    QuotaCheck? quota,
+    AsyncValue<ConversionState>? conversion,
+    String? message,
+    int? historyId,
+    bool clearMessage = false,
+  }) {
+    return ConvertFlowState(
+      stage: stage ?? this.stage,
+      document: document ?? this.document,
+      quota: quota ?? this.quota,
+      conversion: conversion ?? this.conversion,
+      message: clearMessage ? null : (message ?? this.message),
+      historyId: historyId ?? this.historyId,
+    );
+  }
+}
+
+final convertFlowProvider =
+    NotifierProvider<ConvertFlowController, ConvertFlowState>(
+  ConvertFlowController.new,
+);
+
+class ConvertFlowController extends Notifier<ConvertFlowState> {
+  @override
+  ConvertFlowState build() => const ConvertFlowState();
+
+  /// Buka picker. Batal TIDAK menghasilkan error state - user sengaja
+  /// memilih tidak melanjutkan, dan menampilkan error untuk keputusan
+  /// yang memang dia ambil sendiri akan merusak rasa kendali user
+  /// atas app-nya.
+  Future<void> pick() async {
+    state = const ConvertFlowState();
+    try {
+      final doc = await DocumentImporterChannel.pickAndCopy();
+      state = ConvertFlowState(
+        stage: FlowStage.confirming,
+        document: doc,
+      );
+      await revalidate();
+    } on ImportFailure catch (e) {
+      if (e.isCancellation) {
+        state = const ConvertFlowState();
+        return;
+      }
+      state = ConvertFlowState(message: e.userMessage);
+    }
+  }
+
+  /// Jalankan gerbang validasi: format, ukuran, kuota.
+  ///
+  /// Dipanggil ulang kalau user membuka ulang halaman konfirmasi, supaya
+  /// kuota yang baru saja terpakai user lain (misal setelah app lama
+  ///conds) tidak membuat tombol aktif padahal kuota sudah habis.
+  Future<void> revalidate() async {
+    final doc = state.document;
+    if (doc == null) return;
+
+    state = state.copyWith(stage: FlowStage.validating, clearMessage: true);
+    try {
+      // `databaseProvider` itu `FutureProvider`, jadi harus di-`await`.
+      // `ref.read(...).requireValue` melempar kalau DB belum terbuka -
+      // dan itu kondisi nyata: user bisa menekan CTA sebelum gate
+      // first-launch selesai membuka database terenkripsi.
+      final db = await ref.read(databaseProvider.future);
+      final guard = QuotaGuard(db);
+      final quota = await guard.check(
+        fileSizeBytes: doc.copiedBytes,
+        format: doc.format,
+      );
+      state = state.copyWith(
+        stage: quota.allowed ? FlowStage.confirming : FlowStage.validating,
+        quota: quota,
+        clearMessage: quota.allowed,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        stage: FlowStage.validating,
+        message: 'Tidak bisa memeriksa kuota: $e',
+      );
+    }
+  }
+
+  /// Jalankan konversi, lalu simpan ke Riwayat kalau berhasil.
+  ///
+  /// Mengembalikan true kalau hasil berhasil disimpan. Sengaja tidak
+  /// melempar - pemanggil UI hanya perlu tahu berhasil atau tidak, dan pesan
+  /// errornya sudah ada di [ConvertFlowState.message].
+  Future<bool> convert() async {
+    final doc = state.document;
+    if (doc == null || !state.canConvert) return false;
+
+    final controller = ref.read(conversionControllerProvider.notifier);
+    state = state.copyWith(
+      stage: FlowStage.converting,
+      clearMessage: true,
+    );
+
+    await controller.start(doc.path, displayName: doc.displayName);
+
+    final result = ref.read(conversionControllerProvider);
+    if (result.hasError) {
+      state = state.copyWith(
+        stage: FlowStage.confirming,
+        conversion: result,
+        message: result.userMessage,
+      );
+      return false;
+    }
+
+    final converted = result.asData?.value;
+    if (converted == null || converted.markdown == null) {
+      state = state.copyWith(
+        stage: FlowStage.confirming,
+        conversion: result,
+        message: 'Konversi selesai tapi hasilnya tidak terbaca.',
+      );
+      return false;
+    }
+
+    // Validasi hasil sudah dijalankan di dalam controller (gerbang
+    // ARCHITECTURE.md section 4). Sampai sini berarti markdown lolos.
+
+    // Kuota baru bertambah sekarang - setelah validasi hasil, bukan
+    // sebelumnya.
+    try {
+      final db = await ref.read(databaseProvider.future);
+      final guard = QuotaGuard(db);
+      await guard.recordSuccess();
+    } catch (e) {
+      // Gagal mencatat kuota tidak boleh membatalkan hasil yang sudah
+      // berhasil. User harus tetap bisa memakai dokumennya; pencatatan
+      // kuota yang gagal akan ketahuan di pemakaian berikutnya.
+      // Dicatat sebagai pesan tanpa mengubah state jadi gagal.
+      state = state.copyWith(
+        message: 'Dokumen siap, tapi pencatatan kuota gagal: $e',
+      );
+    }
+
+    final historyId = await _saveHistory(doc, converted);
+    state = state.copyWith(
+      stage: FlowStage.done,
+      conversion: result,
+      historyId: historyId,
+    );
+    return true;
+  }
+
+  /// Simpan satu entry Riwayat.
+  Future<int?> _saveHistory(
+    ImportedDocument doc,
+    ConversionState converted,
+  ) async {
+    try {
+      final db = await ref.read(databaseProvider.future);
+      final output = converted.outputPath;
+      return await db.addConversion(
+        sourceFileName: doc.displayName,
+        sourceFormat: doc.format,
+        outputPath: output,
+        outputType: output != null && output.endsWith('.zip') ? 'zip' : 'md',
+        characterCount: converted.markdown?.length ?? 0,
+        assetCount: converted.imageCount,
+        sourceSizeBytes: doc.copiedBytes,
+      );
+    } catch (e) {
+      // Hasil konversi tetap sahih walau gagal masuk daftar. Riwayat
+      // adalah indeks navigasi, bukan syarat konversi berhasil.
+      state = state.copyWith(
+        message: 'Dokumen siap, tapi gagal disimpan ke riwayat: $e',
+      );
+      return null;
+    }
+  }
+
+  /// Kembali ke awal, membuang semua state alur.
+  void reset() {
+    ref.read(conversionControllerProvider.notifier).reset();
+    state = const ConvertFlowState();
+  }
+}
+
+/// Thumbnail halaman pertama, kalau formatnya mendukung.
+///
+/// Sengaja TIDAK di-cache di Dart: `DocumentImporter` sudah cache di Kotlin
+/// dengan key yang invalidated saat file berubah. Cache kedua hanya
+/// menambah tempat yang bisa tidak sinkron.
+final documentThumbnailProvider =
+    FutureProvider.autoDispose.family<DocumentThumbnail, String>(
+  (ref, path) => DocumentImporterChannel.firstPageThumbnail(path),
+);

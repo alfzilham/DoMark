@@ -301,8 +301,9 @@ Tidak ada benchmark baru di fase ini — semua konversi masih on-device lewat pi
 ### Task
 - [x] **Batch 0 — spike pembuktian** (progress streaming on-device, copy `content://`, thumbnail) — selesai, lihat "Catatan Implementasi — Batch 0"
 - [x] **Batch 1 — kontrak inti tanpa UI** (`ConversionProgress` + `jobId`, EventChannel wrapper, `progress_cb` per format, `conversionControllerProvider`) — selesai, lihat "Catatan Implementasi — Batch 1"
-- [ ] **Batch 2** — liquid fill ke progress riil + tabel checkpoint Drift (schema v3) + `quotaGuard`
-- [ ] **Batch 3** — happy path Home (CTA → action sheet → pilih → konfirmasi → progress → hasil)
+- [x] **Batch 2** — liquid fill, checkpoint resume, `quotaGuard` — selesai, lihat "Catatan Implementasi — Batch 2"
+- [x] **Batch 3a** — impor file ke produksi + orkestrasi alur (`ConvertFlowController`, gerbang validasi, urutan kuota) — selesai, lihat "Catatan Implementasi — Batch 3"
+- [ ] **Batch 3b** — UI Home: action sheet, halaman konfirmasi, progress liquid fill tersambung ke alur
 - [ ] **Batch 4** — Riwayat + Preview (Preview = Premium; free tier hanya Copy/Share/Download)
 - [ ] **Batch 5** — error handling `SPEC.md` §7, notifikasi, polish
 
@@ -560,12 +561,107 @@ tidak bergantung pada jam device sama sekali.
 | `kResumeParseSupported` | 1 tes | terkunci `false` |
 | **Total suite** | `flutter test` | **180/180 hijau** |
 
+#### Catatan Implementasi — Batch 3 (impor file + orkestrasi alur)
+
+**Yang dibangun**
+
+| Bagian | Berkas | Isi |
+|---|---|---|
+| Native | `DocumentImporter.kt` | Picker SAF, salin ke internal storage, thumbnail PDF |
+| Dart | `core/platform_channel/document_importer_channel.dart` | `ImportedDocument`, `ImportFailure`, `DocumentThumbnail` |
+| Alur | `features/convert/application/convert_flow_controller.dart` | `ConvertFlowController`, orkestrasi 6 langkah |
+| Database | `AppDatabase.addConversion` | Simpan entry Riwayat |
+
+**Pindahan spike ke produksi**
+
+`SpikeFileImport` -> `DocumentImporter`. Yang terbukti di Fase 0a tetap dipakai
+apa adanya: `ACTION_OPEN_DOCUMENT` tanpa runtime permission, salinan
+bit-identik, 925 KB dalam 4 ms.
+
+Yang BERUBAH, dan alasannya:
+
+| # | Perubahan | Alasan |
+|---|---|---|
+| 1 | `FLAG_GRANT_PERSISTABLE_URI_PERMISSION` dihapus | Kita menyalin lalu membuang URI-nya, jadi grant persisten tidak pernah dipakai. Hanya menambah permission yang tak perlu. |
+| 2 | MIME type disempit ke 4 format sebenarnya | Spike memakai `application/octet-stream`, yang membuat DocumentsUI menampilkan semua file termasuk yang pasti ditolak. |
+| 3 | `importFromFileProvider` dan `importFromMediaStore` dibuang | Keduanya hanya untuk automasi tes, bukan jalur user. Dipakai hanya oleh harness. |
+| 4 | sha256 tidak lagi dihitung dua kali | Salinan 50 MB dibaca dua kali hanya untuk paranoia. Verifikasi gratis lewat perbandingan jumlah byte sudah menangkap kasus umum: salinan terpotong. Hash penuh jadi opsional lewat `verifyHash`. |
+| 5 | Nama file impor diberi suffix bila bentrok | Spike memakai `System.currentTimeMillis()` sebagai prefix. Itu hampir selalu unik, tapi bukan jaminan — dua impor dalam milidetik yang sama akan saling menimpa. |
+| 6 | Salinan yang jumlah byte-nya tidak cocok DIHAPUS | Semula file hasil tetap dikembalikan walau terpotong; itu akan sampai ke parser dan muncul sebagai error yang menyesatkan. Sekarang gagalnya eksplisit di titik yang benar. |
+
+**Keputusan yang TIDAK diambil sendiri: API picker**
+
+`registerForActivityResult` adalah API modern, tapi TIDAK bisa dipakai:
+`FlutterActivity` di Flutter 3.47.5 mewarisi `android.app.Activity` biasa,
+bukan `ComponentActivity`. Facts:
+
+- `androidx.activity:activity:1.8.1` **sudah ada** di dependency graph
+  (transitif lewat `androidx.fragment:1.7.1`), jadi migrasi tidak menambah
+  dependency baru.
+- Yang perlu diubah adalah host: `MainActivity : FlutterActivity` ->
+  `FlutterFragmentActivity`.
+
+Untuk sekarang `startActivityForResult` dipakai: deprecated hanya
+menghasilkan warning, sudah terbukti bekerja di device, dan tidak menyentuh
+struktur host. **Perlu keputusan: migrasi ke `FlutterFragmentActivity` atau
+tidak.** Nilainya (modernisasi API) kecil dibanding risikonya di tengah
+Fase 4.
+
+**Urutan yang dikunci tes**
+
+```
+picker -> validasi (format/ukuran/kuota) -> convert -> validasi hasil
+       -> KUOTA bertambah -> simpan riwayat
+```
+
+Dua aturan yang paling mudah bocor tanpa sengaja, dan keduanya punya
+tes khusus:
+
+- **Kuota tidak bertambah kalau konversi gagal.** Kalau bocor, satu
+  dokumen corrupt cukup menghabiskan kuota user. User membayar untuk
+  hasil, bukan untuk usaha.
+- **Kuota tidak bertambah kalau validasi hasil menolak.** Dokumen yang
+  ditolak tidak bisa dipakai, jadi tidak seharusnya dibayar.
+
+Celah yang diketahui dan diterima: user bisa memulai lalu membatalkan,
+lalu mencoba lagi tanpa dibayar. Menutupnya butuh rate limiting, bukan
+menghitung lebih awal.
+
+**Bug yang tertangkap di Batch 3**
+
+| # | Temuan | Dampak kalau tidak diperbaiki |
+|---|---|---|
+| 17 | `ref.read(databaseProvider).requireValue` pada `FutureProvider` | Melempar saat user menekan CTA sebelum DB terenkripsi selesai dibuka — kondisi nyata di produksi, bukan hanya di tes |
+| 18 | Batas 10 MB ditulis ulang di `document_importer_channel` | Dua sumber kebenaran untuk aturan yang sama. Kalau kuota diubah ke 20 MB, `QuotaGuard` mau menerima file 15 MB sementara getter masih bilang terlalu besar — dan yang salah diam-diam. |
+
+Bug 18 adalah kelas yang sama seperti `image_summary` (nomor 12): nilai
+kebenaran ditulis ulang di tempat lain, dan tidak ada yang mengunci kedua
+sisinya. Perbaikannya: `exceedsFreeLimit` memakai `kFreeMaxFileBytes`.
+
+**Verifikasi lokal**
+
+| Yang diuji | Jumlah tes | Hasil |
+|---|---|---|
+| Pembatalan picker bukan error | 2 | OK |
+| Gerbang format / ukuran | 3 | tombol mati + kuota utuh |
+| Urutan kuota setelah validasi hasil | 4 | 4 aturan terpenuhi |
+| Limit kuota menahan konversi ketiga | 1 | tombol mati + `convert()` menolak |
+| Gagal simpan riwayat tidak membatalkan hasil | 1 | OK |
+| `reset` membersihkan state | 1 | OK |
+| **Total suite** | `flutter test` | **192/192 hijau** |
+
+**Belum dikerjakan: UI**
+
+`ConvertFlowController` dan `DocumentImporterChannel` sudah siap, tapi
+halaman Home masih placeholder dengan CTA nonaktif. Action sheet, halaman konfirmasi, dan progress yang tersambung ke liquid fill belum dibangun.
+
 **Sisa yang belum dikerjakan (sengaja, masuk Batch 3+)**
 
-- Hompatibilitas resume yang benar-benar melanjutkan parse belum ada — lihat catatan jujur di `CheckpointRecorder` (`kResumeParseSupported = false`).
+- Kompatibilitas resume yang benar-benar melanjutkan parse belum ada — lihat catatan jujur di `CheckpointRecorder` (`kResumeParseSupported = false`).
 - Integrasi checkpoint ke halaman Home belum ada; tabel dan service sudah siap, tinggal disambungkan saat ada layar.
 - Preview, Riwayat, dan error state `SPEC.md` section 7 lengkap masih Batch 4-5.
 - Notifikasi push saat convert selesai belum ada (Batch 5).
+- Sinkronisasi NTP untuk anti-cheat kuota **ditunda ke v2** (`SPEC.md` section 6) - keputusan sudah diambil, bukan open question lagi. Deteksi rollback berbasis device-clock sudah cukup untuk skala kuota gratis.
 
 ### Acceptance Criteria
 - [ ] Given user gratis sudah convert 2 file hari ini, when mencoba convert file ke-3, then muncul pesan limit + waktu reset + CTA upgrade
@@ -607,6 +703,39 @@ tidak bergantung pada jam device sama sekali.
 - [ ] Testing menyeluruh mapping konversi dengan dokumen nyata (bukan hanya sampel sintetis) — terutama PDF kompleks dan DOCX tanpa style resmi
 - [ ] Uji ulang ukuran APK final setelah semua fitur masuk
 - [ ] QA end-to-end seluruh error state (`SPEC.md` section 7)
+- [ ] **Item teknis kecil (bukan prioritas):** migrasi picker file dari
+  `startActivityForResult` ke `registerForActivityResult`. **Sengaja
+  ditunda** - lihat catatan di bawah.
+
+
+#### Catatan Teknis — API picker file (ditunda ke Fase 6)
+
+**KEPUTUSAN: tidak migrasi ke `registerForActivityResult` sekarang.**
+
+Dipilih `startActivityForResult` yang sudah deprecated. Alasannya:
+
+- Deprecation hanya menghasilkan warning, bukan error, dan sudah terbukti
+  bekerja di device nyata.
+- API modern tidak bisa dipakai tanpa perubahan struktural: `FlutterActivity`
+  di Flutter 3.47.5 mewarisi `android.app.Activity` biasa, bukan
+  `ComponentActivity`, jadi `registerForActivityResult` tidak ada di sana.
+- Memindahkannya menuntut `MainActivity : FlutterFragmentActivity`.
+  Perubahan struktural semacam itu berisiko regresi luas - dan di tengah
+  Fase 4 yang sedang padat, manfaat kecil tidak sepadan dengan risikonya.
+
+**FAKTA YANG MENYEDERHANAKAN KEPUTUSAN INI:** `androidx.activity:activity:1.8.1`
+sudah ada di dependency graph (transitif lewat `androidx.fragment:1.7.1`).
+Jadi migrasi nanti **tidak menambah dependency baru** - hanya memindahkan
+host Activity. Kalau nanti dikerjakan, memeriksa `dependency graph` lagi
+tidak perlu; cukup ganti satu baris `extends`.
+
+**Kapan layak dikerjakan:** kalau Fase 4-5 sudah stabil, atau kalau mulai
+ada warning/error yang benar-benar mengganggu (misal lint CI diperlakukan sebagai error,
+atau OEM tertentu menolak `startActivityForResult`).
+
+**Yang sudah disiapkan supaya migrasi nanti murah:** picker sudah terpusat
+di `DocumentImporter.pick()`, dan `onActivityResult` sudah memeriksa
+`requestCode` sehingga jawaban milik pihak lain tidak pernah tertelan.
 
 ### Acceptance Criteria
 - [ ] Given audit kontras warna dijalankan pada seluruh token warna x kedua mode, then seluruh kombinasi teks/background memenuhi rasio minimal sesuai `DESIGN.md` section 7
@@ -638,6 +767,9 @@ Fase 6 (Polish & Hardening)
 
 ## Open Questions Global (di luar Fase 0)
 
-- **[Engineering]** Endpoint/mekanisme time-server untuk anti-cheat kuota harian — layanan spesifik mana yang dipakai? (`SPEC.md` section 14)
+- **[Engineering]** Endpoint/mekanisme time-server untuk anti-cheat kuota harian — layanan spesifik mana yang dipakai? (`SPEC.md` section 6)
+    - **✅ Terjawab — DITUNDA ke v2, tidak untuk MVP.** Sinkronisasi NTP tidak diaktifkan. Kuota gratis (2 file/hari) tidak sepadan dengan kompleksitas dan risiko tambahannya (dependency eksternal, pemilihan endpoint, perilaku saat offline/gagal). Deteksi rollback berbasis device-clock lewat antarmuka `TrustedClock` sudah cukup untuk skala kuota gratis — proteksi ini mencegah cheat kasual, bukan keamanan kritis seperti payment. Antarmuka `TrustedClock` disiapkan supaya NTP nanti cukup satu implementasi baru, bukan perubahan di banyak tempat. Dipertimbangkan kembali jika data pasca-rilis menunjukkan eksploitasi signifikan. `SPEC.md` section 6 sudah diperbarui.
 - **[Engineering]** Skema checkpoint/resume — granularity per-halaman atau per-elemen? (`ARCHITECTURE.md` section 8)
+    - **✅ Terjawab — per elemen besar, bukan per halaman.** Ditetapkan di Fase 4 Batch 2 dan sudah diimplementasikan di tabel `ConversionCheckpoints` (schemaVersion 3). Alasannya baseline terukur: docx 50 MB text-heavy butuh 71 detik, jadi checkpoint per file saja membuat user yang kehilangan progres di menit ke-9 mengulang 9 menit penuh. Granularitasnya mengikuti `ProgressReporter` persis (docx per 250 paragraf, pptx per slide, xlsx per sheet, pdf per halaman) supaya checkpoint jatuh di tempat yang sudah ada event-nya, tanpa menambah panggilan JNI.
+    - Catatan: resume yang benar-benar melanjutkan parse masih belum didukung (`kResumeParseSupported = false`). `ProgressReporter` hanya melaporkan indeks elemen selesai, tidak menyerahkan state internal parser. Checkpoint sekarang berfungsi sebagai pencatat posisi dan display progres tersimpan.
 - **[Product]** Apakah harga/limit (2 file/hari, 10MB/50MB, Rp6.500/Rp12.500) perlu diuji ke calon user sebelum rilis, atau langsung dipakai sebagai default v1?

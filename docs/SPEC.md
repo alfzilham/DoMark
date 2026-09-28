@@ -111,8 +111,10 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - **Anti-cheat reset kuota harian:**
   - Reset berbasis **UTC 00:00**, bukan local time device
   - Timestamp `last_reset_at` & `usage_count` tersimpan di DB terenkripsi, tidak bisa diedit manual dari luar app
-  - Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan) untuk validasi — hanya untuk cek waktu, bukan untuk proses konversi (tetap offline)
   - Deteksi anomali: jika device time mundur drastis dibanding `last_reset_at` tersimpan, kuota TIDAK direset (anggap indikasi kecurangan)
+  - Perbandingan rollback memakai kolom `date` yang tersimpan, bukan jam device. Kalau memakai jam device, jam yang dimundurkan justru akan mencari baris kosong — dan cheat-nya berhasil justru karena mekanisme anti-cheat.
+  - Toleransi 5 menit untuk selisih milidetik dari sinkronisasi NTP sistem, supaya penyimpangan normal tidak salah terbaca sebagai cheat
+  - **Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan): DITUNDA ke v2 / roadmap — tidak untuk MVP.** Alasannya: kuota gratis (2 file/hari) tidak sepadan dengan kompleksitas dan risiko tambahan (dependency eksternal, pemilihan endpoint, perilaku saat offline/gagal). MVP memakai deteksi rollback berbasis device-clock (antarmuka `TrustedClock`, sudah divalidasi di Fase 4 Batch 2) sebagai mitigasi yang cukup untuk skala kuota gratis. Proteksi ini berguna untuk **mencegah cheat kasual**, bukan keamanan kritis seperti payment. NTP dipertimbangkan kembali jika data pasca-rilis menunjukkan eksploitasi signifikan.
 
 ---
 

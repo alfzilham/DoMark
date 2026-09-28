@@ -44,11 +44,18 @@ class MainActivity : FlutterActivity() {
             applicationContext,
             flutterEngine.dartExecutor.binaryMessenger,
         )
+        // Dipanggil di dalam `onCreate`, jadi launcher didaftarkan SEBELUM
+        // activity started - syarat wajib `registerForActivityResult`.
+        DocumentImporter.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         SpikeBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         SpikeFileImport.attach(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        // Urutan penting: importer produksi dicek lebih dulu, baru spike.
+        // Keduanya satu activity, dan `super` harus tetap dipanggil untuk
+        // jawaban yang bukan milik kita.
+        if (DocumentImporter.onActivityResult(requestCode, resultCode, data)) return
         if (SpikeFileImport.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }

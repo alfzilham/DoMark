@@ -384,6 +384,39 @@ class AppDatabase extends _$AppDatabase {
 
   // ---------------------------------------------------------------- queries
 
+  /// Simpan satu entry Riwayat dan kembalikan id-nya.
+  ///
+  /// Dipanggil SETELAH validasi hasil lolos, jadi baris di sini selalu
+  /// mewakili dokumen yang benar-benar bisa dipakai user - bukan percobaan
+  /// yang gagal di tengah jalan.
+  ///
+  /// `outputPath` boleh null: konversi dry-run (dipakai harness dan tes)
+  /// menghasilkan markdown yang valid tanpa menulis file, dan entry
+  /// seperti itu tetap berguna sebagai catatan.
+  Future<int> addConversion({
+    required String sourceFileName,
+    required String sourceFormat,
+    required String? outputPath,
+    required String outputType,
+    int characterCount = 0,
+    int assetCount = 0,
+    int sourceSizeBytes = 0,
+    DateTime? createdAt,
+  }) {
+    return into(conversionHistory).insert(
+          ConversionHistoryCompanion(
+            sourceFileName: Value(sourceFileName),
+            sourceFormat: Value(sourceFormat),
+            outputPath: Value(outputPath ?? ''),
+            outputType: Value(outputType),
+            characterCount: Value(characterCount),
+            assetCount: Value(assetCount),
+            sourceSizeBytes: Value(sourceSizeBytes),
+            createdAt: Value(createdAt ?? DateTime.now()),
+          ),
+        );
+  }
+
   /// Riwayat terbaru lebih dulu (SPEC.md section 10.3).
   Future<List<ConversionHistoryEntry>> recentConversions({int limit = 50}) {
     return (select(conversionHistory)
