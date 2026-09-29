@@ -47,7 +47,7 @@ class HistoryPage extends ConsumerWidget {
             AsyncData(:final value) when value.isEmpty =>
               AppEmptyState(
                 title: 'Belum ada riwayat konversi',
-                tip: 'Convert dokumen mu dan hemat token AI',
+                tip: 'Convert dokumenmu dan hemat token AI',
                 ctaLabel: 'Convert File Sekarang',
                 onCtaPressed: () => AppShellState.goToTab(context, AppTab.convert),
               ),
