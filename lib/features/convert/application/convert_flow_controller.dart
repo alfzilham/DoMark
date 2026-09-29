@@ -41,6 +41,11 @@ enum FlowStage {
   confirming,
 
   /// Sedang memvalidasi format/ukuran/kuota.
+  ///
+  /// TRANSITIF. Stage ini hanya ada selama pengecekan benar-benar
+  /// berjalan, supaya UI bisa menampilkan spinner. Ia
+  /// tidak boleh menjadi tempat istirahat setelah pengecekan selesai -
+  /// kalau tidak, `isBusy` membuat UI tampak mengonversi selamanya.
   validating,
 
   /// Sedang mengonversi.
@@ -51,12 +56,12 @@ enum FlowStage {
 
   /// Selesai, tapi gagal.
   ///
-  /// Stage TERPISAHA dari [FlowStage.done], bukan Bedakan lewat
+  /// Stage TERPISAHA dari [FlowStage.done], bukan dibedakan lewat
   /// `conversion.hasError` saja. Alasannya: user menekan "Convert",
   /// menunggu, lalu berhak atas layar yang menjelaskan apa yang terjadi.
   /// Kalau kegagalan hanya disembunyikan di dalam `hasError`, satu-satunya
-  /// jalan untuk menampilkannya adalah keeps user di halaman konfirmasi -
-  /// dan itu terasa seperti aplikasinya tidak bereaksi.
+  /// jalan untuk menampilkannya adalah menahan user di halaman
+  /// konfirmasi - dan itu terasa seperti aplikasinya tidak bereaksi.
   failed,
 }
 
@@ -172,14 +177,31 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         fileSizeBytes: doc.copiedBytes,
         format: doc.format,
       );
+      // Penolakan kembali ke `confirming`, BUKAN `validating`.
+      //
+      // `validating` berarti "sedang mengecek". Kalau penolakan juga
+      // dipetakan ke sana, alur terjebak: `isBusy` menghitung
+      // `validating` sebagai sibuk, dan satu-satunya jalan keluar dari
+      // state itu adalah `converting` - yang hanya terjadi kalau
+      // `canConvert`, yang mustahil kalau kuota sudah ditolak. Hasilnya
+      // UI menampilkan "Mengonversi..." dan liquid fill 0% selamanya,
+      // dengan tidak ada proses apa pun yang berjalan.
+      //
+      // Hasil penolakan tidak hilang dengan berhenti di `confirming`:
+      // `quota` non-null sudah membawanya, `canConvert` tetap false
+      // karena `quota.allowed == false`, dan kartu kuota tetap
+      // menampilkan alasannya.
       state = state.copyWith(
-        stage: quota.allowed ? FlowStage.confirming : FlowStage.validating,
+        stage: FlowStage.confirming,
         quota: quota,
         clearMessage: quota.allowed,
       );
     } catch (e) {
+      // Kegagalan membuka DB juga harus dipublikasikan di keadaan diam.
+      // Kalau dibiarkan di `validating`, user mendapat spinner yang
+      // tidak pernah berhenti dan tidak bisa dijelaskan apa pun.
       state = state.copyWith(
-        stage: FlowStage.validating,
+        stage: FlowStage.confirming,
         message: 'Tidak bisa memeriksa kuota: $e',
       );
     }

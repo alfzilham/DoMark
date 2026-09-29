@@ -100,6 +100,111 @@ void main() {
     return (await db.usageForUtcDate(now)).usageCount;
   }
 
+  group('Kuota ditolak tidak boleh terlihat sedang mengonversi', () {
+    // Dikunci karena dua alasan:
+    //
+    //  1. `isBusy` menghitung `FlowStage.validating` sebagai sibuk, dan
+    //     `revalidate()` menaruh kuota yang DITOLAK di stage itu tanpa
+    //     jalan keluar. UI lalu menampilkan "Mengonversi..." + liquid
+    //     fill 0% selamanya, dan user hanya bisa keluar lewat tombol
+    //     kembali.
+    //  2. `validating` mestinya state TRANSITIF (singkat, saat pengecekan
+    //     berjalan), bukan tempat istirahat. Kuota ditolak harus kembali
+    //     ke `confirming` supaya tombol jadi "Convert" yang grey dengan
+    //     alasannya.
+    test('kuota habis mengembalikan stage ke confirming', () async {
+      final c = makeContainer();
+
+      // Habiskan kuota hari ini lewat API yang SAMA dengan yang dipakai
+      // user. Kalau diisi langsung ke tabel, tesnya tidak menguji
+      // jalur yang benar.
+      for (var i = 0; i < kFreeDailyLimit; i++) {
+        await QuotaGuard(db, clock: DeviceClock()).recordSuccess();
+      }
+
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      await flow.revalidate();
+
+      final state = c.read(convertFlowProvider);
+      expect(state.quota, isNotNull);
+      expect(
+        state.quota!.allowed,
+        isFalse,
+        reason: 'pretest: kuota harus benar-benar habis. Kalau tidak, '
+            'test ini hanya menguji state diam dan tidak berarti apa-apa',
+      );
+
+      expect(
+        state.stage,
+        FlowStage.confirming,
+        reason:
+            'kuota ditolak harus kembali ke confirming. Di validating, '
+            'isBusy = true sehingga UI menampilkan "Mengonversi..." dan '
+            'liquid fill 0% selamanya tanpa ada proses yang berjalan.',
+      );
+
+      expect(
+        state.isBusy,
+        isFalse,
+        reason: 'tidak boleh ada yang terlihat sedang bekerja setelah '
+            'penolakan kuota selesai',
+      );
+
+      expect(state.canConvert, isFalse,
+          reason: 'tombol harus tetap nonaktif - kuota memang habis');
+    });
+
+    test('kegagalan pengecekan kuota juga kembali ke confirming',
+        () async {
+      final c = ProviderContainer(
+        overrides: [
+          // DB yang selalu melempar. Ini mereproduksi keadaan nyata saat
+          // file database terenkripsi belum selesai dibuka - kondisi yang
+          // boleh terjadi karena user bisa menekan CTA sebelum gate
+          // first-launch selesai.
+          databaseProvider.overrideWith(
+            (ref) async => throw StateError('database belum terbuka'),
+          ),
+          quotaGuardProvider.overrideWith(
+            (ref) => QuotaGuard(db, clock: DeviceClock()),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      await flow.revalidate();
+
+      final state = c.read(convertFlowProvider);
+      expect(state.message, isNotNull,
+          reason: 'user harus diberi tahu pengecekan gagal, bukan '
+              'dibiarkan menebak');
+      expect(state.stage, FlowStage.confirming,
+          reason: 'kegagalan pengecekan juga harus tenang. Spinner yang '
+              'berjalan tanpa henti dengan tidak ada yang bisa '
+              'dijelaskan adalah kondisi yang lebih buruk daripada '
+              'saja menampilkan pesan error');
+      expect(state.isBusy, isFalse);
+    });
+
+    test('revalidate tanpa dokumen benar-benar tidak mengubah state',
+        () async {
+      final c = makeContainer();
+      await c.read(convertFlowProvider.notifier).revalidate();
+
+      // `revalidate()` early-return kalau `document == null`. Dipanggil
+      // dari beberapa jalur yang mungkin tanpa dokumen, jadi harus
+      // benar-benar tidak melakukan apa pun.
+      final state = c.read(convertFlowProvider);
+      expect(state.stage, FlowStage.picking,
+          reason: 'tidak ada dokumen berarti tidak ada yang divalidasi');
+      expect(state.isBusy, isFalse);
+      expect(state.message, isNull);
+    });
+  });
+
   group('pembatalan picker', () {
     test('PICK_CANCELLED bukan error state', () async {
       importFailureCode = 'PICK_CANCELLED';
