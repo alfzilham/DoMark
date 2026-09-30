@@ -406,6 +406,71 @@ menampilkan apa pun. Kalau kartu ini muncul tanpa ada kill-test, itu
 tanda ada checkpoint yatim, dan penyebabnya harus dicari - bukan
 dianggap keberhasilan.
 
+### 6.1 Fixture untuk kill-test: sudah ada di device
+
+| | |
+| --- | --- |
+| Nama file | `resume_proof_tables.pdf` |
+| Lokasi di device | `/sdcard/Download/resume_proof_tables.pdf` |
+| Ukuran | 646.461 byte (0,62 MB) |
+| SHA-256 di device | `f67694157a3da554c859c1bb760735d055f479f91792c14b38662e1c62104d2d` |
+| SHA-256 di repo | sama persis - salinan utuh, bukan hasil unduhan ulang |
+| MediaStore | terdaftar, `mime_type=application/pdf`, `is_pending=0` |
+| Terlihat di picker SAF | **ya** - tampil di "Recent files" sebagai `resume_proof_tables.pdf`, 646 kB, PDF document, dengan ikon PDF |
+
+Perintah yang dipakai:
+
+    adb push spike_fixtures/resume_proof_tables.pdf \
+        /sdcard/Download/resume_proof_tables.pdf
+    adb shell sha256sum /sdcard/Download/resume_proof_tables.pdf
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+        -d file:///sdcard/Download/resume_proof_tables.pdf
+    adb shell content query --uri content://media/external/file \
+        --projection _display_name:mime_type:is_pending
+
+Cara memastikan tanpa memakai kuota: tombol "Convert File" ditekan,
+picker SAF dibuka sampai file terlihat, lalu `KEYCODE_BACK`. **Tidak ada
+file yang dipilih** - memilih file hanya memuat halaman Konfirmasi, tidak
+menjalankan konversi. `am start` setelahnya mengembalikan
+`topResumedActivity` ke `MainActivity`, PID 3399 tetap hidup, dan
+`databases/` masih kosong (tidak ada file `.db` sama sekali) sehingga
+belum ada satu pun tagihan kuota.
+
+Media scan perlu dilakukan eksplisit: `adb push` menulis file ke
+external storage tanpa mendaftarkannya ke MediaStore, dan picker SAF
+membaca daftar dari sana. Tanpa broadcast itu file ada di disk tapi tidak
+muncul di picker.
+
+### 6.2 Kenapa fixture TABEL, bukan yang terbesar
+
+Ukuran file bukan waktu konversi. Urutan ukuran dan urutan waktu berkebalikannya:
+
+| fixture | ukuran file | ms/halaman (host) | total loop parse (host) |
+| --- | --- | --- | --- |
+| `resume_proof_images.pdf` | **4,36 MB (terbesar)** | 11,1-12,0 | ~0,55 dtk |
+| `resume_proof_text.pdf` | 0,11 MB (terkecil) | 8,7-9,8 | ~0,54 dtk |
+| `resume_proof_tables.pdf` | 0,62 MB | **35,5-35,9 (lambat)** | **~1,7 dtk** |
+
+Alasannya sederhana: kill-test butuh **jendela waktu yang cukup panjang
+untuk `am force-stop` sempat jalan di tengah parse**. Dua fixture yang
+cepat bisa selesai sebelum perintah kill dikirim - lalu tidak ada
+checkpoint yang tertinggal, tidak ada yang bisa dilanjutkan, dan
+kill-test tanpa checkpoint hanya menguji aplikasi yang tidak melakukan
+apa-apa. Itu lulus secara semu.
+
+`resume_proof_tables.pdf` punya jendela itu, dan punya alasan kedua yang
+tidak dimiliki dua lainnya: satu halaman berisi 72 sel tabel, jadi
+`ImageCollector` kosong dan yang diuji murni akumulator blok - bukan
+state collector.Resume yang benar untuk dokumen tabel berarti blok per
+halaman dipertahankan persis.
+
+**Catatan untuk besok:** dari angka host, dokumen tabel adalah kasus
+**terburuk** untuk ambang `DEFAULT_MIN_WORK_MS = 50.0` - hanya ~1,4
+halaman, memakai hanya satu dari lima titik checkpoint. Itu justru alasan
+bagus untuk mengujinya di sini: kalau kill-test memverifikasi resume
+pada dokumen dengan jendela tersempit, hasil itu berlaku untuk semua
+dokumen yang lebih besar jendelanya.
+
 ### Perintah yang dipakai
 
     flutter build apk --debug

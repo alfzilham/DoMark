@@ -172,6 +172,40 @@ const Set<String> kSupportedFormats = {'docx', 'pptx', 'xlsx', 'pdf'};
 
 /// Penjaga kuota. Injeksi [AppDatabase] dan [TrustedClock] supaya seluruh
 /// aturan bisa diuji tanpa device dan tanpa monkey-patching global.
+///
+/// KUOTA TIDAK BISA DI-RESET - TIDADA CARA, DAN ITU SENGAJA
+/// ==================================================
+/// Kalau pembaca berikutnya mencari cara mengosongkan kuota supaya bisa
+/// menguji fitur premium atau apa pun, berhenti. Tidak ada.
+///
+/// Yang terjadi pada tengah malam UTC: baris pemakaian dibaca memakai
+/// KUNCI TANGGAL UTC, jadi begitu tanggalnya berganti, kode membaca baris
+/// yang berbeda - baris kosong untuk hari yang baru. Bukan baris lama
+/// yang dikosongkan; baris lamanya masih di sana dan tidak pernah
+/// dihapus.
+///
+/// Tiga kesalahpahaman yang sudah muncul nyata di lapangan:
+///
+/// 1. **"Pakai `adb shell pm clear`"** - itu menghapus SELURUH data
+///    aplikasi, termasuk folder checkpoint `<HOME>/checkpoints/` dan
+///    indeksnya di SQLite. Kuota memang kembali ke 0, tapi tidak ada yang
+///    bisa dilanjutkan lagi, jadi kill-test resume justru kehilangan
+///    bendanya. Menghapus data aplikasi demi "membersihkan kuota" berarti
+///    membuang benda yang justru sedang dicari.
+///
+/// 2. **"Reinstall APK akan mengembalikan kuota"** - tidak.
+///    `adb install -r` mempertahankan database aplikasi, jadi kuota
+///    tidak tersentuh sama sekali. Rebuild + install setelah
+///    perubahan kode tetap menghasilkan kuota yang sama persis.
+///
+/// 3. **"Tambahkan kolom atau flag untuk development"** - kalau pernah
+///    ada kebutuhan seperti itu, itu tanda ada yang salah di tests, bukan
+///    di kuota. Aturan kuota diuji lewat [TrustedClock] yang di-inject:
+///    pointer waktu palsu, bukan state yang dimanipulasi.
+///
+/// Kalau kuota harian benar-benar menghalangi pengujian, jawabannya
+/// menunggu pergantian tanggal UTC - bukan membuka jalan pintas. Jalur
+/// pintas selalu menghapus bukti resume yang justru sedang diuji.
 class QuotaGuard {
   QuotaGuard(this.db, {this.clock = const DeviceClock()});
 
