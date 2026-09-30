@@ -38,6 +38,17 @@ def collector_state(items, per_location=None, used=None, next_global=0):
     }
 
 
+def sisa_isi(path):
+    """Nama file yang masih ada di `path`, relatif terhadapnya."""
+    if not path or not os.path.isdir(path):
+        return []
+    out = []
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            out.append(os.path.relpath(os.path.join(root, name), path))
+    return sorted(out)
+
+
 def main():
     home = tempfile.mkdtemp(prefix="ck_home_")
     os.environ["HOME"] = home
@@ -230,6 +241,70 @@ def run(home):
     w3._retune()
     check("overhead rendah -> interval mengecil", w3.interval < grew2,
           "%r -> %r" % (grew2, w3.interval))
+
+    # ---------------------------------------- 6. discard() tidak bocor
+    # Tanpa `self.close()` lebih dulu, segmen yang terbuka memegang file
+    # handle. Di Windows `shutil.rmtree(..., ignore_errors=True)` lalu gagal
+    # TANPA JEJAK dan satu `seg-*.jsonl` tertinggal per konversi sukses.
+    w4 = ck.CheckpointWriter("c4", "pdf", src, "doc.pdf", "halaman",
+                             min_work_ms=0.0)
+    w4.begin(total_elements=10)
+    w4.commit(2, {"blocks": ["blok-1", "blok-2"],
+                  "new_items": [{"name": "a.png", "ext": "png", "size": 3}],
+                  "new_blobs": {"a.png": b"abc"}}, collector_state([]))
+    w4.commit(4, {"blocks": ["blok-3"]}, collector_state([]))
+
+    ada_sebelum = os.path.isdir(ck.checkpoint_dir("c4"))
+    check("discard: folder ada sebelum dibuang", ada_sebelum)
+
+    # Segmen harus benar-benar terbuka saat discard dipanggil - kalau tidak,
+    # tes ini tidak menguji apa pun karena tidak ada yang perlu dihapus.
+    check("discard: segmen masih terbuka sebelum dibuang",
+          w4._segment is not None, repr(w4._segment))
+
+    w4.discard()
+
+    check("discard: folder checkpoint benar-benar hilang",
+          not os.path.exists(ck.checkpoint_dir("c4")),
+          "masih ada: %r" % (sisa_isi(ck.checkpoint_dir("c4")),))
+    check("discard: tidak ada file sisa", not sisa_isi(ck.checkpoint_dir("c4")),
+          repr(sisa_isi(ck.checkpoint_dir("c4"))))
+    check("discard: tidak tercatat sebagai error saat berhasil",
+          not w4.last_error, repr(w4.last_error))
+    check("discard: tidak terdaftar di list_checkpoints",
+          "c4" not in [m.get("id") for m in ck.list_checkpoints()])
+
+    # ---- discard() tidak melempar, tapi kegagalan TIDAK hilang ------
+    w5 = ck.CheckpointWriter("c5", "pdf", src, "doc.pdf", "halaman",
+                             min_work_ms=0.0)
+    w5.begin(total_elements=10)
+    w5.commit(2, {"blocks": ["x"]}, collector_state([]))
+    ada_error_awal = bool(w5.last_error)
+
+    import shutil
+    rmtree_asli = shutil.rmtree
+
+    def rmtree_palsu(path, *a, **kw):
+        # Simulasi "tidak bisa menghapus" tanpa bergantung pada platform.
+        return None
+
+    shutil.rmtree = rmtree_palsu
+    try:
+        w5.discard()
+        melempar = False
+    except Exception as exc:  # noqa: BLE001
+        melempar = True
+        w5.last_error = "MELEMPAR: %r" % (exc,)
+    finally:
+        shutil.rmtree = rmtree_asli
+
+    check("discard: TIDAK melempar walau penghapusan gagal", not melempar)
+    check("discard: kegagalan dicatat di last_error, tidak hilang diam-diam",
+          bool(w5.last_error) and not ada_error_awal,
+          "last_error=%r" % (w5.last_error,))
+    check("discard: last_error menyebut file yang tersisa",
+          "seg-" in (w5.last_error or ""), repr(w5.last_error))
+    shutil.rmtree(ck.checkpoint_dir("c5"), ignore_errors=True)
 
     ck.drop_checkpoint("c2")
     ck.drop_checkpoint("c3")

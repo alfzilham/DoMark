@@ -228,11 +228,11 @@ hash4" **tidak benar**: halaman 2 dan 6 punya lokasi berbeda, jadi
 namanya `page-2-image-1` dan `page-6-image-1`. Cabang ini hanya hidup
 kalau counter per-lokasi diulang - belum pernah ada yang melakukannya.
 
-### 4.2 `CheckpointWriter.discard()` tidak menutup segmen lebih dulu
+### 4.2 `CheckpointWriter.discard()` tidak menutup segmen lebih dulu - SUDAH DIPERBAIKI
 
-`discard()` (checkpoint.py baris 419) memanggil `drop_checkpoint()`
-langsung, tanpa `self.close()` lebih dulu - padahal `close()` ada
-persis untuk itu dan dipanggil di jalur error (`pipeline.py` baris 212).
+`discard()` memanggil `drop_checkpoint()` langsung, tanpa `self.close()`
+lebih dulu - padahal `close()` ada persis untuk itu dan dipanggil di
+jalur error (`pipeline.py` baris 212).
 
 Akibatnya handle file segmen masih terbuka saat `shutil.rmtree` berjalan.
 Di Windows itu membuat penghapusan gagal **diam-diam** karena
@@ -243,13 +243,112 @@ host.
 **Yang tidak rusak:** kontrak UI tetap terpenuhi. `manifest.json`
 berhasil dihapus, `list_checkpoints()` tidak mendaftarkan id itu, dan
 `load_state()` menolaknya - jadi kartu "Lanjutkan" tidak akan muncul.
-Yang bocor hanya satu file, dan itupun bergantung pada kapan GC
-menjalankan handle yang menggantung. Test memverifikasi tiga hal yang
-benar-benar menentukan perilaku UI, dan mencatat sisa file sebagai
-catatan, bukan kegagalan - supaya test tidak jadi platform-dependent
-tanpa alasan.
+Yang bocor cuma satu file per konversi.
 
-Perbaikannya satu baris (`self.close()` sebelum `drop_checkpoint`), tapi
-sengaja tidak dilakukan di commit yang sama dengan bukti ini: perubahan
-kode produksi akan membatalkan bukti yang baru dibuat, dan ini bukan
-bagian dari jalur resume yang sedang diverifikasi.
+**Perbaikan:** `discard()` memanggil `self.close()` lebih dulu.
+`drop_checkpoint()` sekarang mengembalikan daftar file yang tersisa, dan
+`discard()` mencatatnya di `last_error` kalau tidak kosong - supaya
+kegagalan tidak hilang tanpa jejak seperti sebelumnya. `discard()` tetap
+tidak melempar, karena pemanggilnya ada di jalur sukses
+(`api._discard_checkpoint`) dan melempar akan membuat dokumen yang sudah
+tertulis dianggap gagal.
+
+#### Angka: berapa file yang tersisa setelah konversi sukses
+
+Diukur dengan menyuntik `discard()` versi lama ke kelas yang sudah
+dimuat, lalu dibandingkan dengan versi sekarang. Tiga skenario x tiga
+fixture = 9 pengukuran.
+
+| skenario | fixture | file tersisa, versi lama | file tersisa, versi sekarang |
+| --- | --- | --- | --- |
+| konversi penuh | `resume_proof_text.pdf` | 1 | 0 |
+| konversi penuh | `resume_proof_images.pdf` | 1 | 0 |
+| konversi penuh | `resume_proof_tables.pdf` | 1 | 0 |
+| kill lalu resume | `resume_proof_text.pdf` | 1 | 0 |
+| kill lalu resume | `resume_proof_images.pdf` | 1 | 0 |
+| kill lalu resume | `resume_proof_tables.pdf` | 1 | 0 |
+| rantai dua kill | `resume_proof_text.pdf` | 1 | 0 |
+| rantai dua kill | `resume_proof_images.pdf` | 1 | 0 |
+| rantai dua kill | `resume_proof_tables.pdf` | 1 | 0 |
+
+Jadi kebocorannya tepat **satu file per konversi sukses**, dan
+perbaikannya menghasilkan 0 di semua skenario termasuk rantai.
+
+Kesalahan pengukuran yang sempat terjadi dan tidak boleh diulang:
+versi pertama mengukur dengan menulis ulang `checkpoint.py` di disk. Itu
+tidak berpengaruh apa pun - modul sudah ter-import sebelum file ditulis
+ulang, jadi yang diukur tetap fungsi yang sudah dimuat, `close()`-nya
+termasuk. Semua kolom keluar 0 dan itu terbaca sebagai "sudah bersih"
+padahal yang diukur bukan kodenya. Sabotase harus disuntik ke kelas yang
+sudah dimuat.
+
+**Test yang menjaga perbaikan ini:** `tools/tests/test_checkpoint_store.py`,
+9 pemeriksaan baru (total 28). Sensitifitasnya dibuktikan dengan kontrol
+negatif: mencabut `self.close()` membuat 3 pemeriksaan gagal dengan sisa
+`['seg-000001.jsonl']`, dan membuat `drop_checkpoint()` tidak melaporkan
+sisa membuat 2 pemeriksaan gagal karena `last_error` tidak terisi.
+2/2 tertangkap.
+
+---
+
+## 5. Protokol kill-test device (g) - GERBANGNYA DI DALAM DEVICE
+
+**Keputusan metodologi user. Ditulis di sini sebelum kill-test
+dijalankan, bukan dicatat mengingat sesudah hasilnya keluar - kalau
+dicatat belakangan, hasilnya bisa terlihat lolos dengan alasan yang
+salah.**
+
+### 5.1 Hash host BUKAN gerbang lulus
+
+Rencana semula berbunyi "bandingkan SHA-256 device dengan angka host di
+berkas ini". Itu **salah** kalau dipakai sebagai gerbang.
+
+Device menjalankan pypdf/PyMuPDF versi Chaquopy, bukan pypdf 6.19.0
+host. Kalau hash berbeda, tidak ada yang bisa memastikan apakah itu bug
+resume atau cuma perbedaan versi library - dan jawaban yang seperti itu
+tidak bisa dipakai untuk memutuskan apa pun.
+
+### 5.2 Gerbang yang benar: D1 == D2, di device yang sama
+
+    D1 = full convert di device  -> SHA-256
+    D2 = kill, lalu resume       -> SHA-256
+    LULUS kalau D1 == D2
+
+Kedua angka dihitung di perangkat yang sama, jadi perbedaan versi
+library saling meniadakan. Yang diukur adalah resume, bukan konverter.
+
+### 5.3 Peran angka host
+
+Angka di berkas ini dipakai sebagai **pembanding informasi tambahan**,
+bukan sebagai gerbang:
+
+- Kalau D1 == D2: resume terbukti benar. Kalau D1 ternyata berbeda dari
+  hash host, itu perbedaan versi library yang wajar - **dicatat sebagai
+  selisih, jangan diperbaiki**.
+- Kalau D1 != D2: ada bug resume, apa pun hasil pengukuran device.
+  kondisi yang membuat kill-test gagal.
+- Selisih D1 terhadap host, bersama `work_ms` dari manifest checkpoint,
+  dipakai menghitung rasio device/host untuk menilai ulang
+  `DEFAULT_MIN_WORK_MS`. Itu keputusan terpisah, dan terbukti
+  ambangnya perlu direvisi TIDAK berarti resume gagal.
+
+### 5.4 Urutan kill-test
+
+1. Convert PDF besar di device sampai selesai penuh. Catat SHA-256 file
+   hasil sebagai D1, plus `work_ms` dari manifest checkpoint.
+2. Convert ulang dokumen yang sama, lalu `am force-stop` di tengah
+   parse.
+3. Buka aplikasi. Kartu "Lanjutkan" harus muncul - sekaligus menguji
+   syarat gabungan di SPEC.md section 10.1a (Drift punya baris DAN
+   Python punya payload untuk jobId yang sama).
+4. Tekan "Lanjutkan". Catat SHA-256 file hasil sebagai D2, plus
+   `resumed_from` dari balasan.
+5. Bandingkan D1 vs D2. Perlu juga: jumlah aset, urutan aset, dan
+   `images_extracted`.
+
+### 5.5 Yang TIDAK boleh dilakukan
+
+- Tidak menjalankan konversi lain di device sebelum kill-test selesai.
+  Kuota 2 file/hari dan kill-test memakai keduanya.
+- Tidak membandingkan hash device ke host lalu menyimpulkan ada bug.
+- Tidak merevisi `DEFAULT_MIN_WORK_MS` sebelum D1 == D2 sudah terukur.

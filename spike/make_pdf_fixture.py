@@ -12,14 +12,42 @@ builds a document that actually exercises the interesting boundaries:
   * page 4  image + body text      -> image followed by text, ordering
   * page 5  outline level 3        -> third nesting level
   * page 6  image, same bytes as
-           page 2                  -> forces the hash4 collision suffix
+           page 2                  -> two DISTINCT asset names
   * page 7  large font, no outline -> heuristic heading path
   * page 8  body text only         -> plain tail
 
-Page 6 repeating page 2's image bytes is deliberate: it is the only way to
-exercise the `_used` collision branch in ImageCollector, which is pure
-cross-page state and therefore exactly the kind of thing a resume would
-break.
+PAGE 6 REPEATING PAGE 2'S IMAGE BYTES DOES NOT EXERCISE A COLLISION BRANCH
+-------------------------------------------------------------------------
+An earlier version of this comment claimed that repeating page 2's bytes
+on page 6 "forces the hash4 collision suffix" in ImageCollector. That was
+wrong, and the wrongness mattered: a test reader would believe the
+collision branch was covered when it was not.
+
+The branch is not reachable, at all:
+
+    n = self.next_index(location)      # selalu naik
+    base = "%s-image-%d" % (location, n)
+    if name in self._used:             # tidak pernah benar
+
+`next_index` increments on every call, so `page-N-image-M` is never a
+duplicate - not within a page, and not across pages, because the
+location prefix differs. Page 6 therefore yields `page-6-image-1` and
+page 2 yields `page-2-image-1`: different names, both kept. Measured on
+the 55-asset resume proof fixture: zero hash-suffixed names.
+
+The branch only fires if the per-location counter is rewound, which no
+converter does, since the page loop never revisits a page.
+
+So page 6 still earns its place, for a real reason: it proves two
+byte-identical images on different pages are kept as two separate assets
+with descriptive names rather than deduplicated away. That IS
+cross-page state a resume can break - `snapshot()`/`restore()` has to
+carry `_per_location` and `_used` for the naming to survive a resume -
+and it is what the resume proof actually checks.
+
+The genuinely dead code is the `if name in self._used` branch itself.
+Recorded in docs/HOST_PDF_BASELINE.md section 4.1; left in place because
+removing it is a product decision, not a fixture fix.
 """
 
 import os

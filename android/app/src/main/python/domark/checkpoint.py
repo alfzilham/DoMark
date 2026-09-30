@@ -193,9 +193,25 @@ def list_checkpoints():
 
 
 def drop_checkpoint(checkpoint_id):
-    """Hapus checkpoint dan semua isinya. Tidak error kalau tidak ada."""
+    """
+    Hapus checkpoint dan semua isinya. Tidak error kalau tidak ada.
+
+    MENGEMBALIKAN DAFTAR FILE YANG TERSISA, supaya pemanggil bisa
+    melaporkan kegagalan yang selama ini hilang. `shutil.rmtree` dengan
+    `ignore_errors=True` menelan semuanya tanpa jejak - termasuk "file
+    sedang dibuka" di Windows, yang gejalanya satu `seg-*.jsonl` tertinggal
+    per konversi yang sukses. Daftar kosong berarti benar-benar bersih;
+    itu satu-satunya cara agar tahu penghapusan berhasil.
+    """
     path = checkpoint_dir(checkpoint_id)
     shutil.rmtree(path, ignore_errors=True)
+    if not os.path.exists(path):
+        return []
+    sisa = []
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            sisa.append(os.path.relpath(os.path.join(root, name), path))
+    return sorted(sisa)
 
 
 def _source_signature(path):
@@ -417,8 +433,29 @@ class CheckpointWriter:
             self.last_error = "menutup segmen: %s" % exc
 
     def discard(self):
-        """Batalkan checkpoint. Dipakai kalau konversi selesai."""
-        drop_checkpoint(self.checkpoint_id)
+        """
+        Buang checkpoint. Dipakai kalau konversi selesai.
+
+        Segmen yang masih terbuka ditutup LEBIH DAHUL. Tanpa itu,
+        `shutil.rmtree` gagal diam-diam di Windows - file yang sedang
+        dibuka tidak bisa dihapus, dan `ignore_errors=True` menelan
+        kegagalannya tanpa jejak. Akibatnya satu `seg-*.jsonl` bocor per
+        konversi yang sukses, setiap kali.
+
+        TIDAK PERNAH MELEMPAR. Pemanggilnya ada di jalur sukses
+        (`api._discard_checkpoint`, dipanggil setelah file hasil benar-benar
+        tertulis), jadi melempar dari sini akan membuat dokumen yang sudah
+        jadi ikut dianggap gagal.
+
+        Kegagalan tetap dicatat di `last_error`. "Tidak melempar" dan
+        "tidak tercatat" itu dua hal berbeda: yang pertama menjaga user
+        dapat dokumennya, yang kedua menjaga kita tahu ada yang salah.
+        """
+        self.close()
+        sisa = drop_checkpoint(self.checkpoint_id)
+        if sisa:
+            self.last_error = ("checkpoint belum bersih, %d file tersisa: %s"
+                              % (len(sisa), ", ".join(sisa[:5])))
 
     # -------------------------------------------------------------- internal
 

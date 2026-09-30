@@ -1287,6 +1287,13 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
    Yang BELUM terbukti dan hanya bisa ditutup oleh kill-test device:
    checkpoint benar-benar terbaca di proses baru, kartu "Lanjutkan"
    muncul, dan `DEFAULT_MIN_WORK_MS` tidak perlu direvisi.
+
+   GERBANG kill-test: D1 (full convert di device) == D2 (kill lalu
+   resume, di device yang sama). Hash host BUKAN gerbang - device
+   memakai versi pypdf/PyMuPDF Chaquopy, bukan 6.19.0 host, jadi
+   perbedaan hash device-vs-host tidak bisa dipakai untuk memutuskan
+   apa pun. Protokol lengkap di `docs/HOST_PDF_BASELINE.md` bagian 5,
+   ditulis sebelum kill-test dijalankan.
 8. [x] Kuota tidak-double-count DIJAGA dan DIUJI. Checkpoint dibuang
    SEBELUM `recordSuccess()`; membalik urutan itu membuka jendela di
    mana proses bisa mati dan checkpoint masih hidup, sehingga satu
