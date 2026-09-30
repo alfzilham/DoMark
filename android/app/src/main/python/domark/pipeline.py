@@ -185,8 +185,9 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
     # Writer checkpoint. Hanya dibuat kalau formatnya memang mendukung,
     # dan `checkpoint_id` diberikan. Parameternya TIDAK diteruskan ke
     # konverter yang tidak punya capability itu, jadi menambah format
-    # baru ke CHECKPOINT_CAPABLE tanpa Blessa konverternya akan gagal
-    # dengan TypeError yang jelas, bukan diam-diam mengabaikan resume.
+    # baru ke CHECKPOINT_CAPABLE tanpa ikut memberi capability itu ke
+    # konverter akan gagal dengan TypeError yang jelas, bukan diam-diam
+    # mengabaikan resume.
     writer = None
     extra = {}
     if checkpoint_id and fmt in CHECKPOINT_CAPABLE:

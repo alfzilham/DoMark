@@ -7,7 +7,7 @@ TIGA ATURAN DARI SPIKE, WAJIB DIPATUHI DI SINI
 1. Yang disimpan adalah **akumulator mentah** (`blocks`) SEBELUM
    normalisasi akhir. `normalize_ws` itu operasi seluruh string, jadi
    melanjutkan dari markdown yang sudah ternormalisasi tidak akan
-   byte-identik.-normalisasi terjadi sekali di akhir loop, di luar
+   byte-identik. Normalisasi terjadi sekali di akhir loop, di luar
    checkpoint.
 
 2. **Byte aset gambar ikut checkpoint**, bukan metadata saja. Loop tidak
@@ -340,7 +340,7 @@ class CheckpointWriter:
 
         `total_elements` boleh 0 di awal: pipeline tidak tahu jumlah
         halaman sebelum dokumennya dibuka. Konverter memanggil
-        [set_total] begituTRACT PreciseTotalnya diketahui, dan plafon
+        [set_total] begitu jumlah totalnya diketahui, dan plafon
         interval bergantung pada angka itu.
 
         `adopt` = daftar segmen dari manifest milik checkpoint yang sama.

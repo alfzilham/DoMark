@@ -1,0 +1,255 @@
+# Baseline Resume PDF - Bukti Host dan Angka Perbandingan
+
+Berkas ini mencatat apa yang **sudah terbukti** dan apa yang **belum**.
+Two hal dicatat terpisah dengan sengaja: yang satu adalah bukti
+kebenaran, yang lain adalah angka dasar untuk pembanding device. Keduanya
+saja yang diukur di host.
+
+Semua angka di sini diukur pada **host** (Windows, Python 3.11, pypdf
+6.19.0). Tidak ada satu pun angka device di berkas ini, dan tidak ada
+konversi yang dijalankan di perangkat - kuota device ditahan.
+
+---
+
+## 1. Bukti kebenaran resume (host)
+
+**Yang dibuktikan:** `api.convert_document` dan `api.resume_parse` -
+dua entry point yang dipanggil Kotlin lewat Across channel - menghasilkan
+dokumen **byte-identik** apakah konversi berjalan sekali dari nol atau
+dihentikan di tengah lalu dilanjutkan.
+
+**Test:** `tools/tests/test_resume_host_proof.py`, 103 pemeriksaan, 0 gagal.
+
+### Cara kill disimulasikan
+
+Tiga hal yang membuat simulasi ini tidak sekadar meniru:
+
+1. **`BaseException`, bukan `Exception`.** `pipeline.convert` (baris 210)
+   dan `CheckpointWriter.commit` (baris 398) sama-sama punya
+   `except Exception` yang luas. Simulasi dengan `Exception` akan ditelan
+   dan menghasilkan "konversi gagal dengan rapi" - persis bukan yang
+   terjadi saat `am force-stop` membunuh proses.
+2. **Dilempar dari dalam `commit`, sesudah commit asli selesai.** Jadi
+   proses mati tepat setelah aset ter-fsync, segmen ter-fsync, dan
+   manifest ter-ganti atomik. Checkpoint yang tertinggal pasti SAH.
+   MenusInject di tengah pembacaan halaman bisa mendarat sebelum
+   checkpoint pertama ada, jadi tidak menguji apa pun.
+3. **Titik potong direkam, bukan ditebak.** Interval checkpoint adaptif
+   bisa melewatinya, jadi halaman yang "tengah" secara aritmetika belum
+   tentu punya checkpoint. Test merekam `element_index` setiap commit
+   sungguhan, lalu memilih titik potong dari daftar itu.
+
+Tercatat titik commit nyata (elemen, 1-based):
+
+| fixture | titik commit |
+| --- | --- |
+| `resume_proof_text.pdf` (60 hal) | 4, 6, 8, 14, 21, 28, 35, 42, 49, 56 |
+| `resume_proof_tables.pdf` (48 hal) | 1, 2, 4, 6, 12, 18, 24, 30, 36, 42, 48 |
+| `resume_proof_images.pdf` (48 hal) | 1, 2, 4, 6, 8, 12, 18, 24, 30, 42 |
+
+Pola 4, 6, 8, 14, 21, 28, ... adalah bukti bahwa interval adaptif benar
+berjalan: mulai rapat (1), naik dua kali, lalu terkunci di kelipatan 6
+karena plafon `total / 8` mengecekannya.
+
+### Fixture
+
+Tiga PDF 40+ halaman, dibuat oleh `tools/fixtures/gen_resume_proof.py`
+(committed, supaya bisa diregenerasi - bukan diunduh). Bentuknya
+dipilih karena gagal dengan cara berbeda:
+
+| fixture | halaman | aset | yang diuji |
+| --- | --- | --- | --- |
+| `resume_proof_text.pdf` | 60 | 0 | akumulator blok saja, tanpa state collector sama sekali |
+| `resume_proof_images.pdf` | 48 | 55 | `ImageCollector`: `_per_location`, `_used`, `_next_global`, plus byte aset |
+| `resume_proof_tables.pdf` | 48 | 0 | banyak span pendek per halaman yang digabung jadi satu blok; batas blok per halaman |
+
+Ketiganya punya outline bertingkat 1-2-3 DAN halaman tanpa outline
+dengan font besar, jadi jalur heading dari outline dan dari heuristik
+sama-sama hadir dalam satu dokumen.
+
+### Hasil SHA-256
+
+`pipeline._zip_entry` memakai timestamp tetap (1980-01-01), jadi file
+output byte-reproducible dan **file hasil penuh** bisa dibandingkan,
+bukan cuma markdown.
+
+| fixture | jenis | SHA-256 file hasil | SHA-256 markdown |
+| --- | --- | --- | --- |
+| `resume_proof_text.pdf` | md, 38.448 byte | `228b6679b324f9ad267248c58cb6542424c41f4e9d4476725e424af7a9f8fcd8` | sama dengan file hasil |
+| `resume_proof_images.pdf` | zip, 2.263.979 byte | `5e84f6f87ff8fe92db6e19fc570a85174838415225c6f7ac15015dcf660f13f2` | `ee625ef387668713c75fed6871f54702035a9d933fb4151fe4f3a24b81069a28` |
+| `resume_proof_tables.pdf` | md, 33.352 byte | `5ef71996213e91e3547f806f0b852f8f75d1955e735795b306862d711b41ec80` | sama dengan file hasil |
+
+Nilai di atas adalah nilai A (konversi penuh). Pada SEMUA titik potong -
+pertama, tengah, dan terakhir, masing-masing dengan rantai dua kill -
+nilai B identik pada:
+
+- SHA-256 file hasil
+- SHA-256 markdown
+- jumlah aset (55 pada fixture gambar) dan **urutannya**
+- SHA-256 tiap aset, dibaca dari dalam zip
+- `images_detected`, `images_extracted`, `images_complete`
+- `page_count`, `outline_pages_used`
+
+Dua pembanding tambahan yang mungkin tidak jelas perlunya:
+
+- **A == A2**: konversi penuh tanpa writer checkpoint vs dengan writer
+  checkpoint. Machinery checkpoint terbukti tidak mengubah output satu
+  byte pun, jadi perbandingan A vs B tidak dipengaruhi oleh adanya
+  checkpoint yang menulis.
+- **A vs B pada `resume_proof_images.pdf` juga memverifikasi
+  `_per_location`**. Halaman 40 punya tiga gambar dan halaman 5 punya
+  dua; kalau `snapshot()`/`restore()` tidak memulihkan counter per-lokasi,
+  aset setelah titik potong akan salah nama dan placeholder di markdown
+  tidak lagi cocok dengan file di dalam zip.
+
+
+### SHA-256 ini milik generator, bukan milik binary yang dikommit
+
+Byte PDF-nya sendiri TIDAK reproducible. `doc.save()` PyMuPDF 1.28.2
+menghasilkan byte berbeda setiap kali dipanggil - bahkan dokumen yang
+sama di memori, dua kali `save`, sudah menghasilkan SHA-256 berbeda.
+Sudah diverifikasi tiga kali regenerate: tiga SHA-256 berbeda untuk
+tiap fixture, sementara page content stream-nya hash-nya identik dan
+`metadata` tidak memuat `creationDate`. Variasinya ada di trailer PDF.
+
+Yang reproducible adalah bagian yang penting: **file hasil konversi
+menghasilkan SHA-256 yang sama di ketiga regenerasi**:
+
+| fixture | SHA-256 file hasil (3x regenerate, sama) |
+| --- | --- |
+| `resume_proof_text.pdf` | `228b6679b324f9ad267248c58cb6542424c41f4e9d4476725e424af7a9f8fcd8` |
+| `resume_proof_images.pdf` | `5e84f6f87ff8fe92db6e19fc570a85174838415225c6f7ac15015dcf660f13f2` |
+| `resume_proof_tables.pdf` | `5ef71996213e91e3547f806f0b852f8f75d1955e735795b306862d711b41ec80` |
+
+Konsekuensi praktisnya: hash di tabel adalah sifat **generator**. Kalau
+fixture di-regenerate, angka yang dibandingkan ke device tetap sama.
+Membandingkan byte fixture antar-regenerasi tidak membuktikan apa pun
+dan akan selalu terlihat "berubah".
+
+---
+
+## 2. Baseline waktu parse per halaman (host)
+
+**Kenapa ini dicatat:** `checkpoint.DEFAULT_MIN_WORK_MS = 50.0` sudah
+punya dasar yang tercatat (memilih ulang file di device butuh
+1.557 ms, independen dari ukuran dokumen). Yang BELUM pernah diuji:
+berapa lama pypdf benar-benar mengerjakan satu halaman, sehingga apakah
+50 ms itu "cuma satu halaman" atau "sepuluh halaman".
+
+**Cara ukur:** `spike/measure_host_pdf_baseline.py`. Memanggil
+`api.convert_document` dengan `job_id` sungguhan, lalu mengintercept
+`ProgressReporter.element()` yang dipanggil sekali per halaman di dalam
+loop `pdf_conv`. Writer checkpoint DIMATIKAN supaya angka ini murni biaya
+parse. Tiga run per fixture; yang dilaporkan adalah run yang totalnya
+paling dekat dengan median.
+
+| fixture | total (ms) | median (ms/hal) | p90 | max | dgn gambar (ms/hal) |
+| --- | --- | --- | --- | --- | --- |
+| `resume_proof_text.pdf` | 543-649 | 8,7-9,8 | 10,8-13,2 | 13,8-31,9 | - |
+| `resume_proof_tables.pdf` | 1.844-1.853 | 35,5-35,9 | 36,7-50,8 | 57,3-62,6 | - |
+| `resume_proof_images.pdf` | 913-1.067 | 11,1-12,0 | 15,3-17,8 | 21,6-76,1 | 10,0-12,0 |
+| `sizing_x12.pdf` (96 hal, sudah ada di repo) | 232-274 | 1,94-2,13 | 2,6-3,7 | 4,3-7,8 | 2,0-2,3 |
+
+Rentang di atas adalah sebaran antar-run pada sesi yang sama, bukan
+ketidakpastian statistik. `p90` dan `max` untuk fixture gambar melonjak
+karena aset sesekali mendarat di halaman yang sama dengan aset besar -
+itulah yang membuat `interval` adaptif perlu ada.
+
+### Turunan: halaman yang sudah selesai saat ambang 50 ms terlampaui
+
+| fixture | halaman pada 50 ms |
+| --- | --- |
+| `resume_proof_text.pdf` | ~5,6 |
+| `resume_proof_tables.pdf` | ~1,4 |
+| `resume_proof_images.pdf` | ~4,4 |
+| `sizing_x12.pdf` | ~24,8 |
+
+**Bacaan yang jujur dari angka ini:** 50 ms berarti **satu sampai enam
+halaman**, tergantung dokumen. Untuk dokumen tabel itu hanya satu
+halaman setengah - jadi pada dokumen seperti itu, checkpoint pertama
+hampir tidak berarti, dan ambang itu memang terlalu rendah untuk
+dokumen tabel. Ini BASELINE, bukan keputusan: angka device belum pernah
+diukur, dan keputusan revisi ambang harus menunggu kill-test.
+
+---
+
+## 3. Yang MASIH belum terbukti
+
+Tidak ada satu pun baris di berkas ini yang boleh dibaca sebagai
+"fitur resume sudah selesai".
+
+1. **Kill-test di device belum dijalankan.** Semua di atas host. Yang
+   belum terbukti: bahwa proses benar-benar bisa dibunuh di tengah
+   parse PDF dan checkpoint-nya terbaca kembali setelah proses baru
+   start. Butuh kuota device.
+2. **Rasio device/host belum terukur.** `DEFAULT_MIN_WORK_MS` masih
+   bergantung pada proyeksi host. Angka 2-36 ms/halaman di atas adalah
+   base pembanding yang eksplisit, bukan prediksi device - ponsel tidak
+   memakai CPU yang sama, dan angka device harus diambil dari
+   `spike/measure_host_pdf_baseline.py` yang dijalankan ulang di
+   perangkat (atau dari `work_ms` pada manifest checkpoint) saat
+   kill-test berjalan.
+3. **Kuota belum diperiksa di device.** Urutan "checkpoint dibuang
+   sebelum `recordSuccess()`" sudah diuji di host lewat pembacaan
+   sumber, tapi belum pernah diamati pada device yang sungguhan.
+4. **Format lain belum disentuh.** Hanya `pdf`. `pptx` dan `docx`
+   belum punya bukti setara; `xlsx` dikeluarkan dari scope.
+
+---
+
+## 4. Dua temuan dari pembuktian ini
+
+Keduanya ditemukan karena pembuktian host, bukan kebetulan. Keduanya
+belum diperbaiki - itu keputusan produk, bukan bagian dari bukti resume
+- dan dicatat di sini supaya tidak hilang.
+
+### 4.1 Cabang collision `ImageCollector` tidak terjangkau
+
+`ImageCollector.__call__` (images.py baris 114) punya:
+
+```python
+if name in self._used:
+    digest = hashlib.sha1(blob).hexdigest()[:4]
+    name = "%s-%s.%s" % (base, digest, ext)
+```
+
+Cabang itu tidak pernah dieksekusi. `next_index(location)` selalu
+menaikkan counter, jadi `page-N-image-M` tidak pernah sama untuk lokasi
+yang sama maupun berbeda, dan loop konverter tidak pernah mengulang
+halaman. Bukti terukur: 55 aset pada `resume_proof_images.pdf`, **nol**
+nama ber-suffix hash.
+
+Implikasinya: dengan konverter sekarang, dua gambar identik di halaman
+yang sama menghasilkan `page-10-image-1` dan `page-10-image-2` - dua
+file berbeda dengan byte identik. Tidak salah, hanya tidak terkompresi.
+
+Klaim di `spike/make_pdf_fixture.py` bahwa halaman 6 "memaksa suffix
+hash4" **tidak benar**: halaman 2 dan 6 punya lokasi berbeda, jadi
+namanya `page-2-image-1` dan `page-6-image-1`. Cabang ini hanya hidup
+kalau counter per-lokasi diulang - belum pernah ada yang melakukannya.
+
+### 4.2 `CheckpointWriter.discard()` tidak menutup segmen lebih dulu
+
+`discard()` (checkpoint.py baris 419) memanggil `drop_checkpoint()`
+langsung, tanpa `self.close()` lebih dulu - padahal `close()` ada
+persis untuk itu dan dipanggil di jalur error (`pipeline.py` baris 212).
+
+Akibatnya handle file segmen masih terbuka saat `shutil.rmtree` berjalan.
+Di Windows itu membuat penghapusan gagal **diam-diam** karena
+`ignore_errors=True`, dan satu `seg-*.jsonl` tertinggal. Di Android/Linux
+`unlink` file yang sedang dibuka berhasil, jadi ini hanya manifestasi
+host.
+
+**Yang tidak rusak:** kontrak UI tetap terpenuhi. `manifest.json`
+berhasil dihapus, `list_checkpoints()` tidak mendaftarkan id itu, dan
+`load_state()` menolaknya - jadi kartu "Lanjutkan" tidak akan muncul.
+Yang bocor hanya satu file, dan itupun bergantung pada kapan GC
+menjalankan handle yang menggantung. Test memverifikasi tiga hal yang
+benar-benar menentukan perilaku UI, dan mencatat sisa file sebagai
+catatan, bukan kegagalan - supaya test tidak jadi platform-dependent
+tanpa alasan.
+
+Perbaikannya satu baris (`self.close()` sebelum `drop_checkpoint`), tapi
+sengaja tidak dilakukan di commit yang sama dengan bukti ini: perubahan
+kode produksi akan membatalkan bukti yang baru dibuat, dan ini bukan
+bagian dari jalur resume yang sedang diverifikasi.

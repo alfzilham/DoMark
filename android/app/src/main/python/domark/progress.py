@@ -234,7 +234,7 @@ class ProgressReporter:
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        #WAJIB: kalau ada exception, progress tidak boleh mengklaim sukses.
+        # WAJIB: kalau ada exception, progress tidak boleh mengklaim sukses.
         if exc_type is None:
             self.done()
         return False

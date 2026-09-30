@@ -1271,6 +1271,22 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
    di proses baru - tapi kill-test lengkap (convert -> force-stop ->
    buka app -> kartu -> resume -> bandingkan dengan full-convert)
    belum dijalankan. Kuota device ditahan untuk uji ini.
+
+   Yang sudah TERBUKTI di host (bukan device) dicatat di
+   `docs/HOST_PDF_BASELINE.md`:
+   - `api.convert_document` dan `api.resume_parse` menghasilkan file
+     BYTE-IDENTIK pada tiga PDF 40+ halaman (teks-saja, gambar,
+     tabel), di tiga titik potong masing-masing plus rantai dua kill.
+     103 pemeriksaan, 0 gagal
+     (`tools/tests/test_resume_host_proof.py`).
+   - SHA-256 file hasil tercatat di dokumen baseline, jadi kill-test
+     device nanti bisa dibandingkan langsung terhadap angka yang sama.
+   - Baseline ms parse per halaman juga tercatat, sebagai base
+     perbandingan untuk rasio device/host.
+
+   Yang BELUM terbukti dan hanya bisa ditutup oleh kill-test device:
+   checkpoint benar-benar terbaca di proses baru, kartu "Lanjutkan"
+   muncul, dan `DEFAULT_MIN_WORK_MS` tidak perlu direvisi.
 8. [x] Kuota tidak-double-count DIJAGA dan DIUJI. Checkpoint dibuang
    SEBELUM `recordSuccess()`; membalik urutan itu membuka jendela di
    mana proses bisa mati dan checkpoint masih hidup, sehingga satu

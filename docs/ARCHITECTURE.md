@@ -252,6 +252,14 @@ Mengacu pada konfigurasi standar Chaquopy:
         penanganan error. `unawaited` saja menghasilkan *unhandled async
         error* kalau store melempar, dan itu berakhir sebagai crash
         report.
+   7. Setiap perubahan pada aturan 1-6 harus dibuktikan ulang lewat
+      `api.convert_document` dan `api.resume_parse` - BUKAN lewat
+      `pdf_conv.convert` langsung. Spike memakai loop buatan sendiri,
+      dan itu tidak menjawab pertanyaan yang menentukan: apakah dua
+      entry point yang dipanggil Kotlin menghasilkan dokumen yang sama
+      setelah proses mati di tengah. Bukti dan SHA-256-nya di
+      `docs/HOST_PDF_BASELINE.md`; harness-nya di
+      `tools/tests/test_resume_host_proof.py`.
    `xlsx` sengaja TIDAK dilanjutkan: `openpyxl.load_workbook` bukan
    read-only (butuh `ws._images`), jadi seluruh workbook di-load ulang dan
    resume selalu lebih lambat dari konversi penuh - 1,59x sampai 1,75x
