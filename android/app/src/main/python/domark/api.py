@@ -16,6 +16,7 @@ import zipfile
 import time
 import traceback
 
+from . import checkpoint
 from . import pipeline
 from .common import unique_output_path
 from .images import MODE_OBSIDIAN
@@ -81,71 +82,22 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
                 "error": "File tidak ditemukan: %s" % os.path.basename(path),
             }
 
-        result = pipeline.convert(
-            path, image_mode=image_mode, keep_blobs=write_output,
-            reporter=reporter, display_name=display_name,
-        )
+        result = _convert_common(path, reporter, image_mode, write_output,
+                                 display_name, None, None)
         if not result.get("ok"):
             return result
 
         out = None
         if write_output:
-            # Blob gambar diambil dari ImageCollector yang sama dengan yang
-            # dipakai konverter untuk menulis placeholder di markdown, jadi
-            # nama aset di .md dijamin cocok dengan file di dalam .zip.
-            # Versi sebelumnya membuka dokumen lagi dan mencocokkan urutan
-            # gambar per format - rapuh, dan tidak mencakup PDF/XLSX.
-            blobs = result.get("image_blobs") or {}
-            out = pipeline.build_output(result, image_blobs=blobs)
-            if reporter is not None:
-                reporter.stage("tulis", done=0, total=1)
-            dest = os.path.join(_home(), "converted")
-            os.makedirs(dest, exist_ok=True)
-            # Nama yang SUDAH dipakai tidak boleh ditimpa. Dua dokumen
-            # dengan nama dasar sama (laporan.pdf dan laporan.xlsx) sama-
-            # sama menghasilkan `laporan.zip`; tanpa penomoran, konversi
-            # kedua menghapus hasil yang pertama dan dua entry Riwayat
-            # menunjuk path yang sama.
-            #
-            # Catatan: nama DI DALAM zip tetap memakai stem asli yang
-            # bersih. Suffix hanya untuk membedakan file hasil di disk,
-            # bukan isi arsip - jadi struktur zip tetap mengikuti
-            # SPEC.md section 3.6 apa adanya.
-            final = unique_output_path(dest, out["filename"])
-            with open(final, "wb") as fh:
-                fh.write(out["bytes"])
-            # `filename` dilaporkan apa adanya yang terpakai, supaya sisi
-            # Dart menampilkan nama yang benar-benar ada di disk.
-            out["filename"] = os.path.basename(final)
-            out["path"] = final
-            out["size"] = len(out["bytes"])
+            out = _write_output(result, reporter)
+            _discard_checkpoint(result)
         if reporter is not None:
             # Tutup HANYA setelah semua penulisan selesai. `done()` yang
             # tidak terpanggil = progress menggantung; `done()` yang
             # dipanggil terlalu awal = progress berbohong.
-            reporter.stage_complete("tulis", total=1)
             reporter.done()
 
-        return {
-            "ok": True,
-            "format": result.get("format"),
-            "source_file": result.get("source_file"),
-            "markdown": result.get("markdown"),
-            "headings_by_level": result.get("headings_by_level"),
-            "heading_sources": result.get("heading_sources"),
-            "tables": result.get("tables"),
-            "slide_count": result.get("slide_count"),
-            "sheet_count": result.get("sheet_count"),
-            "page_count": result.get("page_count"),
-            "outline_pages_used": result.get("outline_pages_used"),
-            "image_mode": result.get("image_mode"),
-            "has_images": result.get("has_images"),
-            "images_detected": result.get("images_detected"),
-            "images_extracted": result.get("images_extracted"),
-            "images_complete": result.get("images_complete"),
-            "image_summary": result.get("image_summary"),
-            "output": out,
-        }
+        return _result_envelope(result, out)
 
     # PENTING: `run()` bisa mengembalikan dict dengan `ok: False` (misal
     # FILE_NOT_FOUND). Kalau itu dibungkus apa adanya oleh `_timed`, sisi
@@ -162,6 +114,201 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
         envelope["traceback"] = envelope["data"].get("traceback")
         # data sengaja tidak dihapus: sisi Dart membaca data hanya
         # untuk kasus sukses, jadi sisanya tidak mengganggu.
+    return _dump(envelope)
+
+
+def resume_supported():
+    """
+    Format mana yang bisa benar-benar DI LANJUTKAN (bukan diulang).
+
+    Satu-satunya sumber kebenaran adalah `pipeline.CHECKPOINT_CAPABLE`.
+    Sisi Dart membacanya dari sini, jadi tidak ada dua daftar yang bisa
+    melenceng diam-diam.
+    """
+    return _dump({
+        "formats": sorted(pipeline.CHECKPOINT_CAPABLE),
+        "min_work_ms": checkpoint.DEFAULT_MIN_WORK_MS,
+    })
+
+
+def list_checkpoints():
+    """
+    Checkpoint yang bisa dilanjutkan, untuk kartu "Lanjutkan" di Home.
+
+    Yang dikembalikan HANYA checkpoint yang punya manifest sah dan
+    dokumennya masih ada. Folder tanpa manifest sah muncul kalau proses
+    mati persis saat menulis manifest, dan itu tidak boleh offered ke
+    user sebagai "bisa dilanjutkan".
+    """
+    out = []
+    for man in checkpoint.list_checkpoints():
+        src = man.get("source_path") or ""
+        if not src or not os.path.isfile(src):
+            continue
+        total = int(man.get("element_total") or 0)
+        done = int(man.get("committed") or 0)
+        out.append({
+            "id": man.get("id"),
+            "format": man.get("format"),
+            "element_unit": man.get("element_unit"),
+            "source_path": src,
+            "source_name": man.get("source_name"),
+            "element_index": done,
+            "element_total": total,
+            # Persentase dihitung dengan denominator minimum 1: dokumen
+            # yang belum selesai halaman pertamanya memberi 0/0 kalau
+            # tidak dijaga, dan itu akan muncul sebagai NaN di UI.
+            "permille": int(round(1000 * done / total)) if total else 0,
+            "work_ms": man.get("work_ms"),
+            "updated_ms": man.get("updated_ms"),
+        })
+    return _dump(out)
+
+
+def drop_checkpoint(checkpoint_id):
+    """Buang checkpoint. Dipanggil saat konversi selesai atau diabaikan."""
+    checkpoint.drop_checkpoint(checkpoint_id)
+    return _dump({"ok": True, "id": checkpoint_id})
+
+
+def _convert_common(path, reporter, image_mode, keep_blobs, display_name,
+                    checkpoint_id, resume_state):
+    """Bagian yang sama untuk konversi baru dan kelanjutan."""
+    result = pipeline.convert(
+        path, image_mode=image_mode, keep_blobs=keep_blobs,
+        reporter=reporter, display_name=display_name,
+        checkpoint_id=checkpoint_id, resume_state=resume_state,
+    )
+    return result
+
+
+def _write_output(result, reporter):
+    """Tulis file hasil. Dipisah karena dipakai dua entry point."""
+    out = pipeline.build_output(result, image_blobs=result.get("image_blobs"))
+    if reporter is not None:
+        reporter.stage("tulis", done=0, total=1)
+    dest = os.path.join(_home(), "converted")
+    os.makedirs(dest, exist_ok=True)
+    # Nama yang SUDAH dipakai tidak boleh ditimpa. Dua dokumen dengan
+    # nama dasar sama (laporan.pdf dan laporan.xlsx) sama-sama
+    # menghasilkan `laporan.zip`; tanpa penomoran, konversi kedua
+    # menghapus hasil yang pertama dan dua entry Riwayat menunjuk path
+    # yang sama. Nama DI DALAM zip tetap memakai stem asli yang bersih.
+    final = unique_output_path(dest, out["filename"])
+    with open(final, "wb") as fh:
+        fh.write(out["bytes"])
+    # `filename` dilaporkan apa adanya yang terpakai, supaya sisi Dart
+    # menampilkan nama yang benar-benar ada di disk.
+    out["filename"] = os.path.basename(final)
+    out["path"] = final
+    out["size"] = len(out["bytes"])
+    if reporter is not None:
+        reporter.stage_complete("tulis", total=1)
+    return out
+
+
+def _discard_checkpoint(result):
+    """
+    Buang checkpoint SETELAH file hasil benar-benar tertulis.
+
+    Urutannya penting dan berlawanan dengan naluri. Kalau checkpoint
+    dihapus lebih dulu lalu penulisan gagal, user kehilangan checkpoint
+    DAN tidak mendapat hasil - dua-duanya hilang. Kalau penulisan dulu
+    lalu checkpoint dihapus, kasus terburuknya cuma file sisa di disk,
+    yang memang sudah ada sebelumnya.
+
+    Ini juga yang menutup celah dobel-tagih kuota: `recordSuccess()`
+    di sisi Dart dipanggil setelah entry point ini selesai, jadi tidak
+    ada jendela di mana kuota sudah ditagih tapi checkpoint masih hidup.
+    """
+    writer = result.get("_checkpoint")
+    if writer is not None:
+        try:
+            writer.discard()
+        except Exception:  # noqa: BLE001
+            pass
+    # `_checkpoint` sengaja tidak ikut di envelope ke Dart.
+    result.pop("_checkpoint", None)
+
+
+def _result_envelope(result, out):
+    return {
+        "ok": True,
+        "format": result.get("format"),
+        "source_file": result.get("source_file"),
+        "markdown": result.get("markdown"),
+        "headings_by_level": result.get("headings_by_level"),
+        "heading_sources": result.get("heading_sources"),
+        "tables": result.get("tables"),
+        "slide_count": result.get("slide_count"),
+        "sheet_count": result.get("sheet_count"),
+        "page_count": result.get("page_count"),
+        "outline_pages_used": result.get("outline_pages_used"),
+        "image_mode": result.get("image_mode"),
+        "has_images": result.get("has_images"),
+        "images_detected": result.get("images_detected"),
+        "images_extracted": result.get("images_extracted"),
+        "images_complete": result.get("images_complete"),
+        "image_summary": result.get("image_summary"),
+        "output": out,
+    }
+
+
+def resume_parse(path, checkpoint_id, image_mode=MODE_OBSIDIAN, job_id=None,
+                 display_name=None):
+    """
+    Lanjutkan parse dari checkpoint, lalu tulis hasil seperti biasa.
+
+    Berbeda dari `convert_document` di dua hal yang disengaja:
+
+    1. State dimuat dari checkpoint, bukan dari nol. Kalau checkpoint
+       tidak cocok dengan dokumen sekarang, konversi GAGAL dengan
+       `RESUME_REJECTED` - bukan diam-diam mengulang dari awal, karena
+       itu akan membuang seluruh alasan user menekan "Lanjutkan".
+
+    2. Checkpoint yang sama diteruskan, jadi ticks lanjut masuk ke
+       checkpoint itu dan tidak menumpuk menjadi rantai checkpoint.
+
+    Progressstarting dari `committed`, jadi bar tidak melompat balik ke
+    nol setelah user menekan Lanjutkan.
+    """
+    reporter = ProgressReporter(job_id, pipeline.detect_format(
+        os.path.basename(path or ""))) if job_id else None
+
+    def run():
+        if not os.path.exists(path):
+            return {
+                "ok": False,
+                "error_code": "FILE_NOT_FOUND",
+                "error": "File tidak ditemukan: %s" % os.path.basename(path),
+            }
+        try:
+            state = checkpoint.load_state(checkpoint_id, path)
+        except checkpoint.CheckpointRejected as exc:
+            return {
+                "ok": False,
+                "error_code": "RESUME_REJECTED",
+                "error": "Pekerjaan ini tidak bisa dilanjutkan: %s." % exc,
+            }
+        result = _convert_common(path, reporter, image_mode, True,
+                                 display_name, checkpoint_id, state)
+        if not result.get("ok"):
+            return result
+        out = _write_output(result, reporter)
+        _discard_checkpoint(result)
+        if reporter is not None:
+            reporter.done()
+        env = _result_envelope(result, out)
+        env["resumed_from"] = int(state.get("committed") or 0)
+        return env
+
+    envelope = _timed(run)
+    if not envelope.get("data", {}).get("ok", True):
+        envelope["ok"] = False
+        envelope["error"] = envelope["data"].get("error") \
+            or pipeline.friendly_error(Exception("gagal"))
+        envelope["error_code"] = envelope["data"].get("error_code")
+        envelope["traceback"] = envelope["data"].get("traceback")
     return _dump(envelope)
 
 

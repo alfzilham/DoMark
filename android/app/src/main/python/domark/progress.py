@@ -114,7 +114,8 @@ class ProgressReporter:
         self._current = None
         self._last_permille = 0
         self._counts = {}          # stage -> (done, total) terakhir
-        self._on_stage_done = None  # callback untuk checkpoint (Batch 2)
+        self._on_stage_done = None  # satu kali per stage
+        self._on_element = None     # satu kali per elemen besar
 
     # ------------------------------------------------------------------ API
 
@@ -173,26 +174,50 @@ class ProgressReporter:
         self._emit(name, force=True)
 
     def on_stage_done(self, cb):
-        """Pasang hook checkpoint. Dipakai Batch 2."""
+        """
+        Hook yang dipanggil saat satu STAGE beres.
+
+        JANGAN dipakai untuk checkpoint resume. Hook ini hanya dipanggil satu
+        kali per stage, jadi titik potongnya cuma lima per pekerjaan -
+        user yang kehilangan progres di menit ke-9 harus mengulang
+        semuanya. Untuk checkpoint pakai [on_element].
+        """
         self._on_stage_done = cb
+
+    def on_element(self, cb):
+        """
+        Hook per-ELEMEN besar (halaman / slide / paragraf).
+
+        Ini yang jadi titik potong checkpoint. Dipanggil dari
+        [element], jadi hanya untuk elemen yang memang diproses, dan
+        mengikuti `every` yang sama dengan pengiriman progress - tidak
+        ada panggilan JNI tambahan.
+        """
+        self._on_element = cb
 
     def element(self, stage, index, every=1):
         """
-        Dipanggil di dalam loop konverter.
+        Dipanggil di dalam loop konverter untuk satu elemen yang selesai.
 
-        `total` TIDAK perlu dikirim di sini. Cukup dilaporkan sekali di awal
-        stage; `stage()` menyimpannya dan memakainya untuk semua panggilan
-        berikutnya.
+        `total` TIDAK perlu dikirim di sini. Cukup dilaporkan sekali di
+        awal stage; `stage()` menyimpannya dan memakainya untuk semua
+        panggilan berikutnya.
 
-        `every` = hanya emit setiap N iterasi. Ini yang menjaga overhead
+        `every` = hanya proses setiap N iterasi. Ini yang menjaga overhead
         tetap kecil: pada file 50 MB dengan 20.000 paragraf, mengemit
         setiap paragraf berarti 20.000 panggilan JNI, yang biayanya lebih
         besar daripada biaya parsing-nya sendiri.
         """
         if not self.enabled:
             return
-        if index % every == 0:
-            self.stage(stage, done=index)
+        if index % every:
+            return
+        self.stage(stage, done=index)
+        if self._on_element is not None:
+            try:
+                self._on_element(stage, index)
+            except Exception:  # noqa: BLE001 - kegagalan checkpoint tidak boleh mematikan konversi
+                pass
 
     def done(self):
         """Paksa progress ke 1000%. Selalu dipanggil, walau ada error."""

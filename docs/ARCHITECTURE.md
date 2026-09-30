@@ -219,6 +219,14 @@ Mengacu pada konfigurasi standar Chaquopy:
      47 GB penulisan disk untuk satu konversi. Append-only mengukur
      99,6x lebih sedikit I/O dan satu-satunya strategi yang muat dalam
      anggaran overhead 2%.
+  4. Jarak checkpoint bersifat adaptif dengan **dua batas yang
+      bertension**: overhead I/O di bawah 2% **dan** `interval <=
+      total / 8`. Batas pertama menjaga biaya; batas kedua menjaga
+      kegunaan resume. Tanpa batas kedua, controller terkunci di pangkat
+      dua besar - terukur pada dokumen 96 halaman yang berhenti di
+      jarak 64, sehingga proses yang mati di halaman 90 mengulang 27%
+      pekerjaannya. Rumus dan bukti ukurnya di
+      `IMPLEMENTATION_PLAN.md` bagian "Penyelesaian Fase 4 - RESUME".
   `xlsx` sengaja TIDAK dilanjutkan: `openpyxl.load_workbook` bukan
   read-only (butuh `ws._images`), jadi seluruh workbook di-load ulang dan
   resume selalu lebih lambat dari konversi penuh - 1,59x sampai 1,75x

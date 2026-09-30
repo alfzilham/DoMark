@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "cold_s": 0.2107,
+      "file": "sizing_x1.pdf",
+      "images": 2,
+      "pages": 8,
+      "warm_s": 0.0085
+    },
+    {
+      "cold_s": 0.2893,
+      "file": "sizing_x12.pdf",
+      "images": 24,
+      "pages": 96,
+      "warm_s": 0.0857
+    },
+    {
+      "cold_s": 0.4325,
+      "file": "sizing_x25.pdf",
+      "images": 50,
+      "pages": 200,
+      "warm_s": 0.181
+    },
+    {
+      "cold_s": 0.2397,
+      "file": "sizing_x5.pdf",
+      "images": 10,
+      "pages": 40,
+      "warm_s": 0.0373
+    },
+    {
+      "cold_s": 0.5562,
+      "file": "sizing_x50.pdf",
+      "images": 100,
+      "pages": 400,
+      "warm_s": 0.3692
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "file": "sizing_x1.pdf",
+      "full_s": 0.0087,
+      "images": 2,
+      "ms_per_page": 1.085,
+      "pages": 8,
+      "repeats": 1,
+      "size_kb": 19.4
+    },
+    {
+      "file": "sizing_x5.pdf",
+      "full_s": 0.0376,
+      "images": 10,
+      "ms_per_page": 0.94,
+      "pages": 40,
+      "repeats": 5,
+      "size_kb": 34.1
+    },
+    {
+      "file": "sizing_x12.pdf",
+      "full_s": 0.0874,
+      "images": 24,
+      "ms_per_page": 0.91,
+      "pages": 96,
+      "repeats": 12,
+      "size_kb": 60.0
+    },
+    {
+      "file": "sizing_x25.pdf",
+      "full_s": 0.1892,
+      "images": 50,
+      "ms_per_page": 0.946,
+      "pages": 200,
+      "repeats": 25,
+      "size_kb": 108.0
+    },
+    {
+      "file": "sizing_x50.pdf",
+      "full_s": 0.3627,
+      "images": 100,
+      "ms_per_page": 0.907,
+      "pages": 400,
+      "repeats": 50,
+      "size_kb": 200.8
+    }
+  ],
+  "ms_per_page_text": null,
+  "ms_per_page_with_images": 1.085,
+  "seed": "pdf_resume_test.pdf",
+  "seed_pages": 8
+}

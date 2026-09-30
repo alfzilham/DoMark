@@ -1616,7 +1616,7 @@ kode produksi resume yang ditulis.
 
 | Format | Correctness | Feasibility | Interval final | Catatan |
 |---|---|---|---|---|
-| **pdf** | LOLOS (8 halaman, 5 titik potong, aset ikut) | LOLOS | tiap 2 halaman | baseline 0,008 s, kecil tapi cukup |
+| **pdf** | LOLOS (8 hal + gambar, 96 hal + gambar, 1 hal + gambar + outline) | LOLOS | **adaptif: target overhead <=2% DAN interval <= total/8** | jarak dikirim ulang tiap tick dari overhead yang terukur, bukan konstanta per format - lihat catatan interval |
 | **pptx** | LOLOS (8 slide, 5 titik potong, aset ikut) | LOLOS | tiap ~30 slide | deck 150 slide: 0,174 s; deck <60 slide TIDAK ada interval yang muat 2% |
 | **docx** | LOLOS (261 blok + 9 gambar, 5 titik potong, aset ikut) | LOLOS | tiap 25 blok | 48,6 MB / 20.002 blok: append-only interval 14 |
 | **xlsx** | LOLOS (6 sheet + 3 sheet >5000 baris, aset ikut) | **GAGAL** | - | resume 1,59x-1,75x lebih LAMBAT di semua ukuran |
@@ -1638,6 +1638,28 @@ Total 33, semuanya byte-identik dengan aset lengkap.
    checkpoint 20.002 blok tumbuh 40 KB -> 67 MB, ~47 GB penulisan disk per
    konversi. Append-only 99,6x lebih sedikit I/O, dan hanya append-only
    yang muat anggaran 2% (interval 14: rewrite +2,84%, append +1,76%).
+
+  4. **Jarak checkpoint harus ada plafon, bukan hanya anggaran I/O.**
+     Anggaran 2% menjaga biaya, tapi tidak menjaga kegunaan resume.
+     Tanpa plafon, controller terkunci di pangkat dua besar dan tidak
+     pernah kembali. Penyebabnya bisa diukur: rasio
+     `write_ms / work_ms` dihitung kumulatif, dan di awal loop
+     penyebutnya sangat kecil sementara tulis pertama mahal, sehingga
+     rasio awal selalu jauh di atas 2%. Terukur di dokumen 96 halaman:
+     titik checkpoint `[1, 2, 4, 8, 16, 32, 64]` lalu berhenti, sehingga
+     proses yang mati di halaman 90 harus mengulang dari 64 - kehilangan
+     27% pekerjaan.
+     Plafonnya bukan angka cobaan, tapi sifat dari resume itu sendiri.
+     Jarak `interval` berarti proses yang mati secara acak rata-rata
+     kehilangan SETENGAH interval, jadi agar rata-rata di bawah sekitar
+     6%, `interval <= total / 8`. Setelah plafon, dokumen 96 halaman
+     memakai jarak 12: proses yang mati di halaman 90 mengulang 6
+     halaman, bukan 26.
+     Dua batas ini bertension dengan sengaja, dan keduanya wajib
+     dikenal. Kalau hanya anggaran 2% yang ditulis, siapa pun yang
+     menaikkannya karena alasan I/O yang masuk akal tidak akan tahu
+     ada batas kedua, dan akan membuat resume tidak berguna tanpa
+     error apa pun.
 
 #### Kenapa xlsx dikeluarkan
 

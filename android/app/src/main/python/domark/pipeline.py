@@ -28,6 +28,19 @@ CONVERTERS = {
     "pdf": pdf_conv,
 }
 
+# Format yang SUDAH bisa dilanjutkan lewat checkpoint.
+#
+# Ini satu-satunya sumber kebenaran, dan sisi Dart membacanya lewat
+# `api.resume_supported()`. Alasannya tidak boleh diubah diam-diam dari
+# dua arah: kalau Dart mengaktifkan pdf/pptx/docx sementara Python hanya
+# mengimplementasikan pdf, user diberi tombol yang tidak punya apa-apa
+# di belakangnya.
+#
+# `xlsx` TIDAK ada di sini dan tidak akan ditambah: `openpyxl` bukan
+# read-only, jadi seluruh workbook di-load ulang saat resume dan selalu
+# lebih lambat dari konversi penuh (1,59x sampai 1,75x).
+CHECKPOINT_CAPABLE = frozenset({"pdf"})
+
 # KOSAKATA ERROR yang dipakai kedua sisi aplikasi.
 #
 # `error_code` adalah kontrak, `error` adalah pesan Bahasa Indonesia yang
@@ -53,6 +66,8 @@ MESSAGES = {
     "EMPTY_DOCUMENT": "Dokumen ini kosong, tidak ada isi yang bisa dikonversi.",
     "TOO_LARGE": "File terlalu besar untuk diproses.",
     "WRITE_FAILED": "Hasil konversi gagal disimpan.",
+    "RESUME_REJECTED": "Pekerjaan yang tersisa tidak cocok dengan dokumen ini, "
+                       "jadi konversi diulang dari awal.",
     "CONVERSION_FAILED": "Konversi gagal.",
     "INTERNAL_ERROR": "Terjadi kesalahan di dalam aplikasi.",
 }
@@ -114,7 +129,8 @@ def friendly_error(exc):
 
 def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
              display_name=None,
-            reporter=None):
+            reporter=None, checkpoint_id=None, resume_state=None,
+            min_work_ms=None):
     """
     Konversi satu dokumen. Mengembalikan dict terstruktur.
 
@@ -166,14 +182,34 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
     if reporter is None and job_id:
         reporter = ProgressReporter(job_id, fmt)
 
+    # Writer checkpoint. Hanya dibuat kalau formatnya memang mendukung,
+    # dan `checkpoint_id` diberikan. Parameternya TIDAK diteruskan ke
+    # konverter yang tidak punya capability itu, jadi menambah format
+    # baru ke CHECKPOINT_CAPABLE tanpa Blessa konverternya akan gagal
+    # dengan TypeError yang jelas, bukan diam-diam mengabaikan resume.
+    writer = None
+    extra = {}
+    if checkpoint_id and fmt in CHECKPOINT_CAPABLE:
+        from . import checkpoint as ckpt
+        adopt = (ckpt.read_manifest(checkpoint_id) or {}).get("segments")
+        writer = ckpt.CheckpointWriter(
+            checkpoint_id, fmt, path, display_name or filename,
+            element_unit=ckpt.granularity_for(fmt),
+            **({} if min_work_ms is None else {"min_work_ms": min_work_ms}),
+        )
+        writer.begin(total_elements=0, adopt=adopt)
+        extra = {"checkpoint": writer, "resume": resume_state}
+
     try:
         # Semua konverter menerima signature yang sama. `progress` opsional
         # supaya test lama yang memanggil tanpa progress tetap jalan.
         result = CONVERTERS[fmt].convert(
             path, extract_images=True, image_sink=collector,
-            progress=reporter,
+            progress=reporter, **extra
         )
     except Exception as exc:
+        if writer is not None:
+            writer.close()
         code = error_code(exc)
         return {
             "ok": False,
@@ -213,6 +249,11 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
     # Byte gambar hanya ikut dikembalikan saat pemanggil memang akan
     # menulis output (lihat api.convert_document write_output).
     result["image_blobs"] = collector.blobs
+    # Writer dikembalikan ke pemanggil, bukan dibuang di sini. PEMBUANGAN
+    # checkpoint hanya sah setelah output benar-benar tertulis: kalau
+    # `api` menghapus checkpoint lalu gagal menulis file, user
+    # kehilangan checkpoint DAN tidak mendapat hasil.
+    result["_checkpoint"] = writer
     # CATATAN: `done()` SENGAJA tidak dipanggil di sini. Penulisan file
     # output (atau pembungkusan .zip) terjadi di api.convert_document,
     # SETELAH fungsi ini kembali. Kalau 100% di-_emit_ sekarang, progress

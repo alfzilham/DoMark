@@ -147,6 +147,47 @@ class ImageCollector:
             "items": self.items,
         }
 
+    def snapshot(self):
+        """
+        Keadaan collector yang harus selamat dari kematian proses.
+
+        Dipakai checkpoint resume. Bentuknya kecil dan TIDAK tumbuh
+        dengan panjang dokumen: ukurannya dibatasi jumlah gambar, bukan
+        jumlah blok. Itu yang membuatnya aman ditulis ulang di manifest
+        setiap tick, sementara `blocks` harus append-only.
+
+        `_per_location`, `_used`, dan `_next_global` ikut karena
+        penamaan aset bergantung padanya. Kalau hanya `items` yang
+        disimpan, aset setelah resume mulai Bernama ulang dari
+        `image-1` dan placeholder di markdown tidak lagi cocok dengan
+        nama file di dalam zip.
+        """
+        return {
+            "items": [dict(i) for i in self.items],
+            "per_location": dict(self._per_location),
+            "used": sorted(self._used),
+            "next_global": self._next_global,
+        }
+
+    def restore(self, snap, blobs=None):
+        """
+        Pulihkan keadaan dari [snapshot].
+
+        `blobs` adalah {nama: byte}. Wajib diteruskan saat konversi
+        dilanjutkan: byte gambar tidak bisa diturunkan ulang karena
+        loop tidak pernah revisiting halaman yang sudah selesai, dan
+        `build_output` menulis zip dari blobs. Tanpa blobs, zip jadi
+        tidak punya aset - gagal SENYAP.
+        """
+        self.items = [dict(i) for i in (snap or {}).get("items") or []]
+        self._per_location = dict((snap or {}).get("per_location") or {})
+        self._used = set((snap or {}).get("used") or [])
+        self._next_global = int((snap or {}).get("next_global") or 0)
+        if blobs:
+            if self.blobs is None:
+                self.blobs = {}
+            self.blobs.update(blobs)
+
 
 def replace_placeholders(markdown, collector):
     """

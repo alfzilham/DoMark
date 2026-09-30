@@ -141,7 +141,8 @@ def _outline_map(reader):
     return out
 
 
-def convert(path, extract_images=False, image_sink=None, progress=None):
+def convert(path, extract_images=False, image_sink=None, progress=None,
+            checkpoint=None, resume=None):
     """
     PDF -> Markdown (SPEC.md section 3.4 + 3.5).
 
@@ -150,6 +151,20 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
     `.name`. Penamaan mengikuti lokasi asal: page-<N>-image-<M>.<ext>.
 
     Granularitas progress adalah per-HALAMAN.
+
+    CHECKPOINT RESUME
+    -----------------
+    `checkpoint` = objek `checkpoint.CheckpointWriter` (boleh None).
+    `resume` = dict dari `checkpoint.load_state` (boleh None).
+
+    Dua aturan dari spike WAJIB berlaku di sini, bukan cuma di store:
+
+    1. Yang disimpan adalah `blocks` SEBELUM `normalize_ws`. Normalisasi
+       itu operasi seluruh string di akhir fungsi, jadi meng-normalisasi
+       lebih awal tidak menghasilkan byte yang sama.
+    2. Byte aset ikut checkpoint lewat `image_sink.snapshot()`, bukan
+       metadata saja. Loop tidak pernah revisiting halaman yang sudah
+       selesai, jadi payloadnya tidak bisa diturunkan ulang.
     """
     from pypdf import PdfReader
 
@@ -157,6 +172,13 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         progress.stage("buka", done=0, total=1)
     reader = PdfReader(path)
     n_pages = len(reader.pages)
+    if checkpoint is not None:
+        # Baris ini yang memberi tahu writer berapa elemen dokumen ini.
+        # Pipeline tidak bisa mengisinya: jumlah halaman baru diketahui
+        # setelah dokumen dibuka, dan itu terjadi DI DALAM fungsi ini.
+        # Tanpa angka ini, plafon interval di writer tidak ada dasar dan
+        # interval terkunci di 1 (checkpoint di setiap halaman).
+        checkpoint.set_total(n_pages)
     if progress is not None:
         progress.stage("parse", done=0, total=n_pages)
     outline = _outline_map(reader)
@@ -166,8 +188,31 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
     pages_info = []
     images = []
     images_detected = 0
+    start_pno = 1
 
-    for pno in range(1, n_pages + 1):
+    if resume:
+        blocks = list(resume.get("blocks") or [])
+        pages_info = list(resume.get("pages_info") or [])
+        images = list(resume.get("images") or [])
+        images_detected = int(resume.get("images_detected") or 0)
+        outline_used = int(resume.get("outline_used") or 0)
+        start_pno = int(resume.get("committed") or 0) + 1
+        # Collector dipulihkan SEBELUM halaman berikutnya dibaca. Kalau
+        # tidak, penamaan aset lanjut dari `image-1` dan placeholder
+        # di markdown tidak lagi cocok dengan nama file di dalam zip.
+        if image_sink is not None:
+            image_sink.restore(resume.get("collector") or {},
+                               resume.get("blobs") or {})
+        if progress is not None:
+            progress.stage("parse", done=start_pno - 1, total=n_pages)
+
+    # Posisi saat checkpoint terakhir, untuk menghitung delta.
+    n_blocks = len(blocks)
+    n_pages_info = len(pages_info)
+    n_images = len(images)
+    n_items = len(image_sink.items) if image_sink is not None else 0
+
+    for pno in range(start_pno, n_pages + 1):
         try:
             page = reader.pages[pno - 1]
         except Exception:
@@ -201,28 +246,57 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             outline_used += 1
             pages_info.append({"page": pno, "outline": title, "level": level,
                                "images": page_images})
-            if progress is not None:
-                progress.stage("parse", done=pno, total=n_pages)
-            continue
+        else:
+            spans, body = _collect_spans(page)
+            pages_info.append({"page": pno, "outline": None,
+                               "spans": len(spans), "body_size": body,
+                               "images": page_images})
 
-        spans, body = _collect_spans(page)
-        pages_info.append({"page": pno, "outline": None, "spans": len(spans),
-                           "body_size": body, "images": page_images})
+            buf = []
+            for text, size in spans:
+                lvl = _level_for(size, body)
+                if lvl and MIN_HEADING_CHARS <= len(text) <= MAX_HEADING_CHARS:
+                    if buf:
+                        blocks.append(" ".join(buf))
+                        buf = []
+                    blocks.append("%s %s" % ("#" * lvl, text))
+                else:
+                    buf.append(text)
+            if buf:
+                blocks.append(" ".join(buf))
 
-        buf = []
-        for text, size in spans:
-            lvl = _level_for(size, body)
-            if lvl and MIN_HEADING_CHARS <= len(text) <= MAX_HEADING_CHARS:
-                if buf:
-                    blocks.append(" ".join(buf))
-                    buf = []
-                blocks.append("%s %s" % ("#" * lvl, text))
-            else:
-                buf.append(text)
-        if buf:
-            blocks.append(" ".join(buf))
+        # ---- satu ekor untuk kedua cabang ----
         if progress is not None:
-            progress.stage("parse", done=pno, total=n_pages)
+            progress.element("parse", pno)
+        if checkpoint is not None and checkpoint.due(pno):
+            new_items = (image_sink.items[n_items:]
+                         if image_sink is not None else [])
+            new_blobs = {}
+            for it in new_items:
+                if image_sink is not None and image_sink.blobs:
+                    blob = image_sink.blobs.get(it.get("name"))
+                    if blob is not None:
+                        new_blobs[it["name"]] = blob
+            checkpoint.commit(
+                pno,
+                {
+                    "blocks": blocks[n_blocks:],
+                    "page_info": (pages_info[n_pages_info]
+                                  if len(pages_info) > n_pages_info else None),
+                    "images": images[n_images:],
+                    "new_items": new_items,
+                    "new_blobs": new_blobs,
+                    # Kumulatif, bukan delta. Yang di-append ke segmen
+                    # adalah delta; yang masuk manifest adalah posisi.
+                    "images_detected_total": images_detected,
+                    "outline_used_total": outline_used,
+                },
+                image_sink.snapshot() if image_sink is not None else {},
+            )
+            n_blocks = len(blocks)
+            n_pages_info = len(pages_info)
+            n_images = len(images)
+            n_items = len(image_sink.items) if image_sink is not None else 0
 
     if progress is not None:
         progress.stage_complete("parse", total=n_pages)
