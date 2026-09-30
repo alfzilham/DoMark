@@ -34,6 +34,8 @@ package com.domark.domark
 // tetap perlu tahu dokumennya gagal divalidasi - bukan gagal karena
 // file tidak bisa dihapus.
 
+import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -45,11 +47,27 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.lang.ref.WeakReference
 
 object OutputStore {
 
     private const val TAG = "DoMarkOutput"
     const val CHANNEL = "com.domark/output"
+
+    // Kode alasan kegagalan `shareFile`. String KOSONG berarti berhasil.
+    //
+    // Dulu method ini mengembalikan Boolean dan semua kegagalan jadi
+    // `false` yang sama persis. Akibatnya penyebabnya hilang: activity
+    // yang null terlihat identik dengan tidak adanya app yang bisa
+    // menerima, padahal keduanya punya sebab dan perbaikan berbeda.
+    private const val OK = ""
+    private const val REASON_NO_PATH = "no_path"
+    private const val REASON_NO_CONTEXT = "no_context"
+    private const val REASON_OUTSIDE = "outside_files_dir"
+    private const val REASON_MISSING = "file_missing"
+    private const val REASON_URI = "uri_failed"
+    private const val REASON_NO_RECEIVER = "no_receiver"
+    private const val REASON_FAILED = "failed"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -59,24 +77,41 @@ object OutputStore {
     private val filesDir: File?
         get() = appContext?.filesDir
 
+    // `WeakReference`, bukan referensi kuat. `OutputStore` adalah object
+    // yang hidup selama proses; Activity bisa di-recreate (rotasi) tanpa
+    // `configureFlutterEngine` dipanggil lagi kalau engine di-retain.
+    // Referensi kuat ke Activity yang sudah mati akan membuat
+    // `startActivity` gagal tanpa alasan yang jelas.
     @Volatile
-    private var activity: android.app.Activity? = null
+    private var activityRef: WeakReference<Activity>? = null
 
-    fun attach(context: Context, messenger: BinaryMessenger) {
-        appContext = context.applicationContext
-        activity = context as? android.app.Activity
+    /**
+     * [act] WAJIB Activity, bukan `applicationContext`.
+     *
+     * Ini akar bug "Bagikan file" yang selalu gagal: sebelumnya
+     * `applicationContext` diteruskan, dan
+     * `context as? android.app.Activity` menghasilkan null. Chooser
+     * butuh Activity untuk muncul di task yang benar.
+     *
+     * `appContext` diambil dari sini juga, jadi pemanggil cukup
+     * mengoper satu objek.
+     */
+    fun attach(act: Activity, messenger: BinaryMessenger) {
+        appContext = act.applicationContext
+        activityRef = WeakReference(act)
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "shareFile" -> {
                     val path = call.argument<String>("path")
                     if (path.isNullOrEmpty()) {
-                        result.success(false)
+                        result.success(REASON_NO_PATH)
                     } else {
                         try {
+                            // String: kosong = berhasil, isi = kode alasan.
                             result.success(shareFile(path))
                         } catch (t: Throwable) {
-                            Log.w(TAG, "gagal menyiapkan Intent share: ${t.message}")
-                            result.success(false)
+                            Log.w(TAG, "gagal menyiapkan Intent share", t)
+                            result.success(REASON_FAILED)
                         }
                     }
                 }
@@ -144,44 +179,78 @@ object OutputStore {
      * Intent `file://` ditolak sejak Android 7 (FileUriExposedException),
      * dan/share ini dijalankan di luar app kita.
      */
-    private fun shareFile(path: String): Boolean {
-        val root = filesDir
-            ?: throw IllegalStateException("filesDir belum di-set")
+    private fun shareFile(path: String): String {
+        val root = filesDir ?: return REASON_NO_CONTEXT
         val target = File(path).canonicalFile
         val rootPath = root.canonicalPath
         // Path di luar area aplikasi ditolak, sama seperti
         // `deleteIfOwned`. Share intent adalah jalur yang bisa
-        //_serializing file; batasi ke file milik app sendiri.
+        // Assisialisasi file; batasi ke file milik app sendiri.
+        //
+        // Path-nya sengaja TIDAK ikut dikembalikan sebagai alasan: string
+        // ini bisa sampai ke UI, dan path internal app tidak ada gunanya
+        // bagi user.
         if (target.path != rootPath &&
             !target.path.startsWith("$rootPath${File.separator}")
         ) {
-            throw SecurityException("path di luar filesDir: ${target.path}")
+            return REASON_OUTSIDE
         }
         if (!target.exists()) {
-            throw IllegalStateException("file tidak ada: ${target.path}")
+            return REASON_MISSING
         }
 
-        val ctx = appContext
-            ?: throw IllegalStateException("context belum di-set")
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            ctx,
-            "${ctx.packageName}.spikefileprovider",
-            target,
-        )
+        val ctx = appContext ?: return REASON_NO_CONTEXT
+        val uri = try {
+            androidx.core.content.FileProvider.getUriForFile(
+                ctx,
+                "${ctx.packageName}.spikefileprovider",
+                target,
+            )
+        } catch (t: Throwable) {
+            // Typically: authority tidak terdaftar di manifest, atau path
+            // di luar <files-path> yang dikonfigurasi.
+            Log.w(TAG, "getUriForFile gagal untuk ${target.name}", t)
+            return REASON_URI
+        }
+
+        val mime = mimeOf(target)
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = mimeOf(target)
+            type = mime
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // WAJIB, bukan opsional. Sejak Android 7.1 grant permission
+            // dipropagasi lewat `Intent.clipData`; flag saja tidak cukup.
+            // Tanpa ini, chooser bisa terbuka rapi tapi app tujuan gagal
+            // membaca file - gejala yang jauh lebih membingungkan.
+            clipData = ClipData.newRawUri(mime, uri)
         }
+
+        // Tidak ada app yang bisa menerima tipe ini? Jangan buka chooser
+        // kosong; laporkan sebagai alasan yang bisa ditindaklanjuti.
+        if (send.resolveActivity(ctx.packageManager) == null) {
+            return REASON_NO_RECEIVER
+        }
+
         val chooser = Intent.createChooser(send, "Bagikan hasil konversi")
-        // Chooser dibawa ke activity yang sedang berjalan. Kalau tidak,
-        //sistem Android akan complain "no activity found" - dan itu user
-        // yang melihat, bukan log.
-        val current = activity
-            ?: throw IllegalStateException(
-                "tidak ada activity untuk menampilkan chooser")
-        current.startActivity(chooser)
-        return true
+        val act = activityRef?.get()
+        if (act != null && !act.isFinishing && !act.isDestroyed) {
+            act.startActivity(chooser)
+            return OK
+        }
+
+        // Activity sudah tidak hidup - misalnya di-recreate saat engine
+        // tetap sama, jadi `attach` tidak dipanggil ulang. Menjalankan
+        // dari application context tetap membuka chooser, walau di task
+        // baru. Lebih baik daripada gagal total dengan pesan kabur.
+        Log.w(TAG, "activity tidak hidup, chooser dijalankan dari app context")
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            ctx.startActivity(chooser)
+            OK
+        } catch (t: Throwable) {
+            Log.w(TAG, "startActivity dari app context gagal", t)
+            REASON_NO_CONTEXT
+        }
     }
 
     private fun mimeOf(f: File): String = when (f.extension.lowercase()) {

@@ -69,6 +69,29 @@ Flutter (Dart)  →  MethodChannel  →  Native Host (Kotlin)  →  Chaquopy  �
 ### 3.3 Struktur JSON Hasil Parsing (prinsip, detail schema di implementation plan)
 Hasil dari Python **tidak boleh berupa string Markdown mentah saja** — harus menyertakan metadata terstruktur yang cukup untuk memungkinkan validasi di sisi Dart (section 4), misalnya: daftar referensi gambar yang diekstrak, jumlah heading terdeteksi per level, dan status per-elemen (berhasil/gagal sebagian).
 
+### 3.4 Kontrak Kegagalan Platform Channel (prinsip)
+
+**Prinsip: kegagalan channel yang punya lebih dari satu penyebab yang perlu dibedakan TIDAK BOLEH di-collapse jadi satu nilai boolean.**
+
+`true`/`false` menjawab pertanyaan "berhasil atau tidak". Kalau sebuah method bisa gagal karena lima sebab berbeda dan semuanya dijawab dengan `false` yang sama, informasi yang dibutuhkan untuk bertindak hilang, dan satu-satunya cara memperbaikinya adalah menebak dari logcat.
+
+Asal-usul aturan ini adalah bug nyata, bukan preferensi gaya. Saat tombol "Bagikan file" gagal untuk semua pengguna, snackbar hanya berbunyi "Tidak bisa membuka menu berbagi" tanpa petunjuk apa pun. Penyebabnya: `MainActivity` meneruskan `applicationContext` (bukan `Activity`) ke bridge native, sehingga `context as? Activity` bernilai null dan chooser tidak pernah tampil. Di layar itu,ogekejadian tersebut terlihat identik dengan "tidak ada aplikasi yang bisa menerima file" — padahal sebab dan perbaikannya sama sekali berbeda.
+
+**Kalau memakai kode alasan:**
+
+- **Native adalah pemilik kosakata kode.** Kode didefinisikan di sisi Kotlin, Dart hanya mengonsumsi. Jangan pernah menulis ulang daftar kode di sisi Dart sebagai sumber kedua — itulah bug #6 (`UPPER_SNAKE` dari Python vs `lower_snake` di Dart, yang membuat seluruh pesan error jatuh ke teks generik).
+- **Dart memetakan kode ke teks Bahasa Indonesia.** Kode yang dipetakan ke pesan user-facing harus bisa ditindaklanjuti, bukan sekadar "gagal".
+- **Daftar kode dikunci tes.** Tanpa tes yang mengunci kedua sisi, penambahan kode di native akan lolos diam-diam dan Dart diam-diam memakai pesan fallback.
+- **Bentuknya bebas.** Prinsip ini mengatur *apa* yang harus dijaga, bukan bentuk data yang harus dipakai. Kelas hasil, kode status, atau melempar exception dengan kode — semuanya sah selama kosakata kode tetap milik native dan teks user-facing tetap milik Dart.
+
+**Boolean tetap sah** di dua kondisi, jadi aturan ini tidak melarang semua method boolean:
+
+1. Method memang melaporkan satu fakta biner yang **tidak perlu dijelaskan**, dan kegagalannya sudah dilaporkan lewat jalur lain. Contoh nyata: `deleteIfExists` mengembalikan boolean karena ia hanya melaporkan "apakah file yatim sudah terhapus", sementara alasan penolakan hasil konversi ditampilkan lewat jalur validasi yang terpisah. Mengembalikan kode di sana tidak menambah informasi apa pun ke user.
+2. Method berada di **jalur utama yang memang harus menggagalkan seluruh operasi** (misal: tidak bisa mengimpor file yang dipilih user). Di situ melempar lebih tepat daripada return, karena pemanggil harus berhenti.
+
+Jadi penentuannya adalah "apakah pemanggil perlu tahu **mengapa**", bukan "apakah hasilnya benar atau salah".
+
+
 ---
 
 ## 4. Layer Validasi Hasil Convert
@@ -175,7 +198,32 @@ Mengacu pada konfigurasi standar Chaquopy:
 ## 8. Celah Terbuka untuk Implementation Plan
 
 - Schema JSON detail untuk hasil parsing per format (docx/pptx/xlsx/pdf)
-- Skema checkpoint/resume untuk proses gagal di tengah jalan (granularity: per-halaman? per-elemen?)
+- ~~Skema checkpoint/resume untuk proses gagal di tengah jalan~~ -
+  **SELESAI di Fase 4, Opsi A (bertahap).** Granularitas: per elemen
+  besar - paragraf (docx), slide (pptx), halaman (pdf); sheet (xlsx)
+  dikeluarkan dari scope MVP. Ringkasan bukti dan selONGKAR tradeoff-nya
+  ada di `IMPLEMENTATION_PLAN.md` bagian "Penyelesaian Fase 4 - resume".
+  Tiga aturan yang WAJIB berlaku di implementasi:
+  1. Yang disimpan adalah **akumulator mentah sebelum normalisasi akhir**
+     (`blocks` / `slides` / `sheets`), bukan string yang sudah di-join dan
+     di-normalisasi. `normalize_ws` itu operasi seluruh string, jadi
+     melanjutkan dari markdown yang sudah ternormalisasi tidak akan
+     byte-identik.
+  2. **Byte aset gambar wajib ikut checkpoint**, bukan hanya metadata.
+     Loop tidak pernah revisiting elemen yang sudah selesai, jadi payload
+     aset tidak bisa diturunkan ulang. Checkpoint metadata-saja
+     menghasilkan zip tanpa aset - gagal SENYAP.
+  3. Penyimpanan checkpoint **wajib append-only delta**. Penulisan ulang
+     penuh adalah O(n^2): pada dokumen 20.000 blok checkpoint tumbuh dari
+     40 KB jadi 67 MB, sehingga ~1.400 write x rata-rata 33 MB = sekitar
+     47 GB penulisan disk untuk satu konversi. Append-only mengukur
+     99,6x lebih sedikit I/O dan satu-satunya strategi yang muat dalam
+     anggaran overhead 2%.
+  `xlsx` sengaja TIDAK dilanjutkan: `openpyxl.load_workbook` bukan
+  read-only (butuh `ws._images`), jadi seluruh workbook di-load ulang dan
+  resume selalu lebih lambat dari konversi penuh - 1,59x sampai 1,75x
+  pada 120 sampai 5.200 baris per sheet. Tidak ada ukuran yang net
+  positif dalam rentang yang diuji.
 - Detail isi folder `features/*` (provider, model, widget per fitur)
 - Validasi ukuran APK final setelah seluruh library Python dibundel
 - Endpoint/mekanisme time-server untuk anti-cheat kuota harian (juga tercatat di `SPEC.md` section 14)

@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {
+      "all_b_match": true,
+      "chosen_interval": null,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 140.14371935944206,
+          "overhead_s": 0.015348400000220863,
+          "writes": 8
+        },
+        {
+          "every": 2,
+          "overhead_pct": 78.41379120744573,
+          "overhead_s": 0.008587799999077106,
+          "writes": 4
+        },
+        {
+          "every": 5,
+          "overhead_pct": 25.92974734565542,
+          "overhead_s": 0.002839799999492243,
+          "writes": 2
+        },
+        {
+          "every": 10,
+          "overhead_pct": 6.4290214557934355,
+          "overhead_s": 0.0007041000008030096,
+          "writes": 1
+        }
+      ],
+      "fixture": "pptx_resume_test.pptx",
+      "full_sha": "0ca96b26fbca3fb8d9eb06e5b75e78af2b38caf6444c019d5ff753ca0857b333",
+      "instrumented_s": 0.013015800001085154,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 378,
+          "crash_s": 0.006932700000106706,
+          "cut": 1,
+          "match": true,
+          "resume_s": 0.011322400001517963
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 7933,
+          "crash_s": 0.007397199999104487,
+          "cut": 2,
+          "match": true,
+          "resume_s": 0.010514499999771942
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 8349,
+          "crash_s": 0.008489499999996042,
+          "cut": 4,
+          "match": true,
+          "resume_s": 0.009320099999968079
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 9022,
+          "crash_s": 0.009797300001082476,
+          "cut": 6,
+          "match": true,
+          "resume_s": 0.007580500001495238
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 9230,
+          "crash_s": 0.010888599999816506,
+          "cut": 7,
+          "match": true,
+          "resume_s": 0.006739200000083656
+        }
+      ],
+      "production_s": 0.19556790000024193,
+      "verdict": "LOLOS"
+    },
+    {
+      "all_b_match": true,
+      "chosen_interval": null,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 105.33879241942464,
+          "overhead_s": 0.0065092000004369766,
+          "writes": 3
+        },
+        {
+          "every": 2,
+          "overhead_pct": 34.62689945579654,
+          "overhead_s": 0.002139699998224387,
+          "writes": 2
+        },
+        {
+          "every": 5,
+          "overhead_pct": 2.1491107086266426,
+          "overhead_s": 0.00013279999802762177,
+          "writes": 1
+        }
+      ],
+      "fixture": "sample.pptx",
+      "full_sha": "f98a93d034d8c2cffc2006cfbd907eaf33e13ecc45d88ac28ab9f9506b3969f6",
+      "instrumented_s": 0.008035499999095919,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 271,
+          "crash_s": 0.005212299998675007,
+          "cut": 1,
+          "match": true,
+          "resume_s": 0.013859300001058728
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 362,
+          "crash_s": 0.005825999998705811,
+          "cut": 2,
+          "match": true,
+          "resume_s": 0.0061600000008184
+        }
+      ],
+      "production_s": 0.007295400000657537,
+      "verdict": "LOLOS"
+    }
+  ],
+  "format": "pptx"
+}

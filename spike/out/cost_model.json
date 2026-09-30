@@ -1,0 +1,152 @@
+{
+  "big.docx": {
+    "cuts": [
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 347,
+        "crash_s": 0.07541439999840804,
+        "cut": 1,
+        "match": true,
+        "resume_s": 0.1258656999998493,
+        "total_s": 0.20128009999825736
+      }
+    ],
+    "full_sha": "c992f4041805219882b4a529930f56d009b269427226ff2d9ce286faea43c2d4",
+    "implied": {
+      "budget_seconds": 0.0020535199999721955,
+      "implied_interval": 2,
+      "max_writes": 1,
+      "target_pct": 2.0
+    },
+    "n_elements": 2,
+    "stats": {
+      "baseline_median": 0.10267599999860977,
+      "baseline_min": 0.10011750000012398,
+      "baseline_stdev": 0.00845918537490779,
+      "n_elements": 2,
+      "per_write_median": 0.0020414999999047723,
+      "per_write_min": 0.001969299999473151,
+      "per_write_samples": 7
+    },
+    "validated_interval": 2,
+    "validation": "LOLOS"
+  },
+  "big_text.docx": {
+    "cuts": [
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 40772,
+        "crash_s": 0.4662735000001703,
+        "cut": 14,
+        "match": true,
+        "resume_s": 144.5217990000001,
+        "total_s": 144.98807250000027
+      },
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 87840,
+        "crash_s": 0.50106550000055,
+        "cut": 28,
+        "match": true,
+        "resume_s": 148.76816979999967,
+        "total_s": 149.26923530000022
+      },
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 33617072,
+        "crash_s": 87.16578400000071,
+        "cut": 10001,
+        "match": true,
+        "resume_s": 97.48799750000035,
+        "total_s": 184.65378150000106
+      },
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 67193366,
+        "crash_s": 231.88541350000014,
+        "cut": 19988,
+        "match": true,
+        "resume_s": 1.7545430999998644,
+        "total_s": 233.6399566
+      }
+    ],
+    "full_sha": "b1b864b3679c1b013f20bef0d36cbdf8cbac62967d9e6fad5bd77a51850e40b6",
+    "implied": {
+      "budget_seconds": 2.85076678999998,
+      "implied_interval": 14,
+      "max_writes": 1383,
+      "target_pct": 2.0
+    },
+    "n_elements": 20002,
+    "stats": {
+      "baseline_median": 142.53833949999898,
+      "baseline_min": 141.22993459999998,
+      "baseline_stdev": 4.501536245569971,
+      "n_elements": 20002,
+      "per_write_median": 0.0020607999995263526,
+      "per_write_min": 0.001990299999306444,
+      "per_write_samples": 7
+    },
+    "validated_interval": 14,
+    "validation": "LOLOS"
+  },
+  "docx_resume_test.docx": {
+    "cuts": [
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 1943,
+        "crash_s": 0.0964667999996891,
+        "cut": 22,
+        "match": true,
+        "resume_s": 1.6813925000005838,
+        "total_s": 1.777859300000273
+      },
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 3654,
+        "crash_s": 0.212478800000099,
+        "cut": 44,
+        "match": true,
+        "resume_s": 1.6362245000000257,
+        "total_s": 1.8487033000001247
+      },
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 16631,
+        "crash_s": 0.846982900000512,
+        "cut": 210,
+        "match": true,
+        "resume_s": 0.9789803000003303,
+        "total_s": 1.8259632000008423
+      },
+      {
+        "assets_ok": true,
+        "ckpt_bytes": 31282,
+        "crash_s": 2.0243924999995215,
+        "cut": 398,
+        "match": true,
+        "resume_s": 0.13026149999859626,
+        "total_s": 2.154653999998118
+      }
+    ],
+    "full_sha": "9f7d234d1f3f028c2b22839516ef9b94d16839c7c31510b23e05b1ce1c0f1fd8",
+    "implied": {
+      "budget_seconds": 0.03734409400000004,
+      "implied_interval": 22,
+      "max_writes": 19,
+      "target_pct": 2.0
+    },
+    "n_elements": 420,
+    "stats": {
+      "baseline_median": 1.867204700000002,
+      "baseline_min": 1.6541502999989461,
+      "baseline_stdev": 0.17086626429126814,
+      "n_elements": 420,
+      "per_write_median": 0.0019302999990031822,
+      "per_write_min": 0.0017747999991115648,
+      "per_write_samples": 7
+    },
+    "validated_interval": 22,
+    "validation": "LOLOS"
+  }
+}

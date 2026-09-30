@@ -1,0 +1,191 @@
+{
+  "cases": [
+    {
+      "all_b_match": true,
+      "chosen_interval": 1,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": -0.456003432185282,
+          "overhead_s": -0.005541900000025635,
+          "writes": 3
+        },
+        {
+          "every": 2,
+          "overhead_pct": -1.442673772035288,
+          "overhead_s": -0.017533100000946433,
+          "writes": 2
+        },
+        {
+          "every": 5,
+          "overhead_pct": -1.2269116325969598,
+          "overhead_s": -0.014910899999449612,
+          "writes": 1
+        }
+      ],
+      "fixture": "xlsx_big_resume_test.xlsx",
+      "full_sha": "3f81a1e687f0668845aa490e565e7022e8189a7294cc91897ca6b08ae8710bc3",
+      "instrumented_s": 1.1622281999989355,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 244903,
+          "crash_s": 0.8362833000010141,
+          "cut": 1,
+          "match": true,
+          "resume_s": 1.1042627999995602
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 489609,
+          "crash_s": 0.9080721999998786,
+          "cut": 2,
+          "match": true,
+          "resume_s": 1.1184900000007474
+        }
+      ],
+      "production_s": 1.2462934000013774,
+      "verdict": "LOLOS"
+    },
+    {
+      "all_b_match": true,
+      "chosen_interval": 5,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 15.962816479701258,
+          "overhead_s": 0.015781000000060885,
+          "writes": 6
+        },
+        {
+          "every": 2,
+          "overhead_pct": 9.473907810147294,
+          "overhead_s": 0.009366000000227359,
+          "writes": 3
+        },
+        {
+          "every": 5,
+          "overhead_pct": 0.8596918902198052,
+          "overhead_s": 0.0008498999995936174,
+          "writes": 2
+        },
+        {
+          "every": 10,
+          "overhead_pct": -2.0336634267466644,
+          "overhead_s": -0.0020105000003241003,
+          "writes": 1
+        }
+      ],
+      "fixture": "xlsx_resume_test.xlsx",
+      "full_sha": "81874d829802c75d0dc8b2075cf2625c7d3feadf7feb29786c0345b83409a5c4",
+      "instrumented_s": 0.096925600000759,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 13033,
+          "crash_s": 0.2015627000000677,
+          "cut": 1,
+          "match": true,
+          "resume_s": 0.09725710000020626
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 46006,
+          "crash_s": 0.07265189999998256,
+          "cut": 3,
+          "match": true,
+          "resume_s": 0.1241067999999359
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 58841,
+          "crash_s": 0.07785929999954533,
+          "cut": 4,
+          "match": true,
+          "resume_s": 0.09560339999916323
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 78987,
+          "crash_s": 0.0947998000010557,
+          "cut": 5,
+          "match": true,
+          "resume_s": 0.1248780000005354
+        }
+      ],
+      "production_s": 0.11959489999935613,
+      "verdict": "LOLOS"
+    },
+    {
+      "all_b_match": true,
+      "chosen_interval": null,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 97.30284065549051,
+          "overhead_s": 0.002846399998816196,
+          "writes": 1
+        },
+        {
+          "every": 2,
+          "overhead_pct": 6.252350099269297,
+          "overhead_s": 0.00018289999752596486,
+          "writes": 1
+        }
+      ],
+      "fixture": "with_image.xlsx",
+      "full_sha": "47bb8e90b8b9db56c4ccf58407f0c33bd2afdcc9a49c9c4ab2606160a91a7600",
+      "instrumented_s": 0.0034009000009973533,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 12211,
+          "crash_s": 0.0032891000009840354,
+          "cut": 1,
+          "match": true,
+          "resume_s": 0.004539199999271659
+        }
+      ],
+      "production_s": 0.0040791999999783,
+      "verdict": "LOLOS"
+    },
+    {
+      "all_b_match": true,
+      "chosen_interval": null,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 159.32683633950853,
+          "overhead_s": 0.005117100001371,
+          "writes": 2
+        },
+        {
+          "every": 2,
+          "overhead_pct": 77.9275773160591,
+          "overhead_s": 0.0025028000000020256,
+          "writes": 1
+        }
+      ],
+      "fixture": "sample.xlsx",
+      "full_sha": "c0153093137894d613011dcb1addd6f8a7a213c81e215099cb5946e5062fd8c6",
+      "instrumented_s": 0.0031816999999136897,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 392,
+          "crash_s": 0.004005700000561774,
+          "cut": 1,
+          "match": true,
+          "resume_s": 0.003582800000003772
+        }
+      ],
+      "production_s": 0.003334799999720417,
+      "verdict": "LOLOS"
+    }
+  ],
+  "format": "xlsx"
+}

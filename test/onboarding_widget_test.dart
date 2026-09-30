@@ -300,6 +300,8 @@ void main() {
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Profil'), findsOneWidget);
+
+      await unmountApp(tester);
     });
 
     testWidgets('tab Riwayat menampilkan empty state DESIGN.md section 6.1', (
@@ -309,11 +311,21 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Riwayat'));
-      await tester.pumpAndSettle();
+      // `pumpAndSettle` DIGANTIKAN, bukan karena kemewahan. Tab Riwayat
+      // menampilkan skeleton shimmer yang `repeat()` tanpa akhir, dan
+      // `pumpAndSettle` memompa selama ada frame terjadwal - jadi ia tidak
+      // akan pernah selesai selama skeleton terlihat. Tes sebelumnya
+      // lolos hanya karena `FutureProvider` selesai di microtask sehingga
+      // skeleton tidak sempat dipaint; begitu provider-nya jadi stream
+      // ada satu hop async tambahan, skeleton muncul, dan tes menggantung
+      // 17 menit tanpa pesan.
+      await pumpUntilFound(tester, find.byType(AppEmptyState));
 
       // Provider DB belum override di test ini, jadi yang penting adalah
       // halaman merender tanpa error dan memuat salah satu dari dua state.
       expect(find.byType(AppEmptyState), findsWidgets);
+
+      await unmountApp(tester);
     });
 
     testWidgets('tombol menu membuka drawer dengan item sekunder', (
@@ -330,6 +342,8 @@ void main() {
       expect(find.text('Tentang Aplikasi'), findsOneWidget);
       expect(find.text('Bantuan / FAQ'), findsOneWidget);
       expect(find.text('Kebijakan Privasi'), findsOneWidget);
+
+      await unmountApp(tester);
     });
   });
 

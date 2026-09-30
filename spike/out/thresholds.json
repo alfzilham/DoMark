@@ -1,0 +1,63 @@
+{
+  "pptx": [
+    {
+      "baseline_s": 0.012013200001092628,
+      "budget_ms": 24.026400002185255,
+      "label": "deck ringan 8 slide",
+      "one_append_ms": 0.7989999994606478,
+      "slides": 8,
+      "viable": true
+    },
+    {
+      "baseline_s": 0.050086999999621185,
+      "budget_ms": 100.17399999924237,
+      "label": "deck ringan 60 slide",
+      "one_append_ms": 0.5098000001453329,
+      "slides": 60,
+      "viable": true
+    },
+    {
+      "baseline_s": 0.17436810000072,
+      "budget_ms": 348.73620000144,
+      "label": "deck berat 150 slide",
+      "one_append_ms": 0.7120000009308569,
+      "slides": 150,
+      "viable": true
+    }
+  ],
+  "xlsx": [
+    {
+      "crash_s": 0.0701203999997233,
+      "fixture": "xlsx_resume_test.xlsx",
+      "full_s": 0.09139210000103049,
+      "net_positive": false,
+      "ratio": 1.725901910526671,
+      "resume_s": 0.08761339999909978,
+      "rows_per_sheet": 120,
+      "sheets": 6,
+      "total_s": 0.1577337999988231
+    },
+    {
+      "crash_s": 1.1208158999997977,
+      "fixture": "xlsx_mid_resume_test.xlsx",
+      "full_s": 1.45763850000003,
+      "net_positive": false,
+      "ratio": 1.7477640032145516,
+      "resume_s": 1.426792199999909,
+      "rows_per_sheet": 2500,
+      "sheets": 4,
+      "total_s": 2.5476080999997066
+    },
+    {
+      "crash_s": 0.8697085999992851,
+      "fixture": "xlsx_big_resume_test.xlsx",
+      "full_s": 1.1879963999999745,
+      "net_positive": false,
+      "ratio": 1.5868149937145961,
+      "resume_s": 1.0154218999996374,
+      "rows_per_sheet": 5200,
+      "sheets": 3,
+      "total_s": 1.8851304999989225
+    }
+  ]
+}

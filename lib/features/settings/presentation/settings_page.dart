@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -41,7 +42,7 @@ class SettingsPage extends ConsumerWidget {
       key: tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppPageHeader(title: 'Settings', icon: LucideIcons.settings),
+        AppPageHeader(title: 'Settings', menuIcon: LucideIcons.settings),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -132,12 +133,15 @@ class SettingsPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
 
+              const SectionHeader('Notifikasi'),
+              const _NotificationCard(),
+              const SizedBox(height: AppSpacing.lg),
+
               const SectionHeader('Segera'),
               AppCard(
                 child: Text(
-                  'Kuota harian, preferensi notifikasi, dan reset data '
-                  'menunggu pipeline konversi serta integrasi Google Play '
-                  'Billing.',
+                  'Kuota harian dan reset data menunggu integrasi Google '
+                  'Play Billing.',
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -158,6 +162,109 @@ class SettingsPage extends ConsumerWidget {
       return (c == null || c.isEmpty) ? role.label : c;
     }
     return role.label;
+  }
+}
+
+/// Status izin notifikasi + cara mengaktifkannya (SPEC.md section 4).
+///
+/// Kenapa StatefulWidget dan bukan Stateless: status izin datang dari
+/// platform, jadi butuh async load. `FutureBuilder` di dalam `build`
+/// akan membangun ulang berkali-kali tiap frame saat ada state lain yang
+/// berubah; di sini status-nya dimuat sekali dan hanya di-refresh saat
+/// user menekan baris.
+class _NotificationCard extends StatefulWidget {
+  const _NotificationCard();
+
+  @override
+  State<_NotificationCard> createState() => _NotificationCardState();
+}
+
+class _NotificationCardState extends State<_NotificationCard> {
+  bool _granted = false;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final granted = await NotificationChannel.canNotify();
+    if (!mounted) return;
+    setState(() {
+      _granted = granted;
+      _loading = false;
+    });
+  }
+
+  /// Minta izin, atau arahkan ke setelan sistem kalau dialog runtime sudah
+  /// tidak akan muncul lagi.
+  Future<void> _toggle() async {
+    if (_granted) {
+      // Menonaktifkan lewat aplikasi sengaja TIDAK disediakan. Izin
+      // notifikasi dimiliki user dan bisa dimatikan dari setelan sistem;
+      // dialog konfirmasi "matikan notifikasi?" hanya menambah langkah
+      // untuk sesuatu yang sudah dua ketukan di tempat lain.
+      return;
+    }
+    final res = await NotificationChannel.requestPermission();
+    if (!mounted) return;
+    if (res.needsSystemSettings) {
+      // Dialog tidak muncul (sudah ditolak sebelumnya) atau tidak ada
+      // di Android 12 ke bawah. Setelan sistem adalah satu-satunya jalan.
+      final opened = await NotificationChannel.openNotificationSettings();
+      if (!mounted) return;
+      if (!opened) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Buka setelan sistem > Notifikasi > domark untuk mengaktifkan.',
+            ),
+          ),
+        );
+      }
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AppCard(
+      onTap: _loading ? null : _toggle,
+      child: Row(
+        children: [
+          Icon(LucideIcons.bell, color: colors.textSecondary),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Notifikasi konversi selesai',
+                  style: AppTypography.body.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _loading
+                      ? 'Memuat status...'
+                      : (_granted
+                          ? 'Aktif. Kamu diberi tahu tiap dokumen selesai.'
+                          : 'Belum diizinkan. Tekan untuk mengaktifkan.'),
+                  style: AppTypography.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(LucideIcons.chevronRight, color: colors.textSecondary),
+        ],
+      ),
+    );
   }
 }
 

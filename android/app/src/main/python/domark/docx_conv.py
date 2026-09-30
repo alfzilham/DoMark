@@ -295,57 +295,25 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         m = HEADING_STYLE_RE.match(style_name.strip()) if style_name else None
         inline = _paragraph_inline_md(block).strip()
 
-        if m:
-            level = min(int(m.group(1)), 6)
-            headings[str(level)] += 1
-            heading_sources["style"] += 1
-            # Heading sudah ditandai oleh "#", jadi bold di dalamnya tidak
-            # perlu diulang - hanya italic (sub-emphasis) yang masih bermakna.
-            blocks.append(("heading", level, _strip_bold(inline)))
-            continue
-
-        size_pt, bold, text = _para_metrics(block, d)
-        if not text and not inline:
-            continue
-        if not inline and text:
-            inline = escape_md(text)
-
-        # Heading berbasis style non-"Heading N" (mis. "Title", "Subtitle")
-        low = style_name.lower()
-        if low in ("title",):
-            headings["1"] += 1
-            heading_sources["style"] += 1
-            blocks.append(("heading", 1, inline))
-            continue
-        if low in ("subtitle",):
-            headings["2"] += 1
-            heading_sources["style"] += 1
-            blocks.append(("heading", 2, inline))
-            continue
-
-        # Fallback heuristik font size (SPEC.md section 3.1)
-        lvl = _fallback_level(size_pt, body_pt, bold)
-        if lvl and inline:
-            headings[str(lvl)] += 1
-            heading_sources["heuristic"] += 1
-            # Sama seperti di style-based: heading tidak perlu bold ganda.
-            blocks.append(("heading", lvl, _strip_bold(inline)))
-            if len(fallback_notes) < 20:
-                fallback_notes.append(
-                    {"text": text[:60], "size_pt": size_pt, "level": lvl})
-            continue
-
-        # list item?
-        numpr = block._element.find(
-            ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numPr")
-        if numpr is not None:
-            blocks.append(("list", inline))
-            continue
-
-        if inline:
-            blocks.append(("para", inline))
-
-        # gambar inline
+        # Ekstraksi gambar HARUS jalan untuk SETIAP paragraf, sebelum
+        # rantai klasifikasi teks di bawah.
+        #
+        # dulu blok ini berada di akhir loop, SETELAH enam `continue`.
+        # Akibatnya gambar hilang di semua jalur itu, bukan cuma paragraf
+        # kosong: paragraf Heading, Title, Subtitle, heading heuristik, dan
+        # list item. Kasus paling sering: paragraf yang isinya HANYA
+        # gambar - itu cara python-docx dan Word menyisipkan gambar, jadi
+        # fixture `big.docx` (9 gambar) melaporkan 0/0 extracted.
+        #
+        # Yang lebih buruk: `images_detected` juga 0, jadi pemeriksaan
+        # anti-silent-failure di sisi Dart (`extracted >= detected`) LOLOS
+        # dan user tidak pernah diberi tahu. Persis yang ARCHITECTURE.md
+        # section 4 harus cegah.
+        #
+        # Catatan urutan: gambar tetap ditulis ke `blocks` SESUDAH blok
+        # teks, supaya markdown dokumen yang sebelumnya sudah benar tidak
+        # berubah satu byte pun.
+        image_blocks = []
         if extract_images and image_sink is not None:
             for blip in block._element.findall(
                 ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
@@ -363,8 +331,70 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 name = image_sink("doc", blob, ext)
                 images.append({"index": image_index, "name": name,
                                "ext": ext, "size": len(blob)})
-                blocks.append(("image", image_index, name))
+                image_blocks.append(("image", image_index, name))
                 image_index += 1
+
+        if m:
+            level = min(int(m.group(1)), 6)
+            headings[str(level)] += 1
+            heading_sources["style"] += 1
+            # Heading sudah ditandai oleh "#", jadi bold di dalamnya tidak
+            # perlu diulang - hanya italic (sub-emphasis) yang masih bermakna.
+            blocks.append(("heading", level, _strip_bold(inline)))
+            blocks.extend(image_blocks)
+            continue
+
+        size_pt, bold, text = _para_metrics(block, d)
+
+
+        if not text and not inline:
+            # Paragraf tanpa teks TIDAK boleh di-skip: isinya bisa
+            # seluruhnya gambar.
+            blocks.extend(image_blocks)
+            continue
+        if not inline and text:
+            inline = escape_md(text)
+
+        # Heading berbasis style non-"Heading N" (mis. "Title", "Subtitle")
+        low = style_name.lower()
+        if low in ("title",):
+            headings["1"] += 1
+            heading_sources["style"] += 1
+            blocks.append(("heading", 1, inline))
+            blocks.extend(image_blocks)
+            continue
+        if low in ("subtitle",):
+            headings["2"] += 1
+            heading_sources["style"] += 1
+            blocks.append(("heading", 2, inline))
+            blocks.extend(image_blocks)
+            continue
+
+        # Fallback heuristik font size (SPEC.md section 3.1)
+        lvl = _fallback_level(size_pt, body_pt, bold)
+        if lvl and inline:
+            headings[str(lvl)] += 1
+            heading_sources["heuristic"] += 1
+            # Sama seperti di style-based: heading tidak perlu bold ganda.
+            blocks.append(("heading", lvl, _strip_bold(inline)))
+            if len(fallback_notes) < 20:
+                fallback_notes.append(
+                    {"text": text[:60], "size_pt": size_pt, "level": lvl})
+            blocks.extend(image_blocks)
+            continue
+
+        # list item?
+        numpr = block._element.find(
+            ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numPr")
+        if numpr is not None:
+            blocks.append(("list", inline))
+            blocks.extend(image_blocks)
+            continue
+
+        if inline:
+            blocks.append(("para", inline))
+
+        blocks.extend(image_blocks)
 
     if progress is not None:
         progress.stage_complete("parse", total=len(d.paragraphs))

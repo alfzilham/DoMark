@@ -1,0 +1,185 @@
+{
+  "cases": [
+    {
+      "all_b_match": true,
+      "chosen_interval": 25,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 47.56899838638187,
+          "overhead_s": 0.8146346999983507,
+          "writes": 261
+        },
+        {
+          "every": 2,
+          "overhead_pct": 24.752267518604878,
+          "overhead_s": 0.4238906999999017,
+          "writes": 131
+        },
+        {
+          "every": 5,
+          "overhead_pct": 12.860454409897756,
+          "overhead_s": 0.22023949999856995,
+          "writes": 53
+        },
+        {
+          "every": 10,
+          "overhead_pct": 5.622741941076518,
+          "overhead_s": 0.09629130000030273,
+          "writes": 27
+        },
+        {
+          "every": 25,
+          "overhead_pct": 0.8950602288727846,
+          "overhead_s": 0.015328199999203207,
+          "writes": 11
+        },
+        {
+          "every": 50,
+          "overhead_pct": 0.7144563888417262,
+          "overhead_s": 0.01223530000061146,
+          "writes": 6
+        },
+        {
+          "every": 100,
+          "overhead_pct": 0.5376948108201075,
+          "overhead_s": 0.009208199999193312,
+          "writes": 3
+        },
+        {
+          "every": 250,
+          "overhead_pct": 0.15369048696299478,
+          "overhead_s": 0.0026319999997213017,
+          "writes": 2
+        }
+      ],
+      "fixture": "docx_resume_test.docx",
+      "full_sha": "c59706eb4ae0e899cb67de6f38490c05edd1608596a80c71a4c4f380383729bb",
+      "instrumented_s": 1.6545231999989483,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 348,
+          "crash_s": 0.01674259999890637,
+          "cut": 1,
+          "match": true,
+          "resume_s": 1.7365572999988217
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 119535,
+          "crash_s": 0.4716011000000435,
+          "cut": 65,
+          "match": true,
+          "resume_s": 1.3126155999998446
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 238819,
+          "crash_s": 0.8565182000002096,
+          "cut": 130,
+          "match": true,
+          "resume_s": 0.8694150999999692
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 416121,
+          "crash_s": 1.2860572000008688,
+          "cut": 195,
+          "match": true,
+          "resume_s": 0.47109920000002603
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 535441,
+          "crash_s": 1.6843024999998306,
+          "cut": 260,
+          "match": true,
+          "resume_s": 0.030956599999626633
+        }
+      ],
+      "production_s": 1.7508655000001454,
+      "verdict": "LOLOS"
+    },
+    {
+      "all_b_match": true,
+      "chosen_interval": 10,
+      "cost": [
+        {
+          "every": 1,
+          "overhead_pct": 67.62277064726152,
+          "overhead_s": 0.01999699999942095,
+          "writes": 8
+        },
+        {
+          "every": 2,
+          "overhead_pct": 55.26116450503487,
+          "overhead_s": 0.01634150000063528,
+          "writes": 4
+        },
+        {
+          "every": 5,
+          "overhead_pct": 12.535422736306158,
+          "overhead_s": 0.0037068999990879092,
+          "writes": 2
+        },
+        {
+          "every": 10,
+          "overhead_pct": 0.27120798981779537,
+          "overhead_s": 8.019999950192869e-05,
+          "writes": 1
+        }
+      ],
+      "fixture": "sample.docx",
+      "full_sha": "83b6fb0e80cabc3ddee5441eebbd52b27663427cd518096489f44513a76da403",
+      "instrumented_s": 0.030147999999826425,
+      "level_a_ok": true,
+      "level_b": [
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 362,
+          "crash_s": 0.01083429999926011,
+          "cut": 1,
+          "match": true,
+          "resume_s": 0.029888300001402968
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 404,
+          "crash_s": 0.010258899999826099,
+          "cut": 2,
+          "match": true,
+          "resume_s": 0.02930019999985234
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 514,
+          "crash_s": 0.03786289999879955,
+          "cut": 4,
+          "match": true,
+          "resume_s": 0.021853100000953418
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 745,
+          "crash_s": 0.022045300000172574,
+          "cut": 6,
+          "match": true,
+          "resume_s": 0.017563499999596388
+        },
+        {
+          "assets_ok": true,
+          "ckpt_bytes": 745,
+          "crash_s": 0.03381739999895217,
+          "cut": 7,
+          "match": true,
+          "resume_s": 0.013608799999929033
+        }
+      ],
+      "production_s": 0.030520599999363185,
+      "verdict": "LOLOS"
+    }
+  ],
+  "format": "docx"
+}

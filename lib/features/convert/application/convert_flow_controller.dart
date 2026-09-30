@@ -28,6 +28,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/platform_channel/document_importer_channel.dart';
+import '../../../core/platform_channel/notification_channel.dart';
+import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/providers.dart';
 import 'conversion_controller.dart';
 import 'quota_guard.dart';
@@ -273,7 +275,61 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       conversion: result,
       historyId: historyId,
     );
+
+    // SPEC.md section 4: "Notifikasi push saat convert selesai", untuk
+    // gratis dan premium alike. `unawaited` supaya notifikasi tidak pernah
+    // menahan alur yang sebenarnya sudah sukses - file sudah tertulis,
+    // kuota sudah tercatat, state sudah `done`.
+    unawaited(_notifyFinished(doc));
+
+    // Konversi sudah benar-benar berhasil: output tertulis dan lolos
+    // gerbang validasi. Salinan impor tidak dibutuhkan lagi - file hasil
+    // sudah terpisah, dan "Convert lagi" selalu lewat picker.
+    //
+    // HANYA di sini. Di jalur gagal, salinan impor harus tetap ada
+    // karena `SPEC.md` section 7 menjanjikan "Coba lagi" dan mencoba
+    // lagi memakai path yang sama.
+    await _dropImportCopy(doc.path);
+
     return true;
+  }
+
+  /// Kirim notifikasi lokal "konversi selesai".
+  ///
+  /// Sengaja tidak melempar dan tidak awaited. Dua alasan:
+  ///
+  /// 1. Konversi sudah benar-benar berhasil ketika method ini dipanggil.
+  ///    Notifikasi yang gagal tidak boleh mengubahnya jadi error - user
+  ///    akan melihat "konversi gagal" padahal dokumennya sudah jadi.
+  /// 2. Permission belum tentu diberikan. Kalau user menolak atau belum
+  ///    pernah ditanya, notifikasi dilewati diam-diam. Memberi tahu
+  ///    "notifikasi tidak bisa dikirim" setiap kali hanya menambah
+  ///    kebisingan; cara men-delay ada di Settings.
+  Future<void> _notifyFinished(ImportedDocument doc) async {
+    try {
+      if (!await NotificationChannel.canNotify()) return;
+      await NotificationChannel.notifyFinished(
+        title: 'Konversi selesai',
+        body: '${doc.displayName} sudah jadi Markdown.',
+      );
+    } catch (_) {
+      // Sengaja ditelan; lihat catatan kontrak kegagalan di atas.
+    }
+  }
+
+  /// Hapus salinan impor setelah konversi sukses.
+  ///
+  /// Kegagalan menghapus TIDAK mengubah hasil jadi gagal dan TIDAK
+  /// ditampilkan ke user. File impor adalah storage internal aplikasi:
+  /// menyisakannya hanya memakan ruang, tidak merusak apa pun. Kalau
+  /// dibiarkan menggagalkan alur, user melihat "konversi gagal" padahal
+  /// dokumennya sudah jadi - jauh lebih buruk daripada file sisa.
+  Future<void> _dropImportCopy(String path) async {
+    try {
+      await OutputStoreChannel.deleteIfExists(path);
+    } catch (_) {
+      // Sengaja ditelan. Lihat docstring di atas.
+    }
   }
 
   /// Simpan satu entry Riwayat.

@@ -30,7 +30,7 @@ class EditorPage extends StatelessWidget {
       key: tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppPageHeader(title: 'Editor', icon: LucideIcons.pencilLine),
+        AppPageHeader(title: 'Editor', menuIcon: LucideIcons.pencilLine),
         Expanded(
           child: AppEmptyState(
             title: 'Editor Markdown',

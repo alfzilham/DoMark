@@ -30,6 +30,7 @@ const MethodChannel importChannel =
 const MethodChannel convertChannel =
     MethodChannel('com.domark/converter');
 const EventChannel progressChannel = EventChannel('com.domark/progress');
+const MethodChannel outputChannel = MethodChannel('com.domark/output');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,11 +38,13 @@ void main() {
   late AppDatabase db;
   late String? importFailureCode;
   late String Function() convertReply;
+  late List<String> deletedPaths;
 
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     importFailureCode = null;
     convertReply = () => jsonEncode(_okReply());
+    deletedPaths = <String>[];
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(importChannel, (call) async {
@@ -68,9 +71,24 @@ void main() {
       if (call.method != 'convertDocument') return null;
       return convertReply();
     });
+
+    // Mencatat pemanggilan hapus. Native aslinya mengembalikan true kalau
+    // file ada lalu hilang; di sini cukup true supaya alur tidak
+    // memperlambat.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(outputChannel, (call) async {
+      if (call.method == 'deleteIfExists') {
+        final p = call.arguments['path'] as String?;
+        if (p != null) deletedPaths.add(p);
+        return true;
+      }
+      return null;
+    });
   });
 
   tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(outputChannel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(importChannel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -202,6 +220,95 @@ void main() {
           reason: 'tidak ada dokumen berarti tidak ada yang divalidasi');
       expect(state.isBusy, isFalse);
       expect(state.message, isNull);
+    });
+  });
+
+  group('pembersihan salinan impor', () {
+    // Path yang dipakai mock importer. Kalau ini terhapus, file sumber
+    // untuk "Coba lagi" ikut hilang.
+    const importPath =
+        '/data/user/0/com.domark.domark/files/imported/x_dokumen.docx';
+
+    bool importWasDeleted() => deletedPaths.contains(importPath);
+
+    test('sukses -> salinan impor DIHAPUS', () async {
+      final c = makeContainer();
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      final ok = await flow.convert();
+
+      expect(ok, isTrue, reason: 'pretest: konversi harus berhasil');
+      expect(
+        importWasDeleted(),
+        isTrue,
+        reason: 'konversi berhasil berarti file importer tidak dibutuhkan '
+            'lagi. Kalau tidak dihapus, `imported/` menumpuk tanpa batas '
+            '- terbukti 8 salinan / 6.2 MB di satu sesi tes device.',
+      );
+    });
+
+    test('konversi GAGAL -> salinan impor TETAP ADA', () async {
+      // Syarat eksplisit user: `SPEC.md` section 7 menjanjikan opsi
+      // "Coba lagi", dan mencoba lagi memakai path yang sama. Menghapus
+      //nya di sini membuat tombol itu selalu gagal dengan pesan yang
+      // menyesatkan.
+      convertReply = () => jsonEncode({
+        'ok': false,
+        'elapsed_ms': 20,
+        'error_code': 'CORRUPT_DOCUMENT',
+        'error': 'File tidak dapat dibaca.',
+        'data': null,
+      });
+      final c = makeContainer();
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      final ok = await flow.convert();
+
+      expect(ok, isFalse, reason: 'pretest: konversi harus gagal');
+      expect(
+        importWasDeleted(),
+        isFalse,
+        reason: 'file sumber wajib bertahan supaya "Coba lagi" punya '
+            'dokumen untuk dicoba lagi',
+      );
+    });
+
+    test('validasi hasil MENOLAK -> salinan impor TETAP ADA', () async {
+      // Hasil ditolak tapi tidak exception. Ini kasus yang paling mudah
+      // salah dikira "berhasil sebagian" - user tetap deserve chance
+      // mencoba lagi.
+      convertReply = () => jsonEncode({
+        'ok': true,
+        'elapsed_ms': 30,
+        'data': {
+          'markdown': '',
+          'output': {'path': '/tmp/hasil.md'},
+          'image_summary': {'detected': 0, 'extracted': 0, 'items': []},
+        },
+      });
+      final c = makeContainer();
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      final ok = await flow.convert();
+
+      expect(ok, isFalse, reason: 'pretest: hasil kosong harus ditolak');
+      expect(
+        importWasDeleted(),
+        isFalse,
+        reason: 'hasil yang ditolak berarti user belum dapat apa-apa; '
+            'menghapus file sumber menutup pintu "Coba lagi"',
+      );
+    });
+
+    test('pembatalan picker tidak menyentuh apa pun', () async {
+      importFailureCode = 'PICK_CANCELLED';
+      final c = makeContainer();
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      await flow.convert();
+
+      expect(deletedPaths, isEmpty,
+          reason: 'tidak ada konversi, jadi tidak ada yang boleh dihapus');
     });
   });
 

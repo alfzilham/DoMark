@@ -12,6 +12,7 @@ dokumen besar tidak pernah menyeberang lewat JNI boundary.
 
 import json
 import os
+import zipfile
 import time
 import traceback
 
@@ -49,7 +50,7 @@ def _timed(fn, *a, **kw):
 
 
 def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
-                     job_id=None):
+                     job_id=None, display_name=None):
     """
     Konversi lengkap: parse -> ekstraksi aset -> tulis .md atau .zip.
 
@@ -59,6 +60,10 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
         image_mode: "standard" atau "obsidian" (SPEC.md section 3.5)
         write_output: False untuk dry-run (k tanpa menulis file)
         job_id: id pekerjaan dari Dart; mengaktifkan progress reporting
+        display_name: nama asli dari DocumentsUI. Dipakai untuk menamai
+                FILE HASIL, bukan `path` - path-nya diprefix timestamp
+                internally, dan timestamp itu tidak boleh bocor ke nama
+                file yang dilihat user.
 
     PEMILIK PROGRESS ADA DI SINI, BUKAN DI pipeline. Penulisan .md/.zip
     terjadi setelah pipeline selesai, jadi hanya fungsi ini yang tahu
@@ -76,8 +81,10 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
                 "error": "File tidak ditemukan: %s" % os.path.basename(path),
             }
 
-        result = pipeline.convert(path, image_mode=image_mode,
-                                  keep_blobs=write_output, reporter=reporter)
+        result = pipeline.convert(
+            path, image_mode=image_mode, keep_blobs=write_output,
+            reporter=reporter, display_name=display_name,
+        )
         if not result.get("ok"):
             return result
 
@@ -176,3 +183,152 @@ def spike_manifest():
                 "error": "%s: %s" % (type(exc).__name__, exc),
             }
     return _dump(out)
+
+
+# Batas baca markdown. 8 MiB teks sudah jauh di atas dokumen yang wajar
+# dan cukup untuk mencegah satu file rusak menguras memori.
+_MARKDOWN_READ_LIMIT = 8 * 1024 * 1024
+
+
+def read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
+    """
+    Entry point channel untuk membaca teks markdown hasil konversi.
+
+    WAJIB mengembalikan STRING JSON, bukan dict. Alasannya ada di
+    `MainActivity.kt`: Kotlin memanggil `api.callAttr(...).toString()`,
+    dan Chaquopy mengimplementasikan `toString()` sebagai `str()` Python.
+    Untuk dict, `str()` menghasilkan repr - `{'ok': True, ...}` dengan
+    kutip tunggal - yang BUKAN JSON. `jsonDecode` di Dart lalu melempar
+    FormatException dan hasilnya hilang.
+
+    Aturan ini sudah tertulis untuk `convert_document` (lihat komentar
+    "L1: balas ini JSON hasil json.dumps, bukan repr" di MainActivity.kt).
+    Fungsi ini melanggar aturan yang sama, dan akibatnya tombol "Copy teks
+    Markdown" selalu nonaktif padahal file isinya ada dan terbaca.
+
+    Logikanya ada di `_read_result_markdown` supaya bisa diuji langsung
+    tanpa lewat serialisasi. `_dump` di satu tempat, tidak di sebelas.
+    """
+    return _dump(_read_result_markdown(path, max_bytes))
+
+
+def _read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
+    """
+    Logika membaca markdown. Mengembalikan dict, BUKAN JSON string:
+
+      {"ok": True,  "markdown": str, "assets": [nama, ...]}
+      {"ok": False, "error_code": ..., "error": ...}
+
+    Menangani dua bentuk output (lihat `build_output`):
+      - `.md`  -> dibaca langsung
+      - `.zip` -> entry `.md` di dalamnya diambil, lalu didekode UTF-8
+
+    `assets` diambil dari nama entry di dalam zip. Untuk `.md` biasa
+    selalu kosong - hasilnya tidak punya aset terpisah; user masih
+    memegang file markdown itu sendiri.
+
+    Fungsi ini TIDAK dipanggil dari Kotlin. Entry point-nya
+    `read_result_markdown` di atas.
+    """
+    if not path or not os.path.isfile(path):
+        return {
+            "ok": False,
+            "error_code": "FILE_NOT_FOUND",
+            "error": "File hasil tidak ditemukan.",
+        }
+
+    # Batasi ke internal storage. Jalur ini dipanggil dari Dart dengan
+    # argumen yang tidak selalu berasal dari UI, jadi batasnya diperiksa
+    # di sini juga, bukan hanya di sisi Dart.
+    home = os.path.realpath(_home())
+    try:
+        target = os.path.realpath(path)
+    except OSError:
+        return {
+            "ok": False,
+            "error_code": "FILE_NOT_FOUND",
+            "error": "Path file hasil tidak bisa dibaca.",
+        }
+    if target != home and not target.startswith(home + os.sep):
+        return {
+            "ok": False,
+            "error_code": "OUTSIDE_STORAGE",
+            "error": "Path di luar penyimpanan aplikasi.",
+        }
+
+    ext = os.path.splitext(target)[1].lower()
+
+    try:
+        if ext == ".md":
+            if os.path.getsize(target) > max_bytes:
+                return {
+                    "ok": False,
+                    "error_code": "MARKDOWN_TOO_LARGE",
+                    "error": "File markdown terlalu besar untuk ditampilkan.",
+                }
+            with open(target, "rb") as fh:
+                raw = fh.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                return {
+                    "ok": False,
+                    "error_code": "MARKDOWN_TOO_LARGE",
+                    "error": "File markdown terlalu besar untuk ditampilkan.",
+                }
+            return {
+                "ok": True,
+                "markdown": raw.decode("utf-8", errors="replace"),
+                "assets": [],
+            }
+
+        if ext != ".zip":
+            return {
+                "ok": False,
+                "error_code": "UNSUPPORTED_OUTPUT",
+                "error": "Jenis file hasil tidak didukung.",
+            }
+
+        with zipfile.ZipFile(target) as zf:
+            assets = sorted(n for n in zf.namelist()
+                            if "/assets/" in n or n.startswith("assets/"))
+            # Pilih entry .md, bukan `.md` pertama yang kebetulan ada.
+            # `build_output` menulis persis satu, jadi ini konsisten.
+            md_names = [n for n in sorted(zf.namelist())
+                        if n.lower().endswith(".md")]
+            if not md_names:
+                return {
+                    "ok": False,
+                    "error_code": "MARKDOWN_NOT_FOUND",
+                    "error": "Arsip hasil tidak berisi file Markdown.",
+                }
+            info = zf.getinfo(md_names[0])
+            if info.file_size > max_bytes:
+                return {
+                    "ok": False,
+                    "error_code": "MARKDOWN_TOO_LARGE",
+                    "error": "Markdown di dalam arsip terlalu besar.",
+                }
+            with zf.open(md_names[0]) as fh:
+                raw = fh.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                return {
+                    "ok": False,
+                    "error_code": "MARKDOWN_TOO_LARGE",
+                    "error": "Markdown di dalam arsip terlalu besar.",
+                }
+            return {
+                "ok": True,
+                "markdown": raw.decode("utf-8", errors="replace"),
+                "assets": [os.path.basename(n) for n in assets],
+            }
+    except zipfile.BadZipFile:
+        return {
+            "ok": False,
+            "error_code": "CORRUPT_OUTPUT",
+            "error": "Arsip hasil rusak atau tidak bisa dibaca.",
+        }
+    except OSError as e:
+        return {
+            "ok": False,
+            "error_code": "FILE_NOT_FOUND",
+            "error": "File hasil tidak bisa dibaca: %s" % e,
+        }

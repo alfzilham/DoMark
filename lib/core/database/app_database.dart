@@ -425,6 +425,24 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
+  /// Riwayat sebagai STREAM, terbaru lebih dulu (SPEC.md section 10.3).
+  ///
+  /// Dipakai halaman Riwayat, bukan [recentConversions]. Alasannya
+  /// sederhana: kalau daftarnya diambil sekali lalu disimpan, konversi
+  /// berikutnya tidak akan muncul sampai app dibuka ulang. User baru saja
+  /// menyelesaikan konversi dan masuk ke tab Riwayat - di situ daftar yang
+  /// belum memuat hasil barunya akan terbaca sebagai data hilang, bukan
+  /// sebagai hasil yang baru saja dibuat.
+  ///
+  /// `limit` dibatasi supaya tabel yang sudah besar tidak membuat seluruh
+  /// riwayat ikut di-decode setiap kali satu baris berubah.
+  Stream<List<ConversionHistoryEntry>> watchConversions({int limit = 200}) {
+    return (select(conversionHistory)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          ..limit(limit))
+        .watch();
+  }
+
   Future<ConversionHistoryEntry?> findById(int id) {
     return (select(conversionHistory)..where((t) => t.id.equals(id)))
         .getSingleOrNull();

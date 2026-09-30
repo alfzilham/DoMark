@@ -36,6 +36,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.surface,
     required this.border,
     required this.primary,
+    required this.onPrimary,
     required this.textPrimary,
     required this.textSecondary,
     required this.error,
@@ -57,6 +58,22 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Aksen hijau terminal - CTA, progress, ikon aktif, link.
   final Color primary;
 
+  /// Warna glyph/teks di atas permukaan `primary`.
+  ///
+  /// Dark mode `primary` #3FB950 cukup terang sehingga teks putih di
+  /// atasnya hanya 2.54:1 - gagal bahkan untuk teks besar (min 3.0).
+  /// Teks gelap #0D1117 di atasnya memberi 7.45:1.
+  ///
+  /// Kenapa eksplisit dan bukan `estimateBrightnessForColor`: fungsi itu
+  /// memakai batas L > 0.3373 (`(L+0.05)^2 > 0.15`, theme_data.dart),
+  /// bukan 0.5 seperti yang sering diasumsikan. Dark `primary` punya
+  /// L = 0.3633, jadi hanya 0.026 di atas batas itu. Heuristik itu
+  /// kebetulan memilih teks gelap dengan benar, tapi dengan margin yang
+  /// terlalu tipis untuk dijadikan jaminan. Sekali token hijau digeser
+  /// sedikit, heuristik memilih teks putih dan kontras balik ke 2.54:1
+  /// tanpa ada apa pun yang gagal. Tes mengunci nilai dan marginnya.
+  final Color onPrimary;
+
   final Color textPrimary;
 
   /// Label, caption.
@@ -74,6 +91,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surface: Color(0xFF161B22),
     border: Color(0xFF30363D),
     primary: Color(0xFF3FB950),
+    onPrimary: Color(0xFF0D1117),
     textPrimary: Color(0xFFE6EDF3),
     textSecondary: Color(0xFF8B949E),
     error: Color(0xFFF85149),
@@ -86,6 +104,7 @@ class AppColors extends ThemeExtension<AppColors> {
     surface: Color(0xFFFFFFFF),
     border: Color(0xFFD0D7DE),
     primary: Color(0xFF1A7F37),
+    onPrimary: Color(0xFFFFFFFF),
     textPrimary: Color(0xFF1F2328),
     textSecondary: Color(0xFF656D76),
     error: Color(0xFFCF222E),
@@ -99,6 +118,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? surface,
     Color? border,
     Color? primary,
+    Color? onPrimary,
     Color? textPrimary,
     Color? textSecondary,
     Color? error,
@@ -110,6 +130,7 @@ class AppColors extends ThemeExtension<AppColors> {
       surface: surface ?? this.surface,
       border: border ?? this.border,
       primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       error: error ?? this.error,
@@ -127,6 +148,7 @@ class AppColors extends ThemeExtension<AppColors> {
       surface: Color.lerp(surface, other.surface, t)!,
       border: Color.lerp(border, other.border, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       error: Color.lerp(error, other.error, t)!,

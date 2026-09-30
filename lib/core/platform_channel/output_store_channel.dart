@@ -47,26 +47,76 @@ class OutputStoreChannel {
 
   /// Buka sheet berbagi Android untuk satu file hasil.
   ///
-  /// Mengembalikan true kalau Intent-nya berhasil disiapkan dan chooser
-  /// berhasil ditampilkan. **Bukan** tanda user benar-benar membagikan -
-  /// sheet share Android tidak memberi hasil balik, jadi kita tidak pernah
-  /// bisa tahu tujuan akhirnya. Yang diketahui hanya "penyusunan berhasil".
+  /// Mengembalikan [ShareResult] berisi `ok` plus alasan kalau gagal.
   ///
-  /// Mengembalikan false, bukan melempar, supaya halaman hasil bisa
-  /// menampilkan snackbar tanpa ikut menggagalkan alur konversi yang
-  /// sebenarnya sudah berhasil.
-  static Future<bool> shareFile(String? path) async {
-    if (path == null || path.isEmpty) return false;
+  /// KENAPA BUKAN `bool`. Versi pertama mengembalikan `true`/`false` dan
+  /// setiap kegagalan menjadi `false` yang sama persis. Akibatnya satu
+  /// bug saja - chooser butuh Activity tapi yang diterusan
+  /// `applicationContext` - muncul sebagai snackbar "Tidak bisa membuka
+  /// menu berbagi" yang tidak memberi petunjuk apa pun, dan hanya bisa
+  /// ditebak dari logcat. Native sekarang mengembalikan kode alasan
+  /// supaya pesan yang tampil bisa langsung ditindaklanjuti.
+  ///
+  /// [ShareResult.ok] berarti chooser berhasil ditampilkan. Itu **bukan**
+  /// tanda user benar-benar membagikan: sheet share Android tidak memberi
+  /// hasil balik, jadi tujuan akhirnya tidak pernah diketahui.
+  ///
+  /// Tidak melempar, supaya halaman hasil bisa menampilkan snackbar tanpa
+  /// ikut menggagalkan alur konversi yang sebenarnya sudah berhasil.
+  static Future<ShareResult> shareFile(String? path) async {
+    if (path == null || path.isEmpty) {
+      return const ShareResult.failed('no_path');
+    }
     try {
-      final ok = await _channel.invokeMethod<bool>(
+      // Native mengembalikan String: kosong = berhasil, isi = kode alasan.
+      final reason = await _channel.invokeMethod<String>(
         mShareFile,
         {'path': path},
       );
-      return ok ?? false;
+      if (reason == null || reason.isEmpty) {
+        return const ShareResult.ok();
+      }
+      return ShareResult.failed(reason);
     } on MissingPluginException {
-      return false;
+      return const ShareResult.failed('no_channel');
     } on PlatformException {
-      return false;
+      return const ShareResult.failed('failed');
     }
   }
+}
+
+/// Hasil satu percobaan berbagi file.
+class ShareResult {
+  const ShareResult.ok() : ok = true, reason = '';
+
+  const ShareResult.failed(this.reason) : ok = false;
+
+  final bool ok;
+
+  /// Kode alasan singkat, hanya relevan kalau [ok] false.
+  final String reason;
+
+  /// Pesan Bahasa Indonesia untuk ditampilkan ke user, atau null kalau
+  /// berhasil.
+  ///
+  /// Setiap kode punya teks yang berbeda, karena masing-masing punya
+  /// tindakan yang berbeda juga: "pasang aplikasi ZIP" bukan jawaban yang
+  /// berguna kalau masalahnya sebenarnya app-nya belum siap.
+  String? get message => switch (reason) {
+    '' => null,
+    'no_path' => 'Lokasi file hasilnya tidak diketahui.',
+    'file_missing' => 'File hasilnya sudah tidak ada. '
+        'Coba convert ulang dokumennya.',
+    'outside_files_dir' => 'File hasil ini tidak bisa dibagikan dari '
+        'luar aplikasi.',
+    'uri_failed' => 'File hasil tidak bisa disiapkan untuk dibagikan.',
+    'no_receiver' => 'Tidak ada aplikasi di HP ini yang bisa membuka '
+        'file .zip. Pasang file manager atau aplikasi arsip dulu.',
+    'no_context' => 'Aplikasi belum siap. Coba lagi sebentar.',
+    'no_channel' => 'Fitur berbagi belum siap di aplikasi ini.',
+    _ => 'Tidak bisa membuka menu berbagi.',
+  };
+
+  @override
+  String toString() => ok ? 'ShareResult.ok' : 'ShareResult.failed($reason)';
 }

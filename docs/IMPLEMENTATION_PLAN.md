@@ -304,7 +304,7 @@ Tidak ada benchmark baru di fase ini — semua konversi masih on-device lewat pi
 - [x] **Batch 2** — liquid fill, checkpoint resume, `quotaGuard` — selesai, lihat "Catatan Implementasi — Batch 2"
 - [x] **Batch 3a** — impor file ke produksi + orkestrasi alur (`ConvertFlowController`, gerbang validasi, urutan kuota) — selesai, lihat "Catatan Implementasi — Batch 3"
 - [x] **Batch 3b** — UI Home: picker SAF, halaman konfirmasi, halaman hasil, progress liquid fill tersambung ke alur — selesai, lihat "Catatan Implementasi — Batch 3b"
-- [ ] **Batch 4** — Riwayat + Preview (Preview = Premium; free tier hanya Copy/Share/Download)
+- [x] **Batch 4** — Riwayat + quick-access Home (Preview = Premium; free tier hanya Copy/Share/Download) — selesai, lihat "Catatan Implementasi — Batch 4"
 - [ ] **Batch 5** — error handling `SPEC.md` §7, notifikasi, polish
 
 ---
@@ -474,7 +474,7 @@ Harness on-device melaporkan **0 masalah** untuk seluruh 14 konversi (8 kasus ko
   kehilangan informasi progres.
 - `Semantics` melaporkan percentage ("60 persen") supaya TalkBack
   membacakan angka, bukan sekadar "bar".
-- `RepaintBoundary` + `shouldRepaint` ketat: repaint hanya kalau level,
+- `RepaintBoundary` + `seharusnyaRepaint` ketat: repaint hanya kalau level,
   amplitudo, panjang gelombang, warna, atau fase benar-benar berubah.
   Tanpa ini, animasi gelombang akan memicu repaint seisi layar selama
   konversi 50 MB.
@@ -548,7 +548,7 @@ tidak bergantung pada jam device sama sekali.
 |---|---|---|
 | Liquid fill: render, clamp, NaN | 3 tes widget | OK |
 | Liquid fill: semantics percentage | 2 tes widget | bulat, bukan dipotong |
-| Liquid fill: `shouldRepaint` | 2 tes widget | false saat tidak berubah |
+| Liquid fill: `seharusnyaRepaint` | 2 tes widget | false saat tidak berubah |
 | Liquid fill: animasi jalan / non-animasi | 2 tes widget | OK |
 | Kuota: format, ukuran, multi-file | 12 tes | termasuk batas tepat 10 MB |
 | Kuota: 2 file/hari + pesan reset | 4 tes | `check()` tidak menambah kuota |
@@ -730,10 +730,526 @@ terverifikasi penuh.
 - Notifikasi push saat convert selesai belum ada (Batch 5).
 - Sinkronisasi NTP untuk anti-cheat kuota **ditunda ke v2** (`SPEC.md` section 6) - keputusan sudah diambil, bukan open question lagi. Deteksi rollback berbasis device-clock sudah cukup untuk skala kuota gratis.
 
+#### Catatan Implementasi — Batch 4 (Riwayat + quick-access)
+
+**Yang dibangun**
+
+| Bagian | Berkas | Isi |
+|---|---|---|
+| Data | `app_database.watchConversions(limit)` | Stream Drift, terbaru dulu |
+| Data | `providers.dart` | `recentConversionsProvider` (stream), `recentHistoryPreviewProvider` (limit 3), `HistoryActions` |
+| Baris | `history_entry_line.dart` | Badge + nama + tanggal + ikon gambar, dipakai Home DAN tab Riwayat |
+| Riwayat | `history_page.dart` | List, swipe-to-delete + konfirmasi |
+| Detail | `history_detail_page.dart` | Copy, Share, catatan paywall, penanganan file hilang |
+| Format | `history_format.dart` | Tanggal relatif & ukuran, tanpa paket `intl` |
+| Home | `convert_page.dart` | `_RecentHistorySection` (SPEC section 10.1 item 5) |
+| Native | `domark.api.read_result_markdown` | Baca `.md` langsung, `.zip` diekstrak Python |
+| Native | `pipeline.convert(display_name=)` | Nama output tidak lagi tercemar timestamp |
+
+**Dua keputusan yang tidak terlihat dari kode**
+
+1. **Quick-access Home memakai stream TERPISAH dengan `limit: 3`, bukan
+   `take(3)` dari stream tab Riwayat.** `take(3)` menutup stream setelah
+   tiga event, jadi entry keempat yang baru ditambahkan TIDAK akan
+   muncul - persis live-update yang jadi alasan fitur ini ada hilang.
+   Ada tes khusus untuk mengunci itu.
+
+2. **Riwayat kosong di Home tidak merender apa pun**, bukan menampilkan
+   empty state. Di Home sudah ada CTA utama dan penjelasan format;
+   empty state kedua hanya menambah kebisingan. Empty state yang tepat
+   sudah ada di tab Riwayat.
+
+**Hapus entry menghapus file hasilnya**
+
+`deleteConversion` hanya menghapus baris database. Kalau file `.md` /
+`.zip` ikut tertinggal, hasilnya file yatim: tidak terlihat user, tidak
+bisa dibuka dari UI, dan hanya memakan storage selamanya. `HistoryActions`
+menghapus keduanya. Kegagalan menghapus file TIDAK membatalkan
+penghapusan entry - entry yang hilang tapi file tersisa jauh lebih
+membingungkan.
+
+**Sisa yang sengaja DITUNDA**
+
+- **Search/filter `SPEC.md` section 10.3** (nama, format, tanggal).
+  Utuh, tidak setengah jadi. Sebagian lebih buruk dari tidak ada:
+  filter yang tidak Includes disebut user bisa membuat dia menyimpulkan
+  datanya hilang.
+- **Checkbox multi-select → "Gabungkan"** (Premium, section 10.3) —
+  fitur Fase 5. Di free tier tombolnya akan terlihat tapi tidak bisa
+  dipakai, dan itu lebih buruk daripada tidak ada.
+- **Preview render** — Premium, Fase 5. Yang selesai di Batch 4 adalah
+  paywall-nya: isi markdown tidak pernah bocor lewat jalur Riwayat, dan
+  ada tes yang mengunci itu.
+- **Notifikasi push** dan **integrasi checkpoint ke UI** — Batch 5.
+
+**Bug yang tertangkap di Batch 4** (nomor berlanjut dari Batch 3b)
+
+| # | Temuan | Dampak kalau tidak diperbaiki |
+|---|---|---|
+| 23 | Timestamp internal bocor ke nama file hasil | Setiap file yang user terima bernama `1790660993812_Laporan_Q1.zip`, termasuk di share sheet dan nama folder di dalam `.zip`. Nama output adalah produknya, bukan detail internal. |
+| 24 | Halaman hasil tidak pernah menampilkan kegagalan | `convert()` mengembalikan stage ke `confirming` saat error, sementara navigasi ke hasil hanya saat stage `done`. Jadi seluruh markup "gagal" adalah dead code, dan user yang konversinya gagal dilempar balik ke halaman konfirmasi seolah tidak terjadi apa-apa. Diperbaiki dengan stage `failed` terpisah. |
+| 25 | Salinan impor menumpuk tanpa batas | 8 salinan / 6.2 MB dari satu sesi tes di device. Tidak ada jalur pembersihannya. Diperbaiki: hapus impor HANYA setelah konversi benar-benar berhasil — gagal atau sebagian TIDAK boleh dihapus karena "Coba lagi" (`SPEC.md` section 7) memakai path yang sama. |
+| 26 | `pumpAndSettle` menggantung di layar beranimasi tak berujung | `AppSkeletonList` memakai `AnimationController.repeat()`. `pumpAndSettle` memompa selama ada frame terjadwal, jadi tidak akan pernah selesai selama skeleton terlihat. Tes menggantung 17 menit tanpa pesan. |
+| 27 | Drift menjadwalkan `Timer` berdurasi nol saat stream dibatalkan | Di `flutter_test` waktu dipalsukan, jadi timer belum berbakar saat invariant diverifikasi → "A Timer is still pending". Efek sampingnya lebih buruk: `db.close()` di `tearDown` menunggu stream yang belum selesai dibatalkan, jadi TES MENGGANTUNG, bukan gagal. |
+
+**Kelas bug yang berulang di Batch 4**
+
+Nomor 23, 24, dan 25 semuanya nama/bentuk yang salah dipatok di satu
+tempat lalu dipakai di tempat lain tanpa diverifikasi: nama file sumber
+diambil dari path internal, state "sedang mengecek" dicampur dengan
+"hasil penolakan", dan file impor dianggap tidak pernah dipakai lagi
+padalah ada dua pemakai.
+
+Dua di antaranya lolos dari tes karena **tesnya sendiri memakai bentuk
+yang sama**: tes widget mengarang `stage: confirming` sementara kode
+nyata menaruh kuota ditolak di `validating`; tes lain mengarang urutan
+entry dari panjang nama sebagai kunci tanggal. Tes yang mengarang keadaan
+tidak bisa gagal - sudah tercatat di `error_contract_test.dart` sebagai
+pola yang harus dihindari.
+
+#### Temuan kontras & verifikasi light mode (setelah Batch 4 ditutup)
+
+**Bug #28 - tombol utama gagal kontras di dark mode**
+
+`AppButton` memakai `Colors.white` di atas `colors.primary`, dan
+`AppTheme._onPrimary` punya komentar yang menyatakan "hijau terminal gelap
+maupun hijau tua light mode sama-sama butuh putih". Pernyataan itu salah:
+putih di atas `primary` dark mode (#3FB950) hanya **2.54:1** - gagal bahkan
+untuk teks besar (min 3.0). Yang terkena adalah CTA utama aplikasi, dan
+dark mode adalah mode default.
+
+Bug ini bertahan karena tidak ada satu pun pemeriksaan kontras di suite.
+Di layar, 2.54:1 terlihat "sedikit pudar", bukan rusak. Semua screenshot
+manual sebelumnya terlihat normal karena tidak ada yang mengukurnya.
+
+| Kombinasi | Dark | Light | Ambang |
+|---|---|---|---|
+| Tombol primary (sebelum) | **2.54** gagal | 5.08 | 3.0 |
+| Tombol primary (sesudah) | **7.45** | 5.08 | 4.5 |
+| Ikon hapus di atas latar error | 5.65 | 5.36 | 3.0 |
+| Badge format di atas surface | 6.81 | 5.08 | 3.0 |
+| Teks sekunder di atas surface | 5.62 | 5.25 | 4.5 |
+| Teks utama di atas surface | 14.64 | 15.80 | 4.5 |
+| Ikon premium di atas surface | 7.71 | 4.87 | 3.0 |
+| Ikon error di atas surface | 5.16 | 5.36 | 3.0 |
+
+**Perbaikan: token `onPrimary` eksplisit per mode** (dark `#0D1117`,
+light `#FFFFFF`). Dipakai di `AppButton`, `AppTheme._onPrimary`, dan
+`FilledButton` di `main.dart` - yang terakhir adalah kemunculan kedua dari
+bug yang sama, ditemukan lewat pencarian `Colors.white`.
+
+**Rasionalnya dikoreksi setelah pengukuran.** Hipotesis awal: kedua
+`primary` salah klasifikasi brightness sehingga tebakan otomatis salah.
+Terbukti salah. `ThemeData.estimateBrightnessForColor` memakai batas
+**L > 0.3373** (`(L+0.05)^2 > 0.15`, `theme_data.dart`), bukan 0.5.
+Dark `primary` L = 0.3633 dan light L = 0.1567, jadi heuristik itu
+memilih teks gelap di dark dan putih di light - **benar di keduanya**.
+Alasan sebenarnya memakai token: dark `primary` hanya **0.026 di atas**
+batas itu, jadi marginnya terlalu tipis untuk dijadikan jaminan. Sekali
+token hijau digeser sedikit, kontras balik ke 2.54:1 tanpa ada yang gagal.
+`test/design_contrast_test.dart` mengunci nilai dan marginnya.
+
+**Pencegahan regresi: `test/design_contrast_test.dart` (29 tes)**
+
+Dua bagian, dan pemisahan itu disengaja. Bagian pertama menghitung rasio
+WCAG dari `AppColors.dark`/`.light` yang asli. Bagian kedua mem-pump
+`AppButton` sungguhan lalu membaca warna yang benar-benar dirender widget.
+Bagian kedua ada karena `Colors.white` yang di-hardcode DI DALAM widget
+akan lolos tes yang hanya menghitung dari token - persis bug yang
+ditemukan.
+
+**Verifikasi light mode di device (Galaxy A07)**
+
+| Halaman | Hasil |
+|---|---|
+| Home | Tombol primary hijau tua + teks putih, badge format, shield hijau - semua terbaca |
+| Riwayat | Entry, badge PDF, tanggal, ikon gambar - semua terbaca |
+| Detail hasil | Copy/Share, kartu ringkasan, catatan paywall - semua terbaca |
+| Settings | Profil, theme selector - semua terbaca |
+
+Dikonfirmasi lewat spektrum piksel, bukan hanya mata: latar
+`(255,255,255)` dan teks `(31,35,40)` = `#1F2328` = `AppColors.light.textPrimary`.
+
+**Catatan investigasi bug #29**
+
+Root cause ditemukan **tanpa build diagnostic**. Urutannya: baca jalur
+`path` dari DB sampai Python, lalu ambil logcat pakai `-s <tag>` untuk hanya
+enam tag aplikasi, tanpa batas baris. Capture sebelumnya tidak berguna
+karena dipotong `-First 30` dan system's noise menutupi apa pun. Hasilnya
+nol baris dari seluruh tag, artinya catch block Kotlin tidak pernah jalan -
+jadi Python mengembalikan nilai normal, dan pertanyaannya bergeser ke
+repr versus JSON.
+
+Pelajaran yang bisa dipakai lagi: filter logcat yang dibatasi baris pertama
+hampir selalu tidak berguna di device yang ramai. Pakai `-s <tag>` agar
+hanya tag aplikasi yang ikut.
+
+Tidak ada build diagnostic yang dibuat, jadi APK di device sekarang tetap
+build normal. Izin build diagnostic tidak terpakai.
+
+**Perbaikan A - `read_result_markdown` mengembalikan JSON**
+
+Logika dan entry point dipisah, bukan sebelas `return _dump(...)` yang
+ditulis ulang satu per satu:
+
+```python
+def read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
+    return _dump(_read_result_markdown(path, max_bytes))
+```
+
+`_read_result_markdown` tetap mengembalikan dict, jadi 17 tes yang sudah ada
+tidak perlu ditulis ulang - hanya arahkan ke fungsi logika. Docstring-nya
+menjelaskan kenapa pemisahan ini ada, supaya tidak ada yang "menyederhanakan"
+kembali nanti.
+
+**Tes kontrak batas: `tools/tests/test_channel_json_contract.py` (31 tes)**
+
+Ini menutup celah yang ditemukan sendiri. Tes lama memanggil fungsi Python
+langsung dan memeriksa dict-nya; logikanya memang benar, yang rusak adalah
+apa yang menyeberang batas. Tes baru meniru persis apa yang dilakukan
+Kotlin: `str(payload)`, lalu menguraikannya. Enam kasus diuji - sukses
+`.md`, sukses `.zip`, dan keempat jalur error - karena bug-nya justru
+muncul di jalur error, tempat orang cenderung `return` dict.
+
+Tes ini juga **terbukti gagal** saat bug dikembalikan (dicek dengan
+mempatch entry point ke versi lama): 8 kegagalan, dengan pesan yang
+menunjukkan repr-nya persis. Tes yang tidak pernah dicoba gagal tidak
+berarti apa-apa.
+
+Registrasi entry point juga dikunci: nama fungsi Python dibaca dari
+`api.callAttr(...)` di `MainActivity.kt` lalu dicocokkan ke peta. Menambah
+satu `callAttr` tanpa menambah peta itu akan gagal di tes.
+
+**Verifikasi di device (Galaxy A07)**
+
+| Langkah | Hasil |
+|---|---|
+| Sebelum | Tombol "Copy teks Markdown" grey, nonaktif |
+| Sesudah | Tombol hijau, aktif |
+| Tap | Label jadi "Tersalin", snackbar "Markdown disalin ke clipboard." |
+
+Rantai pembuktian tombol aktif: `hasMarkdown` hanya true kalau
+`snap.data != null` DAN `markdown.trim()` tidak kosong. Jadi tombol hijau
+membuktikan JSON-nya benar-benar terurai dan isinya 40 karakter - bukan
+cuma "tidak error". Isi clipboard sendiri tidak bisa dibaca dari adb
+(Android 16 memblokir `dumpsys clipboard`), jadi byte yang tersalin tidak
+diklaim terverifikasi.
+
+**Terverifikasi otomatis**
+
+| Yang diuji | Jumlah | Hasil |
+|---|---|---|
+| `test_channel_json_contract.py` (baru) | 31 | 31/31 |
+| `test_read_result_markdown.py` | 17 | 17/17 |
+| `test_output_filename.py` | 13 | 13/13 |
+| `flutter test` | 269 | 269/269 |
+| `dart analyze` | - | bersih |
+
+**Perbaikan B - kontrak kegagalan sesuai ARCHITECTURE.md section 3.4**
+
+Bentuknya **bukan tiruan `ShareResult`**, dan alasannya nyata:
+
+1. Sukses baca markdown **membawa isi** (markdown + daftar aset).
+   `ShareResult.ok` tidak membawa apa pun, jadi `bool + reason` masih
+   cukup di sana. Memaksakan isi masuk ke field `reason` di sini membuat
+   boolean jadi pembawa data - jenis falsehood yang kesalahan bentuknya
+   tidak kelihatan sampai kemudian.
+2. Ada **tiga jenis** kegagalan yang butuh tindakan berbeda dan tidak
+   bisa ditebak dari satu flag.
+
+| Varian | siapa bicara | Tindakan di UI |
+|---|---|---|
+| `MarkdownLoaded` | native berhasil | tombol Copy |
+| `MarkdownUnavailable` | native, dengan kode | pesan spesifik + "coba lagi" hanya bila masuk akal |
+| `MarkdownChannelBroken` | Dart, channel/JNI rusak | pesan "coba lagi" |
+
+`MarkdownChannelBroken` sengaja **tidak** memakai kosakata kode native.
+Kalau channel pecah, native tidak pernah mengucap apa pun; memaksakan
+kasus ini jadi kode native berarti Dart mengarang kode yang tidak pernah
+diucapkan siapa pun - persis yang section 3.4 larang.
+
+**`canRetry` disembunyikan kalau bohong**
+
+Untuk file yang sudah hilang, mencoba ulang tidak mengubah apa pun.
+Tombol "coba lagi" yang terlihat tapi tidak melakukan apa-apa adalah
+Instruksi palsu - lebih buruk daripada tidak ada. Enam kode native
+semuanya `canRetry: false` kecuali `CORRUPT_OUTPUT`; `NO_PATH` juga
+false. Hanya `CORRUPT_OUTPUT`, sentinel `unknown`, dan channel rusak yang
+true.
+
+**Enam kode native, tiap satu punya pesan dan tindakan berbeda**
+
+| Kode | canRetry | Tindakan di pesan |
+|---|---|---|
+| `FILE_NOT_FOUND` | false | convert ulang |
+| `OUTSIDE_STORAGE` | false | convert ulang |
+| `MARKDOWN_TOO_LARGE` | false | bagikan `.zip` |
+| `UNSUPPORTED_OUTPUT` | false | bagikan file |
+| `MARKDOWN_NOT_FOUND` | false | bagikan `.zip` |
+| `CORRUPT_OUTPUT` | **true** | muat ulang / convert ulang |
+
+Plus `NO_PATH` (kode Dart, Dicek sebelum channel dipanggil) dan sentinel
+`UNKNOWN_REASON` yang punya pesan sendiri - bukan sekadar fallback, supaya
+kode baru dari native tidak diam-diam mendapat teks generik.
+
+**Tes: `test/markdown_load_contract_test.dart` (26 tes)**
+
+Tiga lapis, dan lapis ketiga yang menutup celahnya:
+
+1. Native menghasilkan kode yang benar per skenario - di
+   `tools/tests/test_channel_json_contract.py`.
+2. Dart memetakan tiap kode ke pesan spesifik. "Spesifik" diuji secara
+   operasional, bukan diklaim: **tidak boleh ada dua kode dengan teks
+   identik**, dan **tidak boleh ada kode yang jatuh ke fallback**.
+3. **Daftar kode kedua sisi dibandingkan.** Kode dibaca dari sumber
+   `api.py`, bukan disalin ke Dart, lalu dicocokkan.
+
+Tes ini **terbukti bisa gagal**: menyisipkan satu kode baru di Python saja
+menghasilkan kegagalan yang menyebut kedua sisi -
+`Dart memetakan kode yang tidak pernah dihasilkan Python:
+[UNSUPPORTED_OUTPUT]`.
+
+**Dua cacat yang ditemukan oleh tesnya sendiri, bukan oleh saya**
+
+Worth dicatat karena keduanya lolos pemeriksaan mata:
+
+- `OUTSIDE_STORAGE` punya pesan yang **tidak menyebut tindakan apa pun** -
+  user diberi tahu kondisinya tapi tidak diberi satu hal yang bisa
+  dilakukan. Diperbaiki.
+- `unknown` ikut memakai teks fallback, sehingga kode baru dari native akan
+  terlihat "sudah dipetakan" padahal tidak. Diperbaiki dengan kasus
+  eksplisit terpisah.
+
+**Verifikasi manual di device (Galaxy A07) - skenario gagal nyata**
+
+File hasil dihapus manual dari `files/converted/`, lalu Detail dibuka:
+
+| Keadaan | Tampilan |
+|---|---|
+| File ada | Tombol "Copy teks Markdown" hijau, aktif |
+| File dihapus | Ikon peringatan + "File hasilnya sudah tidak ada di HP ini. Coba convert ulang dokumennya." + **tanpa** tombol "coba lagi" |
+| File dipulihkan | Tombol Copy hijau lagi |
+
+Eksperimen terkontrol: entry sama, path sama, satu-satunya variabel adalah
+keberadaan file. File hasil dipulihkan kembali dengan hash identik
+(`60eec2f9e9782c8b`) dan permission `600` seperti semula.
+
+**Terverifikasi otomatis**
+
+| Yang diuji | Jumlah | Hasil |
+|---|---|---|
+| `flutter test` | 295 | 295/295 |
+| `test/markdown_load_contract_test.dart` | 26 | 26/26 |
+| `test_channel_json_contract.py` | 31 | 31/31 |
+| `test_read_result_markdown.py` | 17 | 17/17 |
+| `test_output_filename.py` | 13 | 13/13 |
+| `dart analyze` | - | bersih |
+
+**Penyelesaian Fase 4 (rounds FINAL) - item 1, 2, 3**
+
+**Item 1 - ikon hapus di light mode: SELESAI**
+
+`adb input swipe` tidak pernah terbaca sebagai drag horizontal, jadi
+background `Dismissible` tidak pernah terlihat. `input motionevent` dengan
+langkah MOVE halus berhasil. Diuji dengan drag 220 px - di BAWAH ambang
+dismiss - lalu ditahan tanpa `UP` supaya bisa difoto sebelum dialog
+terpicu, dan entry tetap utuh sesudahnya.
+
+Diukur dari piksel yang benar-benar ter-render, bukan dari perhitungan:
+
+| Yang diukur | Nilai | Token | Status |
+|---|---|---|---|
+| Latar ikon hapus | `(207, 34, 46)` | `light.error` `#CF222E` | identik |
+| Ikon | `(255, 255, 255)` | `light.background` `#FFFFFF` | identik |
+| Rasio | **5.36** | ambang 3.0 | LOLOS |
+
+Jadi fix kontras ikon hapus (yang dihitung Batch 4 tapi belum pernah dilihat)
+terbukti benar di device, dan angkanya cocok dengan hitungan.
+
+**Item 2 - halaman kuota habis di light mode: SELESAI, dengan gap**
+
+Kuota ternyata sudah habis saatitu, jadi halaman langsung terpicu.
+Terukur: judul "Tidak bisa dikonversi" `#CF222E` rasio **5.04**, teks kuota
+`#656D76` rasio **4.94** (ambang 4.5), tombol Convert nonaktif
+`#D0D7DE` identik dengan `light.border`. Layout wajar.
+
+**GAP YANG DITEMUKAN:** tidak ada CTA upgrade sama sekali. `SPEC.md`
+section 4 dan section 7 menyebutkannya eksplisit ("Pesan sisa kuota +
+waktu reset + **tombol upgrade premium**"). Yang ada hanya tombol Convert
+nonaktif. Ini acceptance criteria yang ditolak dicentang `[x]` sejak Batch
+4, dan sekarang terkonfirmasi bukan lagi kemungkinan tapi kenyataan.
+
+**Item 3 - search/filter (SPEC.md section 10.3): SELESHI**
+
+Nama, format, tanggal. Tiga keputusan yang perlu dicatat:
+
+1. **Filter di Dart, bukan SQL.** `watchConversions` sudah dibatasi 200
+   baris. Kalau filter masuk ke SQL, provider jadi `family` dan query
+   diulang tiap ketikan - itu membongkar stream dan menghapus live-update.
+2. **"Hari ini" pakai tanggal LOKAL.** Kuota harian tetap UTC (tidak
+   diubah), tapi filter soal "hari apa yang user lihat". Kalau batasnya
+   UTC sementara teksnya lokal, user melihat "Hari ini" untuk entri yang
+   tersaring sebagai kemarin.
+3. **Dua kondisi kosong dibedakan.** "Tidak ada yang cocok" != "Belum ada
+   riwayat", dan yang pertama menyebut eksplisit *"Riwayatmu ada"*.
+   Inilah risiko yang sudah dicatat di catatan Batch 4: daftar yang
+   sebenarnya berisi 7 entri tapi tersaring 0 akan membuat user
+   menyimpulkan datanya hilang.
+
+**Dua jebakan tes yang terulang (rekaman, bukan kejadian sekali)**
+
+- `find.text('PDF')` polos menemukan DUA widget sejak panel filter ada:
+  chip filter DAN badge format di baris riwayat. Teksnya identik. Ini
+  pola yang sudah berulang di project ini; sekali lagi harusnya di-scope.
+- Menunggu `w is ListView` untuk "Riwayat sudah siap" **tidak lagi
+  berlaku**: panel filter punya `ListView` horizontal yang selalu ada,
+  jadi kondisinya terpenuhi sebelum database sempat dibaca. Dua tes lama
+  breakage karena ini sebelum wait-nya diganti.
+
+Chip juga diberi `ValueKey` stabil supaya tes tidak bergantung pada posisi
+scroll - chip di luar lebar layar memang belum dibangun (ListView lazy),
+dan `find.text` untuk chip itu akan gagal karena alasan yang salah.
+
+**Terverifikasi di device (Galaxy A07, light mode)**
+
+| Yang diuji | Hasil |
+|---|---|
+| Panel filter tampil | Search field + 4 chip format + 4 chip periode |
+| Cari "xyzzy" (tidak cocok) | "Tidak ada yang cocok" + "Riwayatmu ada..." + tombol "Bersihkan filter" |
+| Tap "Bersihkan filter" | Field kosong, entry kembali |
+| Format badge & tanggal | Terbaca, badge lewat chip tidak bentrok secara visual |
+
+**Terverifikasi otomatis**
+
+| Yang diuji | Jumlah | Hasil |
+|---|---|---|
+| `flutter test` | 339 | 339/339 |
+| `test/history_filter_test.dart` (murni) | 31 | 31/31 |
+| `test/history_filter_widget_test.dart` | 13 | 13/13 |
+| `dart analyze` | - | bersih |
+
+**Dua definisi periode diuji dan dikunci eksplisit**
+
+"7 hari terakhir" = 7 hari kalender termasuk hari ini (23-29 Sept masuk,
+22 Sept keluar). Versi pertama salah anggap 7x24 jam, dan tesnya sendiri
+salah karena mengulang kesalahan itu - bukan kodenya. Batasnya sekarang
+dinyatakan di docstring `HistoryPeriod` dan dijaga tes yang memeriksa
+batas 00.00 dan 23.59, supaya daftar tidak pernah bergeser sendiri karena
+jam.
+
+**MASIH BELUM diverifikasi di light mode**
+
+- **Ikon hapus** (swipe-to-delete). `adb input swipe` tidak terbaca sebagai
+  drag horizontal, jadi latar merahnya tidak pernah terlihat. Rasionya
+  sudah dihitung (5.36 light) tapi belum dilihat secara visual.
+- **Halaman kuota habis.** Butuh kuota benar-benar habis, jadi mengubah
+  state device. Tidak dicoba otomatis.
+- Halaman konfirmasi, progress, dan hasil konversi.
+
+**Verifikasi manual di device (Galaxy A07)**
+
+| Yang diuji | Hasil |
+|---|---|
+| Picker → konfirmasi → progress → hasil | Berhasil |
+| Tombol "Bagikan file" → chooser Android | Berhasil, target terdeteksi |
+| Riwayat: entry muncul tanpa restart | Berhasil |
+| Riwayat: tap entry → detail | Berhasil |
+| Riwayat: swipe-to-delete + konfirmasi | Berhasil |
+| Hapus entry → file ikut terhapus | Berhasil |
+| Quick-access Home: 3 entry terbaru tampil | Berhasil |
+| Quick-access Home: tap → detail | Berhasil |
+
+**Verifikasi otomatis**
+
+| Yang diuji | Jumlah | Hasil |
+|---|---|---|
+| `flutter test` | 240 | 240/240 hijau |
+| `tools/tests/test_output_filename.py` | 13 | 13/13 hijau |
+| `tools/tests/test_read_result_markdown.py` | 17 | 17/17 hijau |
+| `dart analyze` | — | bersih |
+
+**Yang BELUM diverifikasi**
+
+- Jam device benar-benar dimundurkan di device (anti-cheat hanya tes
+  otomatis).
+- Light mode. Semua screenshot verifikasi ini mode gelap.
+- Search/filter — tidak ada.
+- Preview render — fitur Fase 5.
+
 ### Acceptance Criteria
-- [ ] Given user gratis sudah convert 2 file hari ini, when mencoba convert file ke-3, then muncul pesan limit + waktu reset + CTA upgrade
-- [ ] Given user mengubah jam device jadi mundur, when app dibuka, then kuota TIDAK direset (anomaly detection bekerja)
-- [ ] Given tab Riwayat kosong, then muncul ilustrasi + CTA "Convert File Sekarang" + tip sesuai `DESIGN.md` section 6.1
+- [x] Given user gratis sudah convert 2 file hari ini, when mencoba convert file ke-3, then muncul pesan limit + waktu reset + **CTA upgrade**
+      - **TERPENUHI.** Pesan limit memuat kuota terpakai dan waktu reset
+      (terverifikasi di device). CTA upgrade "Lihat paket Premium"
+      ditambahkan di Batch 5 dan menuju `SubscriptionPage`
+      (`SPEC.md` section 10.7) - halaman TIDAK ada sebelumnya, dibuat di
+      Batch 5 ini. Tombol Subscribe di sana **sengaja nonaktif** karena
+      Google Play Billing adalah Fase 5; alasannya ditulis terbuka di
+      layar, bukan dialog atau toast tersembunyi. Dikunci oleh
+      `convert_pages_test.dart` (tombol Convert nonaktif DAN CTA aktif)
+      dan 9 tes di `premium_ui_test.dart`.
+- [x] Given user mengubah jam device jadi mundur, when app dibuka, then kuota TIDAK direset (anomaly detection bekerja)
+      — terverifikasi otomatis oleh 6 tes di `quota_guard_test.dart`
+      (termasuk toleransi batas dan deteksi beruntun). **Belum** diuji
+      manual di device dengan jam benar-benar dimundurkan.
+- [x] Given tab Riwayat kosong, then muncul ilustrasi + CTA "Convert File Sekarang" + tip sesuai `DESIGN.md` section 6.1
+      — terverifikasi otomatis dan manual di device.
+
+### Penutupan Fase 4 / Batch 5 - CLOSED
+
+Fase 4 ditutup. Empat dokumen sumber kebenaran tetap jadi acuan; tidak
+ada keputusan produk yang dibuat diam-diam di sesi ini.
+
+#### Yang TELAH termasuk Fase 4
+
+| Area | Status |
+|---|---|
+| Kontrak inti (MethodChannel, L1 json.dumps, L2 no PyObject main thread) | selesai |
+| Liquid fill progress | selesai |
+| Checkpoint + kuota harian (UTC, anti-rollback jam device) | selesai, dan TERLETAKUI |
+| Import file native + orkestrasi alur | selesai |
+| Halaman Home, Konfirmasi, Hasil | selesai |
+| Riwayat: list, swipe-to-delete, search/filter (nama/format/tanggal) | selesai |
+| Quick-access Home ke detail | selesai |
+| Ikon hapus light mode (rasio 5.36, ambang 3.0) | selesai, device |
+| Halaman kuota habis | selesai, plus CTA upgrade di Batch 5 |
+| Notifikasi lokal saat konversi selesai | CLOSED, dialog permission dibuktikan |
+| Kontras primary di light mode (2.54:1 menjadi 5.08:1) | selesai |
+| Bug 1-30 di tabel bug | selesai |
+| Placeholder "Gabung file" (Premium) di Riwayat | UI placeholder, Batch 5 |
+| Halaman Subscription (tabel perbandingan, SPEC 10.7) | Subscribe nonaktif, Batch 5 |
+| Spike resume Opsi A (pdf/pptx/docx) | selesai sebagai spike |
+
+#### Yang TIDAK termasuk, dan sengaja DITUNDA
+
+| Item | Alasan | Tujuan |
+|---|---|---|
+| Resume produksi - 8 item | Spike membuktikan kelayakan, tapi belum ada satu baris kode produksi | unit kerja sendiri |
+| Merge file jadi satu (SPEC 10.3) | Backend-nya belum ada. Batch 5 hanya menambah baris info Premium yang jujur | setelah billing |
+| Google Play Billing / Subscribe aktif | Fase 5. Tombolnya nonaktif dengan alasan tertulis | Fase 5 |
+| Editor hasil Markdown | Tab-nya ada, belum fungsional | Fase 6 |
+| Preview mode (PDF) | Fitur premium, butuh payment aktif dulu | Fase 5 |
+| Limit ukuran APK final | Masih menunggu semua library Python final | Fase 6 |
+| Anti-cheat time-server | Sudah diputuskan DITUNDA ke v2 | v2 |
+| Graph view ala Obsidian | Sudah tercantum di `SPEC.md` section 4.1 sebagai v2 | v2 |
+| Verifikasi device jam dimundurkan | Otomatis sudah ada 6 tes, manual belum | nanti |
+
+#### 8 item implementasi produksi resume - DITUNDA, BUKAN HILANG
+
+Status spike: pdf/pptx/docx LOLOS correctness + feasibility; xlsx
+DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
+"Penyelesaian Fase 4 - RESUME" di berkas ini.
+
+1. Belum ada `resume_parse` di Python.
+2. `kResumeParseSupported` masih `false` di `checkpoint_service.dart`.
+3. `listResumable()` masih dead code, tidak dipanggil UI mana pun.
+4. Hook `on_stage_done` masih per STAGE, bukan per elemen-butir.
+5. Checkpoint belum append-only di produksi; itu baru terbukti di spike.
+6. Belum ada UI untuk menampilkan daftar yang bisa di-resume.
+7. Belum diuji di device untuk jalur resume yang benar-benar jalan. Uji
+   kill-proses sudah dilakukan dan membuktikan proses TIDAK selamat
+   (Chaquopy in-process), jadi resume wajib berjalan di proses baru.
+8. Pemeriksaan kuota tidak-double-count saat resume belum diuji. Butuh 1
+   kuota device; kuota itu sengaja ditahan.
 
 **Dependency:** Fase 0, 1, 2, 3
 
@@ -832,6 +1348,334 @@ Fase 6 (Polish & Hardening)
 
 ---
 
+### Addendum verifikasi Batch 5 - 30 Sep 2026
+
+Empat bug ditemukan di halaman SubscriptionPage (SPEC.md section 10.7) dan
+semuanya sudah diperbaiki: bug 31 (label patah di tengah kata), bug 32 (tanpa
+tombol back), bug 33 (crown = tombol mati), bug 34 (baris harga meluber saat
+font diperbesar). Rincian tiap bug ada di tabel bug.
+
+#### Tiga hal yang perlu diingat kalau tes layout ditambahkan nanti
+
+1. **`flutter test` tidak memakai font aplikasi.** Tanpa memuat Manrope secara
+   eksplisit, pengukuran memakai font fallback Ahem yang lebar karakternya
+   sekitar dua kali. Pada percobaan ini Ahem melaporkan 7 label patah di
+   tengah kata pada 320dp, padahal di perangkat nyata tidak ada satu pun, dan
+   sebaliknya Ahem melaporkan overflow 85px yang tidak pernah terjadi di
+   perangkat. Arah kesalahannya dua arah, jadi tes layout yang memakai font
+   bawaan bisa salah memastikan lulus dan salah menyangkal cacat yang nyata.
+   `test/subscription_layout_test.dart` memuat font asli lewat `FontLoader`
+   karena itu.
+
+2. **Lebar kolom bukan perbaikannya.** Cacat label patah muncul pada sebagian
+   lebar dan hilang pada sebagian lain (73 dari 191 lebar). Tes yang hanya
+   memakai lebar device akan lolos karena device kebetulan berada di lebar
+   yang aman. Tes yang benar menyapu seluruh rentang lebar.
+
+3. **Tes harus dibuktikan bisa gagal.** Setiap fix di atas diuji dengan
+   kontrol negatif: kode dikembalikan ke bentuk yang rusak lalu tes
+   dijalankan. Hasilnya bug 31, 32, dan 34 ketangkap; lebar kolom 62/72
+   tidak ketangkap, dan itu memang disengaja - lebar kolom adalah pilihan
+   keterbacaan, bukan aturan kebenaran, jadi tidak ada aturan yang layak
+   mengunciinya.
+
+#### Verifikasi device (Galaxy A07 R9RYC0839YH, Android 16, 720x1600)
+
+Kuota hari ini sudah 0/2 sebelum verifikasi, jadi membuka halaman kuota
+habis tidak memakai kuota. Tidak ada konversi yang dijalankan.
+
+- Bug 31: label terbaca "Konversi DOCX, PPTX," / "XLSX, dan PDF" - patah di
+  spasi, bukan di tengah kata. Diperiksa di dark dan light.
+- Bug 32: tombol `Kembali` 48x48dp di `[15,30][105,120]`, diketuk mengembalikan
+  ke halaman Konfirmasi, tidak keluar dari aplikasi.
+- Bug 33: tidak ada tombol `Menu` di halaman ini. Tab yang punya drawer
+  (Riwayat, Editor, Settings) tetap menampilkan tombolnya.
+- Bug 34: harga tetap satu baris pada kondisi normal.
+- Kontras CTA diukur ulang dari piksel ter-render: dark 7.71, light 4.87.
+  Nilainya tidak berubah karena tidak ada token warna yang disentuh. Angka
+  dark 7.04 di laporan sebelumnya adalah hasil pengambilan satu piksel
+  anti-alias, jadi tidak sebanding dengan 7.71.
+
+---
+
+### Item 4 - Notifikasi saat konversi selesai (SPEC.md section 4)
+
+**Status: CLOSED - DITUTUP RESMI oleh user, terverifikasi di device (Galaxy A07, Android 16).**
+
+SPEC.md section 4 (baris "Notifikasi push saat convert selesai") memberi
+fitur ini tanda centang untuk gratis DAN premium. Sebelum item ini,
+implementasinya benar-benar nol: tidak ada `uses-permission` di manifest,
+tidak ada `NotificationManager`/`NotificationCompat`, tidak ada kode
+notifikasi di Dart.
+
+#### DEVIASI TERMINOLOGI - push menjadi notifikasi lokal
+
+SPEC menulis "notifikasi **push**". Aplikasi ini 100% on-device: tidak ada
+server, tidak ada Firebase, tidak ada izin `INTERNET`. Satu-satunya makna
+"push" yang mungkin di sini adalah notifikasi sistem lokal, dan itulah
+yang diimplementasikan. Notifikasi sungguhan butuh arsitektur
+yang sama sekali berbeda. **Redaksi SPEC section 4 yang diusulkan: "Notifikasi
+lokal saat convert selesai".** Menunggu persetujuan sebelum ditulis ke
+SPEC.md.
+
+#### Yang ditambahkan
+
+| Berkas | Isi |
+|---|---|
+| `android/app/src/main/AndroidManifest.xml` | `uses-permission POST_NOTIFICATIONS` |
+| `android/.../Notifier.kt` (baru) | channel `com.domark/notifier`, 4 method, `onRequestPermissionsResult` |
+| `MainActivity.kt` | `Notifier.attach` + override `onRequestPermissionsResult` |
+| `lib/core/platform_channel/notification_channel.dart` (baru) | sisi Dart, 4 method |
+| `convert_flow_controller.dart` | `unawaited(_notifyFinished(doc))` setelah stage `done` |
+| `convert_page.dart` | minta izin saat tombol utama ditekan, sebelum picker |
+| `settings_page.dart` | baris "Notifikasi" + kartu "Segera" diperbarui |
+
+#### Keputusan yang diambil (bukan dipilih diam-diam)
+
+- **Minta izin di `_startFlow`, sebelum picker.** Setelah user menekan
+  tombol utama, sebelum picker terbuka. Di titik itu alasan popsinya
+  jelas. Bukan di onboarding (mengganggu) dan bukan hanya di Settings
+  (feature jadi tidak pernah dipakai orang).
+- **- **Timeout 10 detik pada `requestPermission`.** Pemanggilnya memblokir
+  alur konversi, dan Android tidak menjamin
+  `onRequestPermissionsResult` selalu datang. Tanpa pagar ini, notifikasi
+  yang tidak penting bisa membekukan picker selamanya. Timeout
+  diperlakukan sebagai "ditolak" - konversi jalan, notifikasi dilewati.
+- **Tidak ada penanda "sudah pernah ditanya".** Butuh kolom Drift baru
+  plus migrasi plus regenerasi kode. Android sendiri berhenti
+  menampilkan dialog setelah penolakan ke-2, jadi konsekuensinya hanya
+  panggilan sunyi. Hemat satu dialog tidak sebanding dengan migrasi DB.
+- **Selalu kirim, baik foreground maupun background.** Yang penting
+  adalah saat app di background; mengirim saat foreground tidak harmful
+  dan menjamin notifikasi tetap ada kalau user keluar dari app di tengah
+  konversi.
+- **Tap notifikasi membuka aplikasi, bukan halaman hasil.** App belum
+  punya mekanisme deep link. Yang dijanjikan SPEC cuma "memberitahu
+  selesai", dan itu terpenuhi.
+- **Tidak ada tombol matikan di dalam app.** Izin notifikasi milik user;
+  mematikan lewat dialog konfirmasi hanya menambah langkah untuk sesuatu
+  yang sudah dua ketukan di setelan sistem.
+- **Graceful & free/premium sama persis** (SPEC ?/?): tidak ada
+  percabangan tier sama sekali.
+
+#### Kontrak kegagalan (sesuai ARCHITECTURE.md section 3.4)
+
+Tidak ada satu pun method Dart yang melempar. Alasan: `notifyFinished`
+dipanggil dari `unawaited()` setelah konversi sudah sukses dan file sudah
+tertulis. Melempar akan mengubah hasil yang benar jadi "konversi gagal".
+Semua kegagalan jadi nilai: `canNotify() -> false`, `posted -> false`,
+`needsSystemSettings -> true`. Tidak ada snackbar error untuk user yang
+saja menolak notifikasinya.
+
+#### Bukti
+
+| Yang diuji | Jumlah | Hasil |
+|---|---|---|
+| Dialog permission tampil + grant | device | Dialog tampil, grant via `finishPermissionRequest` (965 ms) |
+| Notifikasi masuk ke sistem | device | `id=1001`, `channel=domark_convert`, `AUTO_CANCEL` |
+| Notifikasi tampil di layar | device | Dilaporkan user: "Konversi selesai" / "<file>.pdf sudah jadi Markdown" |
+| Tap notifikasi membuka app | device | Dilaporkan user: terbuka lancar |
+| **Acceptance criteria notifikasi (Batch 5)** | - | **SEMUA LOLOS** |
+| Build Kotlin | 1x | Bersih (perbaikan `stat_notify_sync`) |
+| Izin diminta, dialog tampil | 1x | `GrantPermissionsActivity` tampil setelah `pm revoke` |
+| `finishPermissionRequest` bekerja | 1x | **965 ms**, bukan timeout 10.000 ms |
+| Notifikasi tampil di layar | 1x | Dilaporkan user |
+| Tap notifikasi membuka app | 1x | Dilaporkan user: terbuka lancar |
+| `test/notification_contract_test.dart` | 17 | 17/17 |
+| `flutter test` (seluruh suite) | 356 | 356/356 (dari 339) |
+| `dart analyze` | - | bersih |
+| Pembuktian negatif | - | menghapus satu `catch PlatformException` -> tepat 1 tes gagal |
+
+#### Hasil build ke device (Galaxy A07, Android 16 / SDK 36)
+
+| Yang diuji | Hasil |
+|---|---|
+| Build pertama | **GAGAL** - `Unresolved reference 'stat_notify_done'` |
+| Akar masalah | Nama resource itu tidak pernah ada di framework Android |
+| Cara memastikan | Field `R$drawable` dibaca langsung dari `android.jar` API 36 |
+| Perbaikan | `stat_notify_sync` (paling mendekati makna "selesai") |
+| Build kedua | **BERHASIL** - Kotlin compile bersih |
+| APK | 265,6 MB, terpasang via `adb install -r` |
+| Manifest di APK | `POST_NOTIFICATIONS` ada (dicek dengan `aapt2 dump permissions`) |
+| Izin di device | `POST_NOTIFICATIONS: granted=false` (menunggu dialog) |
+| Channel di device | Belum ada - sesuai desain, dibuat saat notifikasi pertama |
+| APK dex | `com.domark/notifier`, `domark_convert`, `Konversi selesai`, `Notifier`, `openSystemSettings`, `finishPermissionRequest`, `onRequestPermissionsResult` - semua ada |
+| Crash | Tidak ada di `logcat -b crash` |
+
+`stat_notify_sync` dan `Settings.ACTION_APP_NOTIFICATION_SETTINGS` tidak
+muncul sebagai string di dex karena keduanya **constant inlining** saat
+compile: ID drawable framework jadi integer, dan `Settings` string jadi
+literal. Kehadiran method-nya (`openSystemSettings`, `ensureChannel`) yang
+dipakai sebagai bukti, bukan nama resource-nya.
+
+#### Dialog permission: SUDAH DIBUKTI, bukan asumsi
+
+User mengaktifkan izin lewat **Settings > Apps > domark > Notifications**, jadi
+pertama-tama tidak jelas apakah dialog runtime pernah tampil. Flag
+`USER_SET` tidak bisa membedakan keduanya - dialog dan toggle sama-sama
+mengunset flag itu. Jadi jalur `finishPermissionRequest` **belum teruji**
+dan tidak boleh diklaim sudah.
+
+Diuji ulang dengan mencabut izin (`pm revoke`) lalu menekan tombol Convert.
+Tidak memakai kuota: keluar dari picker tanpa memilih file.
+
+| Langkah | Hasil |
+|---|---|
+| `pm revoke POST_NOTIFICATIONS` | `granted=false`, `importance=NONE` |
+| Tap "Convert File" | **Dialog tampil** - `GrantPermissionsActivity` |
+| Isi dialog | "Allow domark to send you notifications?" |
+| Ketuk "Allow" | `granted=true` |
+| Fokus kembali ke app | **965 ms** |
+| Picker lanjut ke halaman Konfirmasi | `Data_Tabel.xlsx`, "1 dari 2 kuota tersisa" |
+
+**965 ms adalah buktinya.** Kalau `onRequestPermissionsResult` tidak
+terpasang, future Dart menggantung dan yang memindahkannya ke picker hanya
+timeout 10 detik yang saya tambahkan. Terlihat di 965 ms, berarti callback
+`finishPermissionRequest` yang benar-benar yang menyelesaikan - timeout tidak
+pernah tersentuh di device.
+
+Catatan metode: `adb shell input tap` **tidak** mendaftarkan ketukan pada
+dialog permission (koordinat sudah benar, diverifikasi lewat `uiautomator
+dump`: "Allow" di 360,1368). `input motionevent DOWN/UP` berhasil. Pola yang
+sama seperti swipe-to-delete - `input swipe` dan `input tap` tidak
+andal di perangkat ini.
+
+#### Bukti notifikasi dari sisi sistem (bukan kesan visual)
+
+`dumpsys notification` menyimpan record notifikasi yang benar-benar
+dihasilkan, bukan hasil pengamatan:
+
+```
+StatusBarNotification(pkg=com.domark.domark id=1001
+  channel=domark_convert  flags=AUTO_CANCEL)
+NotificationChannel{mId='domark_convert', mName=Konversi selesai, mImportance=3}
+numEnqueuedByApp=1   numPostedByApp=1
+```
+
+`id=1001` = `NOTIF_ID_SUCCESS`, `channel=domark_convert` = `CHANNEL_ID`,
+`flags=AUTO_CANCEL` = `setAutoCancel(true)`, `mImportance=3` =
+`IMPORTANCE_DEFAULT`. Semuanya cocok dengan konstanta di `Notifier.kt`.
+
+#### TERTAMPIL: verifikasi on-screen belum bisa dijalankan
+
+Keyguard device **terkunci dengan kredensial aman**
+(`trustState=UNTRUSTED`, `deviceLocked=1`). `wm dismiss-keyguard` hanya
+berfungsi untuk lockscreen tanpa PIN, dan `input swipe` / `input motionevent`
+keduanya ditolak oleh lockscreen Samsung ini. Layar bisa dinyalakan
+(`mScreenState=ON`) tapi `screencap` tetap hitam selama keyguard aktif.
+
+Jadi tiga hal BELUM terbukti dan tidak boleh dianggap selesai:
+notifikasi muncul di status bar, permission dialog tampil, dan tap
+notifikasi membuka aplikasi. Butuh user yang buka lockscreen-nya. `androidx.core:core:1.13.1` dipastikan
+tersedia - `flutter_embedding_debug` mendeklarasikannya pada scope
+`compile`, dan versinya ada di Gradle cache - jadi tidak ada dependency
+baru.
+
+### Catatan Batch 5 - item 4: notifikasi lokal (KNOWN LIMITATION)
+
+**KNOWN LIMITATION, disengaja untuk MVP: tap notifikasi hanya membuka
+aplikasi, belum deep-link ke halaman hasil.**
+
+Yang terjadi sekarang: `PendingIntent` membuka `MainActivity` dengan
+`FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP`. Aplikasi naik ke depan
+dengan state terakhirnya. Yang tidak terjadi: user langsung mendarat di
+halaman hasil konversi yang baru saja selesai.
+
+**Kenapa ini bukan bug.** Yang dijanjikan `SPEC.md` section 4 (redaksi
+setelah disetujui user) hanya "memberi tahu saat selesai" - dan itu
+terpenuhi. Menuju halaman hasil tertentu membutuhkan mekanisme deep link
+yang belum ada sama sekali di app ini:
+
+- Belum ada skema intent filter untuk route hasil.
+- Belum ada routing berbasis argumen di `AppRoutes`/`AppShell`.
+- History ID baru tersedia di Dart (`state.historyId`) dan tidak pernah
+  melewati batas platform, jadi notifikasi tidak punya cukup data untuk
+  membawa user ke dokumen yang tepat.
+
+Menambahkannya berarti menyentuh manifest, layer navigasi, dan siklus
+hidup Activity - ketiganya bersinggungan dengan hal yang sudah diverifikasi
+(Fase 4 Riwayat dan Detail hasil). Menambahkannya sekarang berarti membuka
+permukaan regresi baru di area yang hijau, untuk kenyamanan yang kecil.
+
+**Kapan harus dipertimbangkan:** kalau user nyata mengeluh "tidak tahu
+notifikasi itu dokumen yang mana", atau saat fitur Gabungkan (Premium)
+masuk dan halaman hasil jadi punya banyak pintu masuk.
+
+**Catatan terkait (tidak blocking):** notifikasi memakai ID tetap
+(`NOTIF_ID_SUCCESS = 1001`), jadi konversi berikutnya menimpa notifikasi
+sebelumnya. Ini disengaja - membiarkan notifikasi menumpuk untuk dokumen
+yang sudah selesai hanya menambah cleaning work di panel notifikasi.
+
+### Penyelesaian Fase 4 - RESUME (Opsi A, spike -> keputusan)
+
+**Status akhir: pdf, pptx, docxLOLOS correctness + feasibility. xlsx
+DIKELUARKAN dari scope MVP.** Item ini masih SPIKE - belum ada satu baris
+kode produksi resume yang ditulis.
+
+#### Status per format (bukan satu angka gabungan)
+
+| Format | Correctness | Feasibility | Interval final | Catatan |
+|---|---|---|---|---|
+| **pdf** | LOLOS (8 halaman, 5 titik potong, aset ikut) | LOLOS | tiap 2 halaman | baseline 0,008 s, kecil tapi cukup |
+| **pptx** | LOLOS (8 slide, 5 titik potong, aset ikut) | LOLOS | tiap ~30 slide | deck 150 slide: 0,174 s; deck <60 slide TIDAK ada interval yang muat 2% |
+| **docx** | LOLOS (261 blok + 9 gambar, 5 titik potong, aset ikut) | LOLOS | tiap 25 blok | 48,6 MB / 20.002 blok: append-only interval 14 |
+| **xlsx** | LOLOS (6 sheet + 3 sheet >5000 baris, aset ikut) | **GAGAL** | - | resume 1,59x-1,75x lebih LAMBAT di semua ukuran |
+
+Bukti penuh ada di `spike/out/*.json`. Bukti kuat (fixture >1 elemen,
+potong >1) = 21 titik potong; bukti lemah (potong di elemen 1) = 12.
+Total 33, semuanya byte-identik dengan aset lengkap.
+
+#### Tiga aturan WAJIB untuk implementasi (bukan saran)
+
+1. **Simpan akumulator mentah sebelum normalisasi akhir** - `blocks` /
+   `slides` / `sheets`, bukan string yang sudah di-join dan di-normalisasi.
+   `normalize_ws` itu operasi seluruh string.
+2. **Byte aset gambar WAJIB ikut checkpoint.** Loop tidak pernah
+   revisiting elemen selesai, jadi payload tidak bisa diturunkan ulang.
+   Checkpoint metadata-saja menghasilkan zip tanpa aset - gagal SENYAP.
+   Driver spike punya `assets_ok` sebagai syarat LOLOS terpisah.
+3. **Append-only delta, bukan tulis ulang.** Tulis ulang adalah O(n^2):
+   checkpoint 20.002 blok tumbuh 40 KB -> 67 MB, ~47 GB penulisan disk per
+   konversi. Append-only 99,6x lebih sedikit I/O, dan hanya append-only
+   yang muat anggaran 2% (interval 14: rewrite +2,84%, append +1,76%).
+
+#### Kenapa xlsx dikeluarkan
+
+`openpyxl.load_workbook` bukan read-only (butuh `ws._images`), jadi
+seluruh workbook di-load ulang saat resume. Yang dihemat resume hanya
+iterasi, bukan load - sehingga batas bawahnya 1,0x dan tidak pernah di
+bawahnya. Di 120 / 2.500 / 5.200 baris per sheet hasilnya 1,73x / 1,75x /
+1,59x lebih lambat. Melanjutkannya butuh arsitektur berbeda (read_only +
+pass gambar terpisah), bukan penyetelan interval.
+
+#### Uji kill-proses di device (docx, 0 kuota terpakai)
+
+| Yang diuji | Hasil |
+|---|---|
+| Proses Python selamat? | TIDAK - pid 6776 mati. Chaquopy in-process |
+| Kuota terpakai? | TIDAK - tetap "1 dari 2" di layar Konfirmasi |
+| File output parsial? | TIDAK - `converted/` tidak berubah |
+| Crash saat restart? | TIDAK - `logcat -b crash` kosong |
+| Sisa di `imported/` | Hanya salinan impor, by-design (dihapus saat sukses) |
+| Resume byte-identik di device? | TIDAK BISA DIUJI - `kResumeParseSupported=false`, tidak ada `resume_parse`, tidak ada UI |
+
+Catatan fixture: butuh 3 percobaan sebelum dokumen uji cocok - gradient
+self-similar terkompres jadi 180 KB, dan gambar berulang di-dedup
+python-docx jadi 50 KB. Butuh noise acak per gambar.
+
+#### Peringatan untuk implementasi nanti
+
+- `spike/spike_docx.py` adalah SALINAN loop produksi. Saat bug gambar
+  diperbaiki, salinan itu masih punya bug lama - dan LEVEL A langsung
+  menangkapnya. Kalau `docx_conv.py` berubah, turunkan ulang salinannya;
+  jangan menambal.
+- `blocks` DOCX berisi tuple; JSON mengubahnya jadi list dan produksi
+  hanya melakukan `b[0]`/`b[1]`/`b[2]`, jadi hasilnya identis. Itu
+  kebetulan, bukan desain: kode masa depan yang pakai `isinstance(b, tuple)`
+  akan merusak HANYA job yang di-resume. Normalkan ke list di sisi masuk.
+- Cabang bentrok nama gambar di `images.py` adalah DEAD CODE -
+  `next_index` selalu naik per lokasi sehingga nama pokoknya selalu unik.
+
 ## Open Questions Global (di luar Fase 0)
 
 - **[Engineering]** Endpoint/mekanisme time-server untuk anti-cheat kuota harian — layanan spesifik mana yang dipakai? (`SPEC.md` section 6)
@@ -840,3 +1684,10 @@ Fase 6 (Polish & Hardening)
     - **✅ Terjawab — per elemen besar, bukan per halaman.** Ditetapkan di Fase 4 Batch 2 dan sudah diimplementasikan di tabel `ConversionCheckpoints` (schemaVersion 3). Alasannya baseline terukur: docx 50 MB text-heavy butuh 71 detik, jadi checkpoint per file saja membuat user yang kehilangan progres di menit ke-9 mengulang 9 menit penuh. Granularitasnya mengikuti `ProgressReporter` persis (docx per 250 paragraf, pptx per slide, xlsx per sheet, pdf per halaman) supaya checkpoint jatuh di tempat yang sudah ada event-nya, tanpa menambah panggilan JNI.
     - Catatan: resume yang benar-benar melanjutkan parse masih belum didukung (`kResumeParseSupported = false`). `ProgressReporter` hanya melaporkan indeks elemen selesai, tidak menyerahkan state internal parser. Checkpoint sekarang berfungsi sebagai pencatat posisi dan display progres tersimpan.
 - **[Product]** Apakah harga/limit (2 file/hari, 10MB/50MB, Rp6.500/Rp12.500) perlu diuji ke calon user sebelum rilis, atau langsung dipakai sebagai default v1?
+| 28 | Tombol utama gagal kontras di dark mode | 2.54:1 - gagal bahkan untuk teks besar. CTA utama aplikasi, mode default. Tidak terlihat di layar karena "pudar" bukan "rusak", dan tidak ada tes kontras sama sekali. |
+| 29 | Tombol Copy di Detail hasil selalu nonaktif | **A dan B SELESAI.** (A) `api.read_result_markdown` mengembalikan dict Python mentah; Kotlin `callAttr(...).toString()` memanggil `str()` padanya sehingga yang menyeberang adalah repr `{'ok': True, ...}` - bukan JSON. `jsonDecode` Dart melempar `FormatException`, ditangkap jadi `null`, tombol nonaktif tanpa pesan. Diperbaiki: logika dipisah ke `_read_result_markdown` dan entry point jadi tipis `return _dump(...)`. (B) `null` yang menutup 6 penyebab diganti `sealed MarkdownLoad` - `MarkdownLoaded` / `MarkdownUnavailable` (kode native) / `MarkdownChannelBroken`. Keenam kode punya pesan Indonesia yang spesifik; `canRetry` hanya true di kode yang benar-benar mungkin berubah. |
+| 30 | Gambar DOCX di paragraf kosong hilang diam-diam | **SELESAI.** Blok ekstraksi gambar di `docx_conv.py` berada di akhir loop, SETELAH enam `continue`, jadi paragraf yang isinya HANYA gambar tidak pernah mencapainya. `big.docx` (9 gambar) melaporkan 0/0; sesudah fix 9/9. `images_detected` juga 0, jadi pemeriksaan anti-silent-failure (0 >= 0) LOLOS dan user tidak diberi tahu. Diperbaiki: ekstraksi dipindah sebelum rantai klasifikasi teks, dengan flush di tiap cabang. 17 pemeriksaan di `tools/tests/test_docx_images.py` menguncinya, terbukti menangkap bug saat disabotase. Markdown dokumen yang sebelumnya benar byte-identik (`sample.docx` SHA tidak berubah). |
+| 31 | Label tabel Subscription patah di tengah kata | **SELESAI 30 Sep 2026.** Akar masalahnya bukan lebar kolom, tapi titik di depan ekstensi. Pengukuran dengan font Manrope asli: label BER-TITIK patah di tengah kata pada **73 dari 191 lebar kolom** yang diuji (90-280dp), aman pada lebar yang sisanya - jadi patahnya berpindah tempat mengikuti lebar layar, bukan hilang. Perlebar kolom hanya menukar lebar yang bermasalah. Perbaikan: label ditulis `Konversi DOCX, PPTX, XLSX, dan PDF` (tanpa titik), **0 dari 191 lebar patah** pada skala font 1.0 sampai 1.5. Kolom tanda diperkecil 62/74 ke 52/64 demi keterbacaan, bukan demi kebenaran. Bukti: `test/subscription_layout_test.dart` (12 test, sapuan lebar + font asli) + device R9RYC0839YH di dark dan light, semua patah jatuh di spasi. |
+| 32 | SubscriptionPage tidak punya tombol back yang terlihat | **SELESAI 30 Sep 2026.** Perbaikan: `AppPageHeader` digeneralisasi jadi satu komponen dua bentuk (halaman tab pakai slot menu, halaman yang di-push pakai `onBack`), lalu `_BackHeader` privat di halaman konfirmasi DIHAPUS dan diganti komponen itu - bukan membuat header baru. Bukti: tombol `Kembali` 48x48dp di `[15,30][105,120]`, diketuk di device mengembalikan ke halaman Konfirmasi (dulu hanya back sistem Android yang tak terlihat). |
+| 33 | Crown di header SubscriptionPage adalah tombol mati | **DITEMUKAN 30 Sep 2026, SELESAI bersamaan dengan 32.** Crown itu `IconButton` bertooltip `Menu` yang memanggil `Scaffold.openDrawer`, tapi halaman ini di-push dan tidak punya drawer (drawer hanya ada di `AppShell`), jadi diketuk tidak terjadi apa apa. Tidak crash - sudah diuji, `openDrawer` di Scaffold tanpa drawer hanya no-op. Perbaikan: `AppPageHeader` hanya merender slot menu kalau `Scaffold.maybeOf(context)?.hasDrawer` benar, jadi komponen menjaga dirinya sendiri dan kesalahan yang sama tidak bisa terulang. |
+| 34 | Baris harga meluber saat font diperbesar | **DITEMUKAN 30 Sep 2026 lewat test, SELESAI.** `Row` harga punya tiga anak tanpa faktor flex apa pun; pada 320dp dengan skala font 1.5 meluber **28px ke kanan** dan harga reguler jadi tidak terlihat sama sekali. Catatan koreksi: overflow 85px yang sempat terlihat pada skala 1.0 adalah artefak font fallback Ahem di `flutter test`, bukan cacat di perangkat. Perbaikan: `Row` diganti `Wrap`, jadi harga reguler turun ke baris sendiri hanya di kondisi sempit itu dan tetap satu baris di kondisi normal. |

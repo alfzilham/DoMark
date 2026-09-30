@@ -349,11 +349,10 @@ class _Actions extends ConsumerWidget {
 
     // Tidak melempar: kegagalan berbagi tidak boleh menggagalkan alur
     // yang sebenarnya sudah berhasil. Cukup untuk tampil snackbar.
-    final ok = await OutputStoreChannel.shareFile(path);
-    if (!ok) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Tidak bisa membuka menu berbagi.')),
-      );
+    final result = await OutputStoreChannel.shareFile(path);
+    final message = result.message;
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 }

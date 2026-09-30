@@ -198,7 +198,15 @@ void main() {
       );
 
       // Aturan yang dikunci: tombol grey DAN alasannya di layar yang sama.
-      final button = tester.widget<AppButton>(find.byType(AppButton));
+      //
+      // Pencarian HARUS spesifik ke tombol Convert. Sebelumnya test ini
+      // memakai `find.byType(AppButton)` lalu mengambil yang pertama - itu
+      // kebetulan benar karena tombol Convert satu-satunya. Sekarang kartu
+      // kuota punya CTA upgrade sebelum tombol Convert, jadi "yang pertama"
+      // menunjuk CTA yang justru harus AKTIF.
+      final button = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Convert'),
+      );
       expect(
         button.onPressed,
         isNull,
@@ -211,6 +219,19 @@ void main() {
         reason:
             'user harus tahu APA yang menahannya, bukan hanya "tidak bisa"',
       );
+
+      // SPEC.md section 4 dan section 7: kuota habis harus punya jalan
+      // keluar. Tanpa CTA, user hanya melihat tombol mati dan tidak ada
+      // yang bisa dilakukan - itu kondisi buntu, bukan paywall.
+      final upgrade = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Lihat paket Premium'),
+      );
+      expect(
+        upgrade.onPressed,
+        isNotNull,
+        reason: 'CTA upgrade harus bisa ditekan dan membuka SubscriptionPage',
+      );
+      expect(upgrade.variant, AppButtonVariant.premium);
     });
 
     testWidgets('error impor ditampilkan sebagai pesan terpisah',

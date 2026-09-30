@@ -162,9 +162,19 @@ class AppTheme {
     );
   }
 
-  /// Warna glyph di atas tombol primary. Hijau terminal gelap maupun hijau
-  /// tua light mode sama-sama butuh putih sebagai foreground.
-  static Color _onPrimary(AppColors c) => Colors.white;
+  /// Warna glyph di atas tombol primary.
+  ///
+  /// ASNYA function ini beralasan: "hijau terminal gelap maupun hijau tua
+  /// light mode sama-sama butuh putih sebagai foreground". ASNYA salah -
+  /// putih di atas `primary` dark mode (#3FB950) hanya 2.54:1, gagal WCAG
+  /// AA bahkan untuk teks besar (min 3.0).
+  ///
+  /// `estimateBrightnessForColor` sebenarnya akan memilih teks gelap di
+  /// dark mode dan putih di light mode, jadi hasilnya kebetulan benar
+  /// hari ini. Tapi dark `primary` (L = 0.3633) hanya 0.026 di atas
+  /// batas L > 0.3373 fungsi itu. Margin setipis itu tidak layak jadi
+  /// jaminan, jadi nilainya dipatok per mode. Lihat DESIGN.md section 2.
+  static Color _onPrimary(AppColors c) => c.onPrimary;
 
   static TextTheme _textTheme(TextTheme base, AppColors c) {
     return base

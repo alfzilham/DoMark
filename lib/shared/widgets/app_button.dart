@@ -60,7 +60,10 @@ class AppButton extends StatelessWidget {
     final height = size == AppButtonSize.large ? 56.0 : AppSpacing.minTapTarget;
 
     final (bg, fg) = switch (variant) {
-      AppButtonVariant.primary => (colors.primary, Colors.white),
+      // `colors.onPrimary`, bukan `Colors.white`. Putih di atas
+      // `primary` dark mode hanya 2.54:1 - gagal WCAG AA bahkan untuk
+      // teks besar. Lihat DESIGN.md section 2.
+      AppButtonVariant.primary => (colors.primary, colors.onPrimary),
       AppButtonVariant.premium => (colors.premium, _premiumForeground(colors)),
       AppButtonVariant.secondary => (Colors.transparent, colors.textPrimary),
     };

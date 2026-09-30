@@ -40,8 +40,12 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result -> handle(call, result) }
         ProgressBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
+        // `this`, BUKAN `applicationContext`. Chooser share butuh Activity
+        // supaya muncul di task yang benar; `applicationContext` bukan
+        // Activity, dan castingnya jadi null. Itu membuat "Bagikan file"
+        // selalu gagal tanpa pesan yang bisa dibaca user.
         OutputStore.attach(
-            applicationContext,
+            this,
             flutterEngine.dartExecutor.binaryMessenger,
         )
         // Dipanggil di dalam `onCreate`, jadi launcher didaftarkan SEBELUM
@@ -49,6 +53,24 @@ class MainActivity : FlutterActivity() {
         DocumentImporter.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         SpikeBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         SpikeFileImport.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Notifikasi lokal "konversi selesai" (SPEC.md section 4).
+        Notifier.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    /**
+     * Meneruskan jawaban dialog permission ke [Notifier].
+     *
+     * Tanpa override ini, future Dart untuk `requestPermission` menggantung
+     * selamanya karena `ActivityCompat.requestPermissions` tidak pernah
+     * membalas lewat channel.
+     */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        Notifier.onRequestPermissionsResult(this, requestCode, grantResults)
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -101,6 +123,21 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    // Baca markdown dari file hasil yang sudah ditulis.
+                    // Dipakai Batch 4: Preview (premium) dan Copy dari
+                    // Riwayat. Menangani .md langsung dan .zip yang
+                    // berisi .md di dalamnya.
+                    "readResultMarkdown" -> {
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload: String = api.callAttr(
+                            "read_result_markdown",
+                            require(path),
+                        ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
                     "convertDocument" -> {
                         val imageMode = call.argument<String>("imageMode") ?: "obsidian"
                         val writeOutput = call.argument<Boolean>("writeOutput") ?: false
@@ -109,6 +146,11 @@ class MainActivity : FlutterActivity() {
                         // progress dari pekerjaan lama mustahil sampai ke
                         // pekerjaan baru.
                         val jobId: String? = call.argument("jobId")
+                        // Nama asli dari DocumentsUI. Path yang diterima
+                        // native adalah salinan internal yang diprefix
+                        // timestamp, jadi tanpa argumen ini nama file hasil
+                        // user-facing ikut tercemar timestamp.
+                        val displayName: String? = call.argument("displayName")
                         val api = Python.getInstance().getModule("domark.api")
 
                         // `toString()` WAJIB dipanggil di thread ini (thread
@@ -121,6 +163,7 @@ class MainActivity : FlutterActivity() {
                             imageMode,
                             writeOutput,
                             jobId,
+                            displayName,
                         ).toString()
                         withContext(Dispatchers.Main) {
                             result.success(payload)

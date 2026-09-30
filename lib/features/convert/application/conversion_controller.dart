@@ -235,6 +235,9 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         path,
         writeOutput: writeOutput,
         jobId: jobId,
+        // `fileName` di atas sudah `displayName ?? basename(path)`, jadi
+        // di jalur UI isinya nama asli yang wanted user.
+        displayName: fileName,
       );
 
       _activeJobId = null;

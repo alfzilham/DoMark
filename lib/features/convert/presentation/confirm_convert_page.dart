@@ -23,9 +23,11 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_liquid_fill_progress.dart';
+import '../../../shared/widgets/page_header.dart';
 import '../../convert/application/convert_flow_controller.dart';
 import '../../convert/application/conversion_controller.dart';
 import '../../convert/application/quota_guard.dart';
+import '../../subscription/presentation/subscription_page.dart';
 import 'convert_result_page.dart';
 
 class ConfirmConvertPage extends ConsumerWidget {
@@ -50,10 +52,18 @@ class ConfirmConvertPage extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // Header sendiri, bukan `AppPageHeader`: yang itu untuk tab
-            // di dalam shell dan memaksa ada tombol drawer. Halaman ini
-            // di-push, jadi butuh tombol kembali.
-            _BackHeader(title: 'Konfirmasi', ref: ref),
+            // `AppPageHeader` dengan `onBack`, bukan header sendiri: versi
+            // back-nya sudah ada di komponen shared, dan aturan tap target
+            // 48x48dp (DESIGN.md section 7) tidak boleh ditulis ulang di
+            // tiap file. Aksi kembalinya tetap lokal: halaman ini me-reset
+            // alur sebelum pop, supaya tidak ada state setengah jadi.
+            AppPageHeader(
+              title: 'Konfirmasi',
+              onBack: () {
+                ref.read(convertFlowProvider.notifier).reset();
+                Navigator.of(context).maybePop();
+              },
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -75,51 +85,6 @@ class ConfirmConvertPage extends ConsumerWidget {
             _ActionBar(flow: flow),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// `StatelessWidget` biasa: WidgetRef sudah diteruskan lewat constructor,
-// jadi tidak perlu menjadi ConsumerWidget.
-class _BackHeader extends StatelessWidget {
-  const _BackHeader({required this.title, required this.ref});
-
-  final String title;
-  final WidgetRef ref;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          // DESIGN.md section 7: tap target 48x48dp.
-          SizedBox(
-            width: AppSpacing.minTapTarget,
-            height: AppSpacing.minTapTarget,
-            child: IconButton(
-              onPressed: () {
-                ref.read(convertFlowProvider.notifier).reset();
-                Navigator.of(context).maybePop();
-              },
-              icon: Icon(LucideIcons.arrowLeft, color: colors.textPrimary),
-              tooltip: 'Kembali',
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              style: AppTypography.h1.copyWith(color: colors.textPrimary),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -307,6 +272,28 @@ class _QuotaCard extends StatelessWidget {
                     q.message!,
                     style: AppTypography.caption.copyWith(
                       color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+                // CTA upgrade. SPEC.md section 4 dan section 7 keduanya
+                // menyebutnya untuk kondisi kuota habis, dan tanpa ini
+                // user hanya melihat tombol Convert yang mati - tidak ada
+                // jalan keluar dari layar ini.
+                //
+                // Menuju SubscriptionPage, bukan Billing: billing masih
+                // Fase 5, dan halaman itu sendiri baru dibuat di Fase 4
+                // ini. Tombol Subscribe di sana sengaja nonaktif dengan
+                // alasan yang tertulis terbuka.
+                if (!ok) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppButton(
+                    label: 'Lihat paket Premium',
+                    variant: AppButtonVariant.premium,
+                    icon: LucideIcons.crown,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SubscriptionPage(),
+                      ),
                     ),
                   ),
                 ],

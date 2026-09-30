@@ -87,7 +87,31 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 | Preview mode | ❌ | ✅ |
 | Editor mode | ❌ | ✅ |
 | Resume proses gagal di tengah jalan | ✅ | ✅ |
-| Notifikasi push saat convert selesai | ✅ | ✅ |
+| Notifikasi lokal saat convert selesai | ✅ | ✅ |
+
+#### 4.0 Catatan istilah: "push" menjadi notifikasi lokal
+
+Baris tabel di atas semula berbunyi "Notifikasi **push** saat convert selesai".
+Redaksinya diubah menjadi "Notifikasi **lokal**" karena aplikasi ini tidak punya
+apa pun yang bisa mengirim push:
+
+- Tidak ada server. Seluruh pipeline konversi berjalan on-device lewat Chaquopy.
+- Tidak ada Firebase/FCM.
+- Manifest **release** (`android/app/src/main/AndroidManifest.xml`) tidak
+  meminta izin `INTERNET`. Varian debug dan profile tetap memintanya,
+  tapi itu berasal dari Flutter tooling (VM service / hot reload),
+  oleh aplikasi ini - sudah diverifikasi: hanya
+  `src/debug/AndroidManifest.xml` dan `src/profile/AndroidManifest.xml` yang
+  memuatnya.
+
+Notifikasi yang diimplementasikan adalah notifikasi sistem lokal Android
+(`NotificationManager` + channel `domark_convert`), dipicu setelah konversi
+lolos gerbang validasi. Android 13+ mewajibkan runtime permission
+`POST_NOTIFICATIONS`; di bawah 13 izinnya implisit.
+
+Kalau suatu saat ada backend, notifikasi sungguhan (push dari jaringan) adalah
+fitur berbeda dengan biaya, izin, dan arsitektur yang berbeda juga. Redaksi ini
+disetujui user dan ditulis di Fase 4, item 4.
 
 ### 4.1 Fitur Ditunda ke v2
 - Graph view ala Obsidian (kompleksitas & waktu development tinggi, bukan prioritas MVP)
@@ -127,7 +151,24 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 | Format tidak didukung | Validasi ekstensi sebelum convert, tolak di awal + list format didukung |
 | Melebihi limit ukuran file | Pesan limit + ukuran dokumen vs batas + tawaran upgrade premium |
 | Proses gagal di tengah jalan | Tangkap exception, simpan progress parsial untuk resume, opsi "Coba lagi" tanpa crash total |
+| Proses gagal di tengah jalan (xlsx) | Berbeda dari tiga format lain: **resume tidak lebih cepat dari konversi ulang** (1,59x-1,75x lebih lambat pada 120-5.200 baris/sheet, karena workbook di-load ulang). Di luar scope MVP; user offered "Coba lagi" yang mengulang dari nol. |
+
 | Melebihi limit convert harian | Pesan sisa kuota + waktu reset + tombol upgrade premium |
+
+### 7.1 Catatan: gambar DOCX di paragraf kosong (bug produksi, Fase 4)
+
+Ditemukan saat spike resume. Ekstraksi gambar di `docx_conv.py` berada
+di akhir loop paragraf, SETELAH enam `continue`, sehingga paragraf yang
+mengandung HANYA gambar tidak pernah mencapainya. Yang lebih buruk,
+`images_detected` juga bernilai 0, sehingga pemeriksaan anti-silent-failure
+(`extracted >= detected`, yaitu 0 >= 0) LOLOS dan user tidak pernah diberi
+tahu - persis yang section 4 ARCHITECTURE.md harus cegah.
+
+Fixture `spike_fixtures/big.docx` (9 gambar) melaporkan 0/0 sebelum fix dan
+9/9 sesudahnya. Diperbaiki di Fase 4; `tools/tests/test_docx_images.py`
+(17 pemeriksaan) mengunci perilakunya, termasuk gambar di paragraf Heading.
+Dokumen yang sebelumnya sudah benar menghasilkan markdown byte-identik
+setelah fix - tidak ada output lama yang berubah.
 
 ---
 
@@ -162,7 +203,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
    - Validasi otomatis: ukuran file, format didukung, sisa kuota harian (tombol "Convert" disabled + pesan error jika gagal validasi)
    - Preview singkat (thumbnail halaman/slide pertama)
    - Toggle setting (misal format wikilink gambar)
-3. Tap "Convert" → proses (loading, dengan resume capability jika gagal) → notifikasi push saat selesai
+3. Tap "Convert" → proses (loading, dengan resume capability jika gagal) → notifikasi lokal saat selesai
 4. Hasil tampil di Preview
 5. Home juga menampilkan quick-access riwayat terakhir
 

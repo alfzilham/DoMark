@@ -113,6 +113,7 @@ def friendly_error(exc):
 
 
 def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
+             display_name=None,
             reporter=None):
     """
     Konversi satu dokumen. Mengembalikan dict terstruktur.
@@ -130,6 +131,14 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
     `reporter` dipakai oleh api.convert_document yang memegang reporter
     sendiri, agar bisa menutup progress SETELAH file benar-benar ditulis.
     Kalau keduanya diberikan, `reporter` yang dipakai.
+
+    `display_name` adalah nama asli dari DocumentsUI. WAJIB diteruskan dari
+    UI: `path` menunjuk salinan internal yang diprefix timestamp
+    (`<epochMillis>_<nama>`) supaya tidak bentrok di `imported/`, dan kalau
+    stem diambil dari situ maka user menerima file bernama
+    `1790660993812_Laporan_Q1.zip`. Isi dokumen tetap dibaca dari `path`;
+    hanya NAMA file hasil yang memakai ini. Kalau `None`, jatuh ke
+    `os.path.basename(path)` - jalur harness dan tes.
     """
     filename = os.path.basename(path or "")
     fmt = detect_format(filename)
@@ -183,7 +192,12 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
         reporter.stage_complete("rakit", total=1)
     result["ok"] = True
     result["source_file"] = filename
-    result["stem"] = safe_stem(filename)
+    # `display_name` adalah nama ASLI dari DocumentsUI, sedangkan
+    # `filename` berasal dari path internal yang diprefix timestamp
+    # untuk avoiding tabrakan di `imported/`. Yang menentukan nama file
+    # hasil yang dilihat user adalah `display_name`; kalau tidak ada
+    # (dipanggil harness/tes tanpa lewat UI), jatuh ke nama path.
+    result["stem"] = safe_stem(display_name or filename)
     result["image_summary"] = collector.summary()
     result["image_mode"] = image_mode
     result["has_images"] = len(collector.items) > 0

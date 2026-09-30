@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- SPEC.md section 4: "Notifikasi push saat convert selesai" untuk
+         gratis dan premium alike. Dijadikan notifikasi LOKAL - aplikasi ini
+         tidak punya server, jadi tidak ada push dari jaringan. Android 13+
+         mewajibkan runtime permission; di bawahnya izinnya implisit. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="domark"
         android:name="com.chaquo.python.android.PyApplication"

@@ -145,7 +145,10 @@ class _BootstrapError extends ConsumerWidget {
                 onPressed: () => ref.invalidate(onboardingGateProvider),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.primary,
-                  foregroundColor: Colors.white,
+                  // Token `onPrimary`, bukan `Colors.white` - putih di
+                  // atas `primary` dark mode hanya 2.54:1. Lihat
+                  // DESIGN.md section 2.
+                  foregroundColor: colors.onPrimary,
                   minimumSize: const Size(200, AppSpacing.minTapTarget),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadii.control),

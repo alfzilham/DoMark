@@ -16,6 +16,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/database/app_database.dart';
+import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -23,6 +25,8 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../convert/application/convert_flow_controller.dart';
+import '../../history/presentation/history_detail_page.dart';
+import '../../history/presentation/history_entry_line.dart';
 import '../../onboarding/domain/user_role.dart';
 import 'confirm_convert_page.dart';
 
@@ -68,6 +72,13 @@ class ConvertPage extends ConsumerWidget {
               const SectionHeader('Yang bisa dikonversi'),
               const _FormatGrid(),
               const SizedBox(height: AppSpacing.lg),
+              // SPEC.md section 10.1 item 5: Home menampilkan
+              // quick-access riwayat terakhir. Read-only - tanpa
+              // swipe hapus, karena menghapus dari Home adalah
+              // tindakan yang terlalu cepat untuk sengaja, dan
+              // tidak ada tempat untuk undo di sana.
+              const _RecentHistorySection(),
+              const SizedBox(height: AppSpacing.md),
               AppCard(
                 child: Row(
                   children: [
@@ -101,6 +112,24 @@ class ConvertPage extends ConsumerWidget {
   Future<void> _startFlow(BuildContext context, WidgetRef ref) async {
     final flow = ref.read(convertFlowProvider.notifier);
     final navigator = Navigator.of(context);
+
+    // SPEC.md section 4: notifikasi saat konversi selesai. Izinnya
+    // diminta di sini - setelah user menekan tombol utama, sebelum picker
+    // terbuka - karena di titik itu alasan popsinya jelas: "kami akan
+    // memberitahu kalau selesai".
+    //
+    // Kalau izin sudah diberikan, method ini keluar tanpa dialog. Kalau
+    // user menolak, Android berhenti menampilkan dialog setelah penolakan
+    // ke-2, jadi konsekuensinya hanya panggilan sunyi - tidak ada dialog
+    // berulang yang mengganggu. Menyimpan penanda "sudah pernah ditanya"
+    // butuh kolom baru di Drift plus migrasi, dan itu tidak sebanding
+    // dengan hemat satu dialog.
+    //
+    // Panggilan ini tidak boleh menggagalkan konversi: user yang tidak
+    // care soal notifikasi tetap harus bisa mengonversi dokumennya.
+    if (!await NotificationChannel.canNotify()) {
+      await NotificationChannel.requestPermission();
+    }
 
     await flow.pick();
 
@@ -256,6 +285,47 @@ class _FormatGrid extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Quick-access riwayat terakhir (SPEC.md section 10.1 item 5).
+///
+/// Sepenuhnya read-only. Kalau belum ada riwayat, bagian ini TIDAK
+/// dirender sama sekali - bukan menampilkan empty state. Di Home sudah
+/// ada CTA utama dan penjelasan format; empty state kedua hanya menambah
+/// kebisingan. Empty state yang tepat sudah ada di tab Riwayat.
+class _RecentHistorySection extends ConsumerWidget {
+  const _RecentHistorySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(recentHistoryPreviewProvider);
+    final entries =
+        async.asData?.value ?? const <ConversionHistoryEntry>[];
+    if (entries.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Terakhir dikonversi'),
+        for (final e in entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: AppCard(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => HistoryDetailPage(entry: e),
+                ),
+              ),
+              // Chevron disembunyikan: tiga chevron beruntun di Home
+              // terlihat ramai, dan ke mana pun kartu ini membawa
+              // sudah jelas dari posisinya.
+              child: HistoryEntryLine(entry: e, showChevron: false),
             ),
           ),
       ],

@@ -25,12 +25,36 @@ Seluruh warna **adaptif** mengikuti system dark/light mode perangkat.
 | `background` | `#0D1117` | `#FFFFFF` / `#F6F8FA` | Latar utama |
 | `surface` | `#161B22` | `#FFFFFF` (border `#D0D7DE`) | Card, komponen elevasi |
 | `primary` (aksen hijau terminal) | `#3FB950` | `#1A7F37` | CTA, progress, ikon aktif, link |
+| `on-primary` | `#0D1117` | `#FFFFFF` | Glyph/teks di atas permukaan `primary` |
 | `text-primary` | `#E6EDF3` | `#1F2328` | Teks utama |
 | `text-secondary` | `#8B949E` | `#656D76` | Label, caption |
 | `error` | `#F85149` | `#CF222E` | Pesan error, validasi gagal |
 | `premium` (gold/amber) | `#D4A72C` | `#9A6700` | Badge "Pro", tombol upgrade, elemen premium |
 
-**Catatan implementasi:** kontras warna `primary`, `error`, dan `premium` terhadap `background`/`surface` masing-masing mode wajib divalidasi memenuhi rasio WCAG AA (lihat section 7) saat implementasi — jangan diasumsikan otomatis aman.
+**Catatan implementasi:** kontras warna `primary`, `error`, dan `premium` terhadap
+`background`/`surface` masing-masing mode wajib divalidasi memenuhi rasio WCAG AA
+(lihat section 7) saat implementasi — jangan diasumsikan otomatis aman. Validasi ini
+sekarang dijalankan otomatis oleh `test/design_contrast_test.dart`, yang menghitung
+rasio WCAG nyata dari nilai token dan gagal kalau ada yang turun di bawah ambang.
+
+**Kenapa ada token `on-primary`.** Dua sebab, dan yang kedua mudah terlewat:
+
+1. Putih di atas `primary` dark mode hanya 2.54:1 — gagal bahkan untuk
+   teks besar (min 3.0). Inilah yang terjadi sebelum token ini ada.
+2. Menebaknya otomatis juga tidak aman. `ThemeData.estimateBrightnessForColor`
+   memakai batas **L > 0.3373** (`(L+0.05)² > 0.15`), **bukan 0.5** seperti yang
+   sering diasumsikan. Dark `primary` punya L = 0.3633, jadi hanya **0.026 di atas**
+   batas itu. Heuristik tersebut *kebetulan* memilih teks gelap dengan benar, tapi
+   dengan margin yang terlalu tipis untuk dijadikan jaminan: begitu token hijau
+   digeser sedikit, heuristik memilih teks putih dan kontras balik ke 2.54:1 tanpa
+   ada apa pun yang gagal.
+
+Jadi `on-primary` dipilih **eksplisit per mode**, bukan ditebak dari luminansi:
+
+| Mode | `on-primary` di atas `primary` | Rasio |
+|---|---|---|
+| Dark | `#0D1117` di atas `#3FB950` | 7.45:1 |
+| Light | `#FFFFFF` di atas `#1A7F37` | 5.08:1 |
 
 ---
 
