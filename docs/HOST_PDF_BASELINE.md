@@ -352,3 +352,71 @@ bukan sebagai gerbang:
   Kuota 2 file/hari dan kill-test memakai keduanya.
 - Tidak membandingkan hash device ke host lalu menyimpulkan ada bug.
 - Tidak merevisi `DEFAULT_MIN_WORK_MS` sebelum D1 == D2 sudah terukur.
+
+## 6. APK yang terpasang di device (acuan kill-test)
+
+Kill-test **harus** dijalankan terhadap APK yang tercatat di sini.
+Kalau APK-nya berganti tanpa dicatat, hasil kill-test tidak bisa
+dikaitkan ke kode tertentu - dan itu persis yang tidak boleh terjadi
+saat satu-satunya gate kelulusannya adalah perbandingan D1 == D2.
+
+| | |
+| --- | --- |
+| Commit | `da0911c` (`fix(checkpoint): close the segment before dropping`) |
+| APK | `build/app/outputs/flutter-apk/app-debug.apk`, 265,6 MB, debug |
+| Build | `flutter build apk --debug`, 47,8 s |
+| Install | `adb install -r -t`, hasil `Success` |
+| Device | `R9RYC0839YH` - SM-A075F |
+| PID saat pemeriksaan | 3399 |
+| Kuota saat build+install | 0/2, tidak disentuh |
+
+### Kenapa rebuild diperlukan setelah commit sebelumnya
+
+`da0911c` hanya mengubah kode Python
+(`domark/checkpoint.py`, `pipeline.py`, `progress.py`) plus komentar di
+`spike/` dan berkas test. `MainActivity.kt` tidak berubah. Dart tidak
+perlu di-build ulang, tapi Chaquopy membundel Python ke dalam APK, jadi
+`checkpoint.py` yang baru hanya ada di device setelah build ulang.
+
+### Hasil pemeriksaan (tanpa menjalankan konversi)
+
+| yang dicek | hasil |
+| --- | --- |
+| `am start` | `Starting: Intent { cmp=com.domark.domark/.MainActivity }` |
+| PID | 3399, stabil setelah 10 detik dan setelah screenshot |
+| `FATAL EXCEPTION` / `AndroidRuntime` | tidak ada |
+| `MissingPluginException` | tidak ada |
+| `RenderFlex` / `overflowed` | tidak ada |
+| `E/flutter` / `Unhandled exception` | tidak ada |
+| Exception di proses app (Python/Chaquopy) | tidak ada |
+| Baris E/W milik app | hanya `E m.domark.domark [perfctl]`, logging performa Samsung, bukan dari kode aplikasi |
+
+### Kartu "Lanjutkan" TIDAK muncul - dan itu BENAR
+
+Home tampil normal, dan area kartu kosong. Itu hasil yang **diharapkan**,
+bukan cacat: syarat tampil di SPEC.md section 10.1a adalah Drift punya
+baris checkpoint DAN Python punya payload untuk `jobId` yang sama.
+Belum ada konversi yang dijalankan di device, jadi belum ada checkpoint,
+jadi syarat pertama tidak terpenuhi. `resumableJobsProvider` mengembalikan
+daftar kosong dan `ResumeSection` mengembalikan `SizedBox.shrink()`.
+
+Kartu yang muncul tanpa payload Python justru yang harus dianggap bug -
+tombol yang gagal saat ditekan lebih merusak kepercayaan daripada tidak
+menampilkan apa pun. Kalau kartu ini muncul tanpa ada kill-test, itu
+tanda ada checkpoint yatim, dan penyebabnya harus dicari - bukan
+dianggap keberhasilan.
+
+### Perintah yang dipakai
+
+    flutter build apk --debug
+    adb install -r -t build/app/outputs/flutter-apk/app-debug.apk
+    adb logcat -c
+    adb shell am force-stop com.domark.domark
+    adb shell am start -n com.domark.domark/.MainActivity
+    adb shell pidof com.domark.domark
+    adb logcat -d
+    adb shell screencap -p /sdcard/h.png
+    adb pull /sdcard/h.png <lokal>
+    adb shell rm /sdcard/h.png
+
+Tidak ada konversi yang dijalankan. `am start` hanya membuka Home.
