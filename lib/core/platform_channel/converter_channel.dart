@@ -29,6 +29,10 @@ class ConverterChannel {
   static const String mExtractImage = 'spikeExtractImage';
   static const String mConvert = 'convertDocument';
   static const String mReadResultMarkdown = 'readResultMarkdown';
+  static const String mResumeParse = 'resumeParse';
+  static const String mListCheckpoints = 'listCheckpoints';
+  static const String mDropCheckpoint = 'dropCheckpoint';
+  static const String mResumeSupported = 'resumeSupported';
 
   /// Proves which Python libraries actually import on the device.
   static Future<Map<String, dynamic>> manifest() async {
@@ -79,6 +83,7 @@ class ConverterChannel {
     bool writeOutput = false,
     String? jobId,
     String? displayName,
+    String? checkpointId,
   }) async {
     final json = await _channel.invokeMethod<String>(mConvert, {
       'path': path,
@@ -86,6 +91,7 @@ class ConverterChannel {
       'writeOutput': writeOutput,
       'jobId': jobId,
       'displayName': displayName,
+      'checkpointId': checkpointId,
     });
     return jsonDecode(json!) as Map<String, dynamic>;
   }
@@ -169,6 +175,101 @@ class ConverterChannel {
     final bytes = result?['bytes'] as Uint8List?;
     final meta = jsonDecode(result!['meta']! as String) as Map<String, dynamic>;
     return (bytes: bytes, meta: meta);
+  }
+
+  // ------------------------------------------------------------- resume
+
+  /// Format mana yang resume-nya benar-benar sudah diimplementasi.
+  ///
+  /// DIBACA DARI PYTHON, bukan didaftarkan ulang di Dart. Kalau Dart
+  /// menyalakan pdf/pptx/docx sementara Python hanya mengimplementasikan
+  /// pdf, user diberi tombol "Lanjutkan"
+  /// yang tidak punya apa-apa di belakangnya - persis bentuk kegagalan
+  /// yang paling merusak kepercayaan.
+  ///
+  /// Tidak pernah melempar. Kegagalan channel berarti jawaban
+  /// [ResumeSupport.unknown], dan itu berarti tidak ada tombol yang
+  /// ditawarkan sama sekali.
+  static Future<ResumeSupport> resumeSupport() async {
+    try {
+      final json = await _channel.invokeMethod<String>(mResumeSupported);
+      if (json == null || json.isEmpty) return const ResumeSupport.unknown();
+      final decoded = jsonDecode(json);
+      if (decoded is! Map) return const ResumeSupport.unknown();
+      final formats = (decoded['formats'] as List?)
+              ?.map((e) => e.toString().toLowerCase())
+              .toSet() ??
+          const <String>{};
+      return ResumeSupport(
+        formats: formats,
+        minWorkMs: (decoded['min_work_ms'] as num?)?.toDouble() ?? 0,
+      );
+    } on MissingPluginException {
+      return const ResumeSupport.unknown();
+    } on PlatformException {
+      return const ResumeSupport.unknown();
+    } on FormatException {
+      return const ResumeSupport.unknown();
+    }
+  }
+
+  /// Lanjutkan parse dari checkpoint lalu tulis hasil seperti biasa.
+  ///
+  /// Bentuk balasannya sama persis dengan [convertDocument] - satu
+  /// amplop `{ok, elapsed_ms, data?, error?}` - supaya sisi pemanggil
+  /// tidak punya dua jalur parse yang berbeda.
+  static Future<Map<String, dynamic>> resumeParse(
+    String path,
+    String checkpointId, {
+    String imageMode = 'obsidian',
+    String? jobId,
+    String? displayName,
+  }) async {
+    final json = await _channel.invokeMethod<String>(mResumeParse, {
+      'path': path,
+      'checkpointId': checkpointId,
+      'imageMode': imageMode,
+      'jobId': jobId,
+      'displayName': displayName,
+    });
+    return jsonDecode(json!) as Map<String, dynamic>;
+  }
+
+  /// Checkpoint yang masih bisa dilanjutkan.
+  ///
+  /// Mengembalikan daftar kosong kalau tidak ada. Tidak pernah melempar,
+  /// dan tidak pernah mengembalikan null yang berarti "apa saja" -
+  /// setiap kegagalan punya bentuknya sendiri di [ResumeListing].
+  static Future<ResumeListing> listCheckpoints() async {
+    try {
+      final json = await _channel.invokeMethod<String>(mListCheckpoints);
+      if (json == null || json.isEmpty) {
+        return const ResumeListingUnavailable();
+      }
+      final decoded = jsonDecode(json);
+      if (decoded is! List) return const ResumeListingUnavailable();
+      final jobs = decoded
+          .whereType<Map>()
+          .map((e) => ResumableJob.fromJson(e.cast<String, dynamic>()))
+          .whereType<ResumableJob>()
+          .toList();
+      if (jobs.isEmpty) return const ResumeListingEmpty();
+      return ResumeListingItems(jobs);
+    } on MissingPluginException {
+      return const ResumeListingUnavailable();
+    } on PlatformException {
+      return const ResumeListingUnavailable();
+    } on FormatException {
+      return const ResumeListingUnavailable();
+    }
+  }
+
+  /// Buang checkpoint. Dipanggil setelah konversi selesai, atau saat
+  /// user menekan "Abaikan" di kartu Lanjutkan.
+  static Future<void> dropCheckpoint(String checkpointId) async {
+    await _channel.invokeMethod<String>(mDropCheckpoint, {
+      'checkpointId': checkpointId,
+    });
   }
 }
 
@@ -340,4 +441,139 @@ abstract final class MarkdownReasons {
     ...nativeOwned,
     noPath,
   ];
+}
+
+
+// ============================================================ tipe resume
+
+/// Format mana yang resume-nya sudah diimplementasi.
+///
+/// Bentuknya tiga nilai, bukan `bool`, karena "channel-nya rusak" dan
+/// "tidak ada format yang didukung" menghasilkan tindakan yang BERBEDA
+/// dan harus bisa dibedakan di log dan di test.
+class ResumeSupport {
+  const ResumeSupport({
+    required this.formats,
+    required this.minWorkMs,
+    this.unknown = false,
+  });
+
+  const ResumeSupport.unknown()
+      : formats = const <String>{},
+        minWorkMs = 0,
+        unknown = true;
+
+  /// Format lowercase, misal `{'pdf'}`.
+  final Set<String> formats;
+
+  /// Ambang minimum kerja sebelum checkpoint pertama ditulis, dalam ms.
+  /// Disalin dari Python supaya UI dan storage tidak punya angka
+  /// terpisah yang bisa melenceng.
+  final double minWorkMs;
+
+  /// Benar kalau jawabannya tidak bisa dipercaya.
+  final bool unknown;
+
+  bool canResume(String format) =>
+      !unknown && formats.contains(format.toLowerCase());
+}
+
+/// Satu pekerjaan yang bisa dilanjutkan.
+class ResumableJob {
+  const ResumableJob({
+    required this.id,
+    required this.format,
+    required this.sourcePath,
+    required this.sourceName,
+    required this.elementIndex,
+    required this.elementTotal,
+    required this.permille,
+    required this.workMs,
+  });
+
+  /// Null kalau salah satu field wajib tidak terbaca. Dict dari native
+  /// bisa tidak lengkap kalau versinya tidak sinkron, dan pekerjaan
+  /// dengan `id` atau `sourcePath` kosong tidak bisa dilanjutkan -
+  /// menampilkannya lebih berbahaya daripada menyembunyikannya.
+  static ResumableJob? fromJson(Map<String, dynamic> json) {
+    final id = json['id']?.toString() ?? '';
+    final path = json['source_path']?.toString() ?? '';
+    if (id.isEmpty || path.isEmpty) return null;
+    return ResumableJob(
+      id: id,
+      format: (json['format']?.toString() ?? '').toLowerCase(),
+      sourcePath: path,
+      sourceName: json['source_name']?.toString() ?? '',
+      elementIndex: (json['element_index'] as num?)?.toInt() ?? 0,
+      elementTotal: (json['element_total'] as num?)?.toInt() ?? 0,
+      permille: (json['permille'] as num?)?.toInt() ?? 0,
+      workMs: (json['work_ms'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  final String id;
+  final String format;
+  final String sourcePath;
+  final String sourceName;
+  final int elementIndex;
+  final int elementTotal;
+  final int permille;
+
+  /// Kerja yang sudah lewat di dalam page loop, dalam milidetik.
+  /// INI angka yang dipakai untuk ambang, bukan `permille`.
+  final double workMs;
+
+  int get percent => (permille / 10).clamp(0, 100).toInt();
+
+  /// Persentase yang tidak nol untuk dokumen yang belum selesai satu
+  /// elemen pun. Tanpa ini kartu menampilkan "0% selesai" untuk
+  /// pekerjaan yang jelas sedang berjalan, dan user akan mengira
+  /// checkpoint-nya rusak.
+  int get displayPercent =>
+      (elementIndex > 0 ? percent : (elementTotal > 0 ? 1 : 0));
+
+  /// Settara yang jujur untuk element yang soal, misal "12 dari 96
+  /// halaman".
+  String get elementSummary {
+    final unit = switch (format) {
+      'pdf' => 'halaman',
+      'pptx' => 'slide',
+      'docx' => 'paragraf',
+      _ => 'bagian',
+    };
+    if (elementTotal <= 0) return 'diproses sebagian';
+    return '$elementIndex dari $elementTotal $unit';
+  }
+}
+
+/// Hasil pembacaan daftar checkpoint.
+///
+/// Dibaca `listCheckpoints()` sebagai bentuk terpisah karena
+/// "tidak ada yang bisa dilanjutkan" dan "channel-nya rusak"
+/// menghasilkan tampilan yang berbeda: yang pertama tidak menampilkan
+/// apa pun, yang kedua tidak boleh terlihat seperti "tidak ada".
+sealed class ResumeListing {
+  const ResumeListing();
+
+  List<ResumableJob> get jobs => const [];
+
+  /// Hanya dipakai UI supaya tidak menampilkan apa pun ketika gagal.
+  bool get isUsable => this is ResumeListingItems || this is ResumeListingEmpty;
+}
+
+final class ResumeListingItems extends ResumeListing {
+  const ResumeListingItems(this.value);
+
+  final List<ResumableJob> value;
+
+  @override
+  List<ResumableJob> get jobs => value;
+}
+
+final class ResumeListingEmpty extends ResumeListing {
+  const ResumeListingEmpty();
+}
+
+final class ResumeListingUnavailable extends ResumeListing {
+  const ResumeListingUnavailable();
 }

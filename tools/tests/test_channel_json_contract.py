@@ -43,7 +43,8 @@ ROOT = r"D:\2026\Workspace\PersonalApps\.MobileAppProjects\DoMark"
 sys.path.insert(0, os.path.join(ROOT, "android", "app", "src", "main",
                                 "python"))
 
-from domark import api  # noqa: E402
+from domark import api
+from domark import pipeline  # noqa: E402
 
 PASS = []
 FAIL = []
@@ -177,12 +178,24 @@ def main():
     )
 
     # Nama fungsi Python untuk setiap method Kotlin yang memanggil Python.
+    #
+    # Setiap nilai adalah bentuk yang HARUS dikembalikan: `json` berarti
+    # string JSON, `dict` berarti dict yang akan diserialisasi. Bedanya
+    # bukan gaya: `MainActivity.kt` memanggil `.toString()`, dan untuk
+    # dict Chaquopy menghasilkan `str()` yaitu repr Python
+    # `{'ok': True, ...}` yang BUKAN JSON. `jsonDecode` di Dart lalu
+    # melempar FormatException. Aturan itu sudah dilanggar beberapa entry
+    # point, dan akibatnya terlihat sebagai "tombol mati" tanpa pesan.
     python_for_kotlin = {
-        "spike_manifest": "spike_manifest",
-        "convert_document": "convert_document",
-        "read_result_markdown": "read_result_markdown",
+        "spike_manifest": ("json", "spike_manifest"),
+        "convert_document": ("json", "convert_document"),
+        "read_result_markdown": ("json", "read_result_markdown"),
+        "resume_parse": ("json", "resume_parse"),
+        "list_checkpoints": ("json", "list_checkpoints"),
+        "drop_checkpoint": ("json", "drop_checkpoint"),
+        "resume_supported": ("json", "resume_supported"),
     }
-    tested = set(python_for_kotlin)
+    tested = {fn for _shape, fn in python_for_kotlin.values()}
     for kotlin_name in sorted(called):
         check_true(
             "callAttr('%s') punya fungsi Python terdaftar di kontrak"
@@ -196,6 +209,47 @@ def main():
         all(hasattr(api, n) for n in tested),
         "hilang: %s" % sorted(n for n in tested if not hasattr(api, n)),
     )
+
+    # Bentuk kembalian: semuanya harus string JSON yang bisa di-decode.
+    # Dicek DI SINI, bukan di file lain, karena tidak ada tempat lain yang
+    # memegang daftar ini - dan nama yang salah di sini berarti tombol
+    # mati tanpa pesan di device.
+    print("-" * 66)
+    print("  Bentuk kembalian entry point resume")
+    print("-" * 66)
+    pdf = _make_pdf(_TMP)
+    os.environ["HOME"] = _TMP
+
+    def _is_json_str(label, value):
+        check_true("%s mengembalikan string" % label, isinstance(value, str),
+                   "tipe=%s" % type(value).__name__)
+        try:
+            json.loads(value)
+            check_true("%s bisa di-decode sebagai JSON" % label, True)
+        except Exception as exc:
+            check_true("%s bisa di-decode sebagai JSON" % label, False,
+                       "%s: %s" % (type(exc).__name__, exc))
+
+    _is_json_str("resume_supported()", api.resume_supported())
+    _is_json_str("list_checkpoints()", api.list_checkpoints())
+    _is_json_str("drop_checkpoint('x')", api.drop_checkpoint("x"))
+    _is_json_str("resume_parse(path, id salah)", api.resume_parse(pdf, "nope"))
+
+    # Dan `resume_parse` dengan checkpoint yang tidak ada harus menolak
+    # dengan kode yang dipahami Dart, bukan exception.
+    rejected = json.loads(api.resume_parse(pdf, "nope"))
+    check_true("resume_parse menolak checkpoint tak ada",
+               rejected.get("ok") is False, str(rejected)[:120])
+    check_true("kode penolakan ada di kosakata Python",
+               rejected.get("error_code") in pipeline.MESSAGES,
+               repr(rejected.get("error_code")))
+
+    sup = json.loads(api.resume_supported())
+    check_true("resume_supported hanya pdf",
+               sup.get("formats") == ["pdf"], repr(sup.get("formats")))
+    check_true("resume_supported mengirim min_work_ms",
+               float(sup.get("min_work_ms") or 0) == 50.0,
+               repr(sup.get("min_work_ms")))
 
     print("=" * 66)
     print("  Kontrak batas str()/JSON untuk entry point channel")

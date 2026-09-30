@@ -151,6 +151,22 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     _progressSub = channel.stream.listen(_onProgress);
     ref.onDispose(() => _progressSub?.cancel());
 
+    // Recorder dibuat di sini, bukan di `start()`, supaya satu controller
+    // memakai satu recorder sepanjang umurnya.
+    //
+    // Yang dibaca adalah `checkpointRecorderProvider`, bukan
+    // `checkpointStoreProvider`. Bedanya penting: store di dalam
+    // recorder itu ditunda sampai pertama kali dipakai, jadi `build()`
+    // TIDAK menyentuh database. Kalau `build()` membaca store langsung,
+    // `requireValue`-nya melempar saat database belum siap, `build()`
+    // gagal, dan seluruh controller jadi `AsyncError` - termasuk di
+    // test yang tidak punya database sama sekali. Itu persis yang
+    // terjadi sebelum perubahan ini.
+    //
+    // `??=` dipakai, bukan `=`, supaya `build()` yang dipanggil ulang
+    // Riverpod tidak membuat recorder kedua yang setengah terisi.
+    checkpointRecorder ??= ref.watch(checkpointRecorderProvider);
+
     return const ConversionState();
   }
 
@@ -180,16 +196,20 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     state = AsyncData(current.copyWith(progress: event));
   }
 
-  /// Mulai satu pekerjaan konversi.
-  ///
-  /// [path] harus sudah berupa path file di penyimpanan internal aplikasi
-  /// (ARCHITECTURE.md section 3.2) - caller yang memutuskan, bukan layer ini.
   /// Rekaman checkpoint untuk satu pekerjaan.
   ///
   /// Nullable supaya bisa diuji tanpa database, dan supaya controller tidak
   /// perlu tahu apa itu checkpoint. Kalau null, checkpoint dilewati.
+  ///
+  /// WAJIB di-assign. Dulu field ini dipanggil di dua tempat tapi tidak pernah
+  /// diisi, jadi nilainya selalu null dan checkpoint SELALU dilewati tanpa
+  /// error - bentuk kegagalan yang paling tidak terlihat.
   CheckpointRecorder? checkpointRecorder;
 
+  /// Mulai satu pekerjaan konversi.
+  ///
+  /// [path] harus sudah berupa path file di penyimpanan internal aplikasi
+  /// (ARCHITECTURE.md section 3.2) - caller yang memutuskan, bukan layer ini.
   Future<void> start(
     String path, {
     String? displayName,
@@ -235,6 +255,11 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         path,
         writeOutput: writeOutput,
         jobId: jobId,
+        // Id yang SAMA dengan `jobId`, jadi baris index di SQLite dan
+        // folder checkpoint di disk bisa dicocokkan tanpa kolom tambahan.
+        // Tanpa ini Python tidak pernah menulis checkpoint, dan seluruh
+        // fitur resume mati tanpa error apa pun.
+        checkpointId: jobId,
         // `fileName` di atas sudah `displayName ?? basename(path)`, jadi
         // di jalur UI isinya nama asli yang wanted user.
         displayName: fileName,
@@ -264,10 +289,75 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     }
   }
 
-  /// Terjemahkan balasan Python menjadi state.
+  /// Lanjutkan pekerjaan yang tersimpan dari checkpoint.
   ///
-  /// Dipisah dari [start] supaya bisa diuji dengan payload mentah apa pun,
-  /// termasuk yang rusak.
+  /// Bentuk balasannya sama dengan [start] - satu amplop dari
+  /// `api.resume_parse` - supaya [_ingestReply] bisa dipakai apa adanya.
+  /// Yang berbeda hanya pemanggilan native-nya.
+  ///
+  /// [checkpointId] BUKAN `jobId` yang sedang aktif. Id itu adalah nama
+  /// folder checkpoint, jadi harus dipakai apa adanya supaya state yang
+  /// sudah ada bisa dibaca. `jobId` baru dibuat untuk progress dan untuk
+  /// baris index yang baru, supaya menandai bahwa ini pekerjaan kedua,
+  /// bukan kelanjutan dari daftar pekerjaan yang sama.
+  Future<void> resume(
+    String path,
+    String checkpointId, {
+    String? displayName,
+  }) async {
+    final channel = ref.read(conversionProgressChannelProvider);
+
+    final jobId = _newJobId();
+    _activeJobId = jobId;
+
+    final fileName = displayName ?? path.split(RegExp(r'[/\\]')).last;
+    final format = _formatFrom(fileName);
+
+    // Baris index BARU dengan jobId baru. JobId lama tidak diubah: kalau
+    // ditimpa, `pruneCheckpoints` akan ikut menghapus jejaknya dan kita
+    // kehilangan bukti bahwa pekerjaan itu pernah berjalan.
+    checkpointRecorder?.start(jobId, sourceName: fileName, format: format ?? '');
+
+    state = AsyncData(
+      ConversionState(
+        phase: ConversionPhase.converting,
+        jobId: jobId,
+        fileName: fileName,
+        filePath: path,
+        format: format,
+      ),
+    );
+
+    final buffered = channel.latestFor(jobId);
+    if (buffered != null) {
+      state = AsyncData(state.requireValue.copyWith(progress: buffered));
+    }
+
+    try {
+      final reply = await ConverterChannel.resumeParse(
+        path,
+        checkpointId,
+        jobId: jobId,
+        displayName: fileName,
+      );
+      _activeJobId = null;
+      _ingestReply(reply, fileName: fileName, format: format);
+    } on PlatformException catch (e) {
+      _activeJobId = null;
+      _fail('Tidak bisa menghubungi mesin konversi.', e.message ?? e.code);
+    } on MissingPluginException {
+      _activeJobId = null;
+      _fail('Mesin konversi belum siap.', 'missing-plugin');
+    } on FormatException catch (e) {
+      _activeJobId = null;
+      _fail('Hasil konversi tidak bisa dibaca.', e.message);
+    } catch (e) {
+      _activeJobId = null;
+      _fail('Konversi gagal.', e.toString());
+    }
+  }
+
+  /// Terjemahkan balasan Python menjadi state.
   void _ingestReply(
     Map<String, dynamic> reply, {
     required String fileName,
@@ -376,13 +466,33 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     // dibutuhkan lagi. `unawaited` dipakai supaya state `done` tidak
     // menunda tampilnya - menghapus satu baris SQLite tidak boleh
     // menjadi alasan user menunggu.
-    unawaited(
+    _fireCheckpoint(
       checkpointRecorder?.finish(
-            markdown: markdown,
-            assets: _assetNames(data),
-          ) ??
-          Future<void>.value(),
+        markdown: markdown,
+        assets: _assetNames(data),
+      ),
     );
+  }
+
+  /// Jalankan operasi checkpoint tanpa menggantung, dan tanpa
+  /// menghasilkan error yang tidak tertangani.
+  ///
+  /// `unawaited` saja TIDAK cukup. Kalau operasinya melempar - database
+  /// ditutup, file terkunci, disk penuh - future-nya jadi *unhandled
+  /// async error*, dan di aplikasi nyata itu berakhir sebagai crash
+  /// report atau layar merah. Padahal checkpoint itu pelengkap: dokumen
+  /// sudah jadi atau sudah gagal, dan masalah tabel index tidak boleh
+  /// sampai ke user sebagai crash.
+  ///
+  /// Bug ini tidak terlihat sebelum recorder benar-benar di-assign.
+  /// Sebelumnya field itu selalu null, jadi jalur ini tidak pernah
+  /// berjalan dan tidak pernah bisa gagal.
+  void _fireCheckpoint(Future<void>? work) {
+    if (work == null) return;
+    unawaited(work.catchError((Object _) {
+      // Sengaja ditelan. Pesannya tidak diteruskan ke UI: yang tampil
+      // harus soal dokumen, bukan soal tabel index.
+    }));
   }
 
   /// Path file hasil, sesuai bentuk balasan `api.convert_document`.
@@ -402,7 +512,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     // Checkpoint disimpan dengan state `failed` supaya user bisa mencoba
     // lagi. Markdown parsial dikosongkan karena protokol progress tidak
     // membawanya - lihat catatan di `CheckpointRecorder`.
-    unawaited(checkpointRecorder?.fail() ?? Future<void>.value());
+    _fireCheckpoint(checkpointRecorder?.fail());
 
     // SATU sumber kebenaran: kegagalan adalah AsyncError. State juga
     // pernah menyimpan pesan di `phase: failed`, dan itu dua tempat yang
@@ -476,6 +586,9 @@ class ConversionController extends AsyncNotifier<ConversionState> {
       'EMPTY_DOCUMENT' => 'Dokumen ini kosong, tidak ada isi yang bisa dikonversi.',
       'TOO_LARGE' => 'File terlalu besar untuk diproses.',
       'WRITE_FAILED' => 'Hasil konversi gagal disimpan.',
+      'RESUME_REJECTED' =>
+        'Pekerjaan yang tersisa tidak cocok dengan dokumen ini, jadi '
+            'konversi diulang dari awal.',
       'CONVERSION_FAILED' => 'Konversi gagal.',
       'INTERNAL_ERROR' => 'Terjadi kesalahan di dalam aplikasi.',
       _ => 'Konversi gagal.',

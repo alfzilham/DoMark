@@ -207,6 +207,55 @@ setelah fix - tidak ada output lama yang berubah.
 4. Hasil tampil di Preview
 5. Home juga menampilkan quick-access riwayat terakhir
 
+#### 10.1a. Kartu "Lanjutkan" di Home (amendemen)
+
+Home menampilkan satu kartu "Lanjutkan" kalau ada pekerjaan konversi
+yang belum selesai. Penempatannya SEBELUM "Yang bisa dikonversi",
+karena kalau ada pekerjaan yang terpotong itu hal pertama yang perlu
+diputuskan user, bukan informasi format.
+
+Kartu ini bukan bagian dari Riwayat, dan bukan notifikasi kegagalan:
+
+- **Bukan di Riwayat.** Riwayat adalah daftar konversi yang SUDAH
+  SELESAI ("nama file, tanggal convert, icon format asal", section
+  10.3). Pekerjaan yang bisa di-resume belum jadi hasil, jadi tidak
+  punya tanggal selesai dan tidak punya baris di sana.
+- **Bukan notifikasi kegagalan.** Kasus UTAMANYA bukan "konversi
+  gagal". Bukti di device: proses tidak selamat dari `am force-stop`
+  (Chaquopy in-process), jadi tidak ada momen gagal, tidak ada catch
+  block, tidak ada notifikasi. Checkpoint baru bisa ditemukan saat
+  aplikasi dibuka lagi. Satu kartu di Home menutup kedua kasus.
+
+**Syarat tampil - keduanya wajib:**
+
+1. Tabel checkpoint di Drift punya baris (`listResumable()` tidak
+   kosong), DAN
+2. Python punya payload checkpoint untuk `jobId` yang sama.
+
+Tanpa syarat kedua, baris Drift yang payload-nya sudah hilang akan
+menampilkan tombol yang GAGAL saat ditekan: user menekan
+"Lanjutkan", lalu tidak terjadi apa pun. Itu lebih merusak
+kepercayaan daripada tidak menampilkan kartu sama sekali.
+
+Ditambah dua penyaring lagi: format harus didukung resume
+(`api.resume_supported()`), dan total waktu kerja yang sudah dibuang
+nilainya harus melewati ambang. Ambang itu membandingkan milidetik
+dengan milidetik, BUKAN persen dengan milidetik: dokumen 40 halaman
+yang selesai 10% bisa sudah berjalan 4 detik atau 0,1 detik.
+
+Format yang tidak bisa di-resume disembunyikan, bukan ditampilkan lalu
+gagal - APK dan DART bisa berbeda versi setelah update.
+
+**Isi kartu:** "Konversi belum selesai", nama file, posisi
+("40 dari 100 halaman"), persentase selesai, lalu tombol "Lanjutkan"
+dan "Abaikan". Satu kartu untuk satu pekerjaan; kalau ada beberapa,
+daftar penuh adalah pekerjaan terpisah.
+
+**"Abaikan"** membuang checkpoint dari KEDUA sisi (folder Python dan
+baris Drift), Python lebih dulu. Kalau hanya baris SQLite yang hilang,
+syarat pertama tetap terpenuhi dan kartunya muncul lagi di build
+berikutnya - padahal user sudah menekan "Abaikan".
+
 ### 10.2 Preview Mode (Premium)
 - Full-screen rendering Markdown rapi
 - Toolbar: Copy, Share/Download (.md atau .zip), Edit (buka di Editor)

@@ -31,6 +31,7 @@ import '../../../core/platform_channel/document_importer_channel.dart';
 import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/providers.dart';
+import 'checkpoint_service.dart';
 import 'conversion_controller.dart';
 import 'quota_guard.dart';
 
@@ -214,6 +215,101 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
   /// Mengembalikan true kalau hasil berhasil disimpan. Sengaja tidak
   /// melempar - pemanggil UI hanya perlu tahu berhasil atau tidak, dan pesan
   /// errornya sudah ada di [ConvertFlowState.message].
+  /// Lanjutkan pekerjaan yang tersimpan.
+  ///
+  /// Satu-satunya jalan untuk "Lanjutkan" di Home, dan disengaja memakai
+  /// validate -> convert -> recordSuccess -> saveHistory yang SAMA dengan
+  /// [convert]. Kalau jalur ini punya langkahnya sendiri, cepat atau lambat
+  /// keduanya akan berbeda dari jalur yang sudah diverifikasi.
+  ///
+  /// Bedanya hanya satu: pemanggilan native memakai `resumeParse`, dan
+  /// `document` synthesized dari checkpoint karena tidak ada picker yang
+  /// menyalakan halaman ini.
+  Future<bool> resumeJob({
+    required String path,
+    required String checkpointId,
+    String? displayName,
+  }) async {
+    state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
+
+    final controller = ref.read(conversionControllerProvider.notifier);
+    await controller.resume(path, checkpointId,
+        displayName: displayName ?? '');
+
+    final result = ref.read(conversionControllerProvider);
+    if (result.hasError) {
+      state = state.copyWith(
+        stage: FlowStage.failed,
+        conversion: result,
+        message: result.userMessage,
+      );
+      return false;
+    }
+    final converted = result.asData?.value;
+    if (converted == null || converted.markdown == null) {
+      state = state.copyWith(
+        stage: FlowStage.failed,
+        conversion: result,
+        message: 'Konversi selesai tapi hasilnya tidak terbaca.',
+      );
+      return false;
+    }
+
+    // Sama seperti [convert]: checkpoint dibuang SEBELUM kuota ditagih,
+    // supaya tidak ada jendela dobel-tagih. Lihat catatan panjang di sana.
+    await _dropCheckpoint();
+
+    try {
+      final db = await ref.read(databaseProvider.future);
+      await QuotaGuard(db).recordSuccess();
+    } catch (e) {
+      state = state.copyWith(
+        message: 'Dokumen siap, tapi pencatatan kuota gagal: $e',
+      );
+    }
+
+    // Riwayat butuh ImportedDocument. Dibuat dari checkpoint supaya tidak
+    // perlu picker: `document` di sini hanya untuk nama, format, dan
+    // hitungan karakter - bukan untuk membaca ulang file.
+    final synthetic = ImportedDocument(
+      uri: path,
+      displayName: displayName ?? path.split(RegExp(r'[/\\]')).last,
+      path: path,
+      format: (displayName ?? path).split('.').last.toLowerCase(),
+      copiedBytes: 0,
+      copyMillis: 0,
+    );
+    final historyId = await _saveHistory(synthetic, converted);
+    state = state.copyWith(
+      stage: FlowStage.done,
+      conversion: result,
+      historyId: historyId,
+    );
+    return true;
+  }
+
+  /// Buang checkpoint pekerjaan yang baru saja selesai.
+  ///
+  /// Tidak melempar, disengaja: pemanggilnya ada di jalur
+  /// sukses, dan kegagalan menulis ke tabel index tidak boleh
+  /// menjatuhkan dokumen yang sudah jadi.
+  ///
+  /// Keamanan dobel-tagih kuota tidak bergantung pada helper ini
+  /// berhasil. `api.convert_document` sudah membuang checkpoint sisi
+  /// Python begitu konversi selesai, jadi baris Drift yang yatim tidak
+  /// akan pernah ditawarkan kartu "Lanjutkan" - syarat kedua penyaring
+  /// menolaknya. Risiko yang tersisa hanya satu baris sisa di tabel
+  /// index, dan tabel itu dipangkas berkala.
+  Future<void> _dropCheckpoint() async {
+    try {
+      await ref.read(checkpointRecorderProvider).finish();
+    } catch (e) {
+      state = state.copyWith(
+        message: 'Dokumen siap, tapi pembersihan checkpoint gagal: $e',
+      );
+    }
+  }
+
   Future<bool> convert() async {
     final doc = state.document;
     if (doc == null || !state.canConvert) return false;
@@ -252,6 +348,20 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
 
     // Validasi hasil sudah dijalankan di dalam controller (gerbang
     // ARCHITECTURE.md section 4). Sampai sini berarti markdown lolos.
+
+    // CHECKPOINT DIBUANG SEBELUM KUOTA DITAGIH. Urutannya bukan gaya.
+    //
+    // Kalau tagih dulu baru buang, ada jendela di mana proses bisa mati
+    // dan checkpoint masih hidup. User lalu menekan "Lanjutkan", hasil
+    // keluar, dan `recordSuccess()` jalan lagi - satu dokumen, dua kuota.
+    // Pada paket gratis 2 file per hari itu berarti satu dokumen
+    // menghabiskan seluruh jatah harian.
+    //
+    // Kalau buang dulu, proses yang mati sesudahnya hanya kehilangan
+    // checkpoint: user bisa convert ulang dan kuantanya baru ditagih sekali. Jadi
+    // urutan ini menutup celah dobel-tagih dengan mengorbankan
+    // kemungkinan dobel-konversi, dan itu trade-off yang benar.
+    await _dropCheckpoint();
 
     // Kuota baru bertambah sekarang - setelah validasi hasil, bukan
     // sebelumnya.

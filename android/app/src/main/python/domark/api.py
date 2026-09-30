@@ -51,7 +51,7 @@ def _timed(fn, *a, **kw):
 
 
 def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
-                     job_id=None, display_name=None):
+                     job_id=None, display_name=None, checkpoint_id=None):
     """
     Konversi lengkap: parse -> ekstraksi aset -> tulis .md atau .zip.
 
@@ -65,6 +65,13 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
                 FILE HASIL, bukan `path` - path-nya diprefix timestamp
                 internally, dan timestamp itu tidak boleh bocor ke nama
                 file yang dilihat user.
+        checkpoint_id: id yang SAMA dengan `job_id`, dipakai sebagai
+                nama folder checkpoint. Dua-duanya sengaja satu id:
+                baris index di SQLite dan payload di disk harus bisa
+                dicocokkan tanpa kolom tambahan, dan mengulang
+                konversi yang sama harusnya menemukan checkpoint yang
+                sama. None berarti tidak ada checkpoint yang ditulis -
+                dipakai oleh harness dan tes.
 
     PEMILIK PROGRESS ADA DI SINI, BUKAN DI pipeline. Penulisan .md/.zip
     terjadi setelah pipeline selesai, jadi hanya fungsi ini yang tahu
@@ -83,7 +90,7 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
             }
 
         result = _convert_common(path, reporter, image_mode, write_output,
-                                 display_name, None, None)
+                                 display_name, checkpoint_id, None)
         if not result.get("ok"):
             return result
 

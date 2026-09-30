@@ -184,6 +184,7 @@ Set<String> _dartCodes() => {
       'EMPTY_DOCUMENT',
       'TOO_LARGE',
       'WRITE_FAILED',
+      'RESUME_REJECTED',
       'CONVERSION_FAILED',
       'INTERNAL_ERROR',
     };

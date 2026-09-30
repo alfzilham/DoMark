@@ -1233,23 +1233,50 @@ ada keputusan produk yang dibuat diam-diam di sesi ini.
 | Graph view ala Obsidian | Sudah tercantum di `SPEC.md` section 4.1 sebagai v2 | v2 |
 | Verifikasi device jam dimundurkan | Otomatis sudah ada 6 tes, manual belum | nanti |
 
-#### 8 item implementasi produksi resume - DITUNDA, BUKAN HILANG
+#### 8 item implementasi produksi resume - 7 DITUTUP, 1 TERSISA
 
 Status spike: pdf/pptx/docx LOLOS correctness + feasibility; xlsx
 DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
 "Penyelesaian Fase 4 - RESUME" di berkas ini.
 
-1. Belum ada `resume_parse` di Python.
-2. `kResumeParseSupported` masih `false` di `checkpoint_service.dart`.
-3. `listResumable()` masih dead code, tidak dipanggil UI mana pun.
-4. Hook `on_stage_done` masih per STAGE, bukan per elemen-butir.
-5. Checkpoint belum append-only di produksi; itu baru terbukti di spike.
-6. Belum ada UI untuk menampilkan daftar yang bisa di-resume.
-7. Belum diuji di device untuk jalur resume yang benar-benar jalan. Uji
-   kill-proses sudah dilakukan dan membuktikan proses TIDAK selamat
-   (Chaquopy in-process), jadi resume wajib berjalan di proses baru.
-8. Pemeriksaan kuota tidak-double-count saat resume belum diuji. Butuh 1
-   kuota device; kuota itu sengaja ditahan.
+1. [x] `resume_parse` ADA di Python (`api.resume_parse`), dengan test
+   entry point sendiri (`tools/tests/test_resume_entry_point.py`, 17
+   pemeriksaan) yang menutup celah "entry point mati diam-diam di
+   device".
+2. [x] `kResumeParseSupported` DIHAPUS. Sumber kebenaran dipindah ke
+   per-format: `api.resume_supported()` yang dibaca lewat
+   `resumeSupportProvider`. `pipeline.CHECKPOINT_CAPIBLE` yang
+   menentukan, sehingga APK dan DART tidak bisa lenceng soal
+   format apa yang bisa di-resume.
+3. [x] `listResumable()` SUDAH DIPANGGIL. `resumableJobsProvider`
+   memakainya sebagai syarat PERTAMA kartu Home, lalu mencocokkannya
+   dengan `listCheckpoints()` dari Python sebagai syarat KEDUA.
+4. [x] Hook per elemen-butir ADA. `CheckpointWriter` menulis pada
+   interval ADAPTIF: target overhead I/O <=2% DAN `interval <= total/8`.
+   Dua batas itu bertension dengan sengaja - tanpa plafon kedua, rasio
+   `write_ms/work_ms` kumulatif selalu >2% di awal loop sehingga
+   interval meratchet ke pangkat dua besar dan tidak pernah turun
+   (terukur: dokumen 96 halaman berhenti di jarak 64; dengan plafon,
+   jarak 12 dan mengulang 6 halaman).
+5. [x] Checkpoint append-only DI PRODUKSI. Payload disimpan di file
+   Python (`<HOME>/checkpoints/<id>/`); Drift hanya menyimpan indeks
+   kecil, jadi `markdownSoFar`/`assetsSoFar` sengaja tidak diisi dan
+   tidak ada migrasi skema.
+6. [x] UI ADA: kartu "Lanjutkan" di Home (`ResumeSection`), dengan
+   tombol "Lanjutkan" dan "Abaikan". Syarat tampil dijelaskan di
+   SPEC.md section 10.1.
+7. [ ] BELUM DIUJI di device untuk jalur resume yang benar-benar
+   jalan. Bukti di device sudah ada bahwa proses TIDAK selamat dari
+   `am force-stop` (Chaquopy in-process), jadi resume wajib berjalan
+   di proses baru - tapi kill-test lengkap (convert -> force-stop ->
+   buka app -> kartu -> resume -> bandingkan dengan full-convert)
+   belum dijalankan. Kuota device ditahan untuk uji ini.
+8. [x] Kuota tidak-double-count DIJAGA dan DIUJI. Checkpoint dibuang
+   SEBELUM `recordSuccess()`; membalik urutan itu membuka jendela di
+   mana proses bisa mati dan checkpoint masih hidup, sehingga satu
+   dokumen ditagih dua kali. Diuji per jalur sukses
+   (`convert` dan `resumeJob`) plus kontrol negatif yang membuktikan
+   tesnya menangkap pembalikan urutan.
 
 **Dependency:** Fase 0, 1, 2, 3
 

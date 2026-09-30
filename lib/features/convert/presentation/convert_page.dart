@@ -29,6 +29,7 @@ import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_entry_line.dart';
 import '../../onboarding/domain/user_role.dart';
 import 'confirm_convert_page.dart';
+import 'resume_section.dart';
 
 class ConvertPage extends ConsumerWidget {
   const ConvertPage({super.key, this.tourAnchorKey});
@@ -68,6 +69,12 @@ class ConvertPage extends ConsumerWidget {
                   color: colors.textSecondary,
                 ),
               ),
+              // SPEC.md section 10.1 butir tambahan: Home menampilkan
+              // pekerjaan yang belum selesai. Diletakkan SEBELUM
+              // "Yang bisa dikonversi" karena lebih penting: kalau ada
+              // pekerjaan yang terpotong, itu hal pertama yang perlu
+              // diputuskan user, bukan informasi format.
+              const ResumeSection(),
               const SizedBox(height: AppSpacing.lg),
               const SectionHeader('Yang bisa dikonversi'),
               const _FormatGrid(),

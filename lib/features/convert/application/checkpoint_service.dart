@@ -33,6 +33,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/platform_channel/conversion_progress.dart';
 
@@ -185,9 +186,127 @@ class DriftCheckpointStore implements CheckpointStore {
 
 /// Apakah resume yang benar-benar melanjutkan parse sudah didukung.
 ///
-/// Setelah dianalisis di atas: belum. `elementIndex` dipakai untuk
-/// reporting, bukan untuk melanjutkan parse python-docx.
-const bool kResumeParseSupported = false;
+/// PER-FORMAT, bukan satu `bool` untuk semuanya. Alasannya terukur:
+/// resume punya biaya yang berbeda per format, dan `xlsx` justru
+/// dikeluarkan karena selalu lebih lambat dari konversi penuh.
+/// Satu flag global tidak bisa menuliskan "pdf dan docx ya, xlsx tidak"
+/// tanpa berbohong - dan tombol "Lanjutkan" yang muncul untuk format
+/// yang tidak punya implementasi adalah kegagalan yang paling merusak
+/// kepercayaan, karena user akan menekan sesuatu yang tidak terjadi.
+///
+/// Sumber kebenarannya adalah `domark.api.resume_supported()`, dibaca
+/// lewat [resumeSupportProvider]. Daftar di sini tidak ada.
+///
+/// Batas lama `kResumeParseSupported = false` sudah tidak berlaku. Saat itu
+/// memang belum ada apa-apa di belakangnya. Sekarang dikunci per format,
+/// dan nilainya datang dari Python supaya tidak ada dua daftar yang bisa
+/// melenceng.
+final resumeSupportProvider = FutureProvider<ResumeSupport>((ref) {
+  return ConverterChannel.resumeSupport();
+});
+
+/// Pekerjaan yang bisa dilanjutkan ulang lewat UI.
+///
+/// Sumbernya PYTHON, bukan tabel checkpoint di Drift. Alasannya dua:
+///
+///   * Tabel checkpoint di Drift menyimpan POSISI, sedangkan yang
+///     dibutuhkan untuk melanjutkan adalah state parser-nya plus byte
+///     aset gambar. Dua hal berbeda, dan hanya yang kedua yang cukup
+///     untuk menghasilkan markdown yang byte-identik.
+///   * Daftar harus bisa dibaca tanpa membuka dokumen apa pun. Kalau
+///     sumbernya Drift, setiap baris harus menyimpan path-nya sendiri
+///     dan Flutter akan memegang path internal di memori UI.
+///
+/// DUA LAPIS FILTER, dan keduanya wajib:
+///
+///   1. Format harus ada di [ResumeSupport.formats]. Tanpa ini, kartu
+///      "Lanjutkan" muncul untuk `xlsx` yang justru lebih lambat dari
+///      mengulang sendiri.
+///   2. Kerja yang sudah lewat harus melewati ambang `minWorkMs`. Tanpa
+///      ini, dokumen kecil menampilkan "Lanjutkan 3% selesai" untuk
+///      pekerjaan yang tidak pernah terasa. Ambangnya diukur, bukan
+///      ditebak: memilih ulang file di device butuh 1.557 ms, dan
+///      angka itu yang sebenarnya dihemat oleh resume.
+/// Satu-satunya tempat yang memanggil channel untuk daftar checkpoint.
+///
+/// Ada sebagai provider supaya bisa di-override di test. `ConverterChannel`
+/// adalah kelas statis dengan constructor privat, jadi tidak bisa di-subclass
+/// - dan tanpa titik ini, menguji syarat gabungan berarti memalsukan
+/// channel native.
+final checkpointListingProvider = FutureProvider<ResumeListing>((ref) {
+  return ConverterChannel.listCheckpoints();
+});
+
+/// Pembuangan sisi Python untuk aksi "Abaikan".
+///
+/// Titik injeksi yang sama alasannya dengan [checkpointListingProvider]:
+/// `ConverterChannel` statis dan constructor-nya privat, jadi tanpa ini
+/// jalur "Abaikan" tidak bisa diuji tanpa channel native sungguhan.
+final checkpointDropProvider =
+    Provider<Future<void> Function(String checkpointId)>(
+  (ref) => ConverterChannel.dropCheckpoint,
+);
+
+/// Aksi "Abaikan": buang checkpoint dari KEDUA sisi.
+///
+/// Dua-duanya wajib, dan urutannya penting. Kalau hanya baris SQLite yang
+/// dihapus, syarat pertama [resumableJobsProvider] tetap terpenuhi di
+/// build berikutnya dan kartunya muncul lagi - padahal user sudah
+/// menekan "Abaikan". Kalau hanya folder Python yang dihapus, syarat
+/// kedua gagal dan kartu hilang tanpa jejak apa pun.
+final abandonJobProvider = Provider<Future<void> Function(ResumableJob)>(
+  (ref) => (job) async {
+    // Sisi Python dulu. Kalau ini melempar, baris SQLite tetap ada dan
+    // kartu tetap muncul - keadaan yang bisa dicoba user lagi. Urutan
+    // terbalik akan menghapus jejaknya di Drift dan meninggalkan folder
+    // yatim yang tidak bisa dijangkau UI.
+    await ref.read(checkpointDropProvider)(job.id);
+    await ref.read(checkpointStoreProvider).remove(job.id);
+    ref.invalidate(resumableJobsProvider);
+  },
+);
+
+final resumableJobsProvider = FutureProvider<List<ResumableJob>>((ref) async {
+  final store = ref.watch(checkpointStoreProvider);
+  final support = await ref.watch(resumeSupportProvider.future);
+  if (support.unknown || support.formats.isEmpty) return const [];
+
+  // Syarat PERTAMA: tabel checkpoint di Drift punya baris. Ini yang
+  // ditulis `CheckpointRecorder` selama konversi, dan yang tetap ada
+  // kalau proses dibunuh - `resumableCheckpoints()` sengaja mengambil
+  // state `running` juga, karena itulah kasus yang paling butuh resume.
+  final plans = await store.listResumable();
+  if (plans.isEmpty) return const [];
+
+  // Syarat KEDUA: Python punya payload untuk id yang sama.
+  //
+  // Tanpa syarat ini, baris Drift yang payload-nya sudah hilang akan
+  // menampilkan tombol yang GAGAL saat ditekan - user menekan
+  // "Lanjutkan", lalu tidak terjadi apa pun. Persis bentuk kegagalan
+  // yang paling merusak kepercayaan, dan lebih buruk daripada tidak
+  // menampilkan kartu sama sekali.
+  //
+  // Kapan bisa sampai ke keadaan ini? Kalau folder checkpoint terhapus
+  // tapi baris SQLite tidak, atau kalau native lebih tua dan tidak tahu
+  // soal checkpoint. Dua-duanya mungkin, jadi dicek.
+  final listing = await ref.watch(checkpointListingProvider.future);
+  if (!listing.isUsable) return const [];
+  final byId = {for (final j in listing.jobs) j.id: j};
+
+  final out = <ResumableJob>[];
+  for (final plan in plans) {
+    final job = byId[plan.jobId];
+    if (job == null) continue;
+    if (!support.canResume(job.format)) continue;
+    // Ambang membandingkan milidetik dengan milidetik. `permille`
+    // sengaja tidak dipakai: dokumen 40 halaman yang selesai 10% bisa
+    // sudah berjalan 4 detik atau 0,1 detik.
+    if (job.workMs < support.minWorkMs) continue;
+    if (job.elementTotal <= 0) continue;
+    out.add(job);
+  }
+  return out;
+});
 
 final checkpointStoreProvider = Provider<CheckpointStore>((ref) {
   return DriftCheckpointStore(ref.watch(databaseProvider).requireValue);
@@ -213,9 +332,24 @@ final checkpointStoreProvider = Provider<CheckpointStore>((ref) {
 /// bukan saat progress masuk. Mengubahnya berarti mengubah protokol
 /// progress, dan itu keputusan tersendiri.
 class CheckpointRecorder {
-  CheckpointRecorder(this.store);
+  CheckpointRecorder(CheckpointStore store) : _resolve = (() => store);
 
-  final CheckpointStore store;
+  /// Versi yang menunda pembuatan store sampai pertama kali dipakai.
+  ///
+  /// Ada karena `checkpointStoreProvider` membaca
+  /// `databaseProvider.requireValue`, yang MELEMPAR kalau database belum
+  /// siap. Kalau store diambil saat provider ini dibaca, maka
+  /// `ConversionController.build()` ikut bergantung pada database -
+  /// padahal `build()` itu sengaja sinkron dan tanpa pekerjaan async
+  /// (lihat catatan di sana). Akibatnya controller tidak bisa dipakai
+  /// tanpa database, dan setiap test yang memalsukan channel progress
+  /// ikut gagal sebelum menyentuh apa pun.
+  CheckpointRecorder.lazy(CheckpointStore? Function() resolve)
+      : _resolve = resolve;
+
+  final CheckpointStore? Function() _resolve;
+
+  CheckpointStore? get store => _resolve();
 
   String? _jobId;
   String _sourceName = '';
@@ -272,10 +406,16 @@ class CheckpointRecorder {
   }
 
   /// Tulis checkpoint sekarang, tanpa menunggu debounce.
+  ///
+  /// No-op kalau store belum tersedia. Menulis checkpoint adalah
+  /// pelengkap, bukan hasil: kegagalan di sini tidak boleh
+  /// menjatuhkan konversi yang sedang berjalan.
   Future<void> flush() async {
     final plan = currentPlan();
     if (plan == null) return;
-    await store.save(plan);
+    final s = store;
+    if (s == null) return;
+    await s.save(plan);
   }
 
   /// Plan berjalan saat ini, atau null kalau tidak ada pekerjaan aktif.
@@ -312,7 +452,7 @@ class CheckpointRecorder {
     _lastPermille = 1000;
     _lastStage = 'selesai';
     await flush();
-    await store.remove(jobId);
+    await store?.remove(jobId);
     stop();
   }
 
@@ -328,7 +468,7 @@ class CheckpointRecorder {
     _markdown = markdown;
     _assets = assets;
     await flush();
-    await store.markFailed(jobId);
+    await store?.markFailed(jobId);
     stop();
   }
 
@@ -339,6 +479,24 @@ class CheckpointRecorder {
   }
 }
 
+/// Recorder untuk satu pekerjaan.
+///
+/// Store-nya **ditunda** sampai pertama kali dipakai, bukan diambil saat
+/// provider ini dibaca. Alasannya di [CheckpointRecorder.lazy].
+///
+/// Penting untuk urutan di `convert_flow_controller`: `finish()` dipanggil
+/// di jalur sukses, tepat sebelum kuota ditagih. Kalau pembacaan store
+/// melempar di sini, dokumen yang sudah jadi ikut gagal - dan user
+/// kehilangan hasil yang sudah memakan waktu untuknya.
 final checkpointRecorderProvider = Provider<CheckpointRecorder>((ref) {
-  return CheckpointRecorder(ref.watch(checkpointStoreProvider));
+  return CheckpointRecorder.lazy(() {
+    try {
+      return ref.read(checkpointStoreProvider);
+    } catch (_) {
+      // Database belum siap. Checkpoint dilewati untuk panggilan ini;
+      // konversi sendiri tidak boleh ikut gagal karena tabel index
+      // belum ada.
+      return null;
+    }
+  });
 });

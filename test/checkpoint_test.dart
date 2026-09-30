@@ -9,6 +9,7 @@
 //   - JSON aset rusak tidak menjatuhkan pembacaan checkpoint
 //   - markdown dipotong dari EKOR, bukan kepala (ekor yang informatif)
 
+import 'package:domark/core/platform_channel/converter_channel.dart';
 import 'package:domark/core/database/app_database.dart';
 import 'package:domark/core/platform_channel/conversion_progress.dart';
 import 'package:domark/features/convert/application/checkpoint_service.dart';
@@ -296,11 +297,90 @@ void main() {
     });
   });
 
-  group('kResumeParseSupported', () {
-    test('belum didukung - resume parse harus jujur soal batasannya', () {
-      // Menyalakan flag ini tanpa parser yang benar akan menghasilkan
-      // Markdown terpotong yang dianggap hasil konversi.
-      expect(kResumeParseSupported, isFalse);
+  group('batas resume (per format)', () {
+    test('ResumeSupport menolak format yang tidak ada di daftar', () {
+      // Dulu ada satu `kResumeParseSupported` global dan tes ini mengunci
+      // nilainya `false`. Sekarang resume-nya per format, dan daftar
+      // format dibaca dari Python, jadi yang bisa diuji di sini adalah
+      // ATURAN penyaringannya, bukan isi daftarnya.
+      //
+      // Isi daftar itu diuji di `tools/tests/test_resume_entry_point.py`
+      // yang memanggil `api.resume_supported()` sungguhan. Kalau daftar di
+      // kedua sisi melenceng, tes sana yang gagal - bukan tes ini.
+      const dukungan = ResumeSupport(
+        formats: {'pdf', 'docx'},
+        minWorkMs: 50,
+      );
+      expect(dukungan.canResume('pdf'), isTrue);
+      expect(dukungan.canResume('PDF'), isTrue);
+      expect(dukungan.canResume('docx'), isTrue);
+      // xlsx justru dikeluarkan karena resume selalu lebih lambat dari
+      // konversi penuh. Menampilkannya itu berbohong.
+      expect(dukungan.canResume('xlsx'), isFalse);
+    });
+
+    test('jawaban yang tidak bisa dipercaya tidak mengaktifkan apa pun', () {
+      // `unknown` berarti channel-nya rusak, bukan "tidak ada format".
+      // Dua hal itu harus berbeda, dan yang unknown harus konservatif: tidak
+      // menampilkan tombol lebih baik daripada menampilkan tombol yang
+      // tidak punya apa-apa di belakangnya.
+      const rusak = ResumeSupport.unknown();
+      expect(rusak.unknown, isTrue);
+      expect(rusak.canResume('pdf'), isFalse);
+      expect(rusak.formats, isEmpty);
+    });
+
+    test('ambang memakai ms kerja, bukan persentase', () {
+      // 40 halaman yang selesai 10% bisa sudah berjalan 4 detik atau
+      // 0,1 detik. Membandingkan persen dengan ambang milidetik tidak
+      // bermakna, dan itu sempat ditulis di sini.
+      final cepat = ResumableJob.fromJson(const {
+        'id': 'a',
+        'source_path': '/x.pdf',
+        'format': 'pdf',
+        'permille': 500,
+        'work_ms': 10.0,
+        'element_index': 20,
+        'element_total': 40,
+      });
+      final lambat = ResumableJob.fromJson(const {
+        'id': 'b',
+        'source_path': '/y.pdf',
+        'format': 'pdf',
+        'permille': 500,
+        'work_ms': 4000.0,
+        'element_index': 20,
+        'element_total': 40,
+      });
+      // Persentase sama, hasil ambang harus berbeda.
+      expect(cepat!.percent, lambat!.percent);
+      expect(cepat.workMs, lessThan(50.0));
+      expect(lambat.workMs, greaterThan(50.0));
+    });
+
+    test('ResumableJob menolak dict tanpa id atau path', () {
+      // Tanpa keduanya pekerjaan tidak bisa dilanjutkan, dan
+      // menampilkannya lebih berbahaya daripada menyembunyikannya.
+      expect(ResumableJob.fromJson(const {'source_path': '/a.pdf'}), isNull);
+      expect(ResumableJob.fromJson(const {'id': 'x'}), isNull);
+    });
+
+    test('dokumen yang belum selesai satu elemen tidak tampil 0 persen', () {
+      final job = ResumableJob.fromJson(const {
+        'id': 'a',
+        'source_path': '/x.pdf',
+        'format': 'pdf',
+        'permille': 0,
+        'work_ms': 100.0,
+        'element_index': 0,
+        'element_total': 40,
+      })!;
+      // "0% selesai" untuk pekerjaan yang jelas sedang berjalan membuat
+      // user mengira checkpoint-nya rusak. Ringkasnya boleh menyebut 0,
+      // karena itu BENAR - yang tidak boleh adalah persentasenya saja.
+      expect(job.percent, 0);
+      expect(job.displayPercent, greaterThan(0));
+      expect(job.elementSummary, '0 dari 40 halaman');
     });
   });
 }

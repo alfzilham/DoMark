@@ -151,6 +151,11 @@ class MainActivity : FlutterActivity() {
                         // timestamp, jadi tanpa argumen ini nama file hasil
                         // user-facing ikut tercemar timestamp.
                         val displayName: String? = call.argument("displayName")
+                        // Id yang SAMA dengan `jobId`, jadi baris index di
+                        // SQLite dan folder checkpoint di disk bisa
+                        // dicocokkan tanpa kolom tambahan. Tanpa ini Python
+                        // tidak menulis checkpoint sama sekali.
+                        val checkpointId: String? = call.argument("checkpointId")
                         val api = Python.getInstance().getModule("domark.api")
 
                         // `toString()` WAJIB dipanggil di thread ini (thread
@@ -164,7 +169,66 @@ class MainActivity : FlutterActivity() {
                             writeOutput,
                             jobId,
                             displayName,
+                            checkpointId,
                         ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    "resumeParse" -> {
+                        val imageMode = call.argument<String>("imageMode") ?: "obsidian"
+                        val jobId: String? = call.argument("jobId")
+                        val displayName: String? = call.argument("displayName")
+                        val checkpointId: String = requireNotNull(
+                            call.argument<String>("checkpointId")
+                        ) { "checkpointId wajib diisi" }
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload: String = api.callAttr(
+                            "resume_parse",
+                            require(path),
+                            checkpointId,
+                            imageMode,
+                            jobId,
+                            displayName,
+                        ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    // Daftar checkpoint yang bisa dilanjutkan, untuk kartu
+                    // "Lanjutkan" di Home. Tidak butuh `path`, jadi
+                    // `require(path)` sengaja TIDAK dipakai di sini.
+                    "listCheckpoints" -> {
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload: String =
+                            api.callAttr("list_checkpoints").toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    "dropCheckpoint" -> {
+                        val checkpointId: String = requireNotNull(
+                            call.argument<String>("checkpointId")
+                        ) { "checkpointId wajib diisi" }
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload: String =
+                            api.callAttr("drop_checkpoint", checkpointId).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    // Format mana yang benar-benar bisa DI LANJUTKAN.
+                    // Dibaca dari Python, bukan didaftarkan ulang di Dart,
+                    // supaya tidak ada dua daftar yang bisa melenceng
+                    // diam-diam.
+                    "resumeSupported" -> {
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload: String =
+                            api.callAttr("resume_supported").toString()
                         withContext(Dispatchers.Main) {
                             result.success(payload)
                         }

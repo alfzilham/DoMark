@@ -227,11 +227,36 @@ Mengacu pada konfigurasi standar Chaquopy:
       jarak 64, sehingga proses yang mati di halaman 90 mengulang 27%
       pekerjaannya. Rumus dan bukti ukurnya di
       `IMPLEMENTATION_PLAN.md` bagian "Penyelesaian Fase 4 - RESUME".
-  `xlsx` sengaja TIDAK dilanjutkan: `openpyxl.load_workbook` bukan
-  read-only (butuh `ws._images`), jadi seluruh workbook di-load ulang dan
-  resume selalu lebih lambat dari konversi penuh - 1,59x sampai 1,75x
-  pada 120 sampai 5.200 baris per sheet. Tidak ada ukuran yang net
-  positif dalam rentang yang diuji.
+   5. Checkpoint disimpan di **dua tempat dengan tanggung jawab berbeda**:
+      payload append-only di file Python (`<HOME>/checkpoints/<id>/`),
+      dan indeks kecil di Drift. Alasannya: `markdownSoFar` dan
+      `assetsSoFar` butuh ukuran dokumen penuh, dan memindahkannya
+      lewat Across channel per progress event berarti puluhan
+      megabyte berulang kali. Drift karena itu hanya menyimpan
+      POSISI. Konsekuensi yang harus dijaga: Drift **tidak pernah**
+      menjadi sumber kebenaran untuk resume - kalau folder Python
+      hilang, baris SQLite yang tersisa tidak boleh ditawarkan ke user
+      sebagai pekerjaan yang bisa dilanjutkan.
+   6. **Kegagalan pencatatan checkpoint tidak boleh menjatuhkan
+      konversi.** Checkpoint adalah pelengkap, bukan hasil. Tiga tempat
+      yang wajib dipenuhi:
+      - `ConversionController.build()` tidak boleh membaca provider apa
+        pun yang bergantung pada database. Provider-nya sengaja
+        menunda pembuatan store sampai pertama kali dipakai; kalau
+        tidak, `requireValue` melempar saat database belum siap,
+        `build()` gagal, dan seluruh controller jadi `AsyncError`.
+      - Pembuangan checkpoint setelah sukses dibungkus try/catch, dan
+        tetap melanjutkan ke pencatatan kuota. Melempar dari sana akan
+        membuat dokumen yang sudah jadi ikut dianggap gagal.
+      - `unawaited(...)` untuk tulis checkpoint wajib diikuti
+        penanganan error. `unawaited` saja menghasilkan *unhandled async
+        error* kalau store melempar, dan itu berakhir sebagai crash
+        report.
+   `xlsx` sengaja TIDAK dilanjutkan: `openpyxl.load_workbook` bukan
+   read-only (butuh `ws._images`), jadi seluruh workbook di-load ulang dan
+   resume selalu lebih lambat dari konversi penuh - 1,59x sampai 1,75x
+   pada 120 sampai 5.200 baris per sheet. Tidak ada ukuran yang net
+   positif dalam rentang yang diuji.
 - Detail isi folder `features/*` (provider, model, widget per fitur)
 - Validasi ukuran APK final setelah seluruh library Python dibundel
 - Endpoint/mekanisme time-server untuk anti-cheat kuota harian (juga tercatat di `SPEC.md` section 14)
