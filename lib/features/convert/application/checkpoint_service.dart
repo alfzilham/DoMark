@@ -356,6 +356,11 @@ class CheckpointRecorder {
   String _format = '';
   Timer? _debounce;
 
+  // Pernahkah event progress pertama untuk satu pekerjaan flushing
+  // tanpa debounce? Dipakai supaya [observe] bisa membedakan "event
+  // pertama" dari "event berikutnya" tanpa menghitung ulang.
+  bool _seenEvent = false;
+
   String _lastStage = 'parse';
   int _lastPermille = 0;
   int _lastDone = 0;
@@ -385,18 +390,59 @@ class CheckpointRecorder {
     _lastPermille = 0;
     _lastDone = 0;
     _lastTotal = 0;
+    // WAJIB di-reset. Kalau tidak, event pertama untuk pekerjaan KEDUA
+    // diperlakukan sebagai "sudah pernah ada event" dan ikut
+    // didebounce - jadi baris Drift pekerjaan kedua telat 800 ms,
+    // persis bug yang baru diperbaiki.
+    _seenEvent = false;
   }
 
+  /// Catat satu event progress, lalu JADWARKAN penulisan.
+  ///
+  /// Bedanya dengan [note]: [observe] menulis. `note()` hanya
+  /// memperbarui posisi di memori.
   void observe(ConversionProgress event) {
     if (event.jobId != _jobId) return;
+    final pertama = !_seenEvent;
     note(event);
+    _seenEvent = true;
     _debounce?.cancel();
+
+    // EVENT PERTAMA: LANGSUNG TULIS, tanpa debounce.
+    //
+    // Alasannya terukur di device, bukan tebakan. Pada fixture tabel
+    // 48 halaman, checkpoint Python pertama ditulis di ~111 ms
+    // (element 1 x 110,8 ms/halaman) sementara `_debounceDelay` 800 ms.
+    // Jadi kalau event pertama ikut didebounce, kill yang mendarat
+    // di detik ke-0 atau ke-1 meninggalkan checkpoint DI DISK tapi
+    // TIDAK baris di Drift - dan `resumableJobsProvider` memakai
+    // `listResumable()` sebagai syarat PERTAMA, jadi kartu "Lanjutkan"
+    // tidak akan pernah muncul. Gejalanya sama persis dengan "ada
+    // checkpoint tapi tidak bisa dilanjutkan", padahal penyebabnya
+    // hanya satu event yang telat 800 ms.
+    //
+    // Ini juga menutup celah durability yang lebih luas: dengan
+    // debounce penuh, kill di detik ke-5 hanya menyimpan posisi dari
+    // 800 ms terakhir, dan seluruh progres 4,2 detik pertama hilang.
+    if (pertama) {
+      unawaited(flush());
+      return;
+    }
+
     _debounce = Timer(_debounceDelay, () => unawaited(flush()));
   }
 
-  /// Catat posisi dari satu event progress. Event dari `jobId` lain
-  /// diabaikan - itu yang membuat checkpoint tidak ikut berubah kalau dua
-  /// pekerjaan tumpang tindih.
+  /// Catat posisi dari satu event progress, TANPA menulis apa pun.
+  ///
+  /// Event dari `jobId` lain diabaikan - itu yang membuat checkpoint
+  /// tidak ikut berubah kalau dua pekerjaan tumpang tindih.
+  ///
+  /// PERINGATAN: memanggil ini dari controller berarti baris Drift tidak
+  /// pernah ditulis selama konversi berjalan, karena [flush] hanya
+  /// dipanggil dari [observe], [finish], dan [fail]. Kalau proses
+  /// dibunuh, ketiganya tidak jalan. Itu bug yang ditemukan di device:
+  /// `_onProgress` memanggil `note()`, sehingga kartu "Lanjutkan" tidak
+  /// pernah muncul. Pakai [observe] di jalur progress.
   void note(ConversionProgress event) {
     if (event.jobId != _jobId) return;
     _lastStage = event.stage;

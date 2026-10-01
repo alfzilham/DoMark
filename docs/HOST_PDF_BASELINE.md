@@ -353,6 +353,146 @@ bukan sebagai gerbang:
 - Tidak membandingkan hash device ke host lalu menyimpulkan ada bug.
 - Tidak merevisi `DEFAULT_MIN_WORK_MS` sebelum D1 == D2 sudah terukur.
 
+## 7. Pengukuran device (kill-test) - HASIL AKHIR YANG SUDAH DIBAYAR
+
+Semua di sini dari `apk` `da0911c` di device `R9RYC0839YH`.
+Checkpoint dari percobaan ini disalin ke `spike_fixtures/` sebagai bukti
+sebelum foldernya dibersihkan.
+
+### 7.1 Kill berhasil, 0 kuota
+
+| | |
+| --- | --- |
+| `am force-stop` dikirim | 140 ms setelah `manifest.json` terdeteksi |
+| `jobId` | `jmup7s4rc-1` |
+| proses setelah kill | mati (PID kosong) |
+| file hasil baru | tidak ada - konversi benar terhenti |
+| kuota | `usage_count` tetap 1 - **kill attempt = 0 kuota** |
+
+### 7.2 Angka mentah dari manifest
+
+| field | nilai |
+| --- | --- |
+| `element_total` | 48 |
+| `committed` (= `element_index`) | 6 |
+| `work_ms` | 664.9 |
+| `interval` | 6 |
+| `write_ms` | 30.42 |
+| `images_detected` / `outline_used` | 0 / 1 |
+| `segments` | `seg-000001.jsonl`, 4166 byte, `upto: 6` |
+| `collector` | kosong - benar, fixture tabel tanpa gambar |
+| isi `assets/` | kosong - benar |
+
+### 7.3 Rasio device/host
+
+    device_ms_per_page = work_ms / element_index = 664.9 / 6 = 110.8167 ms/halaman
+    rasio              = 110.8167 / 35.7         = 3.1041
+
+**Perangkat 3.10x lebih lambat dari host** untuk fixture tabel.
+
+Proyeksi total: 48 x 110,82 = 5.319 ms = **5,32 detik**, konsisten dengan
+batas atas < 5 detik yang terukur dari selisih `last_reset_at` ->
+`created_at` pada D1.
+
+### 7.4 Titik commit NYATA, dibaca dari segmen
+
+Manifest hanya menyimpan commit terakhir. Segmen menyimpan semuanya:
+
+    titik commit device = [1, 2, 4, 6]
+    interval tercatat  = 6   (plafon total/8 = 48/8 = 6)
+
+Dua hal yang terverifikasi dari sini:
+
+1. **Controller adaptif bekerja di device.** Pola `1, 2, 4, 6` sama
+   dengan pola host `1, 2, 4, 6, 12, 18, ...`, dan interval **berhenti
+   tepat di plafon**. Tanpa plafon ia akan meratchet ke pangkat besar -
+   persis kegagalan yang dicegah di ARCHITECTURE.md section 8.
+2. **Checkpoint PERTAMA ditulis di ~111 ms** (element 1 x 110,8 ms),
+   bukan di 660 ms. Angka 664,9 ms adalah posisi saat detektor saya
+   pertama **melihat** manifest, di element 6.
+
+Koreksi ini penting untuk interpretasi: poll 100 ms ditambah
+round-trip adb ~100-200 ms per panggilan sudah cukup untuk **melewati
+commit pertama**. Jadi "manifest terlihat di 665 ms" bukan berarti
+"checkpoint pertama muncul di 665 ms".
+
+### 7.5 Overhead I/O terukur
+
+    write_ms / work_ms = 30.42 / 664.9 = 4,58%
+
+Di atas anggaran 2%. Itu yang membuat `interval` naik; sistem merespons
+dengan benar (naik dari 1 ke 2 ke 4, lalu berhenti di plafon 6).
+
+### 7.6 BUG yang ditemukan percobaan ini
+
+`conversion_checkpoints` = **0 baris**, padahal sisi Python sah.
+Jadi **syarat pertama** gerbang kartu gagal.
+
+Akar masalah: `ConversionController._onProgress` memanggil
+`checkpointRecorder?.note(event)`, dan `note()` **tidak pernah memulai
+debounce** - hanya `observe()` yang melakukannya. `store.save()` hanya
+dipanggil dari `flush()`, yang dipanggil `observe()`, `finish()`, atau
+`fail()`. `observe()` **tidak dipanggil di mana pun** di `lib/`.
+
+Konsekuensi: baris Drift hanya ditulis di jalur sukses/gagal normal.
+`am force-stop` membuat keduanya tidak jalan. Jadi kartu "Lanjutkan"
+tidak akan pernah muncul setelah kill.
+
+**Kenapa test host tidak menangkap:** proof host memanggil entry point
+Python langsung; bug ini di lapisan Dart. Dan `checkpoint_test.dart`
+memanggil `note()` lalu segera `fail()`, sehingga baris muncul karena
+`flush()` di dalam `fail()` - bukan karena `note()`. Test terlihat
+membuktikan "note() merekam progres", padahal tidak.
+
+---
+
+### 7.7 Overhead I/O di device - BUKAN PELANGGARAN
+
+Keputusan yang disetujui: interval checkpoint PDF adaptif dengan target
+overhead I/O <= 2% (ARCHITECTURE.md section 8 butir 4).
+
+Angka mentah yang terukur di manifest saat kill:
+
+    write_ms = 30,42   (kumulatif, 4 commit)
+    work_ms  = 664,9
+    rasio    = 30,42 / 664,9 = 4,58%
+
+Terlihat seperti 2,3x anggaran. **Tapi itu tidak berlaku.** 4,58%
+adalah rasio KUMULATIF pada enam halaman pertama, bukan overhead
+seluruh dokumen, dan rasio kumulatif selalu-memberi di awal loop:
+penyebutnya masih kecil sementara tulis PERTAMA mahal (membuat folder
++ fsync). Ini justru mekanisme yang sama yang membuat interval
+meratchet di host - dan alasan plafon `total / 8` ada.
+
+Dihitung ulang untuk dokumen utuh, memakai pola interval yang sama
+dengan host (`1, 2, 4, 6` lalu kelipatan 6):
+
+    biaya tulis per commit  = 30,42 / 4                = 7,605 ms
+    jumlah commit proyeksi  = 11  (1,2,4,6,12,18,24,30,36,42,48)
+    total tulis proyeksi    = 7,605 x 11              = 83,7 ms
+    total kerja proyeksi    = 48 x 110,8167           = 5.319 ms
+    OVERHEAD DOKUMEN UTUH   = 83,7 / 5.319            = 1,57%
+
+**1,57% - di BAWAH anggaran 2%. Jadi tidak ada deviasi dari keputusan
+yang disetujui, dan tidak ada yang perlu direvisi.**
+
+Yang sebenarnya terjadi: sistem merespons dengan benar. Rasio melonjak
+di awal, `interval` naik `1 -> 2 -> 4`, lalu berhenti di plafon 6.
+Plafon yang menahan lebih besar dari 2% SEJAK PADA commit ke-4, dan
+itulah yang membuat total dokumen tetap aman.
+
+**Yang tersisa sebagai catatan, bukan temuan:**
+
+- Biaya tulis per commit 7,605 ms diukur dari **hanya 4 sampel**, dan
+  sampel itu mencakup tulis pertama yang membuat folder. Angka per
+  commit yang lebih banyak akan lebih bisa dipercaya. Ini belum
+ sampai sampai ke magnesium yang perlu keputusan, tapi sebaiknya
+  dicatat kalau nanti interval atau anggaran dibahas lagi.
+- Rasio kumulatif SELALU naik di awal dokumen, di host maupun di
+  device. Kalau suatu saat seseorang mengukur overhead dari manifest
+  di tengah jalan, angka itu tidak boleh langsung dibandingkan dengan
+  anggaran 2% tanpa dikalikan balik ke total dokumen dulu.
+
 ## 6. APK yang terpasang di device (acuan kill-test)
 
 Kill-test **harus** dijalankan terhadap APK yang tercatat di sini.

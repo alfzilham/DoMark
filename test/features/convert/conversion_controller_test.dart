@@ -16,9 +16,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:domark/core/database/app_database.dart';
+import 'package:drift/native.dart';
 import 'package:domark/core/platform_channel/conversion_progress.dart';
 import 'package:domark/core/validation/conversion_validator.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
+import 'package:domark/features/convert/application/checkpoint_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +153,71 @@ void main() {
           .toList();
       expect(ids.length, 2);
       expect(ids.toSet().length, 2, reason: 'jobId wajib unik per pekerjaan');
+    });
+  });
+
+  // ---------------------------------------------------------------
+  // Bug yang ditemukan kill-test di device.
+  //
+  // `_onProgress` memanggil `note()`, yang hanya memperbarui posisi di
+  // memori. `store.save()` hanya dipanggil dari `flush()`, yang dipanggil
+  // `observe()`, `finish()`, dan `fail()`. `am force-stop` membuat
+  // finish DAN fail tidak jalan, jadi baris Drift tidak pernah tertulis
+  // dan kartu "Lanjutkan" mustahil muncul setelah kill.
+  //
+  // Tes `CheckpointRecorder` di checkpoint_test.dart TIDAK cukup:
+  // kontrol negatif membuktikan sabotage controller (`observe` -> `note`)
+  // membuat semua tes itu tetap hijau. Yang perlu diuji adalah
+  // controller sungguhan, bukan recorder-nya saja.
+  group('controller menulis checkpoint dari progress', () {
+    test('SATU event progress langsung menghasilkan baris Drift',
+        () async {
+      // TIDAK menunggu 800 ms. Debounce-nya 800 ms, jadi kalau tes ini
+      // menunggu, ia hijau pada kode yang belum diperbaiki.
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final store = DriftCheckpointStore(db);
+
+      final fake = FakeProgressChannel();
+      addTearDown(fake.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          conversionProgressChannelProvider.overrideWithValue(fake),
+          checkpointStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(conversionControllerProvider.notifier);
+
+      // Tahan balasan native supaya event bisa disuntik di tengah.
+      gate = Completer<void>();
+      final pending = notifier.start('/data/a.pdf', writeOutput: false);
+      await pumpEventQueue();
+
+      // Satu event saja, untuk pekerjaan yang sedang berjalan.
+      fake.emit('${container.read(conversionControllerProvider).asData!.value.jobId}',
+          'parse', 20, 1, 48);
+      await pumpEventQueue();
+
+      // Hanya microtask - jauh di bawah 800 ms.
+      await Future<void>.delayed(Duration.zero);
+
+      final jobs = await store.listResumable();
+      expect(
+        jobs,
+        isNotEmpty,
+        reason: 'event progress dari controller harus menghasilkan baris '
+            'checkpoint. Kalau kosong, `am force-stop` tidak akan '
+            'meninggalkan apa pun yang bisa dilanjutkan dan kartu '
+            'Lanjutkan tidak akan pernah muncul.',
+      );
+      expect(jobs.first.elementIndex, 1);
+      expect(jobs.first.elementTotal, 48);
+
+      gate!.complete();
+      await pending;
     });
   });
 

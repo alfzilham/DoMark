@@ -192,7 +192,19 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     }
     // Dicatat ke checkpoint SETELAH filter jobId lolos di atas, supaya
     // checkpoint tidak ikut berubah karena event milik pekerjaan lain.
-    checkpointRecorder?.note(event);
+    //
+    // `observe`, BUKAN `note`. `note()` hanya memperbarui posisi di
+    // memori; `store.save()` hanya dipanggil dari `flush()`, yang
+    // dipanggil `observe()`, `finish()`, dan `fail()`. Kalau proses
+    // dibunuh `am force-stop`, `finish()` dan `fail()` tidak pernah
+    // jalan - jadi `note()` membuat baris Drift tidak pernah tertulis
+    // dan kartu "Lanjutkan" mustahil muncul.
+    //
+    // Bug ini ditemukan lewat kill-test di device, bukan lewat test:
+    // proof host memanggil entry point Python langsung, dan test Dart
+    // memanggil `note()` lalu segera `fail()` sehingga `flush()` di
+    // dalam `fail()` menutupi gap-nya.
+    checkpointRecorder?.observe(event);
     state = AsyncData(current.copyWith(progress: event));
   }
 

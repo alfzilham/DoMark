@@ -297,6 +297,102 @@ void main() {
     });
   });
 
+  // ---------------------------------------------------------------
+  // Bug yang ditemukan kill-test di device (lihat
+  // docs/HOST_PDF_BASELINE.md bagian 7.6).
+  //
+  // `_onProgress` memanggil `note()`, dan `note()` tidak pernah memulai
+  // debounce. `store.save()` hanya dipanggil dari `flush()`, yang
+  // dipanggil `observe()`, `finish()`, dan `fail()`. `am force-stop`
+  // membuat finish DAN fail tidak jalan, jadi baris Drift tidak pernah
+  // tertulis dan kartu "Lanjutkan" mustahil muncul.
+  //
+  // Test lama menutupi ini: ia memanggil `note()` lalu segera
+  // `fail()`, sehingga baris muncul karena `flush()` di dalam `fail()`.
+  group('observe() menulis - bug note() vs observe()', () {
+    test('SATU event langsung menghasilkan baris, TANPA menunggu 800 ms',
+        () async {
+      // TIDAK ADA `await Future.delayed` di sini, dan itu disengaja.
+      // Debounce-nya 800 ms; kalau tes menunggu, ia hijau pada kode
+      // yang belum diperbaiki dan tidak membuktikan apa pun.
+      final store = DriftCheckpointStore(db);
+      final rec = CheckpointRecorder(store);
+      rec.start('j-live', sourceName: 'a.pdf', format: 'pdf');
+
+      rec.observe(_event('j-live', permille: 20, done: 1, total: 48));
+
+      // Beri satu giliran event loop supaya future yang sudah
+      // menyelesaikan `save()` ikut. Tidak ada delay nyata di sini,
+      // hanya microtask - jauh di bawah 800 ms.
+      await Future<void>.delayed(Duration.zero);
+
+      final row = await store.load('j-live');
+      expect(
+        row,
+        isNotNull,
+        reason: 'event progress PERTAMA harus langsung menulis, bukan '
+            'menunggu debounce 800 ms. Kalau baris belum ada di sini, '
+            'kill di detik ke-0 atau ke-1 tidak akan meninggalkan '
+            'checkpoint Drift dan kartu Lanjutkan tidak akan pernah '
+            'muncul.',
+      );
+      expect(row!.elementIndex, 1);
+      expect(row.elementTotal, 48);
+    });
+
+    test('event PERTAMA di pekerjaan kedua juga langsung menulis',
+        () async {
+      // `_seenEvent` harus di-reset di `start()`. Kalau tidak, event
+      // pertama pekerjaan kedua diperlakukan sebagai "sudah pernah
+      // ada" dan ikut didebounce - bug yang sama, tapi untuk konversi
+      // kedua dan seterusnya.
+      final store = DriftCheckpointStore(db);
+
+      final pertama = CheckpointRecorder(store);
+      pertama.start('j-satu', sourceName: 'a.pdf', format: 'pdf');
+      pertama.observe(_event('j-satu', permille: 20, done: 1, total: 10));
+      await Future<void>.delayed(Duration.zero);
+      expect(await store.load('j-satu'), isNotNull);
+
+      // Rekam memakai recorder yang sama, jadi `_seenEvent` ikut nyawa.
+      final kedua = CheckpointRecorder(store);
+      kedua.start('j-dua', sourceName: 'b.pdf', format: 'pdf');
+      kedua.observe(_event('j-dua', permille: 30, done: 3, total: 10));
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        await store.load('j-dua'),
+        isNotNull,
+        reason: 'event pertama untuk pekerjaan baru harus langsung '
+            'menulis, bukan mewarisi flag dari pekerjaan sebelumnya',
+      );
+    });
+
+    test('event BERIKUTNYA dalam 800 ms = TEPAT SATU tulis', () async {
+      // Debounce harus tetap bekerja, kalau tidak setiap event progress
+      // menulis ke SQLite dan itu ratusan write per konversi.
+      final store = _CountingStore();
+      final rec = CheckpointRecorder(store);
+      rec.start('j-debounce', sourceName: 'a.pdf', format: 'pdf');
+
+      rec.observe(_event('j-debounce', permille: 10, done: 1, total: 100));
+      await Future<void>.delayed(Duration.zero);
+      expect(store.writes, 1, reason: 'event pertama = 1 tulis');
+
+      for (var i = 2; i <= 20; i++) {
+        rec.observe(
+          _event('j-debounce', permille: i * 5, done: i, total: 100),
+        );
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        store.writes,
+        1,
+        reason: '19 event berikutnya dalam jendela 800 ms harus '
+            'didebounce jadi satu tulis tambahan, bukan 19',
+      );
+    });
+  });
+
   group('batas resume (per format)', () {
     test('ResumeSupport menolak format yang tidak ada di daftar', () {
       // Dulu ada satu `kResumeParseSupported` global dan tes ini mengunci
@@ -396,6 +492,31 @@ class _NoopStore implements CheckpointStore {
   Future<void> remove(String jobId) async {}
   @override
   Future<List<ResumePlan>> listResumable() async => const [];
+  @override
+  Future<void> prune() async {}
+}
+
+/// Store yang menghitung `save()` - dipakai untuk menguji debounce.
+class _CountingStore implements CheckpointStore {
+  int writes = 0;
+
+  @override
+  Future<ResumePlan?> load(String jobId) async => null;
+
+  @override
+  Future<void> save(ResumePlan plan) async {
+    writes++;
+  }
+
+  @override
+  Future<void> markFailed(String jobId) async {}
+
+  @override
+  Future<void> remove(String jobId) async {}
+
+  @override
+  Future<List<ResumePlan>> listResumable() async => const [];
+
   @override
   Future<void> prune() async {}
 }
