@@ -1265,12 +1265,23 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
 6. [x] UI ADA: kartu "Lanjutkan" di Home (`ResumeSection`), dengan
    tombol "Lanjutkan" dan "Abaikan". Syarat tampil dijelaskan di
    SPEC.md section 10.1.
-7. [ ] BELUM DIUJI di device untuk jalur resume yang benar-benar
-   jalan. Bukti di device sudah ada bahwa proses TIDAK selamat dari
+7. [x] SUDAH DIUJI di device untuk jalur resume yang benar-benar jalan.
+   Bukti di device sudah ada bahwa proses TIDAK selamat dari
    `am force-stop` (Chaquopy in-process), jadi resume wajib berjalan
-   di proses baru - tapi kill-test lengkap (convert -> force-stop ->
-   buka app -> kartu -> resume -> bandingkan dengan full-convert)
-   belum dijalankan. Kuota device ditahan untuk uji ini.
+   di proses baru - dan itu yang terjadi: kill-test lengkap dijalankan
+   di device `R9RYC0839YH`.
+
+   **GERBANG LULUS: D1 == D2, byte-identik.**
+
+       D1 (full convert di device) = 5EF71996213E91E3547F806F0B852F8F75D1955E735795B306862D711B41EC80
+       D2 (kill pada element 12, lalu resume) = 5EF71996213E91E3547F806F0B852F8F75D1955E735795B306862D711B41EC80
+
+   Keduanya 33.352 byte. Resume dari checkpoint element 12 menghasilkan
+   file yang sama persis dengan konversi penuh.
+
+   Catatan lengkap di `docs/HOST_PDF_BASELINE.md` bagian 7 dan 8.
+   SHA-256 file hasil tercatat di dokumen baseline, dan `D1` di device
+   cocok dengan angka yang sudah tercatat sebelum kill-test dijalankan.
 
    Yang sudah TERBUKTI di host (bukan device) dicatat di
    `docs/HOST_PDF_BASELINE.md`:
@@ -1302,6 +1313,61 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
    tesnya menangkap pembalikan urutan.
 
 **Dependency:** Fase 0, 1, 2, 3
+
+---
+
+## TEMUAN TERBUKA (prioritas): `sourceSize = 0` membuat cap bisa menghapus
+## titik kembali yang sah, secara senyap
+
+Status: **BELUM DIPERBAIKI.** Menunggu keputusan terpisah.
+
+##### (a) Apakah baris `sourceSize = 0` bisa dibedakan dari dokumen yang
+##### ukuran aslinya memang 0?
+
+**Tidak.** Tiga keadaan berbeda semuanya menghasilkan angka `0`, dan tidak
+ada apa pun yang memisahkannya:
+
+1. Baris lama, dibuat sebelum migrasi 3 -> 4. Kolom baru diberi default 0.
+2. File sumber tidak bisa dibaca atau sudah hilang. `_sourceSizeBytes()`
+   dan `_fileSizeOf()` sama-sama mengembalikan 0 saat `existsSync()` gagal
+   atau melempar.
+3. Balasan native tidak membawa kunci `source_size`, jadi
+   `ResumableJob.fromJson` memakai fallback 0.
+
+Konsekuensinya: cap tidak boleh memperlakukan ketiganya sama, dan saat ini
+ia memperlakukannya sama karena tidak punya cara lain.
+
+##### (b) Apakah cap wajib BERHENTI kalau ada lebih dari satu baris dengan
+##### kunci sama dan salah satunya `sourceSize = 0`?
+
+**Ya, wajib berhenti untuk kelompok itu.** Alasannya asimetris:
+
+- Salah mengelompokkan berarti menghapus satu-satunya titik kembali yang
+  sah. Kerugiannya tidak dapat dipulihkan, tidak ada jejak, dan yang
+  terhapus bisa jadi progres yang paling berharga - bukan yang paling
+  buruk.
+- Berhenti hanya menyisakan satu baris SQLite lebih. Murah, terbatas, dan
+  `pruneOrphanCheckpoints()` akan membersihkannya begitu payload Python-nya
+  hilang.
+
+Jadi: lebih baik menyimpan dua baris daripada menghapus satu secara salah.
+
+Bentuk perbaikannya belum diputuskan. Kandidat yang perlu dibahas:
+
+- Jadikan kolom `sourceSize` nullable, sehingga "tidak diketahui" berbeda
+  dari "0", dan cap bisa menolak kelompok yang mengandung nilai null.
+  Ini perubahan skema, jadi butuh migrasi sendiri.
+- Atau lebih konservatif: kalau `sourceSize` 0 pada semua baris dalam satu
+  kelompok, jangan sentuh kelompok itu sama sekali.
+
+**Jangan implementasi ulang cap sekarang.** Yang di atas adalah analisis
+untuk keputusan, bukan instruksi.
+
+**Catatan metodologi untuk keputusan:** bug ini ditemukan bukan dari
+pembacaan kode, melainkan dari koreksi identitas dokumen - cap per
+`sourcePath` yang terbukti tidak menjatuhkan apa pun di perangkat. Itu
+kandidat ketiga kali di sesi ini di mana override atau asumsi membuat test
+lolos.
 
 ---
 

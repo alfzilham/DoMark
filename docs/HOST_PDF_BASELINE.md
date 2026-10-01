@@ -674,6 +674,84 @@ bersama perbaikannya.
 
 ---
 
+## 8. Status verifikasi - baca ini sebelum menyimpulkan apa yang terbukti
+
+### 8.1 SUDAH TERUKUR DI PERANGKAT, dengan angka
+
+| yang diukur | angka |
+| --- | --- |
+| **Gerbang `D1 == D2`** | byte-identik, SHA-256 sama persis, 33.352 byte |
+| **`discard()` di jalur resume** | folder `checkpoints/jmupa4jk4-1` hilang setelah resume sukses |
+| **Prune checkpoint yatim** | **32 baris -> 0 baris**, dilaporkan `32 drifted` dari 32 baris |
+| **Migrasi skema 3 -> 4** | 32 baris lama terbaca setelah installing, tidak ada crash |
+| **Kuota** | `usage_count` 1 -> 2, tepat satu tagihan untuk resume yang berhasil |
+
+Yang terukur prune bisa dibandingkan aritmetikanya:
+`32 + M == 32 - 0`, jadi `M = 0` untuk cap. Itu karena prune berjalan lebih
+dulu dan mengosongkan tabel.
+
+### 8.2 MASIH HOST-ONLY - jangan dibaca sebagai terbukti di perangkat
+
+| perbaikan | status jujur |
+| --- | --- |
+| **Cap per identitas dokumen** | Jalur "tidak ada yang tersisa" sudah terbukti benar di perangkat. Jalur **"mengelompokkan dan menjatuhkan duplikat" belum pernah jalan di perangkat** - prune selalu mengosongkan tabel lebih dulu. Logikanya terverifikasi di host: 4 test plus 2 kontrol negatif. |
+| **Umpan balik Home** | Belum. Butuh kuota untuk menguji resume yang benar-benar mengubah state. Memerlukan verifikasi perangkat. |
+| **`source_size` di history** | Belum. Perlu resume yang sukses untuk melihat angkanya. |
+
+### 8.3 CATATAN METODOLOGI: verifikasi APK terpasang dari `lastUpdateTime`
+
+**Selalu cocokkan `lastUpdateTime` di device dengan jam commit `HEAD`.**
+Sekali ini commit sudah ada tapi build dan install tidak, jadi pengukuran
+database sebenarnya mengukur kode yang sudah ditinggalkan.
+
+Angka yang membongkar itu:
+
+    commit 16f460c dibuat : 2026-10-01 19:42:36
+    APK lokal dibangun    : 2026-10-01 16:26:25     (3 jam 16 menit lebih tua)
+    device lastUpdateTime : 2026-10-01 16:27:17     (APK itu terpasang)
+
+Akibatnya: prune dan cap **tidak pernah menyentuh perangkat**. Snapshot
+sebelum-sesudah sama-sama 32 baris, dan nol baris `[checkpoint]` di
+logcat.
+
+**Tiga nol itu yang membuat ketahuan, bukan screenshot.** Screenshot Home
+tanpa kartu terlihat benar, tapi itu akan tetap terlihat dengan kode lama
+karena syarat kedua gerbang sudah menolak semua baris - payload Python-nya
+sudah tidak ada. Screenshot tidak bisa membedakan "perbaikan bekerja"
+dari "kondisi yang memang sudah terpenuhi sebelumnya".
+
+Setelah installing ulang:
+
+    APK dibangun          : 2026-10-01 19:55:34
+    device lastUpdateTime : 2026-10-01 19:56:45
+    commit HEAD           : 16f460cdb22d21afb0f833c287314036fca2a52b
+
+Pelajaran: **verifikasi build, jangan berasumsi.** `HEAD` sudah commit
+tidak berarti device menjalankan `HEAD`.
+
+### 8.4 Celah observabilitas yang ditemukan, dan sudah diperbaiki
+
+`capCheckpointsByDocument()` punya `if (capped > 0)` sebagai gerbang
+pencetakan, sementara prune tidak. Di perangkat, prune menghapus 32 baris
+lebih dulu, jadi cap tidak menemukan apa-apa, hasilnya nol, dan barisnya
+**tidak tercetak**.
+
+Akibatnya cap yang diam tidak bisa dibedakan dari cap yang tidak pernah
+jalan - dan prune yang sudah bicara 32 membuat cap yang diam terlihat
+"wajar".
+
+Ini bentuk yang sama seperti yang menahan investigasi sepanjang hari:
+`SizedBox.shrink()` tidak bisa dibedakan dari hang, dan hang tidak bisa
+dibedakan dari daftar kosong. Angka nol yang tidak terlihat sama sekali
+dengan tidak ada.
+
+Kedua pelapor sekarang **tanpa syarat**, jadi keduanya bisa dibandingkan,
+dan `test/checkpoint_reporting_test.dart` menangkap keluarannya.
+Kontrol negatifnya mengembalikan `if (capped > 0)` dan ketiga test
+jatuh - bukan gagal compile.
+
+---
+
 ## 6. APK yang terpasang di device (acuan kill-test)
 
 Kill-test **harus** dijalankan terhadap APK yang tercatat di sini.

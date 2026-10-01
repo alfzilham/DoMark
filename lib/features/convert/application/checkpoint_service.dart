@@ -377,39 +377,51 @@ final resumableJobsProvider = FutureProvider<List<ResumableJob>>((ref) async {
   // bukan hanya "sudah bersih".
   final live = byId.keys.toSet();
   final orphans = plans.where((p) => !live.contains(p.jobId)).length;
-  if (orphans > 0) {
-    try {
-      final removed = await store.pruneOrphanCheckpoints(live);
-      debugPrint(
-        '[checkpoint] prune yatim: $removed baris dihapus '
-        '($orphans drifted, payload Python tidak ada)',
-      );
-    } catch (e) {
-      // Membersihkan checkpoint adalah pelengkap, bukan hasil. Kegagalan
-      // di sini tidak boleh menjatuhkan tampilan Home.
-      debugPrint('[checkpoint] prune yatim gagal: $e');
-    }
+  try {
+    final removed = await store.pruneOrphanCheckpoints(live);
+    // DICETAK TANPA SYARAT. Angka nol adalah informasi: prune jalan dan
+    // tidak menemukan apa pun. Kalau hanya dicetak saat nol, prune yang
+    // diam tidak bisa dibedakan dari prune yang tidak pernah jalan.
+    debugPrint(
+      '[checkpoint] prune yatim: $removed baris dihapus '
+      '($orphans drifted dari ${plans.length} baris, payload Python tidak ada)',
+    );
+  } catch (e) {
+    // Membersihkan checkpoint adalah pelengkap, bukan hasil. Kegagalan
+    // di sini tidak boleh menjatuhkan tampilan Home.
+    debugPrint('[checkpoint] prune yatim gagal: $e');
   }
 
-
-    // Cap per identitas dokumen: 1 baris per (sourceName, sourceSize),
-    // terbaru dipertahankan.
-    //
-    // Identitasnya BUKAN sourcePath. Path memuat prefix timestamp
-    // (`1790839802384_nama.pdf`), jadi setiap impor ulang dokumen yang sama
-    // menghasilkan path berbeda dan cap per path tidak akan menjatuhkan
-    // apa pun - terlihat di device, di mana 31 percobaan pada satu dokumen
-    // menjadi 31 baris utuh.
-    //
-    // Batas 1 per dokumen dipilih karena kegagalan sementara - Python belum
-    // siap - justru yang paling butuh titik kembali.
+  // Cap per identitas dokumen: 1 baris per (sourceName, sourceSize),
+  // terbaru dipertahankan.
+  //
+  // Identitasnya BUKAN sourcePath. Path memuat prefix timestamp
+  // (`1790839802384_nama.pdf`), jadi setiap impor ulang dokumen yang sama
+  // menghasilkan path berbeda dan cap per path tidak akan menjatuhkan
+  // apa pun - terlihat di device, di mana 31 percobaan pada satu dokumen
+  // menjadi 31 baris utuh.
+  //
+  // Batas 1 per dokumen dipilih karena kegagalan sementara - Python belum
+  // siap - justru yang paling butuh titik kembali.
+  try {
     final capped = await store.capCheckpointsByDocument();
-    if (capped > 0) {
-      debugPrint(
-        '[checkpoint] cap per dokumen: $capped baris dihapus '
-        '(duplikat identitas, terbaru dipertahankan)',
-      );
-    }
+    // DICETAK TANPA SYARAT, sama seperti prune di atas.
+    //
+    // Kenapa ini penting: di perangkat, prune menghapus 32 baris lebih
+    // dulu, jadi cap tidak menemukan apa-apa dan hasilnya nol. Dengan
+    // gerbang `if (capped > 0)` baris itu TIDAK tercetak - dan cap yang
+    // diam tidak bisa dibedakan dari cap yang tidak pernah jalan. Pola
+    // yang sama menahan investigasi sepanjang hari: `SizedBox.shrink()`
+    // tidak bisa dibedakan dari hang, dan hang tidak bisa dibedakan dari
+    // daftar kosong. Angka nol yang tidak bisa dilihat sama sekali dengan
+    // tidak ada.
+    debugPrint(
+      '[checkpoint] cap per dokumen: $capped baris dihapus '
+      '(duplikat identitas, terbaru dipertahankan)',
+    );
+  } catch (e) {
+    debugPrint('[checkpoint] cap per dokumen gagal: $e');
+  }
 
   final out = <ResumableJob>[];
   for (final plan in plans) {
