@@ -1305,6 +1305,43 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
 
 ---
 
+#### TEMUAN TERBUKA: overhead checkpoint di device belum diputuskan
+
+Status: **BELUM DIPUTUSKAN.** Tidak ada kode yang diubah untuk ini.
+
+Keputusan yang disetujui (ARCHITECTURE.md section 8 butir 4) menyebut
+"target overhead I/O <= 2%", dan kata "target" itu ambigu:
+
+| bacaan | angka | hasil |
+| --- | --- | --- |
+| A - rata-rata dokumen utuh | 1,57% | terpenuhi |
+| B - tidak pernah > 2% di titik mana pun | 4,58% | terlanggar di awal |
+
+- 4,58% = rasio kumulatif **TERUKUR** di device pada 6 halaman
+  pertama.
+- 1,57% = **PROYEKSI** dokumen utuh dari 4 sampel, bukan pengukuran.
+  Proyeksinya konservatif karena biaya per commit sudah termasuk biaya
+  pembuatan folder, jadi mengandalkannya sebelas kali cenderung
+  meng-overestimate.
+
+Dua pengukuran yang belum ada:
+
+1. **Fixture ber-gambar belum pernah diukur di device.** Pengukuran
+   device satu-satunya memakai fixture tabel yang **nol aset** - kasus
+   paling murah untuk I/O checkpoint. `resume_proof_images.pdf` punya
+   55 aset / 4,36 MB dan justru kasus terburuk, karena setiap commit
+   yang membawa aset baru menulis dan fsync byte gambarnya.
+2. **Belum ada keputusan bacaan A atau B.** Itu keputusan user, bukan
+   implementasi teknis.
+
+Kesimpulan "tidak ada deviasi" TIDAK boleh ditulis di dokumen sebelum
+dua hal di atas selesai - satu pengukuran pada kasus terbaik tidak cukup
+untuk menutup anggaran yang disetujui untuk dokumen secara umum.
+
+Rincian dan aritmetikanya di `docs/HOST_PDF_BASELINE.md` bagian 7.7.
+
+---
+
 ## Fase 5 — Google Play Billing & Fitur Premium
 
 **Tujuan:** Monetisasi dan fitur eksklusif premium.

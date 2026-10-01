@@ -446,52 +446,81 @@ membuktikan "note() merekam progres", padahal tidak.
 
 ---
 
-### 7.7 Overhead I/O di device - BUKAN PELANGGARAN
+### 7.7 Overhead I/O di device - TEMUAN TERBUKA, BELUM DIPUTUSKAN
 
-Keputusan yang disetujui: interval checkpoint PDF adaptif dengan target
-overhead I/O <= 2% (ARCHITECTURE.md section 8 butir 4).
+Keputusan yang disetujui (ARCHITECTURE.md section 8 butir 4): interval
+checkpoint PDF adaptif dengan **target overhead I/O <= 2%**.
 
-Angka mentah yang terukur di manifest saat kill:
+Kata "target" itu ambigu, dan ambiguitasnya justru inti temuan ini:
 
-    write_ms = 30,42   (kumulatif, 4 commit)
-    work_ms  = 664,9
-    rasio    = 30,42 / 664,9 = 4,58%
+| bacaan | angka | hasil |
+| --- | --- | --- |
+| **A** - rata-rata dokumen utuh | 1,57% | terpenuhi |
+| **B** - tidak pernah > 2% di titik mana pun | 4,58% | **terlanggar di awal** |
 
-Terlihat seperti 2,3x anggaran. **Tapi itu tidak berlaku.** 4,58%
-adalah rasio KUMULATIF pada enam halaman pertama, bukan overhead
-seluruh dokumen, dan rasio kumulatif selalu-memberi di awal loop:
-penyebutnya masih kecil sementara tulis PERTAMA mahal (membuat folder
-+ fsync). Ini justru mekanisme yang sama yang membuat interval
-meratchet di host - dan alasan plafon `total / 8` ada.
+Kedua bacaan sah. **Belum diputuskan** mana yang dimaksud keputusan
+#2, dan itu keputusan user.
 
-Dihitung ulang untuk dokumen utuh, memakai pola interval yang sama
-dengan host (`1, 2, 4, 6` lalu kelipatan 6):
+#### Dua angka, dengan label yang benar
 
-    biaya tulis per commit  = 30,42 / 4                = 7,605 ms
-    jumlah commit proyeksi  = 11  (1,2,4,6,12,18,24,30,36,42,48)
-    total tulis proyeksi    = 7,605 x 11              = 83,7 ms
-    total kerja proyeksi    = 48 x 110,8167           = 5.319 ms
-    OVERHEAD DOKUMEN UTUH   = 83,7 / 5.319            = 1,57%
+| | nilai | status |
+| --- | --- | --- |
+| rasio kumulatif 6 halaman pertama | **4,58%** | **TERUKUR** di device |
+| rasio dokumen utuh | **1,57%** | **PROYEKSI**, bukan pengukuran |
 
-**1,57% - di BAWAH anggaran 2%. Jadi tidak ada deviasi dari keputusan
-yang disetujui, dan tidak ada yang perlu direvisi.**
+Proyeksi 1,57% dihitung dari 4 sampel memakai pola interval host
+(`1, 2, 4, 6` lalu kelipatan 6) dan biaya tulis per commit 7,605 ms:
 
-Yang sebenarnya terjadi: sistem merespons dengan benar. Rasio melonjak
-di awal, `interval` naik `1 -> 2 -> 4`, lalu berhenti di plafon 6.
-Plafon yang menahan lebih besar dari 2% SEJAK PADA commit ke-4, dan
-itulah yang membuat total dokumen tetap aman.
+    7,605 ms x 11 commit = 83,7 ms tulis
+    48 halaman x 110,8167 ms = 5.319 ms kerja
+    83,7 / 5.319 = 1,57%
 
-**Yang tersisa sebagai catatan, bukan temuan:**
+#### Mengapa dua angka itu berbeda
 
-- Biaya tulis per commit 7,605 ms diukur dari **hanya 4 sampel**, dan
-  sampel itu mencakup tulis pertama yang membuat folder. Angka per
-  commit yang lebih banyak akan lebih bisa dipercaya. Ini belum
- sampai sampai ke magnesium yang perlu keputusan, tapi sebaiknya
-  dicatat kalau nanti interval atau anggaran dibahas lagi.
-- Rasio kumulatif SELALU naik di awal dokumen, di host maupun di
-  device. Kalau suatu saat seseorang mengukur overhead dari manifest
-  di tengah jalan, angka itu tidak boleh langsung dibandingkan dengan
-  anggaran 2% tanpa dikalikan balik ke total dokumen dulu.
+Rasio kumulatif **menurun** seiring bertambahnya pembagi: biaya tulis
+relatif tetap (7,605 ms per commit) sementara akumulasi kerja bertambah.
+Jadi puncaknya ada di **awal** dokumen, bukan di akhir. 4,58% adalah
+nilai di titik itu - bukan nilai dokumen.
+
+#### Mengapa proyeksi ini konservatif
+
+Manifest menunjukkan hanya ada **satu** segmen, `seg-000001.jsonl`, untuk
+6 elemen ter-commit; isinya 4 baris commit (`1, 2, 4, 6`). Jadi biaya
+per commit yang dipakai sudah **termasuk biaya pembuatan folder** pada
+tulis pertama. Mengalikan biaya itu sebelas kali cenderung
+**meng-overestimate** overhead dokumen utuh, bukan meremehkannya.
+
+Alasan itulah yang membuat 1,57% punya nilai sebagai indikasi arah.
+Tanpa catatan itu, angka itu hanya optimasi tanpa dasar - karena 4
+sampel dengan satu punctiSingkai adalah dasar yang tipis.
+
+#### KASUS YANG BELUM TERUKUR: dokumen ber-gambar
+
+Pengukuran device satu-satunya adalah fixture **tabel**, yang punya
+**nol aset gambar**. Itu kasus paling **murah** yang bisa ada untuk I/O
+checkpoint: tidak ada satu pun byte aset yang ditulis, `assets/` kosong
+di folder checkpoint.
+
+Anggaran 2% disetujui untuk dokumen **secara umum**. Fixture
+`resume_proof_images.pdf` punya **55 aset / 4,36 MB** dan **TIDAK PERNAH
+DIUKUR di device**. Biaya tulisnya sama sekali berbeda, karena setiap
+commit yang membawa aset baru harus menulis dan fsync byte gambarnya
+dahulu. Itu justru kasus **terburuk** untuk I/O checkpoint, dan paling
+menentukan apakah anggaran 2% realistis.
+
+Jadi "tidak ada deviasi" dari satu pengukuran pada kasus terbaik adalah
+prematur. Anggaran harus menahan kasus terburuk.
+
+#### Status
+
+**BELUM DIPUTUSKAN.** Butuh dua hal:
+
+1. Interpretasi user: bacaan A atau bacaan B?
+2. Pengukuran device pada fixture ber-gambar.
+
+Tidak ada kode yang diubah untuk ini. Item ini sengaja dibiarkan
+terbuka, dan ditandai sebagai temuan terbuka di
+`IMPLEMENTATION_PLAN.md`.
 
 ## 6. APK yang terpasang di device (acuan kill-test)
 
