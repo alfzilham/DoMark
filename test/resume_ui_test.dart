@@ -140,7 +140,7 @@ Future<ProviderContainer> _pump(
     ProviderScope(
       overrides: [
         databaseProvider.overrideWith((ref) async => db),
-        checkpointStoreProvider.overrideWithValue(store),
+        checkpointStoreProvider.overrideWith((ref) async => store),
         resumeSupportProvider.overrideWith(
           (ref) async => ResumeSupport(formats: formats, minWorkMs: minWorkMs),
         ),
@@ -179,7 +179,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
-          checkpointStoreProvider.overrideWithValue(DriftCheckpointStore(db)),
+          checkpointStoreProvider.overrideWith((ref) async => DriftCheckpointStore(db)),
         ],
       );
       addTearDown(container.dispose);

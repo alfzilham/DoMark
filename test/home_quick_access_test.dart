@@ -19,6 +19,7 @@ import 'package:domark/features/convert/presentation/convert_page.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
@@ -27,6 +28,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late AppDatabase db;
+
+  // Home memuat `ResumeSection`, yang memanggil `resumeSupported()` lewat
+  // channel native. Tanpa handler, panggilan itu menggantung dan timer
+  // `.timeout()`-nya membuat test gagal karena timer menggantung.
+  //
+  // `{}` = tidak ada format yang mendukung resume. Provider berhenti di
+  // situ, sebelum database dibuka, jadi test ini tidak Diam-diam terikat
+  // pada database terenkripsi.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+    const MethodChannel('com.domark/converter'),
+    (call) async => '{}',
+  );
 
   setUp(() {
     db = createTestDatabase();

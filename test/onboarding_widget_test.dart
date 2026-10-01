@@ -20,6 +20,7 @@ import 'package:domark/shared/widgets/app_button.dart';
 import 'package:domark/shared/widgets/app_empty_state.dart';
 import 'package:domark/shared/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -283,6 +284,18 @@ void main() {
       expect(result, isTrue);
     });
   });
+
+    // Home memuat `ResumeSection`, yang memanggil `resumeSupported()` lewat
+    // channel native. Tanpa handler, panggilan itu menggantung dan timer
+    // `.timeout()`-nya membuat test gagal karena timer menggantung.
+    //
+    // `{}` = tidak ada format yang mendukung resume, jadi provider berhenti
+    // sebelum database dibuka. Test ini tidak menguji resume.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('com.domark/converter'),
+      (call) async => '{}',
+    );
 
   group('AppShell (SPEC.md section 8)', () {
     testWidgets('4 tab bottom nav tampil dan bisa diganti', (tester) async {

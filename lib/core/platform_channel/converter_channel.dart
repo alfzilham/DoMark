@@ -11,6 +11,25 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+/// Batas tunggu untuk panggilan native yang dibaca Home saat startup.
+///
+/// Ada karena kondisi ketiga yang tidak terlihat: panggilan yang
+/// menggantung selamanya. `resumeSupport()` dan `listCheckpoints()`
+/// dipanggil begitu Home di-build, dan device sering baru dibuka dingin
+/// tepat setelah `am force-stop` - jadi Chaquopy harus init Python dari
+/// nol dan panggilan itu masuk persis di saat paling sibuk.
+///
+/// Tanpa batas, panggilan yang menggantung menghasilkan provider yang
+/// menggantung selamanya, dan itu merender nol piksel TANPA error dan
+/// TANPA logcat - bentuknya sama persis dengan "memang tidak ada yang
+/// bisa dilanjutkan". Timeout mengubahnya jadi error, dan error bisa
+/// dibaca.
+///
+/// Dipilih pendek karena nilainya hanya untuk membaca daftar kecil
+/// checkpoint dan satu konstanta. Angka ini diikat test: kalau diubah,
+/// test ikut gagal.
+const Duration kNativeCallTimeout = Duration(seconds: 10);
+
 class ConverterChannel {
   ConverterChannel._();
 
@@ -187,12 +206,24 @@ class ConverterChannel {
   /// yang tidak punya apa-apa di belakangnya - persis bentuk kegagalan
   /// yang paling merusak kepercayaan.
   ///
-  /// Tidak pernah melempar. Kegagalan channel berarti jawaban
+  /// Tidak pernah melempar untuk kegagalan channel - jawaban
   /// [ResumeSupport.unknown], dan itu berarti tidak ada tombol yang
   /// ditawarkan sama sekali.
-  static Future<ResumeSupport> resumeSupport() async {
+  ///
+  /// Pengecualiannya satu: [TimeoutException] dari [kNativeCallTimeout]
+  /// sengaja diteruskan. Kegagalan soft ("channel belum siap") merender
+  /// nol piksel dengan sendirinya, sedangkan panggilan yang menggantung
+  /// tidak menghasilkan apa pun yang bisa dibaca. Timeout yang dilempar
+  /// sampai `resumableJobsProvider` membuat penyebabnya muncul sebagai
+  /// `AsyncError` yang dilaporkan widget - itu yang membuatnya bisa
+  /// dibedakan dari "memang tidak ada yang bisa dilanjutkan".
+  static Future<ResumeSupport> resumeSupport({
+    Duration timeout = kNativeCallTimeout,
+  }) async {
     try {
-      final json = await _channel.invokeMethod<String>(mResumeSupported);
+      final json = await _channel
+          .invokeMethod<String>(mResumeSupported)
+          .timeout(timeout);
       if (json == null || json.isEmpty) return const ResumeSupport.unknown();
       final decoded = jsonDecode(json);
       if (decoded is! Map) return const ResumeSupport.unknown();
@@ -240,9 +271,13 @@ class ConverterChannel {
   /// Mengembalikan daftar kosong kalau tidak ada. Tidak pernah melempar,
   /// dan tidak pernah mengembalikan null yang berarti "apa saja" -
   /// setiap kegagalan punya bentuknya sendiri di [ResumeListing].
-  static Future<ResumeListing> listCheckpoints() async {
+  static Future<ResumeListing> listCheckpoints({
+    Duration timeout = kNativeCallTimeout,
+  }) async {
     try {
-      final json = await _channel.invokeMethod<String>(mListCheckpoints);
+      final json = await _channel
+          .invokeMethod<String>(mListCheckpoints)
+          .timeout(timeout);
       if (json == null || json.isEmpty) {
         return const ResumeListingUnavailable();
       }

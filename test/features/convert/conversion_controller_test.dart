@@ -184,7 +184,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           conversionProgressChannelProvider.overrideWithValue(fake),
-          checkpointStoreProvider.overrideWithValue(store),
+          checkpointStoreProvider.overrideWith((ref) async => store),
         ],
       );
       addTearDown(container.dispose);

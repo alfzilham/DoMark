@@ -30,6 +30,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -102,6 +103,40 @@ abstract class CheckpointStore {
   Future<void> remove(String jobId);
   Future<List<ResumePlan>> listResumable();
   Future<void> prune();
+}
+
+/// Cara [CheckpointRecorder] mendapatkan store-nya.
+///
+/// Boleh async. Itu inti perbaikannya: membuka database terenkripsi
+/// asynchronous, jadi pemanggil WAJIB bisa menunggu. Kalau dipaksa
+/// sinkron, satu-satunya jalan adalah `requireValue` - yang melempar
+/// kalau database belum siap, dan melempar dari provider berarti seluruh
+/// pohon widget yang memakainya jadi `AsyncError`.
+typedef CheckpointStoreResolver = FutureOr<CheckpointStore?> Function();
+
+/// Laporan kegagalan membuka store.
+///
+/// Pernah ada kegagalan di sini yang tidak terlihat sama sekali:
+/// `resume_section.dart` merender `SizedBox.shrink()` untuk kondisi
+/// error, jadi provider yang melempar menghasilkan layar yang **persis
+/// sama** dengan daftar kosong. diagnosis karena itu berhenti: dua
+/// penyebab berbeda, bukti piksel identik, nol di logcat.
+///
+/// Jadi kegagalan tidak boleh pernahditelan. Melempar ke logcat
+/// [`FlutterError.reportError`] tidak mengubah apa pun yang dilihat
+/// user - Home tetap merender nol piksel - tapi membuat penyebabnya
+/// bisa dibaca.
+void reportStoreUnavailable(Object error, StackTrace stack) {
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: error,
+      stack: stack,
+      library: 'domark/checkpoint',
+      context: ErrorDescription(
+        'membuka checkpoint store (database) gagal',
+      ),
+    ),
+  );
 }
 
 class DriftCheckpointStore implements CheckpointStore {
@@ -261,15 +296,26 @@ final abandonJobProvider = Provider<Future<void> Function(ResumableJob)>(
     // terbalik akan menghapus jejaknya di Drift dan meninggalkan folder
     // yatim yang tidak bisa dijangkau UI.
     await ref.read(checkpointDropProvider)(job.id);
-    await ref.read(checkpointStoreProvider).remove(job.id);
+    await (await ref.read(checkpointStoreProvider.future)).remove(job.id);
     ref.invalidate(resumableJobsProvider);
   },
 );
 
 final resumableJobsProvider = FutureProvider<List<ResumableJob>>((ref) async {
-  final store = ref.watch(checkpointStoreProvider);
+  // URUTAN INI SENGAJA. Dukungan format dicek DULU, sebelum database
+  // dibuka.
+  //
+  // Alasannya teknis: kalau resume tidak didukung, jawabannya sudah pasti
+  // `[]` dan membuka database terenkripsi itu kerja yang tidak perlu. Urutan lama membaca store lebih dulu, jadi setiap widget test
+  // yang mer pumped Home ikut membuka database - dan saat database gagal
+  // dibuka, provider jadi AsyncError yang dilaporkan widget, sehingga test
+  // gagal karena sesuatu yang tidak sedang diuji.
   final support = await ref.watch(resumeSupportProvider.future);
   if (support.unknown || support.formats.isEmpty) return const [];
+
+  // Setelah ini baru perlu database, karena sisa syaratnya memang
+  // membacanya.
+  final store = await ref.watch(checkpointStoreProvider.future);
 
   // Syarat PERTAMA: tabel checkpoint di Drift punya baris. Ini yang
   // ditulis `CheckpointRecorder` selama konversi, dan yang tetap ada
@@ -308,8 +354,23 @@ final resumableJobsProvider = FutureProvider<List<ResumableJob>>((ref) async {
   return out;
 });
 
-final checkpointStoreProvider = Provider<CheckpointStore>((ref) {
-  return DriftCheckpointStore(ref.watch(databaseProvider).requireValue);
+/// Store checkpoint, dibangun dari database yang sudah terbuka.
+///
+/// BENTUKNYA DIPILIH SENDIRI dan tidak boleh diubah tanpa alasan:
+///
+///   - `FutureProvider`, BUKAN `Provider` + `requireValue`. Versi
+///     `Provider` melempar saat database belum siap, dan provider yang
+///     melempar menjadikan SEMUA pemanggilnya `AsyncError` - termasuk
+///     widget yang merender diam-diam. Itu membuat kartu "Lanjutkan"
+///     hilang tanpa jejak di logcat.
+///   - `.future`, BUKAN `.value`. Menunggu, bukan melempar.
+///
+/// Semua pemanggil WAJIB async kalau memakai ini, karena nilai store baru
+/// ada setelah database selesai dibuka. Saat ini ada tiga: [resumableJobsProvider],
+/// [abandonJobProvider], dan resolver [CheckpointRecorder.lazy].
+final checkpointStoreProvider = FutureProvider<CheckpointStore>((ref) async {
+  final db = await ref.watch(databaseProvider.future);
+  return DriftCheckpointStore(db);
 });
 
 /// Menyimpan checkpoint dari progress yang masuk, lalu membersihkannya
@@ -336,20 +397,36 @@ class CheckpointRecorder {
 
   /// Versi yang menunda pembuatan store sampai pertama kali dipakai.
   ///
-  /// Ada karena `checkpointStoreProvider` membaca
-  /// `databaseProvider.requireValue`, yang MELEMPAR kalau database belum
-  /// siap. Kalau store diambil saat provider ini dibaca, maka
-  /// `ConversionController.build()` ikut bergantung pada database -
-  /// padahal `build()` itu sengaja sinkron dan tanpa pekerjaan async
-  /// (lihat catatan di sana). Akibatnya controller tidak bisa dipakai
-  /// tanpa database, dan setiap test yang memalsukan channel progress
-  /// ikut gagal sebelum menyentuh apa pun.
-  CheckpointRecorder.lazy(CheckpointStore? Function() resolve)
+  /// Ada karena `checkpointStoreProvider` membuka database, dan membuka
+  /// database itu asynchronous. Kalau store diambil saat provider ini
+  /// dibaca, maka `ConversionController.build()` ikut bergantung pada
+  /// database - padahal `build()` itu sengaja sinkron dan tanpa pekerjaan
+  /// async (lihat catatan di sana).
+  ///
+  /// Resolvernya boleh async. Ini yang membuat `requireValue` tidak perlu
+  /// dipakai di mana pun: database diakses lewat `.future` yang
+  /// menunggu, bukan `.requireValue` yang melempar. Semua pemanggil store
+  /// di kelas ini sudah async, jadi tidak ada yang kehilangan kemampuan
+  /// memakai store.
+  CheckpointRecorder.lazy(CheckpointStoreResolver resolve)
       : _resolve = resolve;
 
-  final CheckpointStore? Function() _resolve;
+  final CheckpointStoreResolver _resolve;
 
-  CheckpointStore? get store => _resolve();
+  /// Store kalau sudah siap, null kalau belum atau kalau database gagal
+  /// dibuka.
+  ///
+  /// Sengaja tidak melempar: kegagalan membuka database tidak boleh
+  /// menjatuhkan konversi yang sedang berjalan. Kegagalan dilaporkan
+  /// lewat [reportStoreUnavailable] supaya tidak hilang tanpa jejak.
+  Future<CheckpointStore?> store() async {
+    try {
+      return await _resolve();
+    } catch (error, stack) {
+      reportStoreUnavailable(error, stack);
+      return null;
+    }
+  }
 
   String? _jobId;
   String _sourceName = '';
@@ -459,7 +536,7 @@ class CheckpointRecorder {
   Future<void> flush() async {
     final plan = currentPlan();
     if (plan == null) return;
-    final s = store;
+    final s = await store();
     if (s == null) return;
     await s.save(plan);
   }
@@ -498,7 +575,7 @@ class CheckpointRecorder {
     _lastPermille = 1000;
     _lastStage = 'selesai';
     await flush();
-    await store?.remove(jobId);
+    await (await store())?.remove(jobId);
     stop();
   }
 
@@ -514,7 +591,7 @@ class CheckpointRecorder {
     _markdown = markdown;
     _assets = assets;
     await flush();
-    await store?.markFailed(jobId);
+    await (await store())?.markFailed(jobId);
     stop();
   }
 
@@ -535,14 +612,9 @@ class CheckpointRecorder {
 /// melempar di sini, dokumen yang sudah jadi ikut gagal - dan user
 /// kehilangan hasil yang sudah memakan waktu untuknya.
 final checkpointRecorderProvider = Provider<CheckpointRecorder>((ref) {
-  return CheckpointRecorder.lazy(() {
-    try {
-      return ref.read(checkpointStoreProvider);
-    } catch (_) {
-      // Database belum siap. Checkpoint dilewati untuk panggilan ini;
-      // konversi sendiri tidak boleh ikut gagal karena tabel index
-      // belum ada.
-      return null;
-    }
-  });
+  // Resolvernya async: database terenkripsi harus selesai dibuka dulu.
+  // Tidak ada lagi `try/catch` di sini karena `requireValue` sudah
+  // tidak dipakai - kegagalan ditangani di [CheckpointRecorder.store]
+  // yang melaporkannya lewat [reportStoreUnavailable], bukan menelan.
+  return CheckpointRecorder.lazy(() => ref.read(checkpointStoreProvider.future));
 });

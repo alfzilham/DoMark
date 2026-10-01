@@ -28,6 +28,8 @@
 // APK dan DART bisa berbeda versi setelah update, jadi format yang tidak
 // ada di daftar akan disembunyikan, bukan ditampilkan lalu gagal.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -45,24 +47,127 @@ import '../application/convert_flow_controller.dart';
 ///
 /// Mengembalikan `SizedBox.shrink()` - bukan `null` - supaya pemanggil
 /// tidak perlu membungkus apa pun dan urutan widget tidak bergeser.
-class ResumeSection extends ConsumerWidget {
+
+bool _stuckReported = false;
+DateTime? _loadingSince;
+
+/// Berapa lama `resumableJobsProvider` boleh tetap `loading` sebelum
+/// dilaporkan SEKALI.
+///
+/// Diperiksa di setiap build, BUKAN lewat `Timer`. Alasannya teknis dan
+/// bukan selera: `flutter test` menganggap setiap `Timer` yang masih
+/// hidup saat test selesai sebagai kegagalan ("A Timer is still pending
+/// even after the widget tree was disposed"), dan widget test tidak selalu
+/// meng-unmount widget-nya - jadi `dispose()` tidak bisa diandalkan untuk
+/// membatalkan timer._ITu membuat tiga test widget yang tidak melakukan
+/// apa-apa yang salah ikut gagal.
+///
+/// Batas kesadarannya harus jujur: ini hanya melapor kalau ada build
+/// SETELAH ambang terlewati. Kalau provider benar-benar beku tanpa frame
+/// lagi, ini tidak akan melapor - dan itu memang tidak bisa dihindari
+/// tanpa timer. Kasus yang paling mungkin (panggilan native menggantung)
+/// sudah ditutup terpisah oleh `kNativeCallTimeout` di
+/// [ConverterChannel], yang mengubahnya jadi error dan dilaporkan oleh
+/// cabang `error:` di bawah.
+const Duration resumeStuckAfter = Duration(seconds: 8);
+
+/// Dilaporkan begitu provider terlihat `loading` selama [resumeStuckAfter].
+void reportResumeStuckLoading() {
+  if (_stuckReported) return;
+  final since = _loadingSince;
+  if (since == null) return;
+  final elapsed = DateTime.now().difference(since);
+  if (elapsed < resumeStuckAfter) return;
+  _stuckReported = true;
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: StateError(
+        'resumableJobsProvider sudah loading selama '
+        '${elapsed.inSeconds} detik tanpa selesai. Kartunya tidak akan '
+        'pernah dirender, dan tidak ada error yang menjelaskan kenapa.',
+      ),
+      library: 'domark/resume_ui',
+      context: ErrorDescription('resume provider menggantung'),
+    ),
+  );
+}
+
+/// Awali pengukuran ulang dari frame `loading` yang sekarang.
+void beginResumeStuckWatch() {
+  _loadingSince ??= DateTime.now();
+  _stuckReported = false;
+}
+
+/// Batalkan pengukuran. Dipanggil begitu provider selesai dan saat widget
+/// dilepas, supaya pengukuran tidak|Publication ulang ke pemakaian berikutnya.
+void resetResumeStuckWatch() {
+  _loadingSince = null;
+  _stuckReported = false;
+}
+
+class ResumeSection extends ConsumerStatefulWidget {
   const ResumeSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ResumeSection> createState() => _ResumeSectionState();
+}
+
+class _ResumeSectionState extends ConsumerState<ResumeSection> {
+  @override
+  void dispose() {
+    resetResumeStuckWatch();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final jobs = ref.watch(resumableJobsProvider);
 
     return jobs.maybeWhen(
       // Loading: tidak tampilkan apa-apa. Menampilkan skelet di Home
       // setiap kali aplikasi dibuka hanya menambah kedipan; yang penting
       // adalah kartu muncul kalau memang ada yang bisa dilanjutkan.
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
+      //
+      // TAPI kalau menggantung selamanya, itu keadaan yang tidak terlihat
+      // dan tidak bisa dibedakan dari "memang tidak ada yang bisa
+      // dilanjutkan" - keduanya merender nol piksel tanpa error.
+      // App dibuka dingin tepat setelah `am force-stop`, jadi Chaquopy
+      // harus init Python dari nol dan panggilan native bisa masuk
+      // persis saat Home di-build. Kalau panggilan itu tidak pernah
+      // selesai, tanpa laporan tidak ada yang bisa membuktikannya.
+      loading: () {
+        beginResumeStuckWatch();
+        reportResumeStuckLoading();
+        return const SizedBox.shrink();
+      },
+      // Error: TETAP shrink supaya Home tidak crash dan tidak ada yang
+      // berubah untuk user. Tapi error-nya DILAPORKAN dulu.
+      //
+      // Versi lama merender `SizedBox.shrink()` tanpa jejak, dan itulah
+      // yang membuat diagnosis dua hari lalu berhenti: provider yang
+      // melempar dan daftar kosong menghasilkan layar yang identik, dan
+      // logcat kosong. Menelan error menutup bukti, bukan hanya tampilan.
+      error: (error, stack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'domark/resume_ui',
+            context: ErrorDescription(
+              'resumableJobsProvider gagal - kartu Lanjutkan dirender '
+              'sebagai nol piksel, jadi penyebabnya hanya terlihat di sini',
+            ),
+          ),
+        );
+        resetResumeStuckWatch();
+        return const SizedBox.shrink();
+      },
       // `orElse` wajib ada walau semua cabang sudah ditangani: kalau
       // AsyncValue punya nilai baru di masa depan, `maybeWhen` akan
-      // melempar, bukan men Diamonds diam-diam.
+      // melempar, bukan melDiamkan diri.
       orElse: () => const SizedBox.shrink(),
       data: (list) {
+        resetResumeStuckWatch();
         if (list.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.lg),

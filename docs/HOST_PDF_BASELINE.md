@@ -425,6 +425,12 @@ dengan benar (naik dari 1 ke 2 ke 4, lalu berhenti di plafon 6).
 
 ### 7.6 BUG yang ditemukan percobaan ini
 
+**STATUS: SUDAH DIPERBAIKI.** `_onProgress` sekarang memanggil
+`observe()`, dan test yang mengunci kedua perbaikan ada di
+`test/checkpoint_test.dart` dan `test/features/convert/conversion_controller_test.dart`.
+Bagian di bawah ini adalah catatan historis, bukan kondisi
+sekarang - bacalah sebagai "sebelum diperbaiki".
+
 `conversion_checkpoints` = **0 baris**, padahal sisi Python sah.
 Jadi **syarat pertama** gerbang kartu gagal.
 
@@ -521,6 +527,98 @@ prematur. Anggaran harus menahan kasus terburuk.
 Tidak ada kode yang diubah untuk ini. Item ini sengaja dibiarkan
 terbuka, dan ditandai sebagai temuan terbuka di
 `IMPLEMENTATION_PLAN.md`.
+
+### 7.8 Atribusi penyebab kartu "Lanjutkan" - BELUM TERISOLASI
+
+**Status: TEMUAN TERBUKA. Jangan ditutup tanpa eksperimen.**
+
+#### Gejalanya
+
+Setelah kill-test iterasi 2, drift row dan payload Python keduanya ADA
+dan sah, tapi kartu "Lanjutkan" tidak muncul di Home. Logcat kosong.
+
+#### Tiga perubahan yang diterapkan BERSAMAAN
+
+1. `checkpointStoreProvider` dari `Provider` + `databaseProvider.requireValue`
+   menjadi `FutureProvider` + `databaseProvider.future`. Tidak bisa melempar.
+2. `resume_section.dart` cabang `error:` sekarang melaporkan lewat
+   `FlutterError.reportError` sebelum merender `SizedBox.shrink()`.
+3. `resumeSupport()` dan `listCheckpoints()` dapat `.timeout(10 detik)`.
+
+#### Hasilnya
+
+Kartu muncul: `resume_proof_tables.pdf - 12 dari 48 halaman, 25% selesai`.
+Angkanya cocok dengan manifest Python (`committed=12`, `element_total=48`),
+dan kuota tetap `usage_count=1` - nol konversi baru, jadi itu render dari
+checkpoint lama, bukan kebetulan.
+
+#### Yang TERBUKTI
+
+Penyebabnya berada di **rantai provider**, bukan di data. Data sudah
+terbukti lengkap dan benar sebelum maupun sesudah.
+
+#### Yang BELUM terbukti - dan ini intinya
+
+**Perubahan mana yang memperbaiki tidak diketahui.** Ketiga perubahan
+masuk bersama dalam satu build; tidak ada build yang mengisolasi salah
+satunya.
+
+Hipotesis `requireValue` **tidak pernah dibuktikan**. Logcat kosong pada
+sa itu TIDAK membuktikan apa pun, karena `error: (_, _) => SizedBox.shrink()`
+menelan error provider tanpa jejak. Ketiadaan jejak itu adalah gejala,
+bukan bukti - inilah yang membuat diagnosis berhenti.
+
+Setelah perbaikan, tidak ada tanda tangan dari ketiga kandidat yang
+muncul: tidak ada `Bad state`, tidak ada laporan "masih loading N detik",
+tidak ada `ProviderException`.
+
+Jadi `test/checkpoint_coldstart_test.dart` membuktikan **jalur asli tidak
+melempar lagi**. Ia tidak membuktikan perubahan mana yang memperbaikinya.
+
+#### PERINGATAN untuk sesi berikutnya
+
+Selisih diff akan terlihat seperti "requireValue adalah penyebabnya".
+Itu **belum terbukti dan tidak boleh ditulis sebagai fakta**. Atribusi
+butuh eksperimen terpisah - satu perubahan dimatikan per build, kartu
+diperiksa - dan itu belum dilakukan. Kalau tidak ditulis di sini, sesi
+berikutnya akan membacanya dari diff dan menganggapnya fakta.
+
+#### Efek samping yang ditemukan sambil memperbaiki
+
+Semuanya nyata dan semuanya sudah diperbaiki, tapi dicatat karena
+menyentuh perilaku di luar diagnosis:
+
+- `.timeout()` pada panggilan native membuat **timer menggantung** di
+  widget test yang mer pumped Home tanpa mock channel, dan `flutter test`
+  gagal dengan "A Timer is still pending". Dua berkas test sekarang
+  memasang handler `com.domark/converter` yang mengembalikan `{}`.
+- `resumableJobsProvider` mengurutkan ulang: mendukung format dicek
+  **dulu**, sebelum database dibuka. Versi lama membuka database
+  terenkripsi padahal sudah tahu jawabannya `[]`.
+- `ResumeSection` jadi `StatefulWidget`. Versi pertama meletakkan
+  `Timer` di dalam `build()`, yang menggagalkan tujuh widget test.
+  Versi sekarang memeriksa ambang di setiap build, tanpa `Timer`.
+- `checkpointStoreProvider` berubah dari `Provider<CheckpointStore>`
+  menjadi `FutureProvider<CheckpointStore>`. Tiga override lama di
+  `conversion_controller_test.dart` dan `resume_ui_test.dart` disesuaikan
+  ke `overrideWith((ref) async => ...)`.
+
+#### Drift row sekarang hanya penanda KEHADIRAN
+
+Posisinya **tertinggal** dan tidak boleh dipakai sebagai sumber
+tampilan. Pada iterasi 2 drift row punya `permille=40` dan
+`element_index=0`, sementara manifest Python sudah di `committed=12`.
+
+Penyebabnya konsekuensi dari perbaikan `observe()`: event pertama
+langsung di-flush, event berikutnya hanya masuk setelah debounce 800 ms
+yang tidak sempat fire sebelum proses dibunuh. Kartu membaca dari
+manifest Python, dan angka yang tampil benar karena itu.
+
+**Kalau suatu saat tampilan mulai membaca dari drift row, angkanya akan
+salah turun** - dan itu akan terlihat seperti bug parse, padahal
+menyebabnya pencatatan yang tertinggal.
+
+---
 
 ## 6. APK yang terpasang di device (acuan kill-test)
 
