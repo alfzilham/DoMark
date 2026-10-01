@@ -620,6 +620,60 @@ menyebabnya pencatatan yang tertinggal.
 
 ---
 
+### 7.9 `.timeout(10s)` pada panggilan native - TEMUAN TERBUKA
+
+**Status: BELUM DIPERBAIKI. Arah sudah diketahui, keputusan belum.**
+
+#### Yang diperbaiki, dan efek sampingnya
+
+`.timeout()` diperbaiki pada `resumeSupport()` dan `listCheckpoints()`.
+Sebelum itu, panggilan yang tidak pernah selesai membuat provider
+menggantung selamanya, dan itu merender nol piksel TANPA error dan TANPA
+logcat - bentuknya sama persis dengan "memang tidak ada yang bisa
+dilanjutkan".
+
+Trade-off-nya sah: gagal yang terlihat lebih baik daripada menggantung
+selamanya.
+
+#### Konsekuensi yang belum ditangani
+
+Begitu timeout memicu **sekali**, `resumableJobsProvider` masuk state
+`error`. Selama provider itu **tidak di-invalidate**, kartu "Lanjutkan"
+tidak akan muncul lagi **sampai aplikasi ditutup**.
+
+Yang menyakitkan: inisialisasi Chaquopy yang lambat tapi tidak
+menggantung. Kalau di perangkat lambat init Python memakan 12 detik,
+kartu hilang **sepanjang sesi** - padahal sebelumnya ia akan muncul,
+hanya terlambat. Timeout mengubah "terlambat" menjadi "tidak sama
+sekali".
+
+#### Arah perbaikan (belum dikerjakan)
+
+Dua opsi, keduanya perlu keputusan:
+
+1. **Retry terbatas** - kalau gagal karena timeout, coba lagi sekali
+   setelah jeda. Menyelesaikan kasus "init lambat tapi tidak menggantung"
+   tanpa mengubah trade-off "gagal terlihat lebih baik daripada
+   menggantung selamanya".
+2. **Invalidate otomatis setelah timeout** - lebih sederhana: jadwalkan
+   `ref.invalidate(resumableJobsProvider)` setelah N detik sejak timeout.
+   Menghemat sumber daya, tapi tidak menolong init yang lambat -
+   invalidate sebelum Python siap hanya mengulang kegagalan yang sama.
+
+Retry lebih promising untuk kasus yang diamati, invalidate lebih murah
+dan lebih mudah diprediksi. Keduanya belum diuji, dan tidak ada yang
+butuh perangkat untuk dievaluasi.
+
+#### Yang BUKAN bagian temuan ini
+
+Test `test/checkpoint_coldstart_test.dart` mengunci bahwa timeout benar
+berfungsi (`resumeSupport()` dan `listCheckpoints()` melempar
+`TimeoutException`, bukan menggantung). Yang belum ada adalah pengujian
+untuk apa yang terjadi SETELAH timeout - itu yang perlu ditambahkan
+bersama perbaikannya.
+
+---
+
 ## 6. APK yang terpasang di device (acuan kill-test)
 
 Kill-test **harus** dijalankan terhadap APK yang tercatat di sini.

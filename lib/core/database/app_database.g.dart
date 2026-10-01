@@ -1438,6 +1438,18 @@ class $ConversionCheckpointsTable extends ConversionCheckpoints
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sourceSizeMeta = const VerificationMeta(
+    'sourceSize',
+  );
+  @override
+  late final GeneratedColumn<int> sourceSize = GeneratedColumn<int>(
+    'source_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _sourceFormatMeta = const VerificationMeta(
     'sourceFormat',
   );
@@ -1556,6 +1568,7 @@ class $ConversionCheckpointsTable extends ConversionCheckpoints
     jobId,
     sourcePath,
     sourceName,
+    sourceSize,
     sourceFormat,
     elementIndex,
     elementTotal,
@@ -1602,6 +1615,12 @@ class $ConversionCheckpointsTable extends ConversionCheckpoints
       );
     } else if (isInserting) {
       context.missing(_sourceNameMeta);
+    }
+    if (data.containsKey('source_size')) {
+      context.handle(
+        _sourceSizeMeta,
+        sourceSize.isAcceptableOrUnknown(data['source_size']!, _sourceSizeMeta),
+      );
     }
     if (data.containsKey('source_format')) {
       context.handle(
@@ -1708,6 +1727,10 @@ class $ConversionCheckpointsTable extends ConversionCheckpoints
         DriftSqlType.string,
         data['${effectivePrefix}source_name'],
       )!,
+      sourceSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_size'],
+      )!,
       sourceFormat: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source_format'],
@@ -1772,6 +1795,18 @@ class ConversionCheckpointEntry extends DataClass
   final String sourcePath;
   final String sourceName;
 
+  /// Ukuran file sumber dalam byte, 0 kalau belum diketahui.
+  ///
+  /// Disimpan karena inilah identitas dokumen yang STABIL. `sourcePath`
+  /// tidak bisa dipakai: isinya memuat prefix timestamp
+  /// (`1790839802384_nama.pdf`), jadi setiap impor ulang dokumen yang sama
+  /// menghasilkan path berbeda dan tidak ada yang bisa dijatuhkan.
+  ///
+  /// Pasangan `sourceName + sourceSize` stabil lintas impor ulang, dan
+  /// dua dokumen berbeda dengan nama sama tetap terpisah selama
+  /// ukurannya berbeda.
+  final int sourceSize;
+
   /// docx / pptx / xlsx / pdf. Dit menyimpan supaya service layer tidak
   /// perlu menebak dari ekstensi tiap kali.
   final String sourceFormat;
@@ -1821,6 +1856,7 @@ class ConversionCheckpointEntry extends DataClass
     required this.jobId,
     required this.sourcePath,
     required this.sourceName,
+    required this.sourceSize,
     required this.sourceFormat,
     required this.elementIndex,
     required this.elementTotal,
@@ -1838,6 +1874,7 @@ class ConversionCheckpointEntry extends DataClass
     map['job_id'] = Variable<String>(jobId);
     map['source_path'] = Variable<String>(sourcePath);
     map['source_name'] = Variable<String>(sourceName);
+    map['source_size'] = Variable<int>(sourceSize);
     map['source_format'] = Variable<String>(sourceFormat);
     map['element_index'] = Variable<int>(elementIndex);
     map['element_total'] = Variable<int>(elementTotal);
@@ -1856,6 +1893,7 @@ class ConversionCheckpointEntry extends DataClass
       jobId: Value(jobId),
       sourcePath: Value(sourcePath),
       sourceName: Value(sourceName),
+      sourceSize: Value(sourceSize),
       sourceFormat: Value(sourceFormat),
       elementIndex: Value(elementIndex),
       elementTotal: Value(elementTotal),
@@ -1878,6 +1916,7 @@ class ConversionCheckpointEntry extends DataClass
       jobId: serializer.fromJson<String>(json['jobId']),
       sourcePath: serializer.fromJson<String>(json['sourcePath']),
       sourceName: serializer.fromJson<String>(json['sourceName']),
+      sourceSize: serializer.fromJson<int>(json['sourceSize']),
       sourceFormat: serializer.fromJson<String>(json['sourceFormat']),
       elementIndex: serializer.fromJson<int>(json['elementIndex']),
       elementTotal: serializer.fromJson<int>(json['elementTotal']),
@@ -1897,6 +1936,7 @@ class ConversionCheckpointEntry extends DataClass
       'jobId': serializer.toJson<String>(jobId),
       'sourcePath': serializer.toJson<String>(sourcePath),
       'sourceName': serializer.toJson<String>(sourceName),
+      'sourceSize': serializer.toJson<int>(sourceSize),
       'sourceFormat': serializer.toJson<String>(sourceFormat),
       'elementIndex': serializer.toJson<int>(elementIndex),
       'elementTotal': serializer.toJson<int>(elementTotal),
@@ -1914,6 +1954,7 @@ class ConversionCheckpointEntry extends DataClass
     String? jobId,
     String? sourcePath,
     String? sourceName,
+    int? sourceSize,
     String? sourceFormat,
     int? elementIndex,
     int? elementTotal,
@@ -1928,6 +1969,7 @@ class ConversionCheckpointEntry extends DataClass
     jobId: jobId ?? this.jobId,
     sourcePath: sourcePath ?? this.sourcePath,
     sourceName: sourceName ?? this.sourceName,
+    sourceSize: sourceSize ?? this.sourceSize,
     sourceFormat: sourceFormat ?? this.sourceFormat,
     elementIndex: elementIndex ?? this.elementIndex,
     elementTotal: elementTotal ?? this.elementTotal,
@@ -1950,6 +1992,9 @@ class ConversionCheckpointEntry extends DataClass
       sourceName: data.sourceName.present
           ? data.sourceName.value
           : this.sourceName,
+      sourceSize: data.sourceSize.present
+          ? data.sourceSize.value
+          : this.sourceSize,
       sourceFormat: data.sourceFormat.present
           ? data.sourceFormat.value
           : this.sourceFormat,
@@ -1979,6 +2024,7 @@ class ConversionCheckpointEntry extends DataClass
           ..write('jobId: $jobId, ')
           ..write('sourcePath: $sourcePath, ')
           ..write('sourceName: $sourceName, ')
+          ..write('sourceSize: $sourceSize, ')
           ..write('sourceFormat: $sourceFormat, ')
           ..write('elementIndex: $elementIndex, ')
           ..write('elementTotal: $elementTotal, ')
@@ -1998,6 +2044,7 @@ class ConversionCheckpointEntry extends DataClass
     jobId,
     sourcePath,
     sourceName,
+    sourceSize,
     sourceFormat,
     elementIndex,
     elementTotal,
@@ -2016,6 +2063,7 @@ class ConversionCheckpointEntry extends DataClass
           other.jobId == this.jobId &&
           other.sourcePath == this.sourcePath &&
           other.sourceName == this.sourceName &&
+          other.sourceSize == this.sourceSize &&
           other.sourceFormat == this.sourceFormat &&
           other.elementIndex == this.elementIndex &&
           other.elementTotal == this.elementTotal &&
@@ -2033,6 +2081,7 @@ class ConversionCheckpointsCompanion
   final Value<String> jobId;
   final Value<String> sourcePath;
   final Value<String> sourceName;
+  final Value<int> sourceSize;
   final Value<String> sourceFormat;
   final Value<int> elementIndex;
   final Value<int> elementTotal;
@@ -2048,6 +2097,7 @@ class ConversionCheckpointsCompanion
     this.jobId = const Value.absent(),
     this.sourcePath = const Value.absent(),
     this.sourceName = const Value.absent(),
+    this.sourceSize = const Value.absent(),
     this.sourceFormat = const Value.absent(),
     this.elementIndex = const Value.absent(),
     this.elementTotal = const Value.absent(),
@@ -2064,6 +2114,7 @@ class ConversionCheckpointsCompanion
     required String jobId,
     required String sourcePath,
     required String sourceName,
+    this.sourceSize = const Value.absent(),
     required String sourceFormat,
     this.elementIndex = const Value.absent(),
     this.elementTotal = const Value.absent(),
@@ -2085,6 +2136,7 @@ class ConversionCheckpointsCompanion
     Expression<String>? jobId,
     Expression<String>? sourcePath,
     Expression<String>? sourceName,
+    Expression<int>? sourceSize,
     Expression<String>? sourceFormat,
     Expression<int>? elementIndex,
     Expression<int>? elementTotal,
@@ -2101,6 +2153,7 @@ class ConversionCheckpointsCompanion
       if (jobId != null) 'job_id': jobId,
       if (sourcePath != null) 'source_path': sourcePath,
       if (sourceName != null) 'source_name': sourceName,
+      if (sourceSize != null) 'source_size': sourceSize,
       if (sourceFormat != null) 'source_format': sourceFormat,
       if (elementIndex != null) 'element_index': elementIndex,
       if (elementTotal != null) 'element_total': elementTotal,
@@ -2119,6 +2172,7 @@ class ConversionCheckpointsCompanion
     Value<String>? jobId,
     Value<String>? sourcePath,
     Value<String>? sourceName,
+    Value<int>? sourceSize,
     Value<String>? sourceFormat,
     Value<int>? elementIndex,
     Value<int>? elementTotal,
@@ -2135,6 +2189,7 @@ class ConversionCheckpointsCompanion
       jobId: jobId ?? this.jobId,
       sourcePath: sourcePath ?? this.sourcePath,
       sourceName: sourceName ?? this.sourceName,
+      sourceSize: sourceSize ?? this.sourceSize,
       sourceFormat: sourceFormat ?? this.sourceFormat,
       elementIndex: elementIndex ?? this.elementIndex,
       elementTotal: elementTotal ?? this.elementTotal,
@@ -2160,6 +2215,9 @@ class ConversionCheckpointsCompanion
     }
     if (sourceName.present) {
       map['source_name'] = Variable<String>(sourceName.value);
+    }
+    if (sourceSize.present) {
+      map['source_size'] = Variable<int>(sourceSize.value);
     }
     if (sourceFormat.present) {
       map['source_format'] = Variable<String>(sourceFormat.value);
@@ -2203,6 +2261,7 @@ class ConversionCheckpointsCompanion
           ..write('jobId: $jobId, ')
           ..write('sourcePath: $sourcePath, ')
           ..write('sourceName: $sourceName, ')
+          ..write('sourceSize: $sourceSize, ')
           ..write('sourceFormat: $sourceFormat, ')
           ..write('elementIndex: $elementIndex, ')
           ..write('elementTotal: $elementTotal, ')
@@ -2994,6 +3053,7 @@ typedef $$ConversionCheckpointsTableCreateCompanionBuilder =
       required String jobId,
       required String sourcePath,
       required String sourceName,
+      Value<int> sourceSize,
       required String sourceFormat,
       Value<int> elementIndex,
       Value<int> elementTotal,
@@ -3011,6 +3071,7 @@ typedef $$ConversionCheckpointsTableUpdateCompanionBuilder =
       Value<String> jobId,
       Value<String> sourcePath,
       Value<String> sourceName,
+      Value<int> sourceSize,
       Value<String> sourceFormat,
       Value<int> elementIndex,
       Value<int> elementTotal,
@@ -3045,6 +3106,11 @@ class $$ConversionCheckpointsTableFilterComposer
 
   ColumnFilters<String> get sourceName => $composableBuilder(
     column: $table.sourceName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sourceSize => $composableBuilder(
+    column: $table.sourceSize,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3123,6 +3189,11 @@ class $$ConversionCheckpointsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sourceSize => $composableBuilder(
+    column: $table.sourceSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get sourceFormat => $composableBuilder(
     column: $table.sourceFormat,
     builder: (column) => ColumnOrderings(column),
@@ -3193,6 +3264,11 @@ class $$ConversionCheckpointsTableAnnotationComposer
 
   GeneratedColumn<String> get sourceName => $composableBuilder(
     column: $table.sourceName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sourceSize => $composableBuilder(
+    column: $table.sourceSize,
     builder: (column) => column,
   );
 
@@ -3286,6 +3362,7 @@ class $$ConversionCheckpointsTableTableManager
                 Value<String> jobId = const Value.absent(),
                 Value<String> sourcePath = const Value.absent(),
                 Value<String> sourceName = const Value.absent(),
+                Value<int> sourceSize = const Value.absent(),
                 Value<String> sourceFormat = const Value.absent(),
                 Value<int> elementIndex = const Value.absent(),
                 Value<int> elementTotal = const Value.absent(),
@@ -3301,6 +3378,7 @@ class $$ConversionCheckpointsTableTableManager
                 jobId: jobId,
                 sourcePath: sourcePath,
                 sourceName: sourceName,
+                sourceSize: sourceSize,
                 sourceFormat: sourceFormat,
                 elementIndex: elementIndex,
                 elementTotal: elementTotal,
@@ -3318,6 +3396,7 @@ class $$ConversionCheckpointsTableTableManager
                 required String jobId,
                 required String sourcePath,
                 required String sourceName,
+                Value<int> sourceSize = const Value.absent(),
                 required String sourceFormat,
                 Value<int> elementIndex = const Value.absent(),
                 Value<int> elementTotal = const Value.absent(),
@@ -3333,6 +3412,7 @@ class $$ConversionCheckpointsTableTableManager
                 jobId: jobId,
                 sourcePath: sourcePath,
                 sourceName: sourceName,
+                sourceSize: sourceSize,
                 sourceFormat: sourceFormat,
                 elementIndex: elementIndex,
                 elementTotal: elementTotal,

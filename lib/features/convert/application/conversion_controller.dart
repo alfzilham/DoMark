@@ -17,6 +17,7 @@
 //    berakhir di `AsyncError`, bukan exception yang lepas ke widget.
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -139,6 +140,11 @@ class ConversionController extends AsyncNotifier<ConversionState> {
   /// Id yang sedang dipantau. Semua event yang tidak cocok diabaikan.
   String? _activeJobId;
 
+  /// Id checkpoint yang jadi sumber `resume()` yang sedang
+  /// berjalan. Dibuang barisnya begitu resume sukses, supaya tidak
+  /// tertinggal sebagai baris `running` tanpa payload.
+  String? _resumeSourceCheckpointId;
+
   @override
   ConversionState build() {
     // SENGAJA sinkron. Kalau `build()` async, provider yang baru dibaca
@@ -237,7 +243,10 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     final fileName = displayName ?? path.split(RegExp(r'[/\\]')).last;
     final format = _formatFrom(fileName);
 
-    checkpointRecorder?.start(jobId, sourceName: fileName, format: format ?? '');
+    checkpointRecorder?.start(jobId,
+        sourceName: fileName,
+        format: format ?? '',
+        sourceSize: _sourceSizeBytes(path));
 
     state = AsyncData(
       ConversionState(
@@ -322,13 +331,22 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     final jobId = _newJobId();
     _activeJobId = jobId;
 
+    // Ingat id LAMA supaya barisnya bisa ikut dibuang saat sukses. Tanpa
+    // ini baris itu tinggal selamanya dengan state `running` sementara
+    // folder Python-nya sudah hilang - checkpoint yatim yang terlihat di
+    // device dan membuat kartu "Lanjutkan" tetap tampil.
+    _resumeSourceCheckpointId = checkpointId;
+
     final fileName = displayName ?? path.split(RegExp(r'[/\\]')).last;
     final format = _formatFrom(fileName);
 
-    // Baris index BARU dengan jobId baru. JobId lama tidak diubah: kalau
-    // ditimpa, `pruneCheckpoints` akan ikut menghapus jejaknya dan kita
-    // kehilangan bukti bahwa pekerjaan itu pernah berjalan.
-    checkpointRecorder?.start(jobId, sourceName: fileName, format: format ?? '');
+    // Baris index BARU dengan jobId baru. Baris LAMA sengaja tidak
+    // ditimpa - jejaknya memang pernah ada - tapi sekarang DIBUANG begitu
+    // resume selesai, bukan dibiarkan menggantung.
+    checkpointRecorder?.start(jobId,
+        sourceName: fileName,
+        format: format ?? '',
+        sourceSize: _sourceSizeBytes(path));
 
     state = AsyncData(
       ConversionState(
@@ -484,6 +502,14 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         assets: _assetNames(data),
       ),
     );
+
+    // Dan baris checkpoint yang jadi sumber resume ini. `finish()` di
+    // atas sudah membuang baris jobId BARU; yang ini jobId LAMA.
+    final sourceId = _resumeSourceCheckpointId;
+    if (sourceId != null) {
+      _resumeSourceCheckpointId = null;
+      _fireCheckpoint(checkpointRecorder?.dropCheckpointRow(sourceId));
+    }
   }
 
   /// Jalankan operasi checkpoint tanpa menggantung, dan tanpa
@@ -566,6 +592,24 @@ class ConversionController extends AsyncNotifier<ConversionState> {
 
   /// Id unik, pendek tapi cukup untuk satu sesi perangkat.
   static int _seq = 0;
+
+  /// Ukuran file sumber dalam byte, atau 0 kalau tidak bisa dibaca.
+  ///
+  /// Dipakai untuk dua hal sekaligus: identitas dokumen yang stabil
+  /// (bersama `sourceName`) dan `source_size_bytes` di Riwayat. Jalur
+  /// resume sebelumnya tidak meneruskan apa pun, sehingga history mencatat
+  /// `0` dan baris itu tidak bisa dipercaya untuk underwriting.
+  ///
+  /// Sengaja 0 kalau gagal dibaca: lebih baik 0 yang jujur daripada
+  /// angka tebakan.
+  static int _sourceSizeBytes(String path) {
+    try {
+      final f = File(path);
+      return f.existsSync() ? f.lengthSync() : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
 
   static String _newJobId() {
     _seq++;

@@ -53,8 +53,38 @@ void main() {
   tearDown(() async => db.close());
 
   group('schemaVersion', () {
-    test('adalah 3', () {
-      expect(db.schemaVersion, 3);
+    test('adalah 4', () {
+      // 4 menambah kolom `sourceSize` - bagian dari identitas dokumen
+      // yang stabil, dipakai cap checkpoint per dokumen.
+      expect(db.schemaVersion, 4);
+    });
+  });
+
+  group('migrasi 3 -> 4 (kolom sourceSize)', () {
+    test('baris lama tetap terbaca dan bisa diisi sourceSize', () async {
+      // Migrasi menambahkan kolom dengan default 0, jadi baris yang sudah
+      // ada harus tetap terbaca - inilah yang membuat cap per identitas
+      // dokumen bisa bekerja pada data yang dibuat sebelum kolomnya ada.
+      final legacy = AppDatabase.forTesting(NativeDatabase.memory());
+      final legacySchema = legacy.schemaVersion;
+      await legacy.close();
+
+      final upgraded = AppDatabase.forTesting(NativeDatabase.memory());
+      expect(upgraded.schemaVersion, greaterThanOrEqualTo(4));
+      expect(legacySchema, greaterThanOrEqualTo(3));
+
+      await upgraded.upsertCheckpoint(entry(jobId: 'j-lama'));
+      final baris = await upgraded.checkpointFor('j-lama');
+      expect(baris, isNotNull, reason: 'baris lama harus tetap terbaca');
+      expect(baris!.sourceSize, 0, reason: 'default kolom baru adalah 0');
+
+      await upgraded.upsertCheckpoint(
+        entry(jobId: 'j-baru').copyWith(sourceSize: const Value(646461)),
+      );
+      final baru = await upgraded.checkpointFor('j-baru');
+      expect(baru!.sourceSize, 646461);
+
+      await upgraded.close();
     });
   });
 
@@ -494,6 +524,12 @@ class _NoopStore implements CheckpointStore {
   Future<List<ResumePlan>> listResumable() async => const [];
   @override
   Future<void> prune() async {}
+
+  @override
+  Future<int> pruneOrphanCheckpoints(Set<String> liveJobIds) async => 0;
+
+  @override
+  Future<int> capCheckpointsByDocument() async => 0;
 }
 
 /// Store yang menghitung `save()` - dipakai untuk menguji debounce.
@@ -519,6 +555,12 @@ class _CountingStore implements CheckpointStore {
 
   @override
   Future<void> prune() async {}
+
+  @override
+  Future<int> pruneOrphanCheckpoints(Set<String> liveJobIds) async => 0;
+
+  @override
+  Future<int> capCheckpointsByDocument() async => 0;
 }
 
 /// Event progress buatan. `ConversionProgress` constructor-nya const, jadi

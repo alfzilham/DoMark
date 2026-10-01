@@ -99,6 +99,12 @@ class _MemoryStore implements CheckpointStore {
 
   @override
   Future<void> prune() async {}
+
+  @override
+  Future<int> pruneOrphanCheckpoints(Set<String> liveJobIds) async => 0;
+
+  @override
+  Future<int> capCheckpointsByDocument() async => 0;
 }
 
 /// Mempompa provider dengan override yang diberikan, lalu mengembalikan

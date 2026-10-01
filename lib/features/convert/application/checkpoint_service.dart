@@ -51,12 +51,21 @@ class ResumePlan {
     required this.markdownSoFar,
     required this.assets,
     required this.updatedAt,
+    this.sourceSize = 0,
   });
 
   final String jobId;
   final String sourceName;
   final String format;
   final String stage;
+
+  /// Ukuran file sumber, 0 kalau belum diketahui.
+  ///
+  /// Disimpan di Drift karena inilah identitas dokumen yang stabil, dan
+  /// juga karena `conversion_history` butuh nilai yang sama - jalur resume
+  /// sebelumnya mencatat `source_size_bytes=0` sehingga baris history
+  /// tidak bisa dipercaya.
+  final int sourceSize;
 
   /// 0..1000
   final int permille;
@@ -103,6 +112,15 @@ abstract class CheckpointStore {
   Future<void> remove(String jobId);
   Future<List<ResumePlan>> listResumable();
   Future<void> prune();
+
+  /// Buang baris yang tidak punya payload Python lagi.
+  ///
+  /// Mengembalikan jumlah baris yang dihapus.
+  Future<int> pruneOrphanCheckpoints(Set<String> liveJobIds);
+
+  /// Buang semua baris kecuali yang terbaru untuk tiap
+  /// `(sourceName, sourceSize)`. Mengembalikan jumlah yang dihapus.
+  Future<int> capCheckpointsByDocument();
 }
 
 /// Cara [CheckpointRecorder] mendapatkan store-nya.
@@ -191,6 +209,16 @@ class DriftCheckpointStore implements CheckpointStore {
 
   @override
   Future<void> prune() => db.pruneCheckpoints();
+
+  @override
+  Future<int> capCheckpointsByDocument() {
+    return db.capCheckpointsByDocument();
+  }
+
+  @override
+  Future<int> pruneOrphanCheckpoints(Set<String> liveJobIds) {
+    return db.pruneOrphanCheckpoints(liveJobIds);
+  }
 
   static ResumePlan _toPlan(ConversionCheckpointEntry row) {
     List<String> assets;
@@ -339,6 +367,50 @@ final resumableJobsProvider = FutureProvider<List<ResumableJob>>((ref) async {
   if (!listing.isUsable) return const [];
   final byId = {for (final j in listing.jobs) j.id: j};
 
+  // Bersihkan yang yatim SEBELUM menyaring. Titik ini sudah memegang
+  // kedua informasi yang dibutuhkan: baris di Drift dan daftar payload
+  // yang benar-benar ada di Python. Baris tanpa payload tidak dapat
+  // dilanjutkan, jadi membawanya hanya menambah baris yang tidak pernah
+  // terlihat user tapi tetap memenuhi tabel.
+  //
+  // Dilaporkan lewat `debugPrint` supaya ANGKANYA bisa dibaca di logcat,
+  // bukan hanya "sudah bersih".
+  final live = byId.keys.toSet();
+  final orphans = plans.where((p) => !live.contains(p.jobId)).length;
+  if (orphans > 0) {
+    try {
+      final removed = await store.pruneOrphanCheckpoints(live);
+      debugPrint(
+        '[checkpoint] prune yatim: $removed baris dihapus '
+        '($orphans drifted, payload Python tidak ada)',
+      );
+    } catch (e) {
+      // Membersihkan checkpoint adalah pelengkap, bukan hasil. Kegagalan
+      // di sini tidak boleh menjatuhkan tampilan Home.
+      debugPrint('[checkpoint] prune yatim gagal: $e');
+    }
+  }
+
+
+    // Cap per identitas dokumen: 1 baris per (sourceName, sourceSize),
+    // terbaru dipertahankan.
+    //
+    // Identitasnya BUKAN sourcePath. Path memuat prefix timestamp
+    // (`1790839802384_nama.pdf`), jadi setiap impor ulang dokumen yang sama
+    // menghasilkan path berbeda dan cap per path tidak akan menjatuhkan
+    // apa pun - terlihat di device, di mana 31 percobaan pada satu dokumen
+    // menjadi 31 baris utuh.
+    //
+    // Batas 1 per dokumen dipilih karena kegagalan sementara - Python belum
+    // siap - justru yang paling butuh titik kembali.
+    final capped = await store.capCheckpointsByDocument();
+    if (capped > 0) {
+      debugPrint(
+        '[checkpoint] cap per dokumen: $capped baris dihapus '
+        '(duplikat identitas, terbaru dipertahankan)',
+      );
+    }
+
   final out = <ResumableJob>[];
   for (final plan in plans) {
     final job = byId[plan.jobId];
@@ -431,6 +503,7 @@ class CheckpointRecorder {
   String? _jobId;
   String _sourceName = '';
   String _format = '';
+  int _sourceSize = 0;
   Timer? _debounce;
 
   // Pernahkah event progress pertama untuk satu pekerjaan flushing
@@ -456,11 +529,13 @@ class CheckpointRecorder {
     String jobId, {
     required String sourceName,
     required String format,
+    int sourceSize = 0,
   }) {
     stop();
     _jobId = jobId;
     _sourceName = sourceName;
     _format = format;
+    _sourceSize = sourceSize;
     _markdown = '';
     _assets = const <String>[];
     _lastStage = 'parse';
@@ -541,6 +616,22 @@ class CheckpointRecorder {
     await s.save(plan);
   }
 
+  /// Buang baris checkpoint milik [jobId] di Drift.
+  ///
+  /// Dipakai untuk membersihkan baris checkpoint SEBELUM resume - yang
+  /// punya `jobId` berbeda dari baris yang sedang dibuat.
+  ///
+  /// Kenapa perlu: `resume()` memakai jobId BARU (menandai ini pekerjaan
+  /// kedua, bukan kelanjutan pekerjaan yang sama), jadi `finish()` hanya
+  /// membuang baris baru itu. Baris lama akan tertinggal sebagai baris
+  /// `running` tanpa payload - persis checkpoint yatim yang terlihat di
+  /// device setelah resume yang berhasil.
+  Future<void> dropCheckpointRow(String jobId) async {
+    final s = await store();
+    if (s == null) return;
+    await s.remove(jobId);
+  }
+
   /// Plan berjalan saat ini, atau null kalau tidak ada pekerjaan aktif.
   ResumePlan? currentPlan() {
     final jobId = _jobId;
@@ -556,6 +647,7 @@ class CheckpointRecorder {
       markdownSoFar: _markdown,
       assets: _assets,
       updatedAt: DateTime.now(),
+      sourceSize: _sourceSize,
     );
   }
 

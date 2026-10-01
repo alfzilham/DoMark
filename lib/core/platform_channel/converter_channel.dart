@@ -524,6 +524,7 @@ class ResumableJob {
     required this.elementTotal,
     required this.permille,
     required this.workMs,
+    this.sourceSize = 0,
   });
 
   /// Null kalau salah satu field wajib tidak terbaca. Dict dari native
@@ -557,6 +558,13 @@ class ResumableJob {
   /// Kerja yang sudah lewat di dalam page loop, dalam milidetik.
   /// INI angka yang dipakai untuk ambang, bukan `permille`.
   final double workMs;
+
+  /// Ukuran file sumber dalam byte, 0 kalau belum diketahui.
+  ///
+  /// Bagian dari identitas dokumen yang stabil: bersama [sourceName] ia
+  /// bertahan lintas impor ulang, sementara [sourcePath] tidak karena
+  /// prefix timestamp-nya.
+  final int sourceSize;
 
   int get percent => (permille / 10).clamp(0, 100).toInt();
 

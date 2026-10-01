@@ -183,6 +183,18 @@ class ConversionCheckpoints extends Table {
 
   TextColumn get sourceName => text()();
 
+  /// Ukuran file sumber dalam byte, 0 kalau belum diketahui.
+  ///
+  /// Disimpan karena inilah identitas dokumen yang STABIL. `sourcePath`
+  /// tidak bisa dipakai: isinya memuat prefix timestamp
+  /// (`1790839802384_nama.pdf`), jadi setiap impor ulang dokumen yang sama
+  /// menghasilkan path berbeda dan tidak ada yang bisa dijatuhkan.
+  ///
+  /// Pasangan `sourceName + sourceSize` stabil lintas impor ulang, dan
+  /// dua dokumen berbeda dengan nama sama tetap terpisah selama
+  /// ukurannya berbeda.
+  IntColumn get sourceSize => integer().withDefault(const Constant(0))();
+
   /// docx / pptx / xlsx / pdf. Dit menyimpan supaya service layer tidak
   /// perlu menebak dari ekstensi tiap kali.
   TextColumn get sourceFormat => text()();
@@ -248,7 +260,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -263,6 +275,17 @@ class AppDatabase extends _$AppDatabase {
         // proses gagal, SPEC.md section 4). Tabel BARU, jadi tidak ada
         // data lama yang harus dimigrasi - `createTable` cukup.
         await m.createTable(conversionCheckpoints);
+      }
+      if (from < 4) {
+        // Ukuran sumber. Diperlukan sebagai bagian dari identitas
+        // dokumen: tanpa itu, dua impor ulang dokumen yang sama tidak
+        // bisa dibedakan dari dokumen berbeda yang kebetulan - dan
+        // `sourcePath` tidak bisa dipakai karena prefix timestamp-nya
+        // berubah tiap impor.
+        //
+        // Kolom BARU dengan default 0, jadi baris lama tetap terbaca.
+        await m.addColumn(conversionCheckpoints,
+            conversionCheckpoints.sourceSize);
       }
     },
     beforeOpen: (details) async {
@@ -380,6 +403,64 @@ class AppDatabase extends _$AppDatabase {
                 CheckpointState.cancelled.stored]) &
               t.updatedAt.isSmallerThanValue(cutoff)))
         .go();
+  }
+
+  /// Buang semua baris kecuali yang terbaru untuk tiap
+  /// `(sourceName, sourceSize)`.
+  ///
+  /// Mengembalikan jumlah baris yang dihapus, supaya hasilnya bisa
+  /// dilaporkan sebagai angka.
+  ///
+  /// Kenapa identitasnya BUKAN `sourcePath`: `sourcePath` memuat prefix
+  /// timestamp (`1790839802384_nama.pdf`), jadi setiap impor ulang
+  /// dokumen yang sama menghasilkan path berbeda. Cap per path tidak akan
+  /// menjatuhkan apa pun - terlihat di device, di mana 31 percobaan pada
+  /// satu dokumen dengan 31 path berbeda menjadi 31 baris utuh.
+  ///
+  /// Yang dipertahankan adalah baris dengan `updatedAt` terbaru, karena
+  /// itulah yang paling banyak progresnya.
+  Future<int> capCheckpointsByDocument() async {
+    final all = await select(conversionCheckpoints).get();
+    final newest = <String, ConversionCheckpointEntry>{};
+    for (final row in all) {
+      final key = '${row.sourceName}\u0000${row.sourceSize}';
+      final current = newest[key];
+      if (current == null ||
+          row.updatedAt.isAfter(current.updatedAt)) {
+        newest[key] = row;
+      }
+    }
+    final drop = all
+        .where((row) => newest['${row.sourceName}\u0000${row.sourceSize}']
+                ?.jobId !=
+            row.jobId)
+        .map((row) => row.jobId)
+        .toList();
+    if (drop.isEmpty) return 0;
+    return (delete(conversionCheckpoints)..where((t) => t.jobId.isIn(drop)))
+        .go();
+  }
+
+  /// Buang baris checkpoint yang TIDAK punya payload Python lagi.
+  ///
+  /// Mengembalikan jumlah baris yang dihapus, supaya hasilnya bisa
+  /// dilaporkan sebagai angka dan bukan "sudah bersih".
+  ///
+  /// Kenapa butuh terpisah dari [pruneCheckpoints]: prune itu hanya
+  /// melihat UMUR dan state `done`/`cancelled`. Baris yatim ber-state
+  /// `running` atau `failed` dan umurnya bisa baru, jadi prune tidak
+  /// pernah menyentuhnya - padahal isinya sudah tidak bisa dipakai.
+  ///
+  /// [liveJobIds] adalah daftar `jobId` yang benar-benar ada payload-nya
+  /// di sisi Python. Sumber kebenaran tetap Python: tanpa payload, baris
+  /// Drift tidak dapat dilanjutkan, dan `resumableJobsProvider` sudah
+  /// membuangnya lewat syarat kedua.
+  Future<int> pruneOrphanCheckpoints(Set<String> liveJobIds) {
+    final query = delete(conversionCheckpoints);
+    if (liveJobIds.isNotEmpty) {
+      query.where((t) => t.jobId.isNotIn(liveJobIds));
+    }
+    return query.go();
   }
 
   // ---------------------------------------------------------------- queries

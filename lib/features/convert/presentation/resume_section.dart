@@ -190,6 +190,7 @@ class _ResumeCard extends ConsumerWidget {
     // daftar penuh adalah pekerjaan terpisah, dan tampilan untuk beberapa
     // kartu sekaligus bisa dikerjakan terpisah.
     final job = jobs.first;
+    final busy = ref.watch(homeResumeInFlightProvider);
 
     return AppCard(
       child: Column(
@@ -222,13 +223,17 @@ class _ResumeCard extends ConsumerWidget {
           AppButton(
             label: 'Lanjutkan',
             icon: LucideIcons.play,
-            onPressed: () => _resume(context, ref, job),
+            // NON-AKTIF selama resume berjalan. Tombol yang bisa ditekan
+            // tanpa efek apa pun adalah penyebab user menekan 31 kali:
+            // tekan pertama berhasil, lalu tidak ada umpan balik sama
+            // sekali, jadi user menekan lagi dan seterusnya.
+            onPressed: busy ? null : () => _resume(context, ref, job),
           ),
           const SizedBox(height: AppSpacing.xs),
           AppButton(
             label: 'Abaikan',
             variant: AppButtonVariant.secondary,
-            onPressed: () => _abandon(context, ref, job),
+            onPressed: busy ? null : () => _abandon(context, ref, job),
           ),
         ],
       ),
@@ -278,11 +283,42 @@ class _ResumeCard extends ConsumerWidget {
 /// dan supaya tes bisa menggantinya tanpa menyentuh channel native.
 final resumeLauncherProvider = Provider<Future<void> Function(ResumableJob)>(
   (ref) => (job) async {
-    final flow = ref.read(convertFlowProvider.notifier);
-    await flow.resumeJob(
-      path: job.sourcePath,
-      checkpointId: job.id,
-      displayName: job.sourceName,
-    );
+    // Nyalakan penanda SEBELUM menjalankan alur. Listener navigasi di
+    // Home membaca penanda ini, dan `resumeJob()` baru mengubah stage ke
+    // `done`/`failed` SESUDAH konversi selesai - jadi penanda harus hidup
+    // selama itu.
+    ref.read(homeResumeInFlightProvider.notifier).markBusy(true);
+    try {
+      final flow = ref.read(convertFlowProvider.notifier);
+      await flow.resumeJob(
+        path: job.sourcePath,
+        checkpointId: job.id,
+        displayName: job.sourceName,
+        sourceSize: job.sourceSize,
+      );
+    } finally {
+      ref.read(homeResumeInFlightProvider.notifier).markBusy(false);
+    }
   },
 );
+
+/// Benar saat ada resume yang **dijalankan dari Home**.
+///
+/// Kenapa perlu flag dan tidak cukup melihat `stage` saja: `Home` dan
+/// `ConfirmConvertPage` sama-sama tetap hidup di nav stack saat user
+/// mengonversi lewat picker. Tanpa flag, satu konversi yang selesai akan
+/// menavigate DUA kali: sekali dari halaman konfirmasi, sekali lagi dari
+/// Home yang ada di bawahnya - dan user melihat halaman hasil dua kali
+/// berturut-turut.
+class _HomeResumeInFlight extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Setter eksplisit. `state` sendiri `protected`, jadi menulisnya dari
+  /// luar kelas tidak bisa - supaya perubahan status ini terlihat sebagai
+  /// keputusan, bukan penulisan diam-diam.
+  void markBusy(bool value) => state = value;
+}
+
+final homeResumeInFlightProvider =
+    NotifierProvider<_HomeResumeInFlight, bool>(_HomeResumeInFlight.new);

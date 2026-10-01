@@ -24,6 +24,7 @@
 // paling membuang waktu dan kesabaran.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -229,6 +230,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     required String path,
     required String checkpointId,
     String? displayName,
+    int sourceSize = 0,
   }) async {
     state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
 
@@ -279,7 +281,12 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       copiedBytes: 0,
       copyMillis: 0,
     );
-    final historyId = await _saveHistory(synthetic, converted);
+    final historyId = await _saveHistory(
+      synthetic,
+      converted,
+      fallbackSourceSize:
+          sourceSize > 0 ? sourceSize : _fileSizeOf(path),
+    );
     state = state.copyWith(
       stage: FlowStage.done,
       conversion: result,
@@ -443,10 +450,21 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
   }
 
   /// Simpan satu entry Riwayat.
+  /// Ukuran file di disk, atau 0 kalau tidak bisa dibaca.
+  static int _fileSizeOf(String path) {
+    try {
+      final f = File(path);
+      return f.existsSync() ? f.lengthSync() : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<int?> _saveHistory(
     ImportedDocument doc,
-    ConversionState converted,
-  ) async {
+    ConversionState converted, {
+    int fallbackSourceSize = 0,
+  }) async {
     try {
       final db = await ref.read(databaseProvider.future);
       final output = converted.outputPath;
@@ -457,7 +475,13 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         outputType: output != null && output.endsWith('.zip') ? 'zip' : 'md',
         characterCount: converted.markdown?.length ?? 0,
         assetCount: converted.imageCount,
-        sourceSizeBytes: doc.copiedBytes,
+        // `copiedBytes` 0 pada jalur resume: dokumennya disintesis dari
+        // checkpoint, bukan disalin lewat picker. Tanpa cadangan ini,
+        // history mencatat `source_size_bytes=0` dan baris itu tidak
+        // bisa dipercaya untuk underwriting.
+        sourceSizeBytes: doc.copiedBytes > 0
+            ? doc.copiedBytes
+            : fallbackSourceSize,
       );
     } catch (e) {
       // Hasil konversi tetap sahih walau gagal masuk daftar. Riwayat

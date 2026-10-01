@@ -24,11 +24,13 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
+import '../../convert/application/checkpoint_service.dart';
 import '../../convert/application/convert_flow_controller.dart';
 import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_entry_line.dart';
 import '../../onboarding/domain/user_role.dart';
 import 'confirm_convert_page.dart';
+import 'convert_result_page.dart';
 import 'resume_section.dart';
 
 class ConvertPage extends ConsumerWidget {
@@ -39,6 +41,7 @@ class ConvertPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    _listenForHomeResumeResult(context, ref);
     final colors = context.colors;
     final profile = ref.watch(currentProfileProvider).value;
 
@@ -166,6 +169,43 @@ class ConvertPage extends ConsumerWidget {
     }
     return role.label;
   }
+}
+
+/// Navigasi ke halaman hasil setelah resume dari Home selesai.
+///
+/// INI YANG SEBELUMNYA TIDAK ADA, dan Ketiadaan inilah yang membuat user
+/// menekan "Lanjutkan" 31 kali. Rantainya berjalan, konversi selesai,
+/// checkpoint terbuang - tapi `Home` tidak punya satu pun `ref.listen`,
+/// jadi tidak ada navigasi, tidak ada snackbar, tidak ada apa pun. Tekan
+/// pertama berhasil dan user tidak punya cara apa pun untuk mengetahuinya.
+///
+/// Bentuknya sama persis dengan listener di `confirm_convert_page.dart`,
+/// dan disalin ke sana dengan alasan yang sama: `ref.listen` di dalam
+/// `build` dijamin Riverpod hanya dipanggil saat nilai benar-benar berubah,
+/// jadi halaman hasil tidak akan ter-push dua kali.
+///
+/// `homeResumeInFlightProvider` membatasi ini ke resume yang benar-benar
+/// dimulai dari Home. Tanpa itu, `Home` masih hidup di nav stack saat user
+/// mengonversi lewat picker dan akan menavigate kedua kali.
+void _listenForHomeResumeResult(BuildContext context, WidgetRef ref) {
+  ref.listen<ConvertFlowState>(convertFlowProvider, (prev, next) {
+    if (prev?.stage == next.stage) return;
+    if (next.stage != FlowStage.done && next.stage != FlowStage.failed) {
+      return;
+    }
+    if (!ref.read(homeResumeInFlightProvider)) return;
+
+    // Kegagalan juga dipush, sama seperti di halaman konfirmasi: user
+    // menekan "Lanjutkan", lalu berhak tahu apa yang terjadi - termasuk
+    // bahwa payload-nya sudah hilang.
+    // Kartu harus hilang begitu pekerjaan selesai. Kalau tidak, user
+    // kembali ke Home dan menemukan kartu yang menunjuk ke payload yang
+    // sudah dibuang - persis kondisi yatim yang ditemukan di device.
+    ref.invalidate(resumableJobsProvider);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()),
+    );
+  });
 }
 
 class _HomeHeader extends StatelessWidget {
