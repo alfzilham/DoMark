@@ -1384,6 +1384,179 @@ mencetak "save() meneruskan sourceSize" mencetak dari **cabang fallback** -
 cabang yang justru berjalan ketika polanya tidak cocok. Proses yang
 menghasilkan pesan, bukan hasilnya, yang dijadikan bukti.
 
+
+#### TEMUAN (sudah ditutup): timeout native membuat provider macet, bukan error - dua lapis pemulihan
+
+Status: **DITUTUP di host, belum diverifikasi di perangkat.** Dua lapis
+dipasang: retry berbatas untuk `TimeoutException`, dan auto-invalidate saat
+aplikasi kembali dari background. Nol konversi dijalankan di perangkat -
+sisa kuota device 1 dari 2, dan keputusan ada di tangan user.
+
+##### Akar masalahnya
+
+Gejala yang dilaporkan: satu timeout -> provider resume masuk error -> kartu
+"Lanjutkan" tidak muncul lagi sampai aplikasi ditutup. Chaquopy cold start
+yang lambat tapi tidak menggantung (12 detik di perangkat lambat) berarti
+tidak ada kartu sama sekali.
+
+Pengukuran di host menunjukkan keadaan sebenarnya lebih spesifik, dan lebih
+buruk dari laporan:
+
+Riverpod 3.4.3 memperlakukan `TimeoutException` KHUSUS. `FutureProvider`
+yang future-nya gagal dengan `TimeoutException` **tidak pernah bergerak ke
+`AsyncError`**. Ia macet di `AsyncLoading` dengan error menempel di dalamnya,
+selamanya.
+
+Terukur, bukan diasumsikan - empat kasus, `riverpod 3.4.3`:
+
+| kasus | urutan state | hasil |
+| --- | --- | --- |
+| `FutureProvider` melempar `StateError` | `AsyncLoading` -> `AsyncError` | normal |
+| provider dependen, `StateError` | `AsyncLoading` -> `AsyncError` | normal |
+| `FutureProvider` melempar `TimeoutException` | `AsyncLoading` -> `AsyncLoading` | **MACET** |
+| future di-`.timeout()` lalu ditolak | `AsyncLoading` -> `AsyncLoading` | **MACET** |
+
+Dua kasus pertama membuktikan Riverpod-nya sehat; dua terakhir membuktikan
+khususnya `TimeoutException`. Efeknya ke produksi: `AsyncValue.isLoading`
+bernilai `true` selama selamanya, jadi `ResumeSection` merender
+`SizedBox.shrink()` dan tidak pernah menunjukkan apa pun. Satu-satunya
+petunjuk yang pernah sampai ke logcat adalah `resumeStuckAfter` (8 detik) yang
+melaporkannya sebagai "macet". Tidak ada error yang terlihat, karena memang
+tidak ada error - hanya loading yang tidak pernah selesai.
+
+##### Dua lapis yang dipasang
+
+**Lapis 1 - retry BERBATAS** (`lib/core/platform_channel/native_call_retry.dart`).
+`TimeoutException` diperlakukan sebagai "belum siap", bukan jawaban final.
+Chaquopy cold start yang menjawab di detik ke-12 akan terbaca di percobaan
+kedua. Batasnya wajib: Chaquopy yang benar-benar mati tidak akan pernah
+jawab, dan loop tanpa batas hanya mengubah hang menjadi pembakaran CPU.
+
+Retry menangkap HANYA `TimeoutException`. `PlatformException` (Python
+menolak, plugin hilang) bersifat final sejak awal - menunggu tidak
+mengubahnya, dan mencobanya berulang membuang waktu serta menutup pesan
+aslinya.
+
+Angka, semuanya diikat test:
+
+| konstanta | nilai |
+| --- | --- |
+| `kNativeCallTimeout` | 10 detik per percobaan |
+| `kNativeCallMaxAttempts` | 3 percobaan |
+| `kNativeCallBackoff` | 400 ms |
+| total backoff saat 3 percobaan gagal | 800 ms (2 x 400 ms) |
+| worst case sebelum exhaustion | **30,8 detik** |
+
+Batas bawah juga dipikirkan: di bawah 30,8 detik retry tidak pernah punya
+kesempatan kedua yang berarti; di atas itu kartu resume tidak muncul dalam
+waktu yang masih bisa diterima user.
+
+Exhaustion tetap melempar `TimeoutException` dengan pesan yang menyebut
+jumlah percobaannya, dan dilaporkan lewat `debugPrint` dengan awalan
+`[native] retry habis:` supaya bisa dicari di logcat tanpa menebak. Jenis
+exception-nya sengaja tidak diganti, karena pemanggil di atas sudah
+membedakan timeout dari kegagalan lain dengan membuatnya meneruskan.
+
+**Lapis 2 - auto-invalidate** (`lib/features/convert/presentation/resume_foreground_refresh.dart`).
+Inilah yang membuat lapis 1 cukup. Retry berhasil kalau Chaquopy
+selesai init dalam jendela yang tersedia; kalau tidak, seluruh jendela habis
+dan provider tetap macet di `AsyncLoading`. Keadaan yang paling mungkin
+memperbaiki diri sendiri adalah "user kembali ke aplikasi" - karena Chaquopy
+sudah hangat - dan itu justru tidak kita dengarkan.
+
+Terukur bahwa `invalidate` benar-benar memulihkan keadaan macet, bukan
+sekedar harapan:
+
+| titik | state |
+| --- | --- |
+| sebelum invalidate | `AsyncLoading` (macet, error menempel) |
+| setelah invalidate | `AsyncData` |
+| jumlah evaluasi provider | 2 (benar-benar dievaluasi ulang) |
+
+Cakupannya harus tiga provider, dan itu bukan detail kecil:
+`resumableJobsProvider` tidak menyentuh native call langsung, ia
+`ref.watch` pada dua provider lain. `FutureProvider` yang sudah salah TETAP
+MENYIMPAN state-nya, jadi kalau hanya `resumableJobsProvider` yang
+di-invalidate, provider itu dievaluasi ulang, membaca `resumeSupportProvider.future`
+- dan mendapat kembali error yang SAMA dari cache. Kotak kosongnya berubah,
+isinya tidak. Jadi provider yang menyentuh native call ikut di-invalidate:
+`resumeSupportProvider` dan `checkpointListingProvider`.
+`checkpointStoreProvider` sengaja TIDAK ikut - ia memegang koneksi database
+terenkripsi, dan membukanya ulang tidak memperbaiki apa pun.
+
+Hanya state `resumed` yang memicu. `paused` dan `inactive` juga terjadi
+saat notifikasi masuk atau panel sistem menutup; invalidate di sana membuang
+panggilan native untuk hal yang bukan masalah, dan di Home itu berarti
+kedipan.
+
+##### Test yang mengunci
+
+`test/native_timeout_recovery_test.dart`, 8 test, semuanya lulus:
+
+- retry yang akhirnya berhasil mengembalikan DATA, bukan error
+- jumlah percobaan TERBATAS: persis 3, backoff persis 800 ms, exhaustion
+  jadi `TimeoutException` yang pesannya menyebut "3 percobaan", dan
+  dilaporkan tepat satu kali
+- kegagalan bukan timeout tidak dicoba ulang: 1 percobaan, 0 jeda
+- angka batasnya diikat test, termasuk worst case 30,8 detik
+- `resumeSupport()` benar-benar mengulang pemanggilan channel (3 kali),
+  bukan hanya retry di lapisan atas yang tidak dipakai
+- `resumeSupport()` yang timeout lalu dijawab mengembalikan support yang
+  terbaca
+- hanya `resumed` yang memicu observer
+- provider yang macet di `AsyncLoading` pulih setelah invalidate, dengan
+  jumlah evaluasi 1 -> 2
+
+Yang terakhir memakai **rantai produksi**: mixin pada widget sungguhan,
+dipicu lewat `WidgetsBinding.handleAppLifecycleStateChanged`. Ini disengaja,
+bukan gaya - versi pertama test itu memanggil `container.invalidate(...)`
+langsung, dan kontrol negatif TIDAK menangkapnya karena kode produksi yang
+disabotase tidak pernah dieksekusi. Persis kelas bug yang biasa kita temui
+di test Home listener.
+
+Jam palsu yang dipakai test punya anggaran 12 jeda, dan kehabisan anggaran
+itu melempar `StateError` dengan pesan yang jelas. Gunanya supaya retry tak
+terbatas gagal dengan pesan yang terbaca, bukan hang sampai test timeout.
+retry tak terbatas juga akan "berhasil" setiap kali satu percobaan akhirnya
+berhasil; yang membedakan adalah jumlah percobaannya, dan itulah yang
+di-assert.
+
+Kontrol negatif, ditentukan dari **kode balik proses**:
+
+| sabotase | hasil | kode balik | gagal compile |
+| --- | --- | --- | --- |
+| retry tanpa exhaustion (`isLast` selalu false) | TERTANGKAP | 1 | tidak |
+| loop tanpa batas DAN tanpa exhaustion | TERTANGKAP | 1 | tidak |
+| auto-invalidate dihapus | TERTANGKAP | 1 | tidak |
+
+3 dari 3 tertangkap karena asersi, bukan karena compile. Dua pelajaran
+dari kontrol negatif pertama yang melaporkan 0/3:
+
+1. Mengganti batas loop saja TIDAK membuat retry tanpa batas. `isLast =
+   attempt == maxAttempts` adalah kondisi terpisah yang masih menghentikan
+   retry di percobaan ke-3. Dua batas harus dihapus.
+2. Deteksi "gagal compile" yang memakai `Error:` polos salah, karena
+   teks exception runtime juga memuatnya - termasuk `StateError:` yang
+   justru bukti bahwa kontrol negatif bekerja.
+
+##### Yang BELUM terbukti
+
+Semua pekerjaan di sini **host-only**. Nol konversi dijalankan di perangkat,
+karena sisa kuota device 1 dari 2 dan keputusan ada di tangan user.
+
+- **Apakah retry benar-benar rescuing cold start lambat** - butuh perangkat
+  yang butuh lebih dari 10 detik untuk Chaquopy init. Tidak ada perangkat
+   seperti itu di tangan sekarang, dan memaksakannya berarti mengubah konfigurasi
+  yang bukan cacat.
+- **Apakah auto-invalidate benar-benar memulihkan kartu di perangkat** -
+  butuh perangkat yang sudah dalam keadaan macet lalu	user mengembalikan
+  aplikasi.
+- **Berapa lama `resumeStuckAfter` (8 detik) masih layak** setelah retry
+  dipasang. Sekarang worst case 30,8 detik, jadi laporan "macet" di detik
+  ke-8 bisa terjadi sementara retry masih berjalan. Angka itu belum
+  ditinjau ulang; kalau diubah, harus berdasarkan pengukuran di
+  perangkat, bukan tebakan.
+
 ---
 
 #### TEMUAN TERBUKA: overhead checkpoint di device belum diputuskan
@@ -1420,6 +1593,197 @@ dua hal di atas selesai - satu pengukuran pada kasus terbaik tidak cukup
 untuk menutup anggaran yang disetujui untuk dokumen secara umum.
 
 Rincian dan aritmetikanya di `docs/HOST_PDF_BASELINE.md` bagian 7.7.
+
+---
+
+---
+
+## FASE 4B (BARU) - RESUME PPTX DAN DOCX
+
+Status dokumen: **scope disetujui, implementasi BELUM DIMULAI.** Tidak ada
+satu baris kode produksi PPTX/DOCX resume yang ada hari ini. Semua butir di
+bawah ini `[ ]`, dan tidak ada satu pun yang boleh ditandai `[x]` sebelum
+gerbangnya benar-benar lulus di perangkat.
+
+### Kenapa bagian ini ada, dan kenapa sekarang
+
+Sampai titik ini, resume PPTX/DOCX **sama sekali tidak ada di dokumen
+sumber**. Yang ada hanya satu baris di tabel status - "Spike resume Opsi A
+(pdf/pptx/docx) | selesai sebagai spike" - dan satu baris di tabel item
+yang ditunda, "Resume produksi - 8 item". Scope-nya disepakati lisan
+saja. `AGENTS.md` melarang menambah scope yang tidak ada di dokumen sumber
+tanpa persetujuan eksplisit, jadi yang pertama harus dilakukan adalah
+menuliskannya - bukan mengoding.
+
+Fase 4 (PDF) sudah ditutup dan TIDAK ditumpangi. Butir-butir di bawah
+sifatnya berbeda: Fase 4 membuktikan satu format dari awal, bagian ini
+memperluas ke dua format lain dengan semuaitel yang sudah terbukti.
+
+### Ruang lingkup
+
+**Masuk:** `pptx`, lalu `docx`. Urutan itu bukan bebas - `pptx` lebih dulu
+karena satu slide adalah satu elemen besar yang wajar, sementara paragraf
+DOCX punya masalah state lintas-elemen yang harus dijelaskan di bawah.
+
+**Keluar permanen: `xlsx`.** Alasannya sudah terukur dan disepakati, bukan
+sekadar preferensi: `openpyxl` bukan read-only, jadi seluruh workbook
+di-load ulang setiap kali resume. Pada sampel yang diukur, resume XLSX
+mengambil **1,59x sampai 1,75x** waktu konversi penuh. Fitur yang selalu
+lebih lambat daripada tidak doing anything tidak layak ada. Angka itu ada
+di `pipeline.py` baris 39-41, di sebelah `CHECKPOINT_CAPABLE` yang tidak
+memuat `xlsx`. Keputusan ini tidak dibuka lagi di v1.
+
+### Yang SUDAH jadi dan TIDAK perlu diubah karena format-agnostik
+
+Bagian ini sengaja ditulis panjang, karena pekerjaan yang sama sudah
+dibayar dua kali dan tidak perlu dibayar ketiga kali. Semua yang berikut
+tidak tahu format apa pun yang lewat:
+
+| Komponen | Kenapa format-agnostik |
+|---|---|
+| `CheckpointStore` / `DriftCheckpointStore` | Menyimpan posisi, bukan isi dokumen. Tidak pernah membaca format. |
+| `CheckpointRecorder` | Menerima `format` sebagai string untuk ditampilkan (`granularity_for`), bukan untuk memutuskan apa pun. |
+| Kartu "Lanjutkan" di Home (`ResumeSection`) | Menentukan tampil/tidak dari syarat: baris di Drift + payload di Python + format didukung. Format masuk sebagai data. |
+| `pruneOrphanCheckpoints()` | Membandingkan `jobId` dengan listing Python. Tidak tahu format. |
+| `capCheckpointsByDocument()` | Kuncinya `(sourceName, sourceSize)`. Tidak tahu format. |
+| Jaring `sourceSize == 0` |/grouping baris tanpa ukuran yang diketahui. Tidak tahu format. |
+| `granularity_for()` | Sudah memuat keempat format: `docx` = paragraf, `pptx` = slide, `xlsx` = sheet, `pdf` = halaman. Sudah siap. |
+| `CheckpointWriter` (`begin`, `set_total`, `due`, `commit`, `close`, `discard`) | Menyimpan delta append-only + state collector. Format hanya jadi label `element_unit`. |
+| `progress.on_element()` | Hook per elemen besar, sudah ada di `progress.py`. Format-agnostik. |
+| Auto-invalidate saat kembali dari background | Mem invalidate provider, bukan format. |
+
+**Gerbang yang harus tetap berlaku tanpa modifikasi:** `D1 == D2 == D3` untuk
+PDF, byte-identik tiga kali berturut. Kalau ada perubahan di bagian ini
+yang membuat gerbang PDF bergeser, perubahan itu salah - bukan gerbangnya.
+
+### Yang benar-benar PER FORMAT
+
+Tiga hal, dan hanya tiga:
+
+1. **`CHECKPOINT_CAPABLE`** di `android/app/src/main/python/domark/pipeline.py:42`.
+   Sekarang `frozenset({"pdf"})`. Tambah `pptx`, lalu `docx`. **Tidak ada
+   jalan pintas:** menambah nama format tanpa ikut memberi capability itu ke
+   konverter akan gagal dengan `TypeError` yang jelas, bukan diam-diam
+   mengabaikan resume - itu perilaku yang memang disengaja dan harus
+   dipertahankan.
+
+2. **Wiring `on_element` + `checkpoint`/`resume` di konverter.**
+   `pdf_conv.convert()` punya parameter `checkpoint=None, resume=None`;
+   `pptx_conv.convert()`, `docx_conv.py`, dan `xlsx_conv.py` **tidak punya
+   keduanya sama sekali**. Ini pekerjaan nyata per format, bukan satu baris.
+
+3. **Tes.** Fixture, test host, dan test entry point per format.
+
+### Keputusan yang MASIH harus diambil - dan tidak boleh diasumsikan
+
+Bagian ini belum punya jawaban, dan jawaban salah di sini menghasilkan
+kerusakan data, bukan cuma hasil yang salah.
+
+- **Granularity checkpoint per format.** `granularity_for()` sudah memberi
+  nama satuan, tapi itu bukan granularity checkpoint. PDF memakai interval
+  terkunci yang dihitung dari work-time (`DEFAULT_MIN_WORK_MS`, plafon
+  berbasis `element_total`). Apakah PPTX memakai interval yang sama per
+    slide, atau interval per slide yang berbeda? DOCX per paragraf bisa
+    menghasilkan commit yang sangat sering pada dokumen 20.000 paragraf,
+    dan itu langsung menekan anggaran I/O.
+- **Elemen mana yang bisa di-resume di PPTX.** Slide adalah satu elemen
+  besar, tapi cross-slide state - daftar gambar yang sudah ditulis, nomor
+  gambar berikutnya, penomoran caption - harus ikut tersimpan, kalau tidak
+  resume menghasilkan nomor gambar yang salah dan Markdown yang tidak
+  byte-identik. Itu keadaan yang harus dirancang, bukan diasumsikan.
+- **Cross-page state di python-pptx dan python-docx.** Dua-duanya menyimpan
+  objek mutable selama iterasi (`Presentation` dan `Document` di memori,
+  dengan relasi style dan media). PDF bisa karena blok yang sudah selesai
+  adalah data murni. Untuk PPTX/DOCX belum jelas apakah bisa menyimpan
+  *delta yang sudah dirender* saja, atau harus menyimpan state parser.
+  Perbedaannya menentukan apakah resume murah atau mahal.
+- **Ekstraksi gambar.** `SPEC.md` section 3.2 mencatat bahwa ekstraksi
+  gambar di `docx_conv.py` berada di jalur yang bermasalah. Kalau itu belum
+  dibenahi, resume DOCX akan mewarisi masalahnya.
+
+### Acceptance criteria
+
+Semua harus bisa diuji di perangkat, bukan "seharusnya jalan":
+
+- [ ] Resume `pptx` di perangkat yang sama menghasilkan file **byte-identik**
+      dengan konversi penuh. Gate sama seperti PDF: `D1` full convert,
+      `D2` kill lalu resume, `D1 == D2` byte-identik.
+- [ ] Kill lalu resume `pptx` **menunjukkan kartu "Lanjutkan"** di Home dan
+      memberi umpan balik ke halaman hasil. Bukan "tidak error" - kartu yang
+      benar-benar terlihat dan halaman yang benar-benar terbuka.
+- [ ] Idem untuk `docx`, termasuk gate byte-identik.
+- [ ] Kill attempt = **0 kuota**, terbukti dengan `usage_count` tidak
+      bergerak pada setiap `am force-stop`.
+- [ ] Gerbang PDF `D1 == D2 == D3` **tetap lulus** setelah semua perubahan
+      di bagian ini. Ini syarat regresi, bukan sekadar catatan.
+- [ ] Test host untuk PPTX/DOCX menguji **jalur produksi asli**, bukan
+     substitusi yang mengoverride jahitan. Lihat pelajaran di bawah.
+
+### Yang HANYA bisa dibuktikan di host
+
+Dicatat apa adanya supaya tidak ada yang mengclaim device lebih dulu:
+
+- **Jaring `sourceSize == 0`** sudah terpasang dan terverifikasi di host,
+  tapi tidak bisa diverifikasi di perangkat: APK yang terpasang sudah
+  menulis `source_size` dengan benar, jadi tidak ada lagi baris bernilai 0
+  yang bisa dijatuhkan. Membuktikannya butuh pengguna nyata yang
+  meng-upgrade dengan konversi terputus.
+- **Overhead checkpoint per format** untuk PPTX/DOCX belum diukur sama
+  sekali, di host maupun di perangkat.
+- **Jumlah commit** per format belum diketahui, jadi belum ada angka
+  yang bisa dibandingkan dengan anggaran I/O 2%.
+
+### Dependency
+
+**Fase 4 - sudah terpenuhi.** Gerbang `D1 == D2 == D3` lulus byte-identik
+tiga kali berturut di perangkat pada 2026-10-02. Format tambahan tidak
+membuka kembali keputusan Fase 4.
+
+### Pelajaran dari Fase 4 yang WAJIB diwarisi
+
+Ini yang paling mahal kalau dilupakan, jadi ditulis eksplisit.
+
+**Test harus menguji jalur produksi asli, bukan substitusi yang mengoverride
+jahitan.** Empat bug siklus PDF semuanya dari kelas yang sama:
+
+1. Test memeriksa nilai ada di `ResumePlan` - satu lapis DI ATAS tempat
+   bocornya - padahal `save()` tidak pernah menulis kolom itu ke SQLite.
+   Test lulus, data hilang. Diperbaiki dengan test yang `save()` lalu
+   **membaca balik baris**.
+2. Cap diuji dengan override `sourcePath` sebagai identitas dokumen, dan
+   override itu membuat cap menjatuhkan lebih banyak dari seharusnya -
+   jadi test lulus pada kode yang justru terlalu agresif.
+3. Test override `resumeLauncherProvider` sehingga tidak pernah menyentuh
+   listener Home yang sebenarnya. Butuh tiga test terpisah untuk membuktikan
+   listener itu jalan.
+4. `checkpointStoreProvider` yang di-override membuat test cold start
+   melewati jalur `requireValue` yang justru sedang diuji.
+
+PolaJH yang berlaku: **override untukoum Sver yang jadi objek uji berarti
+test itu menguji override-nya sendiri.** Data (baris database, state
+provider) boleh di-override kalau memang tidak bisa dipancing
+kegagalannya; jahitan yang sedang diuji tidak boleh.
+
+Tiga pelajaran tambahan yang berlaku di sini:
+
+- **Pesan dari suatu proses bukan bukti dari hasilnya.** Skrip patch
+  mencetak "save() meneruskan sourceSize" dari cabang fallback - cabang
+  yang justru berjalan ketika polanya tidak cocok.
+- **Refactor membatalkan kontrol negatifnya sendiri.** Menulis ulang blok
+  `drop` membuat pola sabotage lama tidak cocok lagi; tanpa `assert` yang
+  menangkap pola tidak ditemukan, kontrol negatif itu akan "lolos" karena
+  sabotase yang tidak pernah terjadi.
+- **Pola teks tidak bisa dipakai untuk mendeteksi-this.** 11.810 false
+  positive. Pemeriksaan daftar eksak, atau tidak sama sekali.
+
+### Estimasi yang jujur
+
+Ini pekerjaan besar, bukan kelanjutan. Tiga keputusan di atas - granularity,
+elemen mana yang bisa di-resume, dan cross-page state python-pptx /
+python-docx - masing-masing bisa mengubah ukuran dan bentuk
+implementasinya. Menempelkan kode di sesi yang sama dengan perbaikan
+`.timeout` akan membuat review kabur, dan itu kesalahan yang bisa dilihat
+langsung di diff.
 
 ---
 

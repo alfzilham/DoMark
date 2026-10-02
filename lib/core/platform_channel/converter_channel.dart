@@ -11,6 +11,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'native_call_retry.dart';
+
 /// Batas tunggu untuk panggilan native yang dibaca Home saat startup.
 ///
 /// Ada karena kondisi ketiga yang tidak terlihat: panggilan yang
@@ -210,20 +212,41 @@ class ConverterChannel {
   /// [ResumeSupport.unknown], dan itu berarti tidak ada tombol yang
   /// ditawarkan sama sekali.
   ///
-  /// Pengecualiannya satu: [TimeoutException] dari [kNativeCallTimeout]
-  /// sengaja diteruskan. Kegagalan soft ("channel belum siap") merender
-  /// nol piksel dengan sendirinya, sedangkan panggilan yang menggantung
-  /// tidak menghasilkan apa pun yang bisa dibaca. Timeout yang dilempar
-  /// sampai `resumableJobsProvider` membuat penyebabnya muncul sebagai
-  /// `AsyncError` yang dilaporkan widget - itu yang membuatnya bisa
-  /// dibedakan dari "memang tidak ada yang bisa dilanjutkan".
+  /// Pengecualiannya satu: [TimeoutException] dari [kNativeCallTimeout],
+  /// dan hanya setelah [withTimeoutRetry] kehabisan percobaan.
+  ///
+  /// Kegagalan soft ("channel belum siap") merender nol piksel dengan
+  /// sendirinya, sedangkan panggilan yang menggantung tidak menghasilkan
+  /// apa pun yang bisa dibaca. Tapi JANGAN mengandalkan provider untuk
+  /// menampilkannya sebagai `AsyncError`: Riverpod 3.4.3 memperlakukan
+  /// `TimeoutException` secara khusus dan TIDAK pernah memindahkannya ke
+  /// `AsyncError`. Provider justru MACET di `AsyncLoading` dengan error
+  /// menempel, jadi satu-satunya petunjuk yang sampai ke logcat adalah
+  /// laporan "macet" dari `resumeStuckAfter`.
+  /// Lapis kedua pemulihan - invalidate saat aplikasi kembali dari
+  /// background - ada di `resume_foreground_refresh.dart`.
+  ///
+  /// Retry ada karena timeout bukan jawaban final. Cold start Chaquopy yang
+  /// lambat tapi tidak menggantung akan menjawab setelah batasnya, dan
+  /// membuang effort itu berarti tidak ada kartu sama sekali. Batas
+  /// percobaannya tetap ada, jadi Chaquopy yang benar-benar mati tidak
+  /// membakar CPU tanpa akhir. Rincian di [withTimeoutRetry].
   static Future<ResumeSupport> resumeSupport({
     Duration timeout = kNativeCallTimeout,
+    int maxAttempts = kNativeCallMaxAttempts,
+    Duration backoff = kNativeCallBackoff,
+    SleepFn sleep = defaultNativeSleep,
+    void Function(String message)? onLog,
   }) async {
     try {
-      final json = await _channel
-          .invokeMethod<String>(mResumeSupported)
-          .timeout(timeout);
+      final json = await withTimeoutRetry<String?>(
+        call: () => _channel.invokeMethod<String>(mResumeSupported),
+        timeout: timeout,
+        maxAttempts: maxAttempts,
+        backoff: backoff,
+        sleep: sleep,
+        onLog: onLog ?? logNativeCallFailure,
+      );
       if (json == null || json.isEmpty) return const ResumeSupport.unknown();
       final decoded = jsonDecode(json);
       if (decoded is! Map) return const ResumeSupport.unknown();
@@ -271,13 +294,27 @@ class ConverterChannel {
   /// Mengembalikan daftar kosong kalau tidak ada. Tidak pernah melempar,
   /// dan tidak pernah mengembalikan null yang berarti "apa saja" -
   /// setiap kegagalan punya bentuknya sendiri di [ResumeListing].
+  ///
+  /// Pengecualian yang diteruskan tetap satu: [TimeoutException], dan hanya
+  /// setelah [withTimeoutRetry] kehabisan percobaan. Alasan dan bentuknya
+  /// identik dengan [resumeSupport] - objek ini tidak punya jalur timeout
+  /// sendiri, dia punya jalur timeout yang sama.
   static Future<ResumeListing> listCheckpoints({
     Duration timeout = kNativeCallTimeout,
+    int maxAttempts = kNativeCallMaxAttempts,
+    Duration backoff = kNativeCallBackoff,
+    SleepFn sleep = defaultNativeSleep,
+    void Function(String message)? onLog,
   }) async {
     try {
-      final json = await _channel
-          .invokeMethod<String>(mListCheckpoints)
-          .timeout(timeout);
+      final json = await withTimeoutRetry<String?>(
+        call: () => _channel.invokeMethod<String>(mListCheckpoints),
+        timeout: timeout,
+        maxAttempts: maxAttempts,
+        backoff: backoff,
+        sleep: sleep,
+        onLog: onLog ?? logNativeCallFailure,
+      );
       if (json == null || json.isEmpty) {
         return const ResumeListingUnavailable();
       }

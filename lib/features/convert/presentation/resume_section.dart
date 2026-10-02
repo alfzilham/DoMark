@@ -41,6 +41,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../application/checkpoint_service.dart';
 import '../application/convert_flow_controller.dart';
+import 'resume_foreground_refresh.dart';
 
 /// Kartu "Lanjutkan" untuk Home, atau SizedBox kosong kalau tidak ada
 /// yang bisa dilanjutkan.
@@ -112,7 +113,8 @@ class ResumeSection extends ConsumerStatefulWidget {
   ConsumerState<ResumeSection> createState() => _ResumeSectionState();
 }
 
-class _ResumeSectionState extends ConsumerState<ResumeSection> {
+class _ResumeSectionState extends ConsumerState<ResumeSection>
+    with ResumeForegroundRefresh {
   @override
   void dispose() {
     resetResumeStuckWatch();
