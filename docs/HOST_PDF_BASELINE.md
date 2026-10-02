@@ -695,8 +695,9 @@ dulu dan mengosongkan tabel.
 | perbaikan | status jujur |
 | --- | --- |
 | **Cap per identitas dokumen** | Jalur "tidak ada yang tersisa" sudah terbukti benar di perangkat. Jalur **"mengelompokkan dan menjatuhkan duplikat" belum pernah jalan di perangkat** - prune selalu mengosongkan tabel lebih dulu. Logikanya terverifikasi di host: 4 test plus 2 kontrol negatif. |
-| **Umpan balik Home** | Belum. Butuh kuota untuk menguji resume yang benar-benar mengubah state. Memerlukan verifikasi perangkat. |
-| **`source_size` di history** | Belum. Perlu resume yang sukses untuk melihat angkanya. |
+| **Umpan balik Home** | **TERBUKTI DI PERANGKAT.** Menekan "Lanjutkan" untuk pertama kalinya menghasilkan sesuatu yang terlihat: halaman "Selesai", 2,0 detik, 33.352 karakter. Listener Home dan tombol nonaktif selama resume keduanya bekerja. |
+| **`source_size` di history** | **TERBUKTI DI PERANGKAT: 646461** (`conversion_history` id=7). Bandingkan id=6 = 0 sebelum perbaikan. |
+| **Gerbang `D1 == D3`** | **LULUS**, byte-identik. Resume kedua pada 2026-10-02 menghasilkan `resume_proof_tables (3).md` dengan SHA-256 yang sama persis dengan D1. Tiga resume berturut-turut (D2, D3) cocok. |
 
 ### 8.3 CATATAN METODOLOGI: verifikasi APK terpasang dari `lastUpdateTime`
 
@@ -749,6 +750,121 @@ Kedua pelapor sekarang **tanpa syarat**, jadi keduanya bisa dibandingkan,
 dan `test/checkpoint_reporting_test.dart` menangkap keluarannya.
 Kontrol negatifnya mengembalikan `if (capped > 0)` dan ketiga test
 jatuh - bukan gagal compile.
+
+---
+
+### 8.5 TEMUAN TERBUKA (prioritas): `source_size` tidak pernah masuk ke
+
+Status: **akar masalah SUDAH DIPERBAIKI**. Pertanyaan turunan di 8.6
+masih belum diputuskan.
+
+#### Akar masalahnya BUKAN pembaca, BUKAN path, dan BUKAN baris lama
+
+Ditemukan di perangkat pada 2026-10-02:
+
+    file sumber : /data/user/0/com.domark.domark/files/imported/
+                  1790930658235_resume_proof_tables.pdf   (646.461 byte, ADA)
+    kolom       : source_size = 0
+
+Rantainya ternyata **utuh** sampai satu baris terakhir:
+
+    conversion_controller.dart  _sourceSizeBytes(path)          ✅ terbaca
+    checkpoint_service.dart:544 start(sourceSize:)               ✅
+    checkpoint_service.dart:550 _sourceSize = sourceSize        ✅
+    checkpoint_service.dart:662 sourceSize: _sourceSize         ✅
+    checkpoint_service.dart:175 ConversionCheckpointsCompanion  ❌ TIDAK ADA
+
+`DriftCheckpointStore.save()` membangun companion dengan 14 field, dan
+**tidak memuat `sourceSize`**. Kolomnya jatuh ke default Drift, yaitu 0.
+
+#### Ruang lingkup yang sebenarnya
+
+Bukan hanya baris pra-migrasi. Bukan hanya jalur resume. **Setiap baris
+checkpoint yang pernah ditulis aplikasi ini** punya `source_size = 0`,
+di semua jalur, sejak kolomnya diperkenalkan.
+
+#### Dampaknya pada cap
+
+Cap mengunci identitas dokumen sebagai `(sourceName, sourceSize)`. Dengan
+seluruh baris bernilai 0, semua dokumen itu terkunci menjadi
+`(nama, 0)`.
+
+Artinya: dua dokumen berbeda dengan nama sama **selalu** terelompok
+bersama, dan yang kalah kehilangan progresnya **secara senyap**. Proteksi
+identitas dokumen yang disetujui **tidak pernah aktif** - bukan karena
+logikanya salah, karena datanya tidak pernah masuk.
+
+#### Yang TIDAK terpengaruh
+
+`source_size_bytes` di `conversion_history` lewat jalur berbeda
+(`addConversion`), dan jalur itu tidak putus. Terbukti: id=7 mencatat
+646461 sementara `source_size` di checkpoint untuk pekerjaan yang **sama**
+mencatat 0. Dua tautan berbeda, status berbeda.
+
+#### Kenapa test tidak menangkapnya - untuk ketiga kalinya
+
+Test memverifikasi nilai ada **di satu lapis sebelum tempat bocornya**.
+`ResumePlan` punya `sourceSize`; `CheckpointRecorder` punya `_sourceSize`;
+`start()` meneruskannya. Semua benar. Yang tidak pernah diperiksa adalah
+apa yang benar-benar ditulis ke SQLite.
+
+Test baru `test/checkpoint_source_size_test.dart` memanggil `save()` lalu
+**membaca balik baris** lewat `checkpointFor(jobId)`. Pada kode sebelum
+perbaikan ia gagal dengan `Expected: <646461> / Actual: <0>` - persis
+gejala perangkat.
+
+#### Pembacaan yang sama, lagi
+
+Skrip yang menambal `save()` mencetak "save() meneruskan
+sourceSize" padahal itu cabang fallback - pencetakannya memang meminta
+konfirmasi bahwa polanya
+tidak cocok. Print itu dibaca secara optimistis sebagai
+keberhasilan tanpa memeriksa efeknya. Pola yang sama seperti membaca
+"requireValue adalah penyebabnya" dari diff: **proses yang menghasilkan
+pesan, bukan hasilnya, yang dijadikan bukti.**
+
+---
+
+## 8.6 Pertanyaan yang BELUM diputuskan - jangan implementasi dulu
+
+**Q1. Setelah perbaikan, apakah cap masih perlu "berhenti kalau
+`sourceSize = 0`"?**
+
+Argumen untuk menghapusnya: kalau `sourceSize` selalu terisi, aturan itu
+tidak akan pernah aktif, jadi ia hanya menambah cabang yang tidak pernah
+teruji.
+
+Argumen untuk MENJAGANYA: `_sourceSizeBytes()` mengembalikan 0 dengan
+senang ketika file sumber sudah hilang atau tidak bisa dibaca. Itu keadaan
+nyata, bukan hipotesis - file sumber bisa terhapus setelah checkpoint
+dibuat. Kalau aturan "berhenti saat 0" ikut dihapus, keadaan itu kembali
+berarti "kelompokkan dengan semua dokumen bernama sama".
+
+**Rekomendasi: JAGAKAN, sebagai jaring pengaman.** Alasannya bukan karena
+cap saat ini salah - ia belum bisa diuji pada keadaan 0 setelah perbaikan, karena tidak ada lagi baris yang bernilai 0. Melepas aturan
+yang belum pernah tereksercis berarti membuang satu-satunya pagar
+yang kita punya terhadap keadaan yang jelas bisa terjadi. Tapi ini
+keputusan, bukan kesimpulan.
+
+**Q2. Dua dokumen nama sama, ukuran berbeda - sudah benar terpisah?**
+Ya, dan ada test-nya: `capCheckpointsByDocument()` mengembalikan 0 untuk
+nama sama dengan 400.000 dan 900.000 byte, keduanya utuh.
+
+**Q3. Baris lama yang masih punya `sourceSize = 0` - migrasi atau cukup
+dibiarkan ter-prune?**
+
+Dua opsi, belum dipilih:
+
+- **Dibiarkan.** Baris itu tidak punya payload Python (itulah sebabnya
+  masuk daftar prune), jadi `pruneOrphanCheckpoints()` akan menghapusnya
+  pada app start berikutnya. Nol usaha, nol risiko.
+- **Dibiarkan tapi cap menyentuh baris 0 secara berbeda.** Lebih aman kalau
+  ternyata ada baris 0 yang MASIH punya payload - yaitu dokumen yang belum
+  selesai dan masih bisa dilanjutkan. Untuk kasus itu menghapus baris
+  0 yang satu-satunya titik kembali adalah hal yang justru tidak boleh terjadi.
+
+Untuk menjawab ini perlu tahu: apakah baris `sourceSize = 0` yang masih
+punya payload bisa terjadi? Kalau iya, opsi kedua menang.
 
 ---
 

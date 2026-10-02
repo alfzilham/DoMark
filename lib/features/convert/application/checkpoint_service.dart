@@ -176,6 +176,19 @@ class DriftCheckpointStore implements CheckpointStore {
         jobId: Value(plan.jobId),
         sourcePath: Value(existing?.sourcePath ?? ''),
         sourceName: Value(plan.sourceName),
+        // WAJIB. Kolom ini pernah TIDAK ada di companion ini, dan itu
+        // membuat `source_size` selalu jatuh ke default 0 di SEMUA baris
+        // yang ditulis aplikasi ini - bukan hanya baris lama, dan bukan
+        // hanya jalur resume. Karena itu cap mengunci semua dokumen sebagai
+        // `(nama, 0)`, dan proteksi identitas dokumen tidak pernah aktif.
+        //
+        // Rantainya utuh sampai ke baris ini: `_sourceSizeBytes(path)` ->
+        // `start(sourceSize:)` -> `_sourceSize` -> `currentPlan()` ->
+        // `plan.sourceSize`. Yang hilang justru kolomnya.
+        //
+        // Terbukti di perangkat pada 2026-10-02: file sumber 646.461 byte,
+        // kolomnya tetap 0.
+        sourceSize: Value(plan.sourceSize),
         sourceFormat: Value(plan.format),
         elementIndex: Value(plan.elementIndex),
         elementTotal: Value(plan.elementTotal),

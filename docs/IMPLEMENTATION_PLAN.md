@@ -1316,10 +1316,12 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
 
 ---
 
-## TEMUAN TERBUKA (prioritas): `sourceSize = 0` membuat cap bisa menghapus
-## titik kembali yang sah, secara senyap
+## TEMUAN TERBUKA (prioritas): `source_size` tidak pernah masuk ke tabel
+## checkpoint - proteksi identitas dokumen tidak pernah aktif
 
-Status: **BELUM DIPERBAIKI.** Menunggu keputusan terpisah.
+Status: **AKAR MASALAH SUDAH DIPERBAIKI.** `DriftCheckpointStore.save()` tidak memuat `sourceSize` di companion-nya, jadi SETIAP baris yang pernah ditulis aplikasi ini punya `source_size = 0` - semua jalur, bukan hanya baris lama dan bukan hanya jalur resume. Karena itu cap mengunci semua dokumen sebagai `(nama, 0)` dan proteksi identitas dokumen tidak pernah aktif. Terbukti di perangkat 2026-10-02: file sumber 646.461 byte, kolomnya 0.
+
+Yang BELUM diputuskan ada di `docs/HOST_PDF_BASELINE.md` bagian 8.6: apakah aturan "cap berhenti saat `sourceSize = 0`" harus tetap ada setelah akar masalahnya diperbaiki, dan bagaimana perlakuan baris lama bernilai 0.
 
 ##### (a) Apakah baris `sourceSize = 0` bisa dibedakan dari dokumen yang
 ##### ukuran aslinya memang 0?
