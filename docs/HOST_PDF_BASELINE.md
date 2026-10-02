@@ -680,11 +680,14 @@ bersama perbaikannya.
 
 | yang diukur | angka |
 | --- | --- |
-| **Gerbang `D1 == D2`** | byte-identik, SHA-256 sama persis, 33.352 byte |
+| **Gerbang `D1 == D2 == D3`** | Ketiga resume byte-identik, SHA-256 sama persis, 33.352 byte. D1 = full convert di device, D2 = resume pertama (2026-10-01), D3 = resume kedua (2026-10-02, `resume_proof_tables (3).md`). |
 | **`discard()` di jalur resume** | folder `checkpoints/jmupa4jk4-1` hilang setelah resume sukses |
 | **Prune checkpoint yatim** | **32 baris -> 0 baris**, dilaporkan `32 drifted` dari 32 baris |
 | **Migrasi skema 3 -> 4** | 32 baris lama terbaca setelah installing, tidak ada crash |
 | **Kuota** | `usage_count` 1 -> 2, tepat satu tagihan untuk resume yang berhasil |
+| **Kill attempt = 0 kuota** | Terbukti 4 kali: `usage_count` tidak bergerak pada setiap `am force-stop`. |
+| **Umpan balik Home** | Menekan "Lanjutkan" untuk pertama kalinya menghasilkan sesuatu yang terlihat: halaman "Selesai", **2,0 detik, 33.352 karakter**. Listener Home dan tombol nonaktif selama resume keduanya bekerja. |
+| **`source_size` di history** | `conversion_history` id=7 = **646461**. Baris id=6 = 0 sebelum perbaikan. |
 
 Yang terukur prune bisa dibandingkan aritmetikanya:
 `32 + M == 32 - 0`, jadi `M = 0` untuk cap. Itu karena prune berjalan lebih
@@ -694,10 +697,9 @@ dulu dan mengosongkan tabel.
 
 | perbaikan | status jujur |
 | --- | --- |
-| **Cap per identitas dokumen** | Jalur "tidak ada yang tersisa" sudah terbukti benar di perangkat. Jalur **"mengelompokkan dan menjatuhkan duplikat" belum pernah jalan di perangkat** - prune selalu mengosongkan tabel lebih dulu. Logikanya terverifikasi di host: 4 test plus 2 kontrol negatif. |
-| **Umpan balik Home** | **TERBUKTI DI PERANGKAT.** Menekan "Lanjutkan" untuk pertama kalinya menghasilkan sesuatu yang terlihat: halaman "Selesai", 2,0 detik, 33.352 karakter. Listener Home dan tombol nonaktif selama resume keduanya bekerja. |
-| **`source_size` di history** | **TERBUKTI DI PERANGKAT: 646461** (`conversion_history` id=7). Bandingkan id=6 = 0 sebelum perbaikan. |
-| **Gerbang `D1 == D3`** | **LULUS**, byte-identik. Resume kedua pada 2026-10-02 menghasilkan `resume_proof_tables (3).md` dengan SHA-256 yang sama persis dengan D1. Tiga resume berturut-turut (D2, D3) cocok. |
+| **Cap per identitas dokumen, jalur "menjatuhkan duplikat"** | Jalur "tidak ada yang tersisa" sudah terbukti benar di perangkat. Jalur **"mengelompokkan dan menjatuhkan duplikat" belum pernah jalan di perangkat** - prune selalu mengosongkan tabel lebih dulu, jadi tidak pernah ada dua baris untuk dibandingkan. Terverifikasi di host: 4 test plus 2 kontrol negatif. |
+| **Jaring `sourceSize == 0`** | Terpasang dan terverifikasi di host (3 test, kontrol negatif 1/1 tertangkap). **Belum pernah di perangkat**, dan memang tidak bisa: device sudah menjalankan APK yang menulis `source_size` dengan benar, jadi tidak ada lagi baris bernilai 0 yang bisa dijatuhkan. Butuh upgrade pengguna nyata untuk witnessing-nya. |
+| **Overhead checkpoint di device** | Angka 4,58% kumulatif terukur, tapi belum ada keputusan bacaan A atau B. Ada di `docs/IMPLEMENTATION_PLAN.md` sebagai temuan terbuka. |
 
 ### 8.3 CATATAN METODOLOGI: verifikasi APK terpasang dari `lastUpdateTime`
 
@@ -753,10 +755,11 @@ jatuh - bukan gagal compile.
 
 ---
 
-### 8.5 TEMUAN TERBUKA (prioritas): `source_size` tidak pernah masuk ke
+### 8.5 TEMUAN (sudah ditutup): `source_size` tidak pernah masuk ke tabel checkpoint - proteksi identitas dokumen tidak pernah aktif
 
-Status: **akar masalah SUDAH DIPERBAIKI**. Pertanyaan turunan di 8.6
-masih belum diputuskan.
+Status: **DITUTUP.** Akar masalah diperbaiki di `84d73a8`, dan jaring yang
+menutup keadaan sisanya sudah diputuskan user serta dipasang. Rincian
+keputusannya di 8.6.
 
 #### Akar masalahnya BUKAN pembaca, BUKAN path, dan BUKAN baris lama
 
@@ -825,46 +828,94 @@ pesan, bukan hasilnya, yang dijadikan bukti.**
 
 ---
 
-## 8.6 Pertanyaan yang BELUM diputuskan - jangan implementasi dulu
+## 8.6 KEPUTUSAN USER (2026-10-02) - sudah diputuskan, jangan dibuka lagi
 
-**Q1. Setelah perbaikan, apakah cap masih perlu "berhenti kalau
-`sourceSize = 0`"?**
+Pertanyaan aslinya dua, dan yang kedua menentukan yang pertama. Jawabannya
+berurutan, bukan terpisah.
 
-Argumen untuk menghapusnya: kalau `sourceSize` selalu terisi, aturan itu
-tidak akan pernah aktif, jadi ia hanya menambah cabang yang tidak pernah
-teruji.
+### Pertanyaan penentu: apakah baris `sourceSize = 0` yang MASIH punya payload bisa bertahan sampai cap berjalan?
 
-Argumen untuk MENJAGANYA: `_sourceSizeBytes()` mengembalikan 0 dengan
-senang ketika file sumber sudah hilang atau tidak bisa dibaca. Itu keadaan
-nyata, bukan hipotesis - file sumber bisa terhapus setelah checkpoint
-dibuat. Kalau aturan "berhenti saat 0" ikut dihapus, keadaan itu kembali
-berarti "kelompokkan dengan semua dokumen bernama sama".
+**YA. Dan itu bukan hipotesis - urutan dua fungsi itu yang membuktikannya.**
 
-**Rekomendasi: JAGAKAN, sebagai jaring pengaman.** Alasannya bukan karena
-cap saat ini salah - ia belum bisa diuji pada keadaan 0 setelah perbaikan, karena tidak ada lagi baris yang bernilai 0. Melepas aturan
-yang belum pernah tereksercis berarti membuang satu-satunya pagar
-yang kita punya terhadap keadaan yang jelas bisa terjadi. Tapi ini
-keputusan, bukan kesimpulan.
+    app start
+      -> pruneOrphanCheckpoints(live)   menghapus yang jobId-nya TIDAK ada
+                                        di listing payload Python
+      -> capCheckpointsByDocument()     berjalan pada baris yang TERSISA,
+                                        yaitu baris yang punya payload
 
-**Q2. Dua dokumen nama sama, ukuran berbeda - sudah benar terpisah?**
-Ya, dan ada test-nya: `capCheckpointsByDocument()` mengembalikan 0 untuk
-nama sama dengan 400.000 dan 900.000 byte, keduanya utuh.
+Baris 0 yang punya payload **lolos prune** - justru karena punya payload -
+lalu **sampai ke cap**, tempat di mana ia akan terkelompok jadi `(nama, 0)`.
 
-**Q3. Baris lama yang masih punya `sourceSize = 0` - migrasi atau cukup
-dibiarkan ter-prune?**
+Siapa yang punya keadaan itu? Setiap pengguna yang meng-upgrade dengan
+konversi yang terputus sebelum hari ini: barisnya legacy (`source_size` 0,
+kolomnya baru ada setelah migrasi) dan payload Python-nya masih utuh, jadi
+konversinya masih bisa dilanjutkan. Kalau aturan "berhenti saat 0" ikut
+dihapus, cap akan mengelompokkan baris-baris legacy bernama sama menjadi satu
+dan menghapus titik kembali yang sah - persis penghapusan senyap yang dua
+sesi sebelumnya untuk menutup.
 
-Dua opsi, belum dipilih:
+Jadi argumen "aturan itu tidak akan pernah aktif, jadi buang saja" runtuh.
+Aturan itu tidak hanya mungkin aktif, ia **aktif pada keadaan yang nyata
+untuk setiap pengguna yang meng-upgrade**.
 
-- **Dibiarkan.** Baris itu tidak punya payload Python (itulah sebabnya
-  masuk daftar prune), jadi `pruneOrphanCheckpoints()` akan menghapusnya
-  pada app start berikutnya. Nol usaha, nol risiko.
-- **Dibiarkan tapi cap menyentuh baris 0 secara berbeda.** Lebih aman kalau
-  ternyata ada baris 0 yang MASIH punya payload - yaitu dokumen yang belum
-  selesai dan masih bisa dilanjutkan. Untuk kasus itu menghapus baris
-  0 yang satu-satunya titik kembali adalah hal yang justru tidak boleh terjadi.
+### Keputusan 1: jaring TETAP ADA
 
-Untuk menjawab ini perlu tahu: apakah baris `sourceSize = 0` yang masih
-punya payload bisa terjadi? Kalau iya, opsi kedua menang.
+Aturan "cap berhenti kalau ada baris `sourceSize` yang tidak diketahui" tetap
+dipertahankan. Bentuknya: kalau satu pun baris dalam kelompok itu punya
+`source_size <= 0`, kelompok itu **dilewati seluruhnya** - tidak satu pun
+dijatuhkan, dan dilaporkan lewat `debugPrint` supaya keputusan "tidak
+menjatuhkan apa pun" bisa dibaca, bukan hanya disimpulkan dari angka nol.
+
+**Asimetri yang membuat keputusan ini tidak bisa dibantah.** Salah menghapus
+berarti progres hilang, tidak dapat dipulihkan, dan tanpa jejak. Berhenti
+berarti satu baris SQLite ekstra yang akan ter-prune begitu payload-nya
+hilang. Biayanya tidak sebanding.
+
+Cara ini juga menutup keadaan kedua yang menghasilkan angka 0: file sumber
+sudah hilang atau tidak bisa dibaca, sehingga `_sourceSizeBytes()`
+mengembalikan 0. Dua keadaan yang berbeda itu tidak bisa dibedakan dari
+kolomnya - dan tidak perlu dibedakan, karena jaring memperlakukan keduanya
+sebagai **"jangan yakinkan"**.
+
+### Keputusan 2: baris lama DIBIARKAN, tidak dimigrasikan
+
+Tidak ada migrasi data. Alasannya bercabang dua, dan keduanya sudah lining up dengan
+perilaku yang sudah ada:
+
+- Baris 0 yang **tidak punya payload** sudah dibersihkan prune. Di perangkat
+  pada 2026-10-02 prune menghapus 32 dari 32 baris dan menyisakan 0, jadi
+  tidak ada sisa dari kelompok ini.
+- Baris 0 yang **punya payload** justru harus dibiarkan, dan sekarang sudah
+  aman: jaring melindunginya dari cap. Memigrasikannya berarti menebak
+  ukuran file untuk dokumen yang mungkin sudah hilang - dan tebakan yang
+  salah lebih buruk daripada 0 yang jujur, karena 0 minimal jujur dengan
+  sekarang dijaga jaring.
+
+### Test yang mengunci keputusan ini
+
+`test/checkpoint_cap_guard_test.dart`, 3 test:
+
+1. Dua baris legacy, `sourceName` sama, `sourceSize = 0`, **dua-duanya punya
+   payload** (path berbeda karena prefix timestamp, seperti impor ulang
+   sungguhan). Dibuktikan lebih dulu lewat `pruneOrphanCheckpoints()` yang
+   mengembalikan 0 dan tidak menyentuh keduanya, supaya keadaan "punya
+   payload sah" benar-benar terbentuk dan bukan asumsi. Setelah itu cap
+   dijalankan: wajib mengembalikan 0 dan kedua jobId wajib utuh.
+2. Baris legacy 0 tidak menjatuhkan apa pun, bahkan ketika baris lain
+   dengan nama sama punya ukuran - yang berukuran di-cap seperti biasa
+   (1 dibuang, 1 dipertahankan), yang legacy tetap ada.
+3. Kelompok dengan ukuran diketahui tetap di-cap seperti biasa, supaya
+   jaring tidak menutup cap yang tidak ada hikmahnya.
+
+Kontrol negatif: aturannya dihapus dari `capCheckpointsByDocument()` -> test
+**gagal** (`kode balik = 1`, ditagih oleh asersi, bukan oleh compile error).
+
+### Yang TIDAK berubah dari keputusan ini
+
+Tidak ada kolom nullable, tidak ada migrasi skema, tidak ada penulisan ulang
+lapis validasi. Keputusan itu menjawab "bagaimana cap berperilaku", bukan
+"bagaimana 0 direpresentasikan" - dan yang kedua tetap tidak berubah karena
+tidak ada yang rusak di sana.
 
 ---
 

@@ -1271,13 +1271,16 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
    di proses baru - dan itu yang terjadi: kill-test lengkap dijalankan
    di device `R9RYC0839YH`.
 
-   **GERBANG LULUS: D1 == D2, byte-identik.**
+   **GERBANG LULUS: D1 == D2 == D3, byte-identik.**
 
        D1 (full convert di device) = 5EF71996213E91E3547F806F0B852F8F75D1955E735795B306862D711B41EC80
-       D2 (kill pada element 12, lalu resume) = 5EF71996213E91E3547F806F0B852F8F75D1955E735795B306862D711B41EC80
+       D2 (kill pada element 12, lalu resume, 2026-10-01) = 5EF71996213E91E3547F806F0B852F8F75D1955E735795B306862D711B41EC80
+       D3 (kill pada element 12, lalu resume, 2026-10-02) = 5EF71996213E91E3547F806F0B852F8F75D1955E735795B306862D711B41EC80
 
-   Keduanya 33.352 byte. Resume dari checkpoint element 12 menghasilkan
-   file yang sama persis dengan konversi penuh.
+   Ketiganya 33.352 byte. Resume dari checkpoint element 12 menghasilkan file
+   yang sama persis dengan konversi penuh, dan dua kali berturut-turut - jadi
+   ini bukan sekali benar secara kebetulan. Gerbang D1 == D2 sudah tercatat
+   sebelum D3 dijalankan, jadi D3 mengonfirmasi, bukan membuktikan.
 
    Catatan lengkap di `docs/HOST_PDF_BASELINE.md` bagian 7 dan 8.
    SHA-256 file hasil tercatat di dokumen baseline, dan `D1` di device
@@ -1295,9 +1298,11 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
    - Baseline ms parse per halaman juga tercatat, sebagai base
      perbandingan untuk rasio device/host.
 
-   Yang BELUM terbukti dan hanya bisa ditutup oleh kill-test device:
-   checkpoint benar-benar terbaca di proses baru, kartu "Lanjutkan"
-   muncul, dan `DEFAULT_MIN_WORK_MS` tidak perlu direvisi.
+   Yang tadinya BELUM terbukti dan **sudah tertutup** oleh kill-test
+   device: checkpoint terbaca di proses baru, kartu "Lanjutkan" muncul
+   (dan kali ini menekanannya menghasilkan halaman hasil yang terlihat -
+   2,0 detik, 33.352 karakter), `DEFAULT_MIN_WORK_MS` tidak perlu
+   direvisi, dan kuota tidak naik pada percobaan kill.
 
    GERBANG kill-test: D1 (full convert di device) == D2 (kill lalu
    resume, di device yang sama). Hash host BUKAN gerbang - device
@@ -1316,60 +1321,68 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
 
 ---
 
-## TEMUAN TERBUKA (prioritas): `source_size` tidak pernah masuk ke tabel
-## checkpoint - proteksi identitas dokumen tidak pernah aktif
+## TEMUAN (sudah ditutup): `source_size` tidak pernah masuk ke tabel checkpoint - proteksi identitas dokumen tidak pernah aktif
 
-Status: **AKAR MASALAH SUDAH DIPERBAIKI.** `DriftCheckpointStore.save()` tidak memuat `sourceSize` di companion-nya, jadi SETIAP baris yang pernah ditulis aplikasi ini punya `source_size = 0` - semua jalur, bukan hanya baris lama dan bukan hanya jalur resume. Karena itu cap mengunci semua dokumen sebagai `(nama, 0)` dan proteksi identitas dokumen tidak pernah aktif. Terbukti di perangkat 2026-10-02: file sumber 646.461 byte, kolomnya 0.
+Status: **DITUTUP.** Akar masalah diperbaiki di `84d73a8`; jaring untuk
+keadaan sisanya diputuskan user dan dipasang di commit yang sama dengan
+dokumen ini. Rincian dan argumennya di `docs/HOST_PDF_BASELINE.md` bagian 8.5
+dan 8.6. Yang tercatat di sini hanya ringkasannya, supaya tidak ada yang
+membaca "temuan terbuka" lalu menyimpulkan cap masih tidak bisa dipercaya.
 
-Yang BELUM diputuskan ada di `docs/HOST_PDF_BASELINE.md` bagian 8.6: apakah aturan "cap berhenti saat `sourceSize = 0`" harus tetap ada setelah akar masalahnya diperbaiki, dan bagaimana perlakuan baris lama bernilai 0.
+##### Akar masalahnya
 
-##### (a) Apakah baris `sourceSize = 0` bisa dibedakan dari dokumen yang
-##### ukuran aslinya memang 0?
+`DriftCheckpointStore.save()` membangun `ConversionCheckpointsCompanion`
+dengan 14 field dan `sourceSize` **tidak termasuk**. Kolomnya jatuh ke default
+Drift yaitu 0. Rantai pembacanya sendiri utuh -
+`_sourceSizeBytes()` -> `start(sourceSize:)` -> `_sourceSize` ->
+`currentPlan()` -> `plan.sourceSize` - yang hilang justru kolomnya.
 
-**Tidak.** Tiga keadaan berbeda semuanya menghasilkan angka `0`, dan tidak
-ada apa pun yang memisahkannya:
+Ruang lingkupnya lebih luas daripada dugaan awal: **setiap baris checkpoint
+yang pernah ditulis aplikasi ini** punya `source_size = 0`, semua jalur, bukan
+hanya baris pra-migrasi dan bukan hanya jalur resume. Dengan begitu cap
+mengunci semua dokumen sebagai `(nama, 0)`, dan dua dokumen berbeda dengan
+nama sama selalu terelompok bersama - yang kalah kehilangan progresnya secara
+senyap. Terbukti di perangkat 2026-10-02: file sumber 646.461 byte, kolomnya
+0.
 
-1. Baris lama, dibuat sebelum migrasi 3 -> 4. Kolom baru diberi default 0.
-2. File sumber tidak bisa dibaca atau sudah hilang. `_sourceSizeBytes()`
-   dan `_fileSizeOf()` sama-sama mengembalikan 0 saat `existsSync()` gagal
-   atau melempar.
+##### Tiga keadaan yang semuanya menghasilkan angka 0
+
+1. Baris legacy, ditulis sebelum perbaikan.
+2. File sumber hilang atau tidak bisa dibaca - `_sourceSizeBytes()` dan
+   `_fileSizeOf()` sama-sama mengembalikan 0 saat `existsSync()` gagal.
 3. Balasan native tidak membawa kunci `source_size`, jadi
    `ResumableJob.fromJson` memakai fallback 0.
 
-Konsekuensinya: cap tidak boleh memperlakukan ketiganya sama, dan saat ini
-ia memperlakukannya sama karena tidak punya cara lain.
+Ketiganya tidak bisa dibedakan dari kolomnya. Keputusan user: **jaring tetap
+ada** - kalau satu pun baris dalam kelompok punya `source_size <= 0`, kelompok
+itu dilewati seluruhnya, karena lebih baik menyimpan dua baris daripada
+menghapus satu secara salah. Baris legacy **dibiarkan, tidak dimigrasikan**.
 
-##### (b) Apakah cap wajib BERHENTI kalau ada lebih dari satu baris dengan
-##### kunci sama dan salah satunya `sourceSize = 0`?
+Yang menentukan keputusan itu, dan yang sempat terlewat saat analisis
+pertama: baris 0 yang punya payload **lolos prune lalu sampai ke cap**.
+Jadi keadaan "baris 0 dengan payload sah" bukan mungkin secara teoretis -
+ia terjadi pada setiap pengguna yang meng-upgrade dengan konversi terputus.
 
-**Ya, wajib berhenti untuk kelompok itu.** Alasannya asimetris:
+##### Test yang mengunci
 
-- Salah mengelompokkan berarti menghapus satu-satunya titik kembali yang
-  sah. Kerugiannya tidak dapat dipulihkan, tidak ada jejak, dan yang
-  terhapus bisa jadi progres yang paling berharga - bukan yang paling
-  buruk.
-- Berhenti hanya menyisakan satu baris SQLite lebih. Murah, terbatas, dan
-  `pruneOrphanCheckpoints()` akan membersihkannya begitu payload Python-nya
-  hilang.
+- `test/checkpoint_source_size_test.dart` (3 test) - `save()` lalu **membaca
+  balik baris** lewat `checkpointFor(jobId)`. Pada kode sebelum perbaikan ia
+  gagal dengan `Expected: <646461> / Actual: <0>`, persis gejala perangkat.
+  Kewajiban ini yang gagal tiga kali berturut: test sebelumnya memverifikasi
+  nilai ada **satu lapis sebelum tempat bocornya**.
+- `test/checkpoint_cap_guard_test.dart` (3 test) - dua baris legacy dengan
+  payload sah tidak boleh salah satunya dijatuhkan. Kontrol negatif: aturan
+  dihapus -> gagal karena asersi, `kode balik = 1`.
 
-Jadi: lebih baik menyimpan dua baris daripada menghapus satu secara salah.
+##### Catatan metodologi
 
-Bentuk perbaikannya belum diputuskan. Kandidat yang perlu dibahas:
-
-- Jadikan kolom `sourceSize` nullable, sehingga "tidak diketahui" berbeda
-  dari "0", dan cap bisa menolak kelompok yang mengandung nilai null.
-  Ini perubahan skema, jadi butuh migrasi sendiri.
-- Atau lebih konservatif: kalau `sourceSize` 0 pada semua baris dalam satu
-  kelompok, jangan sentuh kelompok itu sama sekali.
-
-**Jangan implementasi ulang cap sekarang.** Yang di atas adalah analisis
-untuk keputusan, bukan instruksi.
-
-**Catatan metodologi untuk keputusan:** bug ini ditemukan bukan dari
-pembacaan kode, melainkan dari koreksi identitas dokumen - cap per
-`sourcePath` yang terbukti tidak menjatuhkan apa pun di perangkat. Itu
-kandidat ketiga kali di sesi ini di mana override atau asumsi membuat test
-lolos.
+Bug ini ditemukan bukan dari pembacaan kode, melainkan dari koreksi identitas
+dokumen - cap per `sourcePath` yang terbukti tidak menjatuhkan apa pun di
+perangkat, karena path memuat prefix timestamp. Itu kandidat ketiga di sesi
+ini di mana override atau asumsi membuat test lolos. Dan skrip patch yang
+mencetak "save() meneruskan sourceSize" mencetak dari **cabang fallback** -
+cabang yang justru berjalan ketika polanya tidak cocok. Proses yang
+menghasilkan pesan, bukan hasilnya, yang dijadikan bukti.
 
 ---
 

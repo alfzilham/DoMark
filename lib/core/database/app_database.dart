@@ -14,6 +14,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -421,6 +422,25 @@ class AppDatabase extends _$AppDatabase {
   /// itulah yang paling banyak progresnya.
   Future<int> capCheckpointsByDocument() async {
     final all = await select(conversionCheckpoints).get();
+    // JARING. Kelompok yang punya satu pun baris tanpa ukuran yang diketahui
+    // dilewati seluruhnya - tidak pernah dijatuhkan.
+    //
+    // `sourceSize == 0` berarti dua hal yang tidak bisa dibedakan: file
+    // sumber hilang, atau baris legacy yang ditulis sebelum perbaikan.
+    // Yang kedua nyata terjadi pada setiap pengguna yang meng-upgrade
+    // dengan konversi terputus: barisnya 0 tapi payload Python-nya sah, jadi
+    // ia Lolos prune lalu sampai ke sini. Kalau baris-baris legacy bernama
+    // sama dikelompokkan jadi `(nama, 0)`, yang kalah kehilangan titik
+    // kembali yang sah - secara senyap dan tidak dapat dipulihkan.
+    //
+    // Biaya berhenti: satu baris SQLite ekstra, dan `pruneOrphanCheckpoints`
+    // akan membersihkannya begitu payload-nya hilang. Asimetri ini tidak bisa
+    // dibantah.
+    final unknown = all.where((r) => r.sourceSize <= 0).toList();
+    final unknownSize =
+        unknown.map((r) => '${r.sourceName}' '\u0000' '${r.sourceSize}')
+            .toSet();
+
     final newest = <String, ConversionCheckpointEntry>{};
     for (final row in all) {
       final key = '${row.sourceName}\u0000${row.sourceSize}';
@@ -431,11 +451,21 @@ class AppDatabase extends _$AppDatabase {
       }
     }
     final drop = all
+        .where((row) => !unknownSize
+            .contains('${row.sourceName}\u0000${row.sourceSize}'))
         .where((row) => newest['${row.sourceName}\u0000${row.sourceSize}']
                 ?.jobId !=
             row.jobId)
         .map((row) => row.jobId)
         .toList();
+    if (unknown.isNotEmpty) {
+      // Dilaporkan supaya keputusan "tidak menjatuhkan apa pun" bisa
+      // dibaca, bukan hanya disimpulkan dari angka nol.
+      debugPrint(
+        '[checkpoint] cap: ${unknown.length} baris tanpa ukuran yang '
+        'diketahui dilewati - tidak dijatuhkan, 0 dihapus dari kelompok itu',
+      );
+    }
     if (drop.isEmpty) return 0;
     return (delete(conversionCheckpoints)..where((t) => t.jobId.isIn(drop)))
         .go();
