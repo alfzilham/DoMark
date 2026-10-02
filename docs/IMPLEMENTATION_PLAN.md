@@ -1252,7 +1252,7 @@ DIKELUARKAN dari scope MVP (disetujui user). Detail ada di bagian
    memakainya sebagai syarat PERTAMA kartu Home, lalu mencocokkannya
    dengan `listCheckpoints()` dari Python sebagai syarat KEDUA.
 4. [x] Hook per elemen-butir ADA. `CheckpointWriter` menulis pada
-   interval ADAPTIF: target overhead I/O <=2% DAN `interval <= total/8`.
+   interval ADAPTIF: `interval <= total/8` (batas persentasenya sudah dibatalkan, lihat ARCHITECTURE.md section 8 butir 4a).
    Dua batas itu bertension dengan sengaja - tanpa plafon kedua, rasio
    `write_ms/work_ms` kumulatif selalu >2% di awal loop sehingga
    interval meratchet ke pangkat dua besar dan tidak pernah turun
@@ -1559,40 +1559,33 @@ karena sisa kuota device 1 dari 2 dan keputusan ada di tangan user.
 
 ---
 
-#### TEMUAN TERBUKA: overhead checkpoint di device belum diputuskan
+#### ~~TEMUAN TERBUKA~~: overhead checkpoint - SUDAH DIPUTUSKAN 2026-10-02
 
-Status: **BELUM DIPUTUSKAN.** Tidak ada kode yang diubah untuk ini.
+Status: **DIPUTUSKAN, ditutup.** Bagian ini tidak lagi "belum
+diputuskan". Keputusan dan angka-angsanya ada di bagian "ANGGARAN OVERHEAD:
+DARI PERSENTASE KE ABSOLUT" di bawah, dan bentuk invariant barunya sudah
+ditulis di `ARCHITECTURE.md` section 8 butir 4a.
 
-Keputusan yang disetujui (ARCHITECTURE.md section 8 butir 4) menyebut
-"target overhead I/O <= 2%", dan kata "target" itu ambigu:
+Ringkas apa yang berubah: anggaran **persentase 2% dibatalkan**. Ia
+diukur dalam satuan yang salah - persentase mengukur kecepatan dokumen,
+bukan biaya checkpoint. Penggantinya adalah plafon **absolut dalam ms**,
+dengan dua lengan tambahan supaya tidak bisa dipenuhi secara hampa.
 
-| bacaan | angka | hasil |
-| --- | --- | --- |
-| A - rata-rata dokumen utuh | 1,57% | terpenuhi |
-| B - tidak pernah > 2% di titik mana pun | 4,58% | terlanggar di awal |
+Dua pembacaan lama atas "2%" (A = 1,57% terpenuhi, B = 4,58% terlanggar)
+keduanya **tidak lagi relevan**, karena keduanya membandingkan satuan yang
+salah. Angka 4,58% tetap berlaku sebagai fakta terukur, dan angka 1,57%
+tetap berlaku sebagai proyeksi - tapi tidak ada satu pun yang lagi
+menjadi syariat.
 
-- 4,58% = rasio kumulatif **TERUKUR** di device pada 6 halaman
-  pertama.
-- 1,57% = **PROYEKSI** dokumen utuh dari 4 sampel, bukan pengukuran.
-  Proyeksinya konservatif karena biaya per commit sudah termasuk biaya
-  pembuatan folder, jadi mengandalkannya sebelas kali cenderung
-  meng-overestimate.
+Dua pengukuran yang dulu tertulis "belum ada" di sini:
 
-Dua pengukuran yang belum ada:
+1. **Fixture ber-gambar belum pernah diukur di device.** Masih BENAR dan
+   masih belum dilakukan. `resume_proof_images.pdf` punya 55 aset /
+   4,36 MB.
+2. **Belum ada keputusan bacaan A atau B.** SUDAH DIGANTIKAN oleh keputusan
+   yang lebih mendasar: jangan pakai persentase sama sekali.
 
-1. **Fixture ber-gambar belum pernah diukur di device.** Pengukuran
-   device satu-satunya memakai fixture tabel yang **nol aset** - kasus
-   paling murah untuk I/O checkpoint. `resume_proof_images.pdf` punya
-   55 aset / 4,36 MB dan justru kasus terburuk, karena setiap commit
-   yang membawa aset baru menulis dan fsync byte gambarnya.
-2. **Belum ada keputusan bacaan A atau B.** Itu keputusan user, bukan
-   implementasi teknis.
-
-Kesimpulan "tidak ada deviasi" TIDAK boleh ditulis di dokumen sebelum
-dua hal di atas selesai - satu pengukuran pada kasus terbaik tidak cukup
-untuk menutup anggaran yang disetujui untuk dokumen secara umum.
-
-Rincian dan aritmetikanya di `docs/HOST_PDF_BASELINE.md` bagian 7.7.
+Rincian aritmetikanya di `docs/HOST_PDF_BASELINE.md` bagian 7.7.
 
 ---
 
@@ -1787,7 +1780,12 @@ menyadarinya. Dibandingkan dengan PDF (`HOST_PDF_BASELINE.md` section 2:
 50 ms setara 1,4 sampai 24,8 halaman), PPTX di 11 sampai 14 slide berada di
 rentang yang sebanding.
 
-#### 6. TEMUAN BLOCKER: overhead checkpoint PPTX 27-50%, anggaran 2%
+#### 6. TEMUAN BLOCKER: overhead checkpoint PPTX 27-50%
+
+Catatan: kalimat ini ditulis sebelum anggaran 2% dibatalkan. Angka
+27-50% tetap sah sebagai fakta terukur; yang dicabut adalah
+penggunaannya sebagai syariat - bentuk penggantinya ada di bagian
+"ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT".
 
 Ini temuan yang mengubah estimasi implementasi, dan tidak diperkirakan
 sebelumnya.
@@ -1801,8 +1799,10 @@ produksi, `set_total` dipanggil):
 | `pptx_heavy_resume_test` (150 slide) | 184,6 ms | 277,4 ms | **+50,2%** | 12 | 89,9 ms |
 
 PDF berada di 1,57% (proyeksi) sampai 4,58% (terukur). PPTX di 27 sampai 50%
-adalah **6 sampai 25 kali lipat** lebih buruk, dan itu melanggar anggaran 2%
-yang disetujui di `ARCHITECTURE.md` section 8 butir 4.
+adalah **6 sampai 25 kali lipat** lebih buruk. Dalam satuan persen
+itu melanggar anggaran yang berlaku waktu itu; dalam satuan absolut
+- yang sekarang jadi satuan yang benar - biayanya sebenarnya
+sebanding dengan PDF, dan itu justru inti keputusannya.
 
 Dua run pertama melaporkan +41% dan +56%; kedua angka itu **ditolak**.
 Alasannya: di run yang sama, jam internal writer (`work_ms_total` 7.696 ms)
@@ -1921,6 +1921,246 @@ Dua hal TERUKUR dan berdampak pada perilaku user:
    sudah format-agnostik dan siap" di tabel di atas perlu dikoreksi -
    API-nya format-agnostik, tetapi skema yang ia persisten bukan.
 
+### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
+
+Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
+invariant dan nilai N adalah USUL, belum ditetapkan. Tidak ada satu baris
+kode produksi yang diubah untuk ini.**
+
+#### A. Alasan membatalkan persentasenya
+
+Persentase mengukur **kecepatan dokumen**, bukan biaya checkpoint. Menulis
+10 ms memberi 50% overhead pada dokumen yang cepat dan 2% pada dokumen yang
+lambat - biaya absolutnya identik, artinya sama sekali berbeda:
+
+| dokumen | parse | tulis | rasio | rasio absolut |
+| --- | --- | --- | --- | --- |
+| cepat | 20 ms | 10 ms | 50% | 10 ms |
+| lambat | 500 ms | 10 ms | 2% | 10 ms |
+
+Tidak ada yang bisa membedakan "mahal tapi tidak terasa" dari "murah tapi
+terasa". PDF kebetulan cocok karena tulisannya murah; PPTX tidak, karena
+writer-nya sendiri 17-22% dan aset gambar menambah 3,4 ms per gambar.
+
+Data pendukung yang membuat keduanya sebanding di absolut:
+
+| | rasio | absolut | mesin |
+| --- | --- | --- | --- |
+| PDF, 6 halaman pertama | 4,58% | **30,42 ms** | perangkat (TERUKUR) |
+| PDF, 48 halaman penuh | 1,57% | **83,7 ms** | perangkat (PROYEKSI) |
+| PPTX, 60 slide | 27,1% | **+14,5 ms** | host (TERUKUR) |
+| PPTX, 150 slide | 50,2% | **+92,8 ms** | host (TERUKUR) |
+
+Rasionya berbeda jauh, absolutnya sebring. Perbedaannya hanya karena
+kecepatan dokumennya berbeda - persis kecacatan satuan yang jadi alasan
+pembatalan ini.
+
+#### B. Satuan pembanding: biaya per commit
+
+Persentase tidak berguna, tapi biaya per commit berguna, karena itulah yang
+benar-benar dibayar mesin:
+
+| sumber | commit | write_ms | per commit |
+| --- | --- | --- | --- |
+| PDF, perangkat, terukur | 4 | 30,42 | **7,605 ms** |
+| PDF, perangkat, proyeksi 48 hal | 11 | 83,7 | **7,605 ms** |
+| PPTX, host, 60 slide | 3-4 | 13,04 | **3,5 ms** |
+| PPTX, host, 150 slide | 11-12 | 92,19 | **8,0 ms** |
+
+PPTX di host berada di rentang yang sama dengan PDF di perangkat. Itu
+kabar baik secara absolut, dan kabar buruk secara persentase - dua
+kesimpulan yang tidak mungkin“keduanya terlihat kalau hanya melihat salah satu.
+
+**Tidak boleh memakai rasio 3,1041x untuk memproyeksikan python-pptx.**
+Angka itu diukur untuk pypdf dan hanya untuk biaya parse. Setiap
+proyeksi python-pptx ke perangkat di dokumen ini ditandai PROYEKSI.
+
+#### C. Temuan yang mengubah cara menghitung N: jumlah commit TIDAK stabil
+
+`min_work_ms` mengukur waktu yang sudah lewat, jadi **komit pertama
+terjadi lebih awal pada mesin yang lebih lambat** - dan itu menghasilkan
+LEBIH BANYAK commit, bukan lebih sedikit. Dibuktikan lewat pengukuran:
+
+| fixture | jumlah commit per run | write_ms median |
+| --- | --- | --- |
+| 60 slide | `[10, 3, 3, 3, 4]` | 13,04 ms |
+| 150 slide | `[12, 11, 12, 12, 12]` | 92,19 ms |
+
+Fixture 60 slide memberi 10 commit pada run pertama dan 3 pada run
+setelahnya, pada berkas yang sama, di mesin yang sama. Penyebabnya cache
+dingin: loop yang lebih lambat mencapai ambang 50 ms pada slide yang lebih
+mula, jadi ratchet interval punya lebih banyak kesempatan.
+
+**Konsekuensi untuk N, dan ini penting:** angka host adalah **BATAS
+BAWAH** untuk perangkat. Pada perangkat yang 3,1x lebih lambat, commit
+pertama datang jauh lebih awal, jumlah commit naik, dan biaya `fsync` per
+commit kemungkinan juga naik. Jadi overhead PPTX di perangkat **pasti
+lebih besar dari 92,8 ms** - seberapa pun optimasi yang nanti.
+
+N yang berasal dari angka host karena itu bersifat optimistis, dan harus
+disebut begitu di mana pun N itu tertulis.
+
+#### D. Bentuk invariant yang diusulkan
+
+Dua lengan pertama menjawab permintaan "N harus memblokir, bukan hanya
+membuat angka kecil":
+
+- **L1 - plafon.** Total waktu tulis checkpoint per dokumen tidak boleh
+  melebihi **N ms absolut**. N tidak dipilih di sini; usulannya di bagian
+  E dan butuh persetujuan user.
+- **L2 - lantai / fitur benar-benar aktif.** Sebuah dokumen tidak boleh
+  memenuhi L1 dengan **tidak menulis checkpoint sama sekali**. Kalau total
+  kerjanya melewati ambang tertentu, dokumen itu wajib punya minimal satu
+  commit. Tanpa lengan ini, L1 terpenuhi secara hampa oleh fitur yang
+  dinonaktifkan - dan itu bukan keberhasilan, itu kegagalan.
+- **L3 - L1 tidak boleh dicapai dengan mengunda commit pertama.** Setiap
+  mekanisme yang menurunkan total menuju N dengan menunda checkpoint
+  pertama terlalu lama harus ditulis sebagai **tradeoff**, bukan
+  dicatat sebagai keberhasilan. Bukti bahwa jebakan ini nyata ada di
+  bagian F.
+
+Alasan bentuk "per dokumen" masih berdiri: cap `total // 8` membuat
+interval ikut besar bersama dokumen, sehingga jumlah commit **tidak
+meledak** bersama ukuran dokumen. Pada 48 halaman commit terjadi 11 kali,
+pada 150 slide 12 kali. Kalau cap ini tidak ada, jumlah commit akan
+sebanding dengan ukuran dokumen dan plafon absolut per dokumen jadi tidak
+berguna.
+
+#### E. Usulan N = 100 ms
+
+Dasar hitungannya:
+
+| dasar | angka |
+| --- | --- |
+| PDF perangkat, dokumen 48 halaman penuh (PROYEKSI) | 83,7 ms |
+| PPTX host, kasus terburuk terukur - 150 slide | 92,8 ms |
+| rentang dua run bersih untuk 150 slide | 92,7 sampai 99,7 ms |
+| **usulan N** | **100 ms** |
+
+N = 100 ms memagari keduanya: sedikit di atas biaya PDF yang sudah
+diterima, dan tepat di batas atas biaya PPTX yang terukur.
+
+**N ini belum layak mengunci.** Alasan yang harus tertulis:
+
+1. Angka host adalah batas bawah untuk perangkat (bagian C). Pada
+   perangkat, 150 slide bisa melampaui 100 ms tanpa usaha apa pun.
+2. Fixture ber-gambar PDF (55 aset / 4,36 MB) belum pernah diukur di
+   perangkat. PPTX adalah format yang memang gambar, jadi kasus terburuk
+   PDF belum jadi batas terburuk PPTX.
+3. Satu pengukuran `write_ms` PPTX di perangkat akan mengunci N dengan
+   benar. Selama itu belum ada, N harus dianggap masih dalam pengerjaan.
+
+Kalau N dipilih 100 ms dan pengukuran perangkat kemudian menunjukkan lebih
+dari itu, koreksinya ada di tuning interval, bukan di meninggikan N -
+mengeninggikan N agar cocok dengan itulah cara anggaran jadi tidak
+bermakna.
+
+#### F. Tradeoff yang harus ditulis, bukan diam-diam diselesaikan
+
+Opsi granularity (C) menaikkan `min_work_ms` PPTX ke 200 ms. Diperiksa
+dengan sweep nyata, bukan dengan pertimbangan:
+
+| fixture | `min_work_ms` 50 (produksi) | 200 (opsi C) | 500 |
+| --- | --- | --- | --- |
+| 60 slide | 3-10 commit, 13,04 ms | **0 commit** | **0 commit** |
+| 150 slide | 11-12 commit, 92,19 ms | **0 commit** | **0 commit** |
+
+Opsi (C) **tidak** mengurangi overhead sedikit pun - ia **mematikan
+fiturnya**. Kedua deck yang tersebut total kerjanya di bawah 200 ms
+(53,7 ms dan 184,6 ms di host), jadi tidak ada satu pun commit yang
+pernah ditulis. Ini persis jebakan yang prohibits L2: satisfied L1 dengan
+menonaktifkan fitur.
+
+Angka yang harus diketahui user dari opsi (C), dalam bentuk yang bisa
+dibaca:
+
+- **Host:** deck harus total kerja lebih dari 200 ms. Itu kira-kira
+  **lebih dari 160 slide** (150 slide = 184,6 ms).
+- **Perangkat (PROYEKSI, rasio pypdf 3,1041x):** ambang 200 ms perangkat
+  setara 64,4 ms kerja host, jadi kira-kira **lebih dari 52 slide**.
+
+Artinya opsi (C) menjawab pertanyaan "seberapa besar deck yang bisa
+di-resume" dengan: hanya deck besar. Dan user harus diberi angka itu
+sebelum memilih, bukan menemukannya belakangan saat mengira resume rusak.
+
+#### G. KOREKSI terhadap analisis di atas: deck 8 slide
+
+Bagian 5 menulis bahwa deck 8 slide "tidak pernah menulis checkpoint" dan
+menggambarkannya sebagai perilaku yang didesain. Itu **pengamatan host**,
+dan saya gambarkan sebagai fakta.
+
+| | deck 8 slide |
+| --- | --- |
+| kerja loop di host | 27,98 sampai 31,84 ms |
+| ambang `min_work_ms` di perangkat | 50 ms |
+| proyeksi kerja di perangkat (rasio 3,1041x) | 87 sampai 99 ms |
+
+87 sampai 99 ms itu **melewati** ambang 50 ms di perangkat. Jadi deck 8
+slide kemungkinan besar **AKTIF** di perangkat dan tidak aktif di host.
+Dokumen ini tidak boleh menyatakan fitur itu mati untuk deck kecil tanpa
+catatan bahwa statusnya bisa berbeda per mesin.
+
+Kalau user memilih opsi reopen (C) - plafonkan deck kecil - ambangnya
+dihitung dengan estimasi perangkat seperti di atas, bukan dengan angka
+host.
+
+#### H. KOREKSI: biaya tulis produksi bukan angka yang dipakai sebagai dasar
+
+> **PERINGATAN KOMENTAR USANG.** Docstring `DEFAULT_MIN_WORK_MS` di
+> `checkpoint.py` masih menulis angka "0,5-0,8 ms warm dan ~2,75 ms untuk
+> tulis pertama" dan `_retune` masih menyebut "anggaran 2%". **Keduanya
+> sudah usang** dan sengaja belum diperbaiki, karena sesi ini tidak boleh
+> menyentuh kode produksi. Komentar yang lebih berbahaya daripada tidak ada
+> komentar adalah komentar yang salah - jadi selama belum diperbaiki,
+> **acuan yang benar ada di bagian ini, bukan di docstring itu.** Perbaikan
+> docstring masuk daftar pekerjaan yang harus dilakukan bersama
+> implementasi invariant ini.
+
+`DEFAULT_MIN_WORK_MS` di `checkpoint.py` menulis: "satu tulis checkpoint
+0,5-0,8 ms warm dan ~2,75 ms untuk tulis pertama". Angka itu berasal dari
+`spike/thresholds.py`, fungsi `cost_of_one_append_only_write()`, yang:
+
+- menulis ke handle append yang sudah terbuka,
+- **tidak** `flush()`,
+- **tidak** `os.fsync()`,
+- **tidak** `os.replace()`.
+
+`CheckpointWriter._commit_inner()` produksi melakukan semuanya, untuk
+setiap aset, untuk setiap segmen, dan untuk manifest. Selisihnya terukur:
+
+| perbandingan | angka spike | angka produksi | underestimate |
+| --- | --- | --- | --- |
+| tulis pertama, perangkat | 2,75 ms | 7,605 ms | **2,8x** |
+| tulis warm, perangkat | 0,5-0,8 ms | 7,605 ms | **9,5 sampai 15,2x** |
+| tulis, host tanpa aset | 0,5-0,8 ms | 2,89 ms | **3,6 sampai 5,8x** |
+
+**Kesimpulan: angka `thresholds.py`qing Underestimate biaya tulis produksi
+3 sampai 15 kali.** Angka itu tidak boleh dipakai sebagai pembanding
+overhead PPTX, dan tidak boleh dipakai membenarkan anggaran mana pun yang
+bergantung pada biaya tulis per commit.
+
+Konsekuensi yang harus dicatat: proyeksi 1,57% untuk PDF dokumen utuh
+dihitung dari biaya per commit 7,605 ms perangkat - angka yang benar.
+Tetap berlaku sebagai proyeksi. Yang dicabut adalah pembanding spike-nya.
+
+#### I. Cara menjelaskan resume ke user
+
+Resume **tidak membuat konversi lebih cepat.** Yang dia hemat adalah
+memilih ulang file: 1.557 ms interaksi picker. Jadi janjinya adalah:
+
+> Resume mengubah "pilih file lagi (1,5 detik)" menjadi "tunggu
+> beberapa detik".
+
+Tidak boleh ada README, komentar, atau string UI yang menjanjikan
+penghematan waktu parse. Untuk deck kecil itu tidak benar - pada deck 8
+slide, reopen saja sudah 49,7% dari total kerja parse, jadi penghematan
+parse bisa saja tidak ada sama sekali.
+
+Satu kalimat tambahan yang harus jujur: kalau sebuah deck terlalu kecil
+untuk ambang checkpoint, **tidak ada yang terjadi** - bukan error, bukan
+pesan. Kalau ini bisa dilihat user sebagai "resume rusak", itu kesimpulan
+yang salah dan harus memperbaiki penampilannya, bukan membiarkan.
+
 ### Acceptance criteria
 
 Semua harus bisa diuji di perangkat, bukan "seharusnya jalan":
@@ -1951,7 +2191,8 @@ Dicatat apa adanya supaya tidak ada yang mengclaim device lebih dulu:
 - **Overhead checkpoint per format** untuk PPTX/DOCX belum diukur sama
   sekali, di host maupun di perangkat.
 - **Jumlah commit** per format belum diketahui, jadi belum ada angka
-  yang bisa dibandingkan dengan anggaran I/O 2%.
+  yang bisa dibandingkan dengan biaya tulis mutlak, bukan dengan
+   anggaran persentase yang sudah dibatalkan.
 
 ### Dependency
 
@@ -2368,8 +2609,8 @@ kode produksi resume yang ditulis.
 
 | Format | Correctness | Feasibility | Interval final | Catatan |
 |---|---|---|---|---|
-| **pdf** | LOLOS (8 hal + gambar, 96 hal + gambar, 1 hal + gambar + outline) | LOLOS | **adaptif: target overhead <=2% DAN interval <= total/8** | jarak dikirim ulang tiap tick dari overhead yang terukur, bukan konstanta per format - lihat catatan interval |
-| **pptx** | LOLOS (8 slide, 5 titik potong, aset ikut) | LOLOS | tiap ~30 slide | deck 150 slide: 0,174 s; deck <60 slide TIDAK ada interval yang muat 2% |
+| **pdf** | LOLOS (8 hal + gambar, 96 hal + gambar, 1 hal + gambar + outline) | LOLOS | **interval <= total/8** (batas 2% dibatalkan 2026-10-02) | jarak dikirim ulang tiap tick dari overhead yang terukur, bukan konstanta per format - lihat catatan interval |
+| **pptx** | LOLOS (8 slide, 5 titik potong, aset ikut) | LOLOS | tiap ~30 slide | deck 150 slide: 0,174 s; deck <60 slide tidak punya interval yang muat anggaran lama 2% - anggaran itu sudah dibatalkan 2026-10-02 |
 | **docx** | LOLOS (261 blok + 9 gambar, 5 titik potong, aset ikut) | LOLOS | tiap 25 blok | 48,6 MB / 20.002 blok: append-only interval 14 |
 | **xlsx** | LOLOS (6 sheet + 3 sheet >5000 baris, aset ikut) | **GAGAL** | - | resume 1,59x-1,75x lebih LAMBAT di semua ukuran |
 
@@ -2388,11 +2629,15 @@ Total 33, semuanya byte-identik dengan aset lengkap.
    Driver spike punya `assets_ok` sebagai syarat LOLOS terpisah.
 3. **Append-only delta, bukan tulis ulang.** Tulis ulang adalah O(n^2):
    checkpoint 20.002 blok tumbuh 40 KB -> 67 MB, ~47 GB penulisan disk per
-   konversi. Append-only 99,6x lebih sedikit I/O, dan hanya append-only
-   yang muat anggaran 2% (interval 14: rewrite +2,84%, append +1,76%).
+   konversi. Append-only 99,6x lebih sedikit I/O. Angka rewrite
+   +2,84% versus append +1,76% di sini diukur terhadap anggaran lama
+   yang sudah dibatalkan; perbandingannya sebagai indication arah
+   masih sah, sebagai syariat tidak.
 
-  4. **Jarak checkpoint harus ada plafon, bukan hanya anggaran I/O.**
-     Anggaran 2% menjaga biaya, tapi tidak menjaga kegunaan resume.
+  4. **Jarak checkpoint harus ada plafon.** Plafon `total/8` menjaga
+     kegunaan resume dan TETAP BERLAKU. Alasan biaya yang dulu memakai
+     persentase 2% sudah dibatalkan 2026-10-02, karena persentase
+     mengukur kecepatan dokumen, bukan biaya checkpoint.
      Tanpa plafon, controller terkunci di pangkat dua besar dan tidak
      pernah kembali. Penyebabnya bisa diukur: rasio
      `write_ms / work_ms` dihitung kumulatif, dan di awal loop
@@ -2408,8 +2653,9 @@ Total 33, semuanya byte-identik dengan aset lengkap.
      memakai jarak 12: proses yang mati di halaman 90 mengulang 6
      halaman, bukan 26.
      Dua batas ini bertension dengan sengaja, dan keduanya wajib
-     dikenal. Kalau hanya anggaran 2% yang ditulis, siapa pun yang
-     menaikkannya karena alasan I/O yang masuk akal tidak akan tahu
+     dikenal. Plafon `total/8` wajib ikut ditulis di samping anggaran
+     biaya apa pun yang berlaku, karena plafon itulah yang menjaga
+     resume tetap berguna. Siapa pun yang
      ada batas kedua, dan akan membuat resume tidak berguna tanpa
      error apa pun.
 

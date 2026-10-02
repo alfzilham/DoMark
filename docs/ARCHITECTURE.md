@@ -218,15 +218,41 @@ Mengacu pada konfigurasi standar Chaquopy:
      40 KB jadi 67 MB, sehingga ~1.400 write x rata-rata 33 MB = sekitar
      47 GB penulisan disk untuk satu konversi. Append-only mengukur
      99,6x lebih sedikit I/O dan satu-satunya strategi yang muat dalam
-     anggaran overhead 2%.
-  4. Jarak checkpoint bersifat adaptif dengan **dua batas yang
+     anggaran overhead (lihat butir 4a - anggarannya absolut dalam ms,
+     bukan persentase).
+  4. ~~Jarak checkpoint bersifat adaptif dengan **dua batas yang
       bertension**: overhead I/O di bawah 2% **dan** `interval <=
-      total / 8`. Batas pertama menjaga biaya; batas kedua menjaga
-      kegunaan resume. Tanpa batas kedua, controller terkunci di pangkat
-      dua besar - terukur pada dokumen 96 halaman yang berhenti di
-      jarak 64, sehingga proses yang mati di halaman 90 mengulang 27%
-      pekerjaannya. Rumus dan bukti ukurnya di
-      `IMPLEMENTATION_PLAN.md` bagian "Penyelesaian Fase 4 - RESUME".
+      total / 8`.~~ **BAGIAN PERSENTASE DIGANTIKAN 2026-10-02.**
+      Batas `interval <= total / 8` **TETAP BERLAKU** dan tidak diubah -
+      dia yang menjaga kegunaan resume. Batas persentasenya
+      **DIBATALKAN**, karena ia mengukur kecepatan dokumen, bukan biaya
+      checkpoint. Bentuk penggantinya ada di butir 4a.
+   4a. **ANGGARAN OVERHEAD CHECKPOINT = ABSOLUT, DALAM MS.**
+      Keputusan user 2026-10-02. Alasan pembatalan bagian persentasenya:
+      menulis 10 ms memberi 50% overhead pada dokumen cepat dan 2% pada
+      dokumen lambat - biaya absolutnya identik, artinya sama sekali
+      berbeda. Persentase tidak bisa membedakan "mahal tapi tidak
+      terasa" dari "murah tapi terasa". PDF kebetulan cocok karena
+      tulisannya murah; PPTX tidak, karena writer-nya sendiri 17-22% dan
+      aset gambar menambah 3,4 ms per gambar.
+
+      **Bentuknya usul, belum ditetapkan** - keputusan bentuk dan nilai N
+      ada di tangan user:
+
+      - **L1 - plafon:** total waktu tulis checkpoint per dokumen tidak
+        boleh melebihi **N ms absolut**.
+      - **L2 - lantai / fitur benar-benar aktif:** sebuah dokumen tidak
+        boleh memenuhi L1 dengan **tidak menulis checkpoint sama sekali**.
+        Kalau total kerjanya cukup besar, dokumen itu wajib punya minimal
+        satu commit. Tanpa lengan ini, L1 terpenuhi secara hampa oleh
+        fitur yang dinonaktifkan.
+      - **L3 - L1 tidak boleh dicapai dengan mengunda commit pertama.**
+        Cap yang membuat total turun tapi menunda checkpoint pertama terlalu
+        lama adalah **tradeoff yang harus ditulis**, bukan keberhasilan.
+
+      Angka dan dasar hitungannya di `IMPLEMENTATION_PLAN.md` bagian
+      "ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT". **Belum ada
+      satus baris kode yang diubah untuk ini.**
    5. Checkpoint disimpan di **dua tempat dengan tanggung jawab berbeda**:
       payload append-only di file Python (`<HOME>/checkpoints/<id>/`),
       dan indeks kecil di Drift. Alasannya: `markdownSoFar` dan

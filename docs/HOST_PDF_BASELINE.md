@@ -420,7 +420,9 @@ commit pertama**. Jadi "manifest terlihat di 665 ms" bukan berarti
 
     write_ms / work_ms = 30.42 / 664.9 = 4,58%
 
-Di atas anggaran 2%. Itu yang membuat `interval` naik; sistem merespons
+Di atas anggaran 2% yang berlaku waktu itu - anggaran itu sudah
+dibatalkan 2026-10-02. Yang membuat `interval` naik adalah
+rasionya sendiri; sistem merespons
 dengan benar (naik dari 1 ke 2 ke 4, lalu berhenti di plafon 6).
 
 ### 7.6 BUG yang ditemukan percobaan ini
@@ -452,7 +454,20 @@ membuktikan "note() merekam progres", padahal tidak.
 
 ---
 
-### 7.7 Overhead I/O di device - TEMUAN TERBUKA, BELUM DIPUTUSKAN
+### 7.7 ~~Overhead I/O di device - TEMUAN TERBUKA~~ - SUDAH DIGANTIKAN 2026-10-02
+
+> **ANGGARAN PERSENTASE 2% DIBATALKAN.** Bagian ini diarsipkan apa
+> adanya sebagai catatan pengukuran. Angka 4,58% dan 1,57% **tetap
+> berlaku sebagai fakta**, tapi tidak ada satu pun yang lagi menjadi
+> syarat: `%` mengukur kecepatan dokumen, bukan biaya checkpoint.
+> Penggantinya adalah plafon **absolut dalam ms**, dengan lengan lantai
+> supaya tidak bisa dipenuhi dengan mematikan fitur.
+> Lihat `docs/IMPLEMENTATION_PLAN.md` bagian "ANGGARAN OVERHEAD: DARI
+> PERSENTASE KE ABSOLUT" dan `ARCHITECTURE.md` section 8 butir 4a.
+>
+> **ANGKA ABSOLUT YANG TERUKUR DI PERANGKAT: 30,42 ms untuk 4 commit
+> = 7,605 ms per commit.** Angka inilah yang menggantikan Consideration
+> persentase di sini.
 
 Keputusan yang disetujui (ARCHITECTURE.md section 8 butir 4): interval
 checkpoint PDF adaptif dengan **target overhead I/O <= 2%**.
@@ -498,7 +513,7 @@ tulis pertama. Mengalikan biaya itu sebelas kali cenderung
 
 Alasan itulah yang membuat 1,57% punya nilai sebagai indikasi arah.
 Tanpa catatan itu, angka itu hanya optimasi tanpa dasar - karena 4
-sampel dengan satu punctiSingkai adalah dasar yang tipis.
+sampel dengan satu punctum adalah dasar yang tipis.
 
 #### KASUS YANG BELUM TERUKUR: dokumen ber-gambar
 
@@ -507,12 +522,14 @@ Pengukuran device satu-satunya adalah fixture **tabel**, yang punya
 checkpoint: tidak ada satu pun byte aset yang ditulis, `assets/` kosong
 di folder checkpoint.
 
-Anggaran 2% disetujui untuk dokumen **secara umum**. Fixture
+Anggaran 2% yang berlaku waktu itu disetujui untuk dokumen
+**secara umum**, dan sudah digantikan plafon absolut. Fixture
 `resume_proof_images.pdf` punya **55 aset / 4,36 MB** dan **TIDAK PERNAH
 DIUKUR di device**. Biaya tulisnya sama sekali berbeda, karena setiap
 commit yang membawa aset baru harus menulis dan fsync byte gambarnya
 dahulu. Itu justru kasus **terburuk** untuk I/O checkpoint, dan paling
-menentukan apakah anggaran 2% realistis.
+menentukan apakah anggaran biaya realistis - dalam ms, bukan
+persen.
 
 Jadi "tidak ada deviasi" dari satu pengukuran pada kasus terbaik adalah
 prematur. Anggaran harus menahan kasus terburuk.
@@ -699,7 +716,7 @@ dulu dan mengosongkan tabel.
 | --- | --- |
 | **Cap per identitas dokumen, jalur "menjatuhkan duplikat"** | Jalur "tidak ada yang tersisa" sudah terbukti benar di perangkat. Jalur **"mengelompokkan dan menjatuhkan duplikat" belum pernah jalan di perangkat** - prune selalu mengosongkan tabel lebih dulu, jadi tidak pernah ada dua baris untuk dibandingkan. Terverifikasi di host: 4 test plus 2 kontrol negatif. |
 | **Jaring `sourceSize == 0`** | Terpasang dan terverifikasi di host (3 test, kontrol negatif 1/1 tertangkap). **Belum pernah di perangkat**, dan memang tidak bisa: device sudah menjalankan APK yang menulis `source_size` dengan benar, jadi tidak ada lagi baris bernilai 0 yang bisa dijatuhkan. Butuh upgrade pengguna nyata untuk witnessing-nya. |
-| **Overhead checkpoint di device** | Angka 4,58% kumulatif terukur, tapi belum ada keputusan bacaan A atau B. Ada di `docs/IMPLEMENTATION_PLAN.md` sebagai temuan terbuka. |
+| **Overhead checkpoint di device** | Angka 4,58% kumulatif terukur **tetap berlaku sebagai fakta**, tapi **tidak lagi menjadi syariat**. Anggaran persentasenya dibatalkan 2026-10-02 dan digantikan plafon absolut dalam ms - lihat `docs/IMPLEMENTATION_PLAN.md` bagian "ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT". Biaya mutlak yang terukur: **30,42 ms untuk 4 commit, yaitu 7,605 ms per commit**. |
 
 ### 8.3 CATATAN METODOLOGI: verifikasi APK terpasang dari `lastUpdateTime`
 
@@ -707,7 +724,23 @@ dulu dan mengosongkan tabel.
 Sekali ini commit sudah ada tapi build dan install tidak, jadi pengukuran
 database sebenarnya mengukur kode yang sudah ditinggalkan.
 
-Angka yang membongkar itu:
+**ANGKA YANG BENAR UNTUK SESI BERIKUTNYA, per 2026-10-02:**
+
+    commit HEAD saat build    : 2026-10-02 18:40:12   (e666891)
+    APK lokal dibangun       : 2026-10-02 21:46:55
+    device lastUpdateTime    : 2026-10-02 21:48:29   <-- ini yang benar
+
+Kalau `lastUpdateTime` menunjukkan **19:56:45**, itu **APK lama** dari
+sesi sebelumnya dan APK `e666891` belum terpasang - persis kondisi yang
+sudah pernah menipu sekali (lihat di bawah). Angka 19:56:45 sudah
+kedaluwarsa.
+
+Pasang ulang dengan `adb install -r -t`, lalu cocokkan ulang. Perhatikan juga
+bahwa nama paketnya `com.domark.domark`, **bukan** `com.domark.mobile` -
+salah nama membuat `dumpsys` mengembalikan kosong, dan itu terbaca seperti
+"tidak terpasang" padahal sudah terpasang.
+
+Angka yang membongkar kejadian lama:
 
     commit 16f460c dibuat : 2026-10-01 19:42:36
     APK lokal dibangun    : 2026-10-01 16:26:25     (3 jam 16 menit lebih tua)
