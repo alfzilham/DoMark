@@ -1617,7 +1617,7 @@ menuliskannya - bukan mengoding.
 
 Fase 4 (PDF) sudah ditutup dan TIDAK ditumpangi. Butir-butir di bawah
 sifatnya berbeda: Fase 4 membuktikan satu format dari awal, bagian ini
-memperluas ke dua format lain dengan semuaitel yang sudah terbukti.
+memperluas ke dua format lain dengan semitai yang sudah terbukti.
 
 ### Ruang lingkup
 
@@ -1646,9 +1646,9 @@ tidak tahu format apa pun yang lewat:
 | Kartu "Lanjutkan" di Home (`ResumeSection`) | Menentukan tampil/tidak dari syarat: baris di Drift + payload di Python + format didukung. Format masuk sebagai data. |
 | `pruneOrphanCheckpoints()` | Membandingkan `jobId` dengan listing Python. Tidak tahu format. |
 | `capCheckpointsByDocument()` | Kuncinya `(sourceName, sourceSize)`. Tidak tahu format. |
-| Jaring `sourceSize == 0` |/grouping baris tanpa ukuran yang diketahui. Tidak tahu format. |
+| Jaring `sourceSize == 0` | Grouping baris tanpa ukuran yang diketahui. Tidak tahu format. |
 | `granularity_for()` | Sudah memuat keempat format: `docx` = paragraf, `pptx` = slide, `xlsx` = sheet, `pdf` = halaman. Sudah siap. |
-| `CheckpointWriter` (`begin`, `set_total`, `due`, `commit`, `close`, `discard`) | Menyimpan delta append-only + state collector. Format hanya jadi label `element_unit`. |
+| `CheckpointWriter` (`begin`, `set_total`, `due`, `commit`, `close`, `discard`) | API-nya format-agnostik: format hanya jadi label `element_unit`. **DICORETAKSI 2026-10-02:** skema yang ia persisten TIDAK format-agnostik - lihat bagian 6 dan 10. |
 | `progress.on_element()` | Hook per elemen besar, sudah ada di `progress.py`. Format-agnostik. |
 | Auto-invalidate saat kembali dari background | Mem invalidate provider, bukan format. |
 
@@ -1674,32 +1674,252 @@ Tiga hal, dan hanya tiga:
 
 3. **Tes.** Fixture, test host, dan test entry point per format.
 
-### Keputusan yang MASIH harus diambil - dan tidak boleh diasumsikan
+### ANALISIS KESIAPAN PPTX - hasil ukur, 2026-10-02
 
-Bagian ini belum punya jawaban, dan jawaban salah di sini menghasilkan
-kerusakan data, bukan cuma hasil yang salah.
+Status: **analisis selesai, keputusan BELUM diambil, implementasi BELUM
+DIMULAI.** Semua angka di bawah diukur di host pada 2026-10-02. Tidak ada
+satu baris `pptx_conv.py` atau `docx_conv.py` yang diubah.
 
-- **Granularity checkpoint per format.** `granularity_for()` sudah memberi
-  nama satuan, tapi itu bukan granularity checkpoint. PDF memakai interval
-  terkunci yang dihitung dari work-time (`DEFAULT_MIN_WORK_MS`, plafon
-  berbasis `element_total`). Apakah PPTX memakai interval yang sama per
-    slide, atau interval per slide yang berbeda? DOCX per paragraf bisa
-    menghasilkan commit yang sangat sering pada dokumen 20.000 paragraf,
-    dan itu langsung menekan anggaran I/O.
-- **Elemen mana yang bisa di-resume di PPTX.** Slide adalah satu elemen
-  besar, tapi cross-slide state - daftar gambar yang sudah ditulis, nomor
-  gambar berikutnya, penomoran caption - harus ikut tersimpan, kalau tidak
-  resume menghasilkan nomor gambar yang salah dan Markdown yang tidak
-  byte-identik. Itu keadaan yang harus dirancang, bukan diasumsikan.
-- **Cross-page state di python-pptx dan python-docx.** Dua-duanya menyimpan
-  objek mutable selama iterasi (`Presentation` dan `Document` di memori,
-  dengan relasi style dan media). PDF bisa karena blok yang sudah selesai
-  adalah data murni. Untuk PPTX/DOCX belum jelas apakah bisa menyimpan
-  *delta yang sudah dirender* saja, atau harus menyimpan state parser.
-  Perbedaannya menentukan apakah resume murah atau mahal.
-- **Ekstraksi gambar.** `SPEC.md` section 3.2 mencatat bahwa ekstraksi
-  gambar di `docx_conv.py` berada di jalur yang bermasalah. Kalau itu belum
-  dibenahi, resume DOCX akan mewarisi masalahnya.
+#### 0. Gerbang fidilitas
+
+Semua timing memakai loop yang disalin dari spike, dan salinan itu diperiksa
+terhadap `pptx_conv.convert()` **produksi** di setiap fixture, di dalam skrip
+yang sama. Kalau gerbang ini gagal, semua angka lain tidak sah.
+
+| fixture | markdown | slide_count | images |
+| --- | --- | --- | --- |
+| `pptx_resume_test.pptx` | identik | identik | identik |
+| `pptx_big_resume_test.pptx` | identik | identik | identik |
+| `pptx_heavy_resume_test.pptx` | identik | identik | identik |
+
+3 dari 3 identik.
+
+#### 1. Granularity: satu elemen besar = satu SLIDE
+
+Dari kode (`pptx_conv.py:78`): `for i, slide in enumerate(prs.slides, start=1)`.
+Satu iterasi = satu slide, bukan paragraf dan bukan string. Progress juga
+mengemit per slide (`pptx_conv.py:124-125`), dan `granularity_for("pptx")`
+sudah mengembalikan `"slide"`.
+
+Yang masuk ke akumulator per slide (`pptx_conv.py:118-123`) adalah satu dict:
+`index` (int), `title` (str atau null), `body` (list of str), `image_indices`
+(list of int). Jadi satu tick checkpoint untuk PPTX = satu record dict.
+
+**Bedanya dengan PDF.** Akumulator PDF adalah `blocks`: list of str datar
+(`pdf_conv.py:187`). Akumulator PPTX adalah list of dict, dan rakitnya ke
+Markdown baru terjadi SETELAH loop (`pptx_conv.py:134-138`). Aturan "simpan
+akumulator mentah sebelum normalisasi" tetap bisa dipenuhi: `slides` adalah
+data murni yang JSON-safe, dan perakitannya fungsi murni dari `slides`.
+
+#### 2. Apa yang bisa diserialisasi, dan mana yang tidak
+
+| state | bentuk | bisa JSON? |
+| --- | --- | --- |
+| `slides` | list of dict dengan string dan int | ya |
+| `images` | list of dict, urutan = urutan zip | ya |
+| `image_index` | int | ya |
+| `image_sink.items` | list of dict | ya |
+| `image_sink._per_location` | dict of int | ya |
+| `image_sink._used` | set of str | ya, sebagai sorted list |
+| `image_sink._next_global` | int | ya |
+| byte aset gambar | bytes | bukan inline, harus file terpisah |
+
+Semua bisa diserialisasi. Ini bukan penghalang. Yang menyulitkan
+python-pptx dibanding pypdf bukan serialisasi, tapi biaya reopen - diukur di
+bagian 4.
+
+#### 3. Cross-slide state: apa yang harus selamat dari checkpoint
+
+Empat hal, dan keempatnya sudah teridentifikasi oleh spike sebelumnya
+(`spike/spike_pptx.py`, docstring baris 21-26):
+
+1. `slides` - akumulator, list of dict
+2. `images` - urutannya menentukan urutan entri di zip
+3. `image_index` - **khusus PPTX.** Placeholder diselesaikan saat slide
+   diproses (`_img_ph` di `pptx_conv.py:33-35`), jadi nilainya harus sudah
+   benar sebelum slide berikutnya dibaca
+4. state `image_sink`, plus `i` sebagai posisi loop
+
+Yang **tidak** perlu disimpan, dan inilah yang membuat PPTX lebih sederhana
+daripada PDF: tidak ada `outline`, tidak ada `outline_used`, tidak ada
+`images_detected`. PDF punya ketiganya justru karena outline PDF dihitung
+sekali sebelum loop (`pdf_conv.py:184`). PPTX tidak punya konsep outline.
+
+`image_index` sudah tercakup gratis oleh `snapshot()` dan `restore()` milik
+`ImageCollector` untuk poin 4, tetapi **tidak** untuk poin 3: itu counter
+lokal di `pptx_conv.py:75`, terpisah dari `_next_global` milik collector.
+
+#### 4. Biaya reopen: inilah yang membedakan python-pptx dari pypdf
+
+Terukur dengan `Presentation(path)` yang disentuh tapi slide tidak
+diproses, lalu dibandingkan terhadap parse penuh:
+
+| fixture | slide | `Presentation()` saja | parse semua | porsi open | biaya parse per slide |
+| --- | --- | --- | --- | --- | --- |
+| `pptx_resume_test` | 8 | 13,7 ms | 27,5 ms | **49,7%** | 1,7 ms |
+| `pptx_big_resume_test` | 60 | 32,7 ms | 129,9 ms | **25,2%** | 1,6 ms |
+| `pptx_heavy_resume_test` | 150 | 70,3 ms | 432,4 ms | **16,3%** | 2,4 ms |
+
+**python-pptx tidak mendukung iterasi inkremental.** Dokumen selalu dibuka
+ulang dari awal, dan slide yang sudah selesai harus dilewati. Yang menentukan
+harga resume adalah porsi `Presentation()` itu sendiri, dan untuk deck kecil
+itu setengah dari total kerja. pypdf tidak punya biaya ini: halamannya di-skip
+lewat indeks tanpa parse ulang.
+
+Konsekuensi untuk resume PPTX: deck kecil tidak akan_NET_POSITIF_ sebagai
+parse, karena waktu reopen saja sudah sebanding dengan parse yang dihemat.
+Yang benar-benar dihemat oleh resume tetap interaksi picker (1.557 ms, sudah
+tercatat di `DEFAULT_MIN_WORK_MS`), bukan parse.
+
+#### 5. Ambang 50 ms: masih relevan, dengan konsekuensi berbeda
+
+`due()` butuh `elapsed >= 50 ms`. Dihitung dari fixture yang ada:
+
+| fixture | slide | total kerja | slide saat 50 ms | commit |
+| --- | --- | --- | --- | --- |
+| `pptx_resume_test` | 8 | 31,8 ms | **tidak tercapai** | **0** |
+| `pptx_big_resume_test` | 60 | 229,5 ms | sekitar 14 | 10 |
+| `pptx_heavy_resume_test` | 150 | 690,8 ms | sekitar 11 | 13 |
+
+Deck 8 slide tidak pernah menulis checkpoint sama sekali. Itu perilaku yang
+didesain, bukan cacat: konversi 8 slide selesai sebelum user sempat
+menyadarinya. Dibandingkan dengan PDF (`HOST_PDF_BASELINE.md` section 2:
+50 ms setara 1,4 sampai 24,8 halaman), PPTX di 11 sampai 14 slide berada di
+rentang yang sebanding.
+
+#### 6. TEMUAN BLOCKER: overhead checkpoint PPTX 27-50%, anggaran 2%
+
+Ini temuan yang mengubah estimasi implementasi, dan tidak diperkirakan
+sebelumnya.
+
+Diukur A/B bergantian (checkpoint OFF lalu ON, 15 run masing-masing, writer
+produksi, `set_total` dipanggil):
+
+| fixture | OFF | ON | overhead | commit | tulis writer |
+| --- | --- | --- | --- | --- | --- |
+| `pptx_big_resume_test` (60 slide) | 53,7 ms | 68,2 ms | **+27,1%** | 3 | 11,7 ms |
+| `pptx_heavy_resume_test` (150 slide) | 184,6 ms | 277,4 ms | **+50,2%** | 12 | 89,9 ms |
+
+PDF berada di 1,57% (proyeksi) sampai 4,58% (terukur). PPTX di 27 sampai 50%
+adalah **6 sampai 25 kali lipat** lebih buruk, dan itu melanggar anggaran 2%
+yang disetujui di `ARCHITECTURE.md` section 8 butir 4.
+
+Dua run pertama melaporkan +41% dan +56%; kedua angka itu **ditolak**.
+Alasannya: di run yang sama, jam internal writer (`work_ms_total` 7.696 ms)
+tidak cocok dengan wall time yang diukur terpisah (672 ms) - selisih sebelas
+kali, tanda mesin terganggu saat fsync. Angka di tabel di atas berasal dari
+run dengan tripwire bersih: nol pelanggaran dari 15 run per fixture.
+
+Atribusi penyebab, diukur dengan mematikan ekstraksi aset:
+
+| fixture | dengan aset | tanpa aset | selisih |
+| --- | --- | --- | --- |
+| 60 slide | 18,3% | 17,2% | aset hanya 1,1 poin |
+| 150 slide | 52,7% | 21,9% | **aset 30,8 poin** |
+
+Jadi ada dua sebab yang berbeda:
+
+1. **Writer itu sendiri 17 sampai 22%**, bahkan tanpa aset. 3 commit dengan
+   8,7 ms tulis pada baseline 55 ms. Ini floor yang harus diethyliki di
+   setiap format.
+2. **Aset gambar +3,4 ms per gambar** (33,2 ms menjadi 93,4 ms tulis untuk
+   18 aset / 223 KB). Deck adalah gambar, jadi ini bukan kasus pinggiran,
+   ini kondisi normal PPTX.
+
+#### 7. KOREKSI: angka 0,5-0,8 ms per tulis tidak sebanding dengan produksi
+
+Angka yang menjadi salah satu dasar `DEFAULT_MIN_WORK_MS` ("satu tulis
+checkpoint 0,5-0,8 ms warm") berasal dari `spike/thresholds.py`, fungsi
+`cost_of_one_append_only_write()`. Fungsi itu menulis ke handle append yang
+sudah terbuka dan ke `meta.json`, **tanpa flush, tanpa fsync, tanpa
+`os.replace`**.
+
+`CheckpointWriter._commit_inner()` produksi melakukan semuanya: `flush()`
+dan `os.fsync()` per segmen dan per aset, plus `os.replace()` atomik untuk
+manifest. Biaya tulis produksi memang lebih tinggi dari angka spike, dan
+angka spike itu tidak boleh dipakai sebagai pembanding.
+
+Artinya bagian 6 boleh dibandingkan dengan overhead PDF yang **terukur** di
+perangkat (4,58%), tetapi **tidak boleh** dibandingkan dengan proyeksi 1,57%
+yang memakai angka spike tersebut.
+
+#### 8. Opsi - keputusan user, tidak dipilih di sini
+
+**Granularity.**
+(A) Pertahankan interval adaptif yang sama seperti PDF, dengan
+`set_total(len(prs.slides))`. Konsisten, tapi interval 3 sampai 18 menghasilkan
+overhead 27 sampai 50%.
+(B) Interval tetap, misalnya 10 slide. Deck 60 slide hanya punya sekitar 5
+titik resume, dan proses yang mati secara acak rata-rata kehilangan 10% kerja.
+(C) Naikkan `min_work_ms` khusus PPTX ke 200 ms, sehingga hanya deck besar
+yang punya checkpoint. Overhead turun sebanding dengan jumlah commit.
+
+**Cross-slide state.**
+(A) Simpan seluruh delta PPTX lewat `blocks` yang sudah ada, tanpa skema
+baru. Nol perubahan `checkpoint.py`, tapi `image_index` harus ikut muat di
+dalam `blocks` agar tidak hilang, dan `load_state` harus mengembalikannya.
+(B) Skema delta generik: ganti `blocks` dan `page_info` dengan satu `payload`
+bebas, plus state kecil untuk counter format-spesifik. Lebih bersih, tapi
+menyentuh `checkpoint.py` yang sekarang dipakai PDF, dan gerbang `D1 == D2`
+harus tetap dipertahankan.
+
+**Reopen.**
+(A) Terima reopen, dan tangani langsung temuan overhead di bagian 6. Hasil
+konversi tetap benar, hanya lambat.
+(B) Turunkan `min_work_ms` PPTX ke sekitar 0,5 ms agar deck sangat cepat pun
+punya checkpoint. Hampir pasti tidak layak: deck kecil akan menulis disk
+tanpa imbalan apa pun.
+(C) Batasi checkpoint hanya untuk deck di atas N slide, sehingga deck kecil
+tidak pernah menyentuh writer sama sekali.
+
+**Overhead.**
+(A) Terima 27 sampai 50% selama konversi masih terasa cepat. Di host ini
+sub-300 ms, dan angka perangkat belum diketahui.
+(B) Tulis aset setelah loop selesai, bukan per commit. Menghapus 30,8 poin
+pada deck gambar, tetapi checkpoint tidak lagi bisa menyimpan aset, dan
+`load_state` sekarang sengaja gagal keras kalau aset hilang - jadi ini
+menabrak aturan yang sudah disepakati.
+(C) Perketat cap interval khusus PPTX, misalnya `total // 16` alih-alih
+`total // 8`, sehingga jumlah commit turun dan overhead ikut turun.
+
+#### 9. Yang MASIH belum terukur
+
+- **Rasio device/host untuk python-pptx.** Yang ada di
+  `HOST_PDF_BASELINE.md` section 7.3 adalah rasio **pypdf** 3,1041x.
+  Memakainya untuk python-pptx adalah proyeksi, bukan pengukuran, dan tidak
+  boleh ditulis seolah terukur.
+- **Overhead 27-50% di perangkat.** Semua angka di atas host. `fsync` di
+  Android bisa lebih mahal atau lebih murah dari Windows, belum ada data.
+- **DOCX.** Analisis ini hanya PPTX. `docx_conv.py` punya masalah state lintas
+  elemen yang lebih serius: level heading fallback bergantung pada
+  `_body_size_pt(d)` dokumen, plus akumulator `heading_sources`,
+  `headings_by_level`, dan `fallback_notes`. Belum diukur sama sekali.
+- **Ekstraksi gambar DOCX.** `_ctrl_picpara.docx` dan `_ctrl_textpara.docx`
+  sudah ada sebagai fixture kontrol, tapi belum dipakai untuk memastikan
+  apakah catatan di `SPEC.md` section 3.2 masih berlaku.
+
+#### 10. Ringkasan untuk keputusan
+
+Tiga hal sudah TERUKUR dan tidak perlu diputuskan ulang:
+
+1. Granularity per slide sudah benar dan sudah didukung
+   `granularity_for("pptx")`.
+2. Semua state lintas-slide bisa diserialisasi ke JSON tanpa kehilangan.
+3. `Presentation()` harus dibuka ulang, dan untuk deck kecil biayanya
+   setengah dari total parse.
+
+Dua hal TERUKUR dan berdampak pada perilaku user:
+
+1. Overhead checkpoint 27 sampai 50% pada host, dengan dua sebab yang
+   berbeda: writer 17-22% dan aset +3,4 ms per gambar.
+2. Skema delta di `checkpoint.py` masih terikat PDF. `load_state()`
+   mengembalikan kunci `blocks`, `pages_info`, `images`, `images_detected`,
+   `outline_used`, `committed`, `collector`, `blobs` - **tidak ada**
+   `slides` dan **tidak ada** `image_index`. Delta dengan kunci PPTX yang
+   lain dibuang diam-diam oleh `_commit_inner`, dan resume berakhir dengan
+   `KeyError`. Ini bukan cacat kecil: ini berarti claim "CheckpointWriter
+   sudah format-agnostik dan siap" di tabel di atas perlu dikoreksi -
+   API-nya format-agnostik, tetapi skema yang ia persisten bukan.
 
 ### Acceptance criteria
 
@@ -1759,7 +1979,7 @@ jahitan.** Empat bug siklus PDF semuanya dari kelas yang sama:
 4. `checkpointStoreProvider` yang di-override membuat test cold start
    melewati jalur `requireValue` yang justru sedang diuji.
 
-PolaJH yang berlaku: **override untukoum Sver yang jadi objek uji berarti
+Pola yang berlaku: **override untuk hal yang jadi objek uji berarti
 test itu menguji override-nya sendiri.** Data (baris database, state
 provider) boleh di-override kalau memang tidak bisa dipancing
 kegagalannya; jahitan yang sedang diuji tidak boleh.
@@ -1773,7 +1993,7 @@ Tiga pelajaran tambahan yang berlaku di sini:
   `drop` membuat pola sabotage lama tidak cocok lagi; tanpa `assert` yang
   menangkap pola tidak ditemukan, kontrol negatif itu akan "lolos" karena
   sabotase yang tidak pernah terjadi.
-- **Pola teks tidak bisa dipakai untuk mendeteksi-this.** 11.810 false
+- **Pola teks tidak bisa dipakai untuk mendeteksi pemacuan.** 11.810 false
   positive. Pemeriksaan daftar eksak, atau tidak sama sekali.
 
 ### Estimasi yang jujur
