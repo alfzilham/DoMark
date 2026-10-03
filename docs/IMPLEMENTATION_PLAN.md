@@ -2769,6 +2769,213 @@ yang menghapus bukti.
 
 ---
 
+### WORK ORDER: audit karakter teks -lubangnya ditutup dan diaudit ulang
+
+**Status: selesai, 2026-10-03. Tidak ada kode produksi yang disentuh.**
+
+#### Lubang yang ditemukan
+
+Audit sebelumnya memakai kelas karakter
+
+    [\u3000-\u9fff \u0400-\u04ff \uff00-\uffef]
+
+yang mencakup CJK, Cyrillic, dan fullwidth, **tapi tidak mencakup
+U+AC00-U+D7A3**, yaitu blok Hangul Syllables. Jadi kelas karakter itu
+melewati seluruh blok itu tanpa menjadikannya objek pemeriksaan.
+
+Dua tempat yang punya lubang itu, keduanya berbeda bentuknya:
+
+| tempat | apa yang bocor |
+| --- | --- |
+| `tools/tests/test_resume_host_proof_controls.py:16` | **huruf Arab** U+062D/0635/0641, ter-commit di `8f88e34` |
+| `tools/check_text_encoding.py:31` (saat ditulis) | **huruf Korea** U+BCF4/ACE0 di docstring alat itu sendiri |
+
+Keduanya lolos dari audit berulang kali. Yang Korea lolos dari audit
+saya sendiri, bukan hanya dari alat lain - dan itu yang membuatnya
+menjadi temuan, bukan catatan.
+
+#### Cakupannya diganti
+
+Kelas karakter dihapus. Yang dipakai sekarang **dua rentang eksplisit**
+yang tidak bertindih dan tidak punya celah di tengah:
+
+    U+0080 .. U+1FFF     C1, Latin-1, Latin Extended, Greek, Cyrillic,
+                         Hebrew, Arabic, ... , radicals, CJK symbols
+    U+2000 .. U+10FFFF   punctuation, arrows, maths, box drawing, emoji,
+                         dan seluruh supplementary plane
+
+Dua rentang, bukan satu, karena **rentang tunggal yang bolong di tengah
+adalah bentuk lubang yang justru pernah dipakai**. `cek_rentang_utuh()`
+membuktikan sendiri tidak ada celah, dan self-test menyapu seluruh
+1.114.112 titik untuk membuktikannya lagi dari arah lain.
+
+#### Self-test, dan bukti bahwa ia menangkap lubang
+
+`tools/tests/test_text_encoding_audit.py`: **139 pemeriksaan, 0 gagal**.
+
+Karakter contoh dibangun dengan `chr(kodepoint)`, bukan ditulis literal.
+Kalau ditulis literal, berkas test itu sendiri akan berisi CJK, Hangul,
+Cyrillic, Arab, dan emoji - dan auditnya akan menuduh berkasnya sendiri.
+
+Bagian yang paling menentukan bukan daftar contoh, melainkan **sapuan
+seluruh rentang**: 1.113.984 titik diperiksa satu per satu. Menguji
+sepuluh contoh tidak cukup, karena celah bisa ada di blok yang tidak kita
+ingat.
+
+#### Kontrol negatif: self-test benar-benar menangkap lubang
+
+`tools/tests/test_text_encoding_audit_sabotage.py`: **17 pemeriksaan, 0
+gagal**. Dua lubang diuji, dan keduanya harus gagal karena asersi:
+
+| sabotase | hasil |
+| --- | --- |
+| `RANGES` dikecilkan agar tidak mencakup U+AC00..U+D7A3 | self-test GAGAL, 24 kegagalan asersi, sebut Hangul |
+| `di_rentang` diganti memakai **kelas karakter lama yang sebenarnya** | self-test GAGAL, 37 kegagalan asersi, sebut Hangul |
+
+Nol traceback, alat sabotase tetap bisa dikompilasi, sumber pulih
+byte-identik **diperiksa dari disk dalam mode biner** - konversi newline
+akan membuat klaim "pulih persis" berbohong.
+
+Baseline dijalankan lebih dulu: kalau self-test sudah gagal pada alat yang
+utuh, tidak ada hasil sabotase yang berarti.
+
+#### Allowlist dibersihkan: 9 dari 29 entri tidak terpakai
+
+Pengukuran terhadap seluruh berkas teks repo menunjukkan **9 entri
+allowlist tidak muncul di satu pun berkas**: yen, euro, derajat, tanda
+bagi, non-breaking space, tiga jenis kutip, dan ellipsis. Semuanya
+dihapus.
+
+Entri yang tak terpakai adalah lubang yang menunggu: ia memberi izin
+tanpa gunanya, dan tidak ada yang bisa menjawab "kenapa ini diizinkan"
+selain nama karakternya. Sekarang ada pemeriksaan yang **menolak** entri
+allowlist yang tak terpakai, untuk `ALLOW_DOC`, `CODE_ALLOW`, dan
+`ALLOW_FILE` sekaligus.
+
+Tiga lapis allowlist, karena tiga jenis berkas punya alasan berbeda:
+
+| lapisan | untuk apa |
+| --- | --- |
+| `CODE_ALLOW` | 2 karakter sah di kode: rujukan `§6` di komentar, dan `·` sebagai pemisah teks UI |
+| `ALLOW_DOC` | 26 karakter format dokumen: panah diagram, box drawing, emoji checklist |
+| `ALLOW_FILE` | per BERKAS dan per KARAKTER - hanya `gen_fixtures.py`, yang memang membuat dokumen uji berisi `naive` dan `Japanese` |
+
+`ALLOW_FILE` sengaja bernilai himpunan karakter, bukan boolean. Kalau
+boolean, karakter apa pun di berkas itu lolos - dan itu lubang yang
+tidak terlihat.
+
+#### Audit seluruh repo
+
+Dari 72 temuan awal turun ke **0**. Yang tersisa sempat diklasifikasi satu
+per satu, bukan diizinkan diam-diam:
+
+- `§` di dua berkas Dart: rujukan `SPEC.md section 6` di komentar - sah;
+- `·` di `history_entry_line.dart:54`: **teks UI** yang dilihat user,
+  pemisah jumlah karakter - sah;
+- `├` `└` di README dan ARCHITECTURE: diagram pohon folder - sah;
+- `²` di DESIGN.md: pangkat dua pada rumus luas - sah;
+- `🔄` `⏳` di README: penanda status di tabel - sah;
+- `naive`, `Japanese`, bitcoin di `gen_fixtures.py`: **data uji yang
+  disengaja** - itu tugas berkas itu.
+
+Tiga bug di alat audit saya sendiri juga ketemu karena audit ini
+dijalankan sungguhan: `SKIP_EXT` tidak memuat format kantor sehingga
+`.docx`/`.pptx`/`.xlsx` dilaporkan sebagai "bukan UTF-8"; `ALLOW_FILE`
+tidak aktif karena jalur relatif dihitung dua kali; dan cakupan default
+mengikuti direktori sehingga ikut membaca `graphify-out/` yang tidak
+di-track. Default sekarang `git ls-files`.
+
+#### Riwayat commit
+
+
+#### Batas yang dicatat di alat, bukan disembunyikan
+
+Docstring `tools/check_text_encoding.py` menyatakan apa yang **tidak**
+diaudit:
+
+- berkas biner, lewat `SKIP_EXT`;
+- berkas di luar `git ls-files`, yaitu hasil generate yang tidak
+  di-commit;
+- **kata Latin tersambung** - `checkpoit`, `tidakhomething`,
+  `dibentsuk`. Semuanya ASCII, jadi audit ini buta terhadapnya. Satu
+  kasus nyata ditemukan saat audit pertama kali dijalankan:
+  `test/markdown_load_contract_test.dart:168` memuat `tidakhomething`
+  yang sebelumnya tidak pernah terlihat. Memperbaikinya butuh pemeriksaan
+  terpisah atas pola kata, dan itu **belum ada** - dicatat sebagai
+  pekerjaan, bukan diklaim selesai.
+
+Docstring juga mencatat **urutan wajib** kalau cakupannya suatu saat
+diubah: ubah `RANGES`, jalankan self-test lebih dulu, perbarui ketiga
+allowlist bersama-sama, lalu jalankan kontrol negatif. Dan menjelaskan
+kenapa harus tetap dua rentang eksplisit.
+
+##### Riwayat commit, disisir ulang
+
+#### Riwayat commit: dua korup, keduanya sudah tidak ada di HEAD
+
+Sisir `git log -p --all` dengan pathspec berkas sumber: `*.py`, `*.dart`,
+`*.md`, `*.yaml`, `*.json`, `*.txt`. Pathspec itu bukan penyederhanaan.
+Korup hanya mungkin ada di teks sumber, tidak pernah di biner.
+
+Dua percobaan sebelumnya tidak sah sebagai bukti, dan keduanya bernilai ajaran:
+ajaran:
+
+| percobaan | hasil | kenapa tidak sah |
+| --- | --- | --- |
+| `git log -p` saluran lewat PowerShell | "Bersih" | pipeline PowerShell mengubah encoding di tengah jalan. Korup yang diketahui tidak terlihat. Instrumen yang melaporkan keadaan yang tidak sebenarnya - pola yang sama seperti probe yang salah. |
+| `git log -p --text` via Python | korup terdeteksi | benar, tapi ikut memuntahkan isi `.whl` dan `.dll` yang dipaksa dibaca teks: ribuan karakter private-use yang bukan korup. Berguna untuk verifikasi silang, tidak berguna untuk inventaris. |
+
+Keduanya diabaikan demi yang ketiga, dan yang ketiga diverifikasi dengan
+**cek silang**. Kalau korup yang diketahui tidak muncul, pemindaiannya
+dianggap tidak sah.
+
+##### Temuan
+
+| karakter | berkas | masuk | hilang | masih ada di HEAD |
+| --- | --- | --- | --- | --- |
+| Arab, U+062D/0635/0641 | `tools/tests/test_resume_host_proof_controls.py` | `8f88e34` | `cdc596f` | tidak |
+| Cyrillic, U+0421/U+0430/U+0440 | `lib/features/convert/application/convert_flow_controller.dart` | `cfa0f89` | `e4fdb22` | tidak |
+
+Kalimat yang rusak di kasus Cyrillic, ditulis ulang supaya dokumen ini
+tidak ikut menjadi pelanggaran:
+
+    // baru lalu memberitahu user file-nya melebihi batas adalah cara-U+0421...
+
+Tiga huruf Cyrillic menempel di akhir kalimat Indonesia. Kasus ini lebih
+serius daripada yang Arab, dan alasannya spesifik: **berkasnya ada di
+`lib/`**. Jadi ini pernah hidup di kode yang benar-benar dibangun, bukan
+hanya di test. Dan usianya lebih panjang, dari `cfa0f89` sampai `e4fdb22`.
+
+##### Pelajaran yang lebih tajam dari "pola audit punya lubang"
+
+Korup **Cyrillic itu berada di dalam jangkauan pola LAMA**, yaitu
+U+0400-U+04FF. Kalau audit lama benar-benar dijalankan pada berkas itu,
+ia pasti akan menangkapnya. Jadi lubang pola yang diperbaiki sore ini
+**bukan penyebab utama** dari korup yang sudah ter-commit.
+
+Penyebab sebenarnya lebih sederhana dan lebih buruk: audit itu **tidak
+pernah terhubung ke repo sama sekali**. Ia hidup di folder sementara,
+tidak punya self-test, dan hanya sekali dijalankan pada berkas yang
+kebetulan sedang disentuh. Artinya `lib/` tidak pernah diaudit sama sekali.
+
+Dua pelajaran terpisah, dan keduanya harus diperbaiki:
+
+1. **Pola punya lubang** - sudah ditutup: dua rentang eksplisit, plus
+   sapuan menyeluruh di self-test.
+2. **Audit tidak terhubung** - sudah diperbaiki: alatnya ada di repo,
+   punya self-test 139 pemeriksaan, punya kontrol negatif, dan biayanya
+   340 ms sehingga layak dijalankan setiap sesi.
+
+Pelajaran kedua menjelaskan mengapa `lib/` bisa aman selama ini padahal
+pola yang dipakai sudah benar untuk Cyrillic. Tanpa alat yang benar-benar
+dijalankan, pola yang benar tidak berarti apa-apa.
+
+Audit repo sekarang melaporkan **bersih**, dan hasil itu diverifikasi
+dengan membaca isi berkasnya secara langsung, bukan dengan memercayai
+alat yang sama yang baru diperbaiki.
+
+---
+
 ### CATATAN METODOLOGI: kesetaraan byte bukan kebenaran
 
 Muncul dari bug gambar-tabel DOCX (2026-10-03) dan berlaku untuk semua gerbang byte-identik yang pernah dibuat di repo ini, termasuk `pytests/pdf_resume_byte_identity_test.py`.

@@ -165,7 +165,7 @@ void main() {
 
     test('pesan menyebutkan tindakan, bukan hanya keadaan', () {
       // Spec §7: pesan error harus bisa ditindaklanjuti. "File rusak"
-      // saja tidakhomething yang bisa dilakukan user.
+      // saja bukan sesuatu yang bisa dilakukan user.
       final actionable = ['Coba convert ulang', 'Bagikan file',
         'Coba lagi', 'belum bisa'];
       for (final entry in messages.entries) {
