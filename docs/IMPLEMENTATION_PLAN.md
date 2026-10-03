@@ -2492,8 +2492,79 @@ memantau job yang sedang berjalan, tidak keluar pada trigger pertama, dan
 hanya memicu pada folder yang benar-benar baru.
 
 Ini dicatat karena work order yang salah mahal: ia akan mengarahkan sesi
-berikutnya membuat fixture 50 MB tanpa_reason, sementara masalahnya
+berikutnya membuat fixture 50 MB tanpa alasan, sementara masalahnya
 sebenarnya ada di skrip 40 baris.
+
+#### RESOLUSI: watcher diganti, bukan ditambal (2026-10-03)
+
+Perbaikannya **bukan** menambal PowerShell. Dua cacat di atas bukan salah
+ketik, tapi **jebakan bahasa**: nama variabel PowerShell case-insensitive,
+dan berhenti setelah trigger pertama adalah **cacat desain** - watcher
+yang berhenti setelah satu trigger tidak bisa melakukan tugas yang jadi
+alasan ia dibuat. Menambalnya akan meninggalkan jebakan yang sama untuk
+orang berikutnya.
+
+`spike/kill_watch.py` menulis ulang watcher itu dalam **Python**, dan
+pembuktian "tidak pernah memicu pada data basi" ditegakkan **dengan
+konstruksi**, bukan dengan mengingat untuk mengecek. Job yang dipantau
+harus memenuhi **tiga syarat independen**:
+
+| syarat | apa yang dibuktikan |
+| --- | --- |
+| folder tidak ada saat watcher mulai | diambil dari baseline yang dikumpulkan SEBELUM polling |
+| `id` pada manifest sama dengan nama folder | manifest milik job lain tidak bisa memuasakannya |
+| `updated_ms` manifest lebih baru dari watcher mulai | inilah yang menangkap kasus yang lolos sebelumnya, dan tetap berlaku walau folder muncul saat polling dengan manifest lama |
+
+Kalau satu saja gagal, folder itu dicatat sebagai dilewati **dengan
+alasannya**, dan tidak pernah dipakai sebagai pemicu.
+
+Yang tidak diulang dari versi lama: **watcher tidak berhenti setelah
+trigger pertama**. Ia berjalan sampai target tercapai atau timeout, dan
+setiap trigger melaporkan `jobId`, `updated_ms`, serta waktu watcher mulai
+supaya bisa dicocokkan dengan logcat di perangkat.
+
+##### Dua cacat tambahan yang ditemukan oleh self-test
+
+1. **Daftar `skipped` tumbuh tanpa batas.** Folder basi yang gagal
+   diklasifikasi di-append pada **setiap** polling. Dengan poll 50 ms,
+   self-test mengisi **45 juta baris** dalam beberapa menit. Watcher yang
+   berjalan lama akan kehabisan memori. Sekarang di-dedup per pasangan
+   folder dan alasan.
+2. **Laporan berbohong.** Setelah kill, folder dimasukkan ke `baseline`,
+   sehingga run berikutnya melaporkannya sebagai "folder ada sebelum watcher
+   mulai" - jadi **job yang baru saja kita kill dilaporkan sebagai data
+   basi**. Itu persis pesan menyesatkan yang menyebabkan insiden asli.
+   Sekarang `baseline` dan `killed` terpisah, dan tiap folder punya alasan
+   terpisah yang benar.
+
+Ada juga **lantai poll 20 ms** supaya loop tidak pernah berubah jadi
+busy-spin - busy-spin itulah cara cacat nomor 1 ditemukan.
+
+##### Self-test adalah gerbang, bukan formalitas
+
+`spike/kill_watch_self_test.py`: **17 pemeriksaan, 0 gagal, deterministik
+3 dari 3.** Yang dibuktikan:
+
+- folder basi **tidak pernah** jadi trigger;
+- watcher **tidak berhenti** setelah trigger pertama - ia memicu lagi di
+  job berikutnya;
+- folder baru dengan **manifest basi** ditolak lewat `updated_ms`;
+- manifest yang `id`-nya tidak cocok dengan nama foldernya ditolak;
+- baseline diambil **sebelum** polling, bukan sesudah;
+- tidak ada folder yang tercatat lebih dari sekali.
+
+**Jalankan self-test sebelum mempercayai watcher.** Kalau ia gagal keras,
+itu lebih baik daripada meleset diam-diam.
+
+##### Soal "quoting PowerShell konsisten di seluruh skrip"
+
+Sudah disisir: **tidak ada berkas `.ps1` atau `.psm1` yang di-track git di
+repo ini.** Satu-satunya yang ada di disk adalah `Activate.ps1` hasil
+generate di dalam folder `build/`. Watcher PowerShell yang rusak pun
+**tidak pernah masuk repo** - ia skrip sekali pakai, jadi tidak ada berkas
+basi yang bisa menjalankan bug yang sama lagi. Yang menutup masalahnya
+adalah penggantian dengan Python di dalam repo, lengkap dengan self-test
+yang ikut di-commit.
 
 #### Urutan kerja, berurutan
 
@@ -2570,6 +2641,37 @@ tersebut, dan itu menyentuh `_retune()` - jalur resume yang secara
 eksplisit di luar scope pekerjaan 2026-10-03. Jadi dicatat, bukan
 diperbaiki diam-diam.
 
+##### WORK ORDER: hapus guard `_retune()` yang duplikat
+
+**Status:** tercatat, **tidak dikerjakan** di sesi 2026-10-03 - menghapus
+guard berarti menyentuh jalur resume, yang di luar scope sesi itu.
+
+**Faktanya:** guard `if self.writes <= 0: return` di `_retune()` itu
+**duplikat**. `_projected_write_ms()` sudah punya guard `writes <= 0`
+sendiri dan mengembalikan `self._write_ms`, jadi guard di `_retune()`
+tidak melindungi apa pun.
+
+**Dua hal yang saling lepas, dan keduanya benar:**
+
+1. menghapus guard akan **menyederhanakan kode** - satu kondisi
+   diduplikasi di dua tempat;
+2. menghapus guard akan **mengembalikan 2 tes hijau** di
+   `test_checkpoint_store.py`.
+
+Yang kedua **bukan alasan** yang pertama, dan urutannya tidak boleh
+dibalik. Kalau urutannya dibalik - dihapus supaya tes hijau - maka
+perlindungan yang benar-benar ada sudah tetap ada di
+`_projected_write_ms()`, jadi tidak ada perlindungan yang hilang. Itu
+sebabnya kedua hal ini boleh dipisah: kebenaran kode dan kebenaran hijau
+adalah dua klaim berbeda, dan yang kedua tidak boleh dipakai
+membenarkan yang pertama.
+
+Yang harus diuji kalau dikerjakan nanti: guard yang dihapus tidak boleh
+mengubah perilaku produksi. Secara struktur, `_retune()` di produksi hanya
+dipanggil dari `commit()` **setelah** `writes` bertambah, jadi
+`writes == 0` tidak terjadi di jalur nyata - kondisi itu hanya bisa
+dibuat oleh tes yang mem-poke internal.
+
 Catatan objektif soal guard itu: ia **duplikat**. `_projected_write_ms()`
 sudah memiliki guard `writes <= 0` sendiri dan mengembalikan
 `self._write_ms`, jadi guard di `_retune()` tidak melindungi apa pun.
@@ -2577,18 +2679,81 @@ Menghapusnya akan menyederhanakan kode DAN membuat kedua tes hijau -
 tetapi itu keputusan yang harus diambil di task resume, bukan di task bug
 gambar tabel.
 
-#### `test_resume_host_proof.py` - gagal sekali, lalu 3 dari 3 hijau
+#### `test_resume_host_proof.py` - akar ditemukan, 2026-10-03
 
-Terobservasi gagal pada satu rangkaian suite, lalu **lolos pada tiga
-run berikutnya** (101 pemeriksaan, 0 gagal, SHA `5ef71996213e91e3` cocok
-dengan hash yang tercatat dari perangkat). Akar penyebabnya belum
-ditemukan. Test ini meng-set `HOME` ke direktori sementara sendiri, jadi
-kontaminasi silang antar-test bukan penjelasan yang meyakinkan - tapi itu
-hipotesis, bukan bukti.
+Reproduksi: **6 dari 10 run gagal**, di ketiga fixture, dengan **tanda tangan
+yang sama persis** setiap kali:
 
-Dicatat sebagai **flaky yang belum dijelaskan**, bukan sebagai lulus.
-Suara besar dari "lolos 3 dari 3" tidak boleh dipakai untuk menutup
-kegagalan yang pernah terjadi.
+    GAGAL resume_proof_X.pdf B(kill #N) benar-benar mati -
+    konversi selesai tanpa dilumpuhkan
+
+Kegagalan selalu terjadi pada **indeks kill terbesar**.
+
+##### Akar: titik potong diambil dari run yang berbeda
+
+`kasus_satu_fixture` merekam titik commit saat run **A2**, lalu memakai
+`titik_uji = sorted({1, n_commit // 2, n_commit - 1})` untuk run **B** yang
+beda. Kalau B melakukan **lebih sedikit commit dari A2**, titik
+`n_commit - 1` tidak pernah tercapai, `mati_setelah_commit` tidak pernah
+menembak, dan pemeriksaannya melaporkan "konversi selesai tanpa dilumpuhkan".
+
+##### Bukti: jumlah commit tidak stabil, dan itu memang desain
+
+Enam konversi **identik** per fixture (input sama, kode sama, hanya timing
+berbeda):
+
+| fixture | jumlah commit | rentang |
+| --- | --- | --- |
+| `resume_proof_text.pdf` | 17 - 26 | **9** |
+| `resume_proof_images.pdf` | 8 - 10 | **2** |
+| `resume_proof_tables.pdf` | 14 - 25 | **11** |
+
+Bukan hanya jumlahnya yang beda, **posisinya juga** -
+`resume_proof_text.pdf` satu kali mulai dari `[1, 2, 4, 8, 12, 16]`
+(interval kecil, 17 commit), kali berikutnya dari
+`[12, 13, 14, 16, 18, 20, 22]` (interval besar, 25 commit).
+
+Penyebabnya `_retune()`: interval checkpoint memang **disesuaikan dengan
+waktu tulis yang terukur**. Jadi banyaknya commit adalah **fungsi timing
+mesin**, bukan properti dokumen. Selisih sebesar 11 commit pada dokumen
+yang sama persis adalah konsekuensi yang benar, bukan cacat.
+
+##### Yang TIDAK terjadi: gate byte-identik tidak pernah berbohong
+
+Ini penting, karena kekhawatiran aslinya adalah "bukti kita bergantung pada
+gate yang kadang berbohong". **Gate-nya tidak berbohong - ia menolak
+berjalan.** Saat kill benar-benar terjadi, A == B tetap byte-identik
+pada run-run dengan **jadwal commit yang berbeda** - `5ef71996213e91e3` di kedua
+sisi, baik ketika titik kill jatuh pada jadwal 17 commit maupun 26 commit.
+
+Tiga hipotesis lain gugur dengan bukti:
+
+1. **Output mengandung timestamp** - GUGUR. `_zip_entry` menulis
+   `date_time=(1980, 1, 1, 0, 0, 0)`, tetap. Output bebas waktu, jadi
+   gate byte-identik **boleh** membandingkan.
+2. **State filesystem tertinggal** - GUGUR. Setiap kasus memakai
+   `home_terisolasi()` dengan `mkdtemp` sendiri.
+3. **Urutan tidak deterministik di dict/set** - GUGUR untuk yang diperiksa:
+   `sha_aset` dibandingkan sebagai dict (order-independent), dan `aset`
+   berupa list yang urutannya diambil dari `image_summary["items"]`,
+   bukan iterasi set.
+
+Yang tersisa bukan daftar hipotesis yang gagal dieliminasi, melainkan satu
+penyebab yang sudah terukur.
+
+##### Arah perbaikan, TIDAK diterapkan
+
+`test_resume_host_proof.py` **tidak diubah** - sengaja, karena mengedit
+tes yang gagal agar hijau adalah obat yang menghapus bukti, bukan
+memperbaikinya. Arah yang benar nanti:
+
+- titik potong harus diambil **dari run itu sendiri**, bukan dari A2; atau
+- pemeriksa harus membedakan "konversi itu tidak melakukan commit sebanyak
+  itu" (tes tidak berlaku) dari "resume merusak dokumen" (bug produksi).
+
+Selama itu belum dikerjakan, **perlakukan `test_resume_host_proof.py`
+sebagai gagal sampai lusa** dan andalkan `pytests/pdf_resume_byte_identity_test.py`
+untuk klaim byte-identik - gate itu tidak punya ketergantungan jadwal commit.
 
 ---
 
@@ -3142,3 +3307,4 @@ python-docx jadi 50 KB. Butuh noise acak per gambar.
 | 32 | SubscriptionPage tidak punya tombol back yang terlihat | **SELESAI 30 Sep 2026.** Perbaikan: `AppPageHeader` digeneralisasi jadi satu komponen dua bentuk (halaman tab pakai slot menu, halaman yang di-push pakai `onBack`), lalu `_BackHeader` privat di halaman konfirmasi DIHAPUS dan diganti komponen itu - bukan membuat header baru. Bukti: tombol `Kembali` 48x48dp di `[15,30][105,120]`, diketuk di device mengembalikan ke halaman Konfirmasi (dulu hanya back sistem Android yang tak terlihat). |
 | 33 | Crown di header SubscriptionPage adalah tombol mati | **DITEMUKAN 30 Sep 2026, SELESAI bersamaan dengan 32.** Crown itu `IconButton` bertooltip `Menu` yang memanggil `Scaffold.openDrawer`, tapi halaman ini di-push dan tidak punya drawer (drawer hanya ada di `AppShell`), jadi diketuk tidak terjadi apa apa. Tidak crash - sudah diuji, `openDrawer` di Scaffold tanpa drawer hanya no-op. Perbaikan: `AppPageHeader` hanya merender slot menu kalau `Scaffold.maybeOf(context)?.hasDrawer` benar, jadi komponen menjaga dirinya sendiri dan kesalahan yang sama tidak bisa terulang. |
 | 34 | Baris harga meluber saat font diperbesar | **DITEMUKAN 30 Sep 2026 lewat test, SELESAI.** `Row` harga punya tiga anak tanpa faktor flex apa pun; pada 320dp dengan skala font 1.5 meluber **28px ke kanan** dan harga reguler jadi tidak terlihat sama sekali. Catatan koreksi: overflow 85px yang sempat terlihat pada skala 1.0 adalah artefak font fallback Ahem di `flutter test`, bukan cacat di perangkat. Perbaikan: `Row` diganti `Wrap`, jadi harga reguler turun ke baris sendiri hanya di kondisi sempit itu dan tetap satu baris di kondisi normal. |
+
