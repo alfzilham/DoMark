@@ -1882,6 +1882,21 @@ menabrak aturan yang sudah disepakati.
 (C) Perketat cap interval khusus PPTX, misalnya `total // 16` alih-alih
 `total // 8`, sehingga jumlah commit turun dan overhead ikut turun.
 
+**ARAH DIBAHARUI 2026-10-03 - jangan kunci angka apa pun di sini dulu.**
+Keempat opsi di atas tetap tercatat, tapi pilihan Overhead untuk PPTX
+sekarang **bergantung pada temuan terbuka** di bagian "TEMUAN TERBUKA:
+penguncian N terhalang noise `write_ms` di perangkat". Alasannya
+terukur, bukan prakiraan: di perangkat, `write_ms` sudah
+**95,77 ms pada 4 halaman pertama** - 95,8% dari anggaran absolut
+100 ms - sementara pengukuran lain untuk dokumen serupa memberi
+**30,42 ms pada 6 halaman**. Dua sampel itu rentang 3x, dan rentang
+3x dari dua titik bukan distribusi.
+
+Selama `write_ms` di perangkat belum understood, memilih cap
+interval untuk PPTX berarti memilih angka berdasarkan pengukuran yang
+tidak stabil. Urutannya: ukur distribusi, putuskan cara meredam, barulah
+pilih angka - untuk PDF maupun untuk PPTX.
+
 #### 9. Yang MASIH belum terukur
 
 - **Rasio device/host untuk python-pptx.** Yang ada di
@@ -2160,6 +2175,130 @@ Satu kalimat tambahan yang harus jujur: kalau sebuah deck terlalu kecil
 untuk ambang checkpoint, **tidak ada yang terjadi** - bukan error, bukan
 pesan. Kalau ini bisa dilihat user sebagai "resume rusak", itu kesimpulan
 yang salah dan harus memperbaiki penampilannya, bukan membiarkan.
+
+### TEMUAN TERBUKA: penguncian N terhalang noise `write_ms` di perangkat
+
+Status: **TERBUKA. Nol baris kode diubah, nol operasi perangkat.** Angka
+dari 2026-10-03.
+
+#### Yang SUDAH diimplementasikan - bukan temuan
+
+Invariant absolut **sudah ada** di commit `3d03a8a`: L1/L2/L3 di
+`_retune()` dan `due()`, 6 dari 6 test lulus, kontrol negatif 2 dari 6
+gagal karena asersi. Yang **belum** selesai adalah **mengunci N**, dan
+itulah yang terhalang temuan di bawah. Menulis "invariant absolut belum
+diimplementasikan" akan jadi klaim salah di dokumen.
+
+#### 1. Jalur "kelompokkan dan jatuhkan duplikat" tidak dapat dicapai lewat UI
+
+Terbukti dari percobaan perangkat, bukan dari READING kode:
+
+- Convert kedua **MEMBUAT** baris kedua. Ini terbukti - `finish()`
+  menghapus barisnya sebelum sempat berdampingan dengan baris pertama.
+- Setelahnya `conversion_checkpoints` kembali ke **satu** baris.
+
+Artinya keadaan "dua baris dalam satu kelompok" - syarat yang justru dibutuhkan cap untuk menjatuhkan duplikat - **tidak dapat dicapai lewat pemakaian normal**. Ini temuan tentang arsitektur, bukan kesulitan teknis, dan tidak seharusnya dipaksakan lewat jalan pintat.
+
+**Jangan simpulkan aman.** Jangkauan temuan ini menyempit, bukan hilang:
+jalur upgrade masih bisa mencapainya. Baris lama dengan `sourceSize = 0`
+yang masih punya payload Python akan lolos `prune` (yang hanya melihat
+umur dan state) lalu sampai ke `cap`. Jadi jalur yang paling berbahaya
+justru yang tidak bisa diuji lewat pemakaian normal - bukan yang sudah
+selesai diuji.
+
+#### 2. `write_ms` perangkat 95,77 ms pada 4 halaman - noise atau pola belum terkonfirmasi
+
+Dari manifest checkpoint yang benar-benar terbentuk di perangkat:
+
+```json
+"committed": 4,  "element_total": 48,
+"interval": 4,   "work_ms": 701.0,   "write_ms": 95.77
+```
+
+**95,77 ms itu 95,8% dari anggaran absolut 100 ms, terpakai pada 4 halaman
+dari 48.** Bandingkan dengan pengukuran sebelumnya untuk dokumen serupa:
+
+| pengukuran | halaman | commit | write_ms | aturan |
+| --- | --- | --- | --- | --- |
+| lama | 6 | 4 | 30,42 ms | persentase (lama) |
+| baru | 4 | 3 | 95,77 ms | absolut (baru) |
+
+Lebih sedikit commit, biaya **tiga kali lebih besar**. Itu bukan regresi
+yang disebabkan oleh invariant baru - itu menunjukkan noise `fsync` Android
+yang sangat lebar.
+
+Dan inilah kenapa ini belum bisa disebut noise maupun pola: **dua sampel
+bukan distribusi.** Kita punya rentang 3x dari dua titik. Menyebutnya
+"noise" sebelum mengukur sebarannya samaanyi dengan menyebutnya
+"pola" - keduanya klaim yang belum didukung data.
+
+#### 3. N = 100 ms belum boleh dikunci
+
+Langsung mengikuti nomor 2. Nilai 100 ms sekarang adalah **nilai kerja**,
+dan pada perangkat ia hampir habis dalam 3 commit. Menguncinya berarti
+mengunci controller ke angka yang belum pernah diukurdistribution-nya.
+
+Yang sudah dit boldly di docstring: nilai ini ada untuk membuat aturan
+dapat diuji, bukan karena sudah benar.
+
+#### Masalah yang lebih dalam: anggaran atas metrik bising menghasilkan perilaku erratic
+
+`_retune()` membandingkan `_write_ms` kumulatif terhadap N. Kalau
+`_write_ms` itu bising, noise-nya masuk ke keputusan penentuan interval:
+
+- Run lambat → `_write_ms` melonjak → interval naik terus → Resume jadi
+  lebih kasar.
+- Run cepat → `_write_ms` kecil → interval tidak naik → lebih banyak
+  commit → lebih banyak I/O.
+
+Jadi N akan mengikat atau melonggarkan **secara acak**, bukan sesuai desain.
+**Ini berlaku untuk invariant absolut maupun persentase** - bukan hanya
+untuk PPTX, dan bukan karena pilihan unitnya salah. Unit absolutnya benar;
+metrik yang diukur tidak stabil.
+
+#### Tiga pertanyaan yang belum terjawab
+
+1. **Seberapa lebar noise `write_ms` di perangkat?** Perlu lebih dari dua
+   sampel pada fixture yang sama. Tanpa itu, "noise" dan "pola" sama-sama
+   tidak terbukti, dan keputusan apa pun berdasar padanya akan bertumpu
+   pada tebakan.
+2. **Bagaimana supaya keputusan interval tidak berayun mengikuti `fsync`
+   yang tidak stabil?** Kandidat yang belum diuji: smoothing, rata-rata
+   bergerak, atau **floor minimum jumlah commit** - misalnya mewajibkan
+   commit ke-N apa pun yang terjadi pada `fsync`, sehingga jitter tidak
+   pernah bisa mengunci controller di jarak besar. Kandidat terakhir
+   menarik karena ia membuat perilaku tidak bergantung pada pengukuran
+   sama sekali, tapi ada trade-off dengan L2 yang harus ditulis.
+3. **Apakah L2 cukup sebagai jaring saat metriknya bising?** L2 menjamin
+   commit pertama selalu ada. Tapi kalau controller sudah terprogram
+   dan terukur mengunci interval di angka besar karena satu sampel
+   yang anomali, L2 tidak mencegah checkpoint berikutnya hilang.
+   L2 menjawab "fitur tidak mati total", tidak menjawab "keputusan tidak
+   berayun".
+
+#### Urutan kerja, berurutan
+
+1. Ukur distribusi `write_ms` di perangkat - minimal 5 sampel, fixture
+   sama, tanpa mengubah kode.
+2. Putuskan cara meredam, atau putuskan bahwa L1 tidak bisa ditegakkan
+   atas metrik ini dan invariant harus dibentuk ulang.
+3. **Baru** mengunci N.
+4. **Baru** memutuskan angka N untuk PPTX dan DOCX.
+
+#### Pelajaran operational: "kill attempt gratis" adalah framing yang salah
+
+Aturan yang benar, tercatat karena sudah satu observasi langsung:
+
+| kejadian | kuota |
+| --- | --- |
+| kill yang **BERHASIL** (proses mati sebelum konversi selesai) | **0 kuota** |
+| kill yang **MELESET** (konversi selesai sendiri lebih dulu) | **1 kuota** |
+
+Kalimat "kill attempt = 0 kuota, jadi boleh diulang bebas"
+menyesatkan, dan mengarahkan sesi ini ke satu kuota yang terpakai. Biaya
+tersebut berasal dari miss, bukan dari Resume. Arah dari sekarang
+menggunakan bahasa itu, dan tidak mengulang percobaan kill pada fixture
+yang jendelanya sudah terbukti pendek.
 
 ### Acceptance criteria
 
