@@ -13,10 +13,11 @@ kondisi yang sebelumnya tercampur:
       tidak terjadi. Ini fakta tentang sampling.
   (b) resume benar-benar merusak dokumen.
 
-Perubahan itu subtracting sebuah pemeriksaan (9 فحص "benar-benar mati")
-dan menambah tiga pemeriksaan ("minimal satu titik tercapai"). Kalau
-perubahan itu ternyata hanya **membungkam**, maka (b) akan lolos diam-diam
-dan klaim byte-identik jadi tidak berarti.
+Perubahan itu mengurangi sebuah pemeriksaan (9 fakta "benar-benar mati")
+dan menambah tiga pemeriksaan ("minimal satu titik potong benar-benar
+tercapai"). Kalau perubahan itu ternyata hanya **membungkam**,
+maka (b) akan lolos diam-diam dan klaim byte-identik jadi tidak
+berarti.
 
 Dua kontrol ini yang membuktikannya:
 

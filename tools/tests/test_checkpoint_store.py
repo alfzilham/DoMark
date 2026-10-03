@@ -4,6 +4,7 @@
 Menjalankan store-nya langsung, tanpa loop konversi. Loop konversi diuji
 terpisah di tools/tests/test_resume_pdf.py.
 """
+import contextlib
 import io
 import json
 import os
@@ -227,20 +228,240 @@ def run(home):
         check("rasio di 20.000 blok minimal 50x",
               ratios[3] >= 50.0, "%.1fx" % ratios[3])
 
-    # ------------------------------------------------ 7. interval adaptif
-    w3 = ck.CheckpointWriter("c3", "pdf", src, "doc.pdf", "halaman",
-                             min_work_ms=0.0)
-    w3.begin(total_elements=100)
-    w3._write_ms = 500.0   # paksa overhead tinggi
-    w3._loop_started = __import__("time").perf_counter() - 0.001
-    w3._retune()
-    grew2 = w3.interval
-    check("overhead tinggi -> interval membesar", grew2 > 1, repr(grew2))
-    w3._write_ms = 0.0001
-    w3._loop_started = __import__("time").perf_counter() - 10.0
-    w3._retune()
-    check("overhead rendah -> interval mengecil", w3.interval < grew2,
-          "%r -> %r" % (grew2, w3.interval))
+    # ------------------------------- 7. interval adaptif dan guard _retune
+    #
+    # Dua tes lama di sini memanggil `_retune()` langsung dengan
+    # `writes == 0`, lalu menyetel `_write_ms` dan `_loop_started` dengan
+    # tangan. Dua-duanya salah, dan keduanya kelihatan salah:
+    #
+    #   * `writes == 0` hanya terjangkau di produksi lewat commit yang
+    #     GAGAL, jadi menyetel counter tidak sah - ia menguji state yang
+    #     tidak pernah terjadi tanpa menyimulasikan penyebabnya.
+    #   * Interval selalu digerakkan dari 1, dan `max(1, 1 // 2)` juga 1.
+    #     Pemangkasan jadi mustahil terlihat, jadi separuh klaim yang
+    #     diuji tidak bisa gagal.
+    #
+    # Tes di bawah mencapai state itu lewat JALUR SAH: commit sungguhan
+    # yang gagal di `_commit_inner`, dengan jam palsu yang maju. `writes`
+    # tidak pernah disetel - ia dibiarkan apa adanya hasil hitungannya.
+
+    class _JamPalsu(object):
+        """
+        Jam yang maju satu langkah tetap per pembacaan.
+
+        `commit()` membaca `perf_counter()` tepat dua kali: sekali untuk
+        `started`, sekali di `finally`. Selisihnya harus persis
+        `step_ms`, jadi satu commit selalu bersenha `step_ms` waktu palsu.
+        """
+
+        def __init__(self, step_ms):
+            self.step_ms = step_ms
+            self.t = 1000.0
+
+        def perf_counter(self):
+            self.t += self.step_ms / 1000.0
+            return self.t
+
+        def time(self):
+            return self.t
+
+    @contextlib.contextmanager
+    def jam_palsu(step_ms=1.0):
+        asli = ck.time
+        jam = _JamPalsu(step_ms)
+        ck.time = jam
+        try:
+            yield jam
+        finally:
+            ck.time = asli
+
+    @contextlib.contextmanager
+    def commit_melempar(tik=0):
+        """`_commit_inner` melempar, sambil membakar `tik` langkah jam."""
+        asli = ck.CheckpointWriter._commit_inner
+
+        def melempar(self, *_a, **_k):
+            for _ in range(tik):
+                ck.time.perf_counter()
+            raise OSError("simulasi disk penuh")
+
+        ck.CheckpointWriter._commit_inner = melempar
+        try:
+            yield
+        finally:
+            ck.CheckpointWriter._commit_inner = asli
+
+    @contextlib.contextmanager
+    def commit_lambat(tik):
+        """Commit yang BERHASIL, tapi burning `tik` langkah jam tambahan."""
+        asli = ck.CheckpointWriter._commit_inner
+
+        def lambat(self, *a, **k):
+            asli(self, *a, **k)
+            for _ in range(tik):
+                ck.time.perf_counter()
+
+        ck.CheckpointWriter._commit_inner = lambat
+        try:
+            yield
+        finally:
+            ck.CheckpointWriter._commit_inner = asli
+
+    @contextlib.contextmanager
+    def jejak_retune(sink):
+        """
+        Rekam apa yang `_retune()` LIHAT pada saat ia mengambil keputusan.
+
+        Penting: projected harus dibaca di dalam, bukan sesudahnya.
+        `_retune()` mengubah interval sebagai EFEK dari projected, jadi
+        membaca ulang setelahnya menggambarkan state yang sudah berbeda -
+        dan precondition seperti itu bisa benar atau salah tanpa
+        hubungannya dengan keputusan yang benar-benar diambil.
+        """
+        asli = ck.CheckpointWriter._retune
+
+        def telusur(self):
+            sebelum = self.interval
+            projected = self._projected_write_ms()
+            asli(self)
+            sink.append({"writes": self.writes, "projected": projected,
+                         "interval_sebelum": sebelum,
+                         "interval_sesudah": self.interval})
+
+        ck.CheckpointWriter._retune = telusur
+        try:
+            yield sink
+        finally:
+            ck.CheckpointWriter._retune = asli
+
+    def penulis(cid, total=100, max_write_ms=100.0):
+        w = ck.CheckpointWriter(cid, "pdf", src, "doc.pdf", "halaman",
+                                min_work_ms=0.0, max_write_ms=max_write_ms)
+        w.begin(total_elements=total)
+        w.set_total(total)
+        return w
+
+    DELTA = {"blocks": ["blok"], "page_info": None, "images": []}
+    AWAL = 4   # bukan 1: dari 1, pemangkasan tidak terlihat sama sekali
+
+    # Kalibrasi diri sendiri. `_commit_inner` MEMANGI `perf_counter()`
+    # sendiri di beberapa tempat, jadi satu commit tidak bersenha satu
+    # langkah jam - dan mengira begitu adalah mismatching satuan, bukan
+    # tes ketat. Ambang di bawah dinyatakan sebagai kelipatan dari biaya
+    # satu commit yang benar-benar diukur.
+    with jam_palsu(1.0):
+        wk = penulis("kalibrasi")
+        wk.commit(2, DELTA, {})
+        unit = wk._write_ms
+    check("kalibrasi: satu commit murah punya biaya > 0", unit > 0,
+          "%.3f ms" % unit)
+
+    PLAFON = 100.0 * unit
+    LOW = PLAFON * ck._WRITE_LOW_WATER
+    HIGH = PLAFON * ck._WRITE_HIGH_WATER
+    # Commit mahal harus melampaui high water, yaitu 80 * unit.
+    TIK_MAHAL = int(80.0 * unit) + 20
+    print("       (kalibrasi) satu commit murah = %.2f ms, ambang bawah "
+          "%.1f ms, atas %.1f ms, tick mahal %d"
+          % (unit, LOW, HIGH, TIK_MAHAL))
+
+    # -- 7a. GUARD: kegagalan commit tidak boleh menggerakkan interval --
+    # `_retune()` dipanggil dari `finally` `commit()`, sedangkan
+    # `self.writes += 1` ada di DALAM `try`. Jadi kalau `_commit_inner`
+    # melempar, `writes` tetap 0 dan `_retune()` tetap jalan - dengan
+    # `_write_ms` yang berisi DURASI KEGAGALAN, bukan biaya tulis.
+    #
+    # Dua arah diuji karena keduanya benar-benar terjadi: kegagalan LAMBAT
+    # akan menggandakan interval tanpa guard, kegagalan CEPAT akan
+    # memangkasnya. Kalau hanya satu arah diuji, kontrol negatifnya bisa
+    # lolos karena alasan yang salah.
+    for label, tik in (("kegagalan lambat", 300), ("kegagalan cepat", 0)):
+        with jam_palsu(1.0):
+            wg = penulis("guard%d" % tik)
+            wg.interval = AWAL
+            jejak = []
+            with jejak_retune(jejak), commit_melempar(tik):
+                wg.commit(2, DELTA, {})
+            check("guard %s: kegagalan tercatat di last_error" % label,
+                  bool(wg.last_error), repr(wg.last_error))
+            check("guard %s: writes tetap 0" % label,
+                  wg.writes == 0, repr(wg.writes))
+            check("guard %s: _retune dipanggil" % label,
+                  len(jejak) == 1, "%d kali" % len(jejak))
+            # Ini yang membuat tesnya tajam: projected-nya SENDIRI sudah
+            # cukup untuk menggerakkan interval. Kalau angka ini diam,
+            # tesnya membuktikan sesuatu yang lain - bahwa angkanya
+            # tidak aktif, bukan bahwa guard-nya bekerja.
+            if label == "kegagalan lambat":
+                cukup = jejak and jejak[0]["projected"] > 80.0
+                arah = "menggandakan"
+            else:
+                cukup = jejak and jejak[0]["projected"] < 40.0
+                arah = "memangkasnya"
+            check("guard %s: projected sudah cukup untuk %s"
+                  % (label, arah), bool(cukup),
+                  "%.1f ms" % (jejak[0]["projected"] if jejak else -1))
+            check("guard %s: interval TIDAK bergerak" % label,
+                  wg.interval == AWAL,
+                  "%d -> %d" % (AWAL, wg.interval))
+
+    # -- 7b. kegagalan BERUNTUN tidak boleh menggerakkan interval -------
+    # Ini kasus yang paling merusak: `_write_ms` terakumulasi, jadi
+    # beberapa kegagalan berturut-turut akan mendorong interval ke plafon
+    # dan menahannya di sana.
+    with jam_palsu(1.0):
+        wa = penulis("guard_acc")
+        wa.interval = AWAL
+        jejak_acc = []
+        with jejak_retune(jejak_acc), commit_melempar(300):
+            for _ in range(12):
+                wa.commit(2, DELTA, {})
+        check("guard beruntun: 12 kegagalan, writes tetap 0",
+              wa.writes == 0, repr(wa.writes))
+        check("guard beruntun: projected menumpuk di %.0f ms"
+              % jejak_acc[-1]["projected"],
+              jejak_acc[-1]["projected"] > 80.0,
+              "%.1f ms" % jejak_acc[-1]["projected"])
+        check("guard beruntun: interval tidak bergerak sama sekali",
+              wa.interval == AWAL,
+              "%d -> %d (plafon %d, projected %.0f ms)"
+              % (AWAL, wa.interval, wa._interval_cap(),
+                 jejak_acc[-1]["projected"]))
+
+    # -- 7c. biaya tulis MURAH -> interval dipangkas ---------------------
+    # Klaim ini tidak tercover di suite mana pun, jadi harus tetap ada di
+    # sini. Dicapai lewat commit yang BERHASIL, jadi `_write_ms` berisi
+    # biaya tulis sungguhan dan `writes >= 1`.
+    with jam_palsu(1.0):
+        wm = penulis("interval_murah", max_write_ms=PLAFON)
+        wm.interval = AWAL
+        jejak_m = []
+        with jejak_retune(jejak_m):
+            wm.commit(2, DELTA, {})
+        check("interval murah: commit pertama tercatat",
+              wm.writes == 1, repr(wm.writes))
+        check("interval murah: projected di bawah low water (%.1f ms)" % LOW,
+              jejak_m[0]["projected"] < LOW,
+              "%.1f ms" % jejak_m[0]["projected"])
+        check("interval murah: interval dipangkas",
+              jejak_m[0]["interval_sesudah"] < AWAL,
+              "%d -> %d" % (jejak_m[0]["interval_sebelum"],
+                            jejak_m[0]["interval_sesudah"]))
+
+    # -- 7d. biaya tulis MAHAL -> interval digandakan -------------------
+    with jam_palsu(1.0):
+        wx = penulis("interval_mahal", max_write_ms=PLAFON)
+        wx.interval = AWAL
+        jejak_x = []
+        with jejak_retune(jejak_x), commit_lambat(TIK_MAHAL):
+            wx.commit(2, DELTA, {})
+        check("interval mahal: projected di atas high water (%.1f ms)" % HIGH,
+              jejak_x[0]["projected"] > HIGH,
+              "%.1f ms" % jejak_x[0]["projected"])
+        check("interval mahal: interval digandakan",
+              jejak_x[0]["interval_sesudah"] > AWAL,
+              "%d -> %d" % (jejak_x[0]["interval_sebelum"],
+                            jejak_x[0]["interval_sesudah"]))
 
     # ---------------------------------------- 6. discard() tidak bocor
     # Tanpa `self.close()` lebih dulu, segmen yang terbuka memegang file

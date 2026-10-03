@@ -2590,6 +2590,185 @@ tersebut berasal dari miss, bukan dari Resume. Arah dari sekarang
 menggunakan bahasa itu, dan tidak mengulang percobaan kill pada fixture
 yang jendelanya sudah terbukti pendek.
 
+##### WORK ORDER: dua tes yang mencapai `writes == 0` - SELESAI
+
+**Status: diperbaiki di sisi TES, 2026-10-03. Produksi tidak disentuh.**
+
+Dua pemeriksaan lama memanggil `_retune()` langsung dengan `writes == 0`,
+lalu menyetel `_write_ms` dan `_loop_started` dengan tangan. Keduanya merah,
+deterministik, 2 dari 28.
+
+Diagnosis yang benar bukan "hapus guard-nya". `writes == 0` hanya terjangkau
+di produksi melalui **commit yang gagal di `_commit_inner`**, jadi tesnya
+mencapai state itu tanpa menyimulasikan penyebabnya. Dua-duanya kelihatan
+salah di kode:
+
+- menyetel counter berarti menguji state yang tak pernah terjadi;
+- interval selalu digerakkan dari 1, dan `max(1, 1 // 2)` juga 1, jadi
+  separuh klaim yang diuji **tidak bisa gagal**.
+
+##### Yang diganti
+
+State itu sekarang dicapai lewat jalur sah: `commit()` sungguhan yang
+gagal di `_commit_inner`, dengan jam palsu yang **maju**. `writes` tidak
+pernah disetel - ia dibiarkan apa adanya hasil hitungannya sendiri.
+`projected` direkam **di dalam** `_retune()`, saat keputusan diambil;
+membacanya sesudahnya menggambarkan state yang sudah berbeda, karena
+`_retune()` mengubah interval sebagai efek dari `projected`.
+
+Biaya commit dikalibrasi diri sendiri, karena `_commit_inner` memang
+memanggil `perf_counter()` sendiri di beberapa tempat. Mengira satu commit
+bersenha satu langkah jam adalah mismatching satuan.
+
+##### Klaim yang Dijaga, dan Hitungan Pemeriksaan
+
+Jumlah pemeriksaan: **28 -> 45**.
+
+| | jumlah | sifat |
+| --- | --- | --- |
+| dihapus | 2 | "overhead tinggi -> membesar" dan "overhead rendah -> mengecil", keduanya kosakata era persentase dan keduanya tidak bisa gagal |
+| ditambah | 19 | lihat rincian |
+
+Yang ditambah:
+
+- **6** pemeriksaan guard: kegagalan lambat dan kegagalan cepat, masing-masing
+  tiga hal (error tercatat, `writes == 0`, interval tidak bergerak), plus satu
+  pemeriksaan bahwa `_retune()` benar-benar dipanggil.
+- **2** pemeriksaan bahwa `projected` yang dilihat `_retune()` **sudah cukup**
+  untuk menggerakkan interval. Ini yang membuat tesnya tajam: kalau angka itu
+  diam, tesnya membuktikan bahwa angkanya tidak aktif, bukan bahwa guard
+  bekerja.
+- **2** untuk kegagalan beruntun (12 kali): `writes` tetap 0, `projected`
+  menumpuk di 3612 ms, interval tidak bergerak.
+- **3** untuk interval murah -> dipangkas, lewat commit **berhasil**.
+- **2** untuk interval mahal -> digandakan, lewat commit **berhasil**.
+
+**Klaim yang hilang: nol.** Dua klaim lama dipertahankan, sekarang dengan
+nama yang sesuai aturan yang berlaku (bukan "overhead", tapi biaya tulis
+absolut) dan lewat jalur yang bisa gagal. Klaim yang akan hilang kalau ini
+dilakukan asal: **arah pemangkasan tidak tercover di suite mana pun**, karena
+`pytests/checkpoint_write_budget_test.py` hanya menguji arah pertumbuhan.
+
+##### Kontrol negatif: `tools/tests/test_retune_guard_sabotage.py`
+
+14 pemeriksaan. Hapus guard -> suite **wajib gagal**. Hasil:
+
+    GAGAL guard kegagalan lambat: interval TIDAK bergerak 4 -> 8
+    GAGAL guard kegagalan cepat:  interval TIDAK bergerak 4 -> 2
+    GAGAL guard beruntun: interval tidak bergerak sama sekali 4 -> 12 (plafon 12)
+
+Kode balik 1, 3 kegagalan asersi, **nol traceback**, sumber pulih
+byte-identik, dan berkas hasil sabotase tetap bisa dikompilasi - jadi
+kontrolnya membuktikan sesuatu tentang aturannya, bukan tentang parser-nya.
+
+Kontrol ini juga memeriksa bahwa klaim "interval murah dipangkas" **tidak**
+ikut gagal tanpa guard, jadi pengurangan itu tidak menjerat klaim lain.
+
+##### Prasyarat instrumen, dan bug yang mereka tangkap
+
+Sebelum Apa pun dilakukan, kontrol memeriksa **empat prasyarat yang tidak
+bergantung pada guard**: jam palsu maju; kegagalan lambat melewati high
+water; kegagalan cepat berada di bawah low water; dan dengan `writes == 0`,
+`projected` mengembalikan `_write_ms`, bukan nol mati.
+
+Prasyarat itu langsung **menangkap bug di skrip prasyaratnya sendiri**.
+Versi pertama membakar 300 langkah jam dari luar `commit()`, padahal
+`_write_ms` hanya mengukur selisih antara dua pembacaan **di dalam**
+`commit()`. Hasilnya 1,0 ms, bukan 302 ms. Itu kelas kesalahan yang sama
+dengan probe yang salah pada 2026-10-03.
+
+Kalau prasyaratnya tidak ada, hasil sabotase akan dilaporkan sebagai
+bukti, tanpa pernah ada yang menyebut bahwa instrumennya sudah mati
+sejak awal.
+
+Kedua arah diuji, lambat dan cepat, karena keduanya benar-benar terjadi.
+Kalau hanya satu arah, kontrolnya bisa lolos karena alasan yang salah.
+
+### CATATAN METODOLOGI: jangan ubah sistem supaya tes terlihat benar
+
+Dua insiden di proyek ini, 2026-10-03. Arahnya sama: keduanya berakhir
+dengan kesalahan yang dipindahkan ke tempat yang tidak menyelamatkan.
+
+#### Pola 1 - instrumen rusak melaporkan "tidak berubah"
+
+Hipotesis yang diuji: guard `if self.writes <= 0: return` di `_retune()`
+adalah duplikat, jadi boleh dihapus. Alasannya: `_retune()` hanya dipanggil
+dari `commit()` setelah counter bertambah.
+
+Probe pertamanya menjawab: menghapus guard tidak mengubah apa pun.
+
+Salah. Dua bug, dan keduanya membuat probe itu tidak mungkin gagal:
+
+1. Jam palsu menghitung mundur. Durasi yang terukur jadi negatif
+   (`_write_ms = -70 ms`). Angka negatif jatuh di bawah low water, jadi ia
+   menguji cabang pemangkasan dengan nilai sampah.
+2. Perbandingan dimulai dari `interval = 1`. Di situ `max(1, 1 // 2)` juga
+   1, jadi pemangkasan mustahil terlihat. Tidak ada nilai `_write_ms` pun
+   yang bisa menunjukkan perbedaan.
+
+Setelah keduanya diperbaiki, hasilnya berbalik: guard terbukti terjangkau
+**dan** berguna. Pada kegagalan commit, interval bergerak dari 4 ke 8
+(kegagalan lambat), 4 ke 2 (kegagalan cepat), dan 4 ke 12 yaitu plafon
+(kegagalan beruntun). Terukur di `spike/probe_retune_guard.py`, exit 3.
+
+**Aturan:** sebelum percaya hasil negatif, buktikan instrumennya bisa gagal.
+Sapu yang tidak bisa gagal bukan pengukuran.
+
+#### Pola 2 - suite merah karena tesnya mencapai state yang tak terjangkau
+
+`test_checkpoint_store.py` punya dua pemeriksaan yang memanggil
+`_retune()` langsung dengan `writes == 0` dan menyetel `_write_ms` dengan
+tangan. Keduanya merah, deterministik.
+
+Kesimpulan yang salah: "hapus guard-nya, tes jadi hijau."
+
+Kesimpulan yang benar: `writes == 0` hanya terjangkau di produksi lewat
+commit yang gagal. Tesnya mencapai state itu **tanpa mensimulasikan
+penyebabnya**. Jadi itu temuan tentang tesnya, bukan alasan mengubah
+produksi.
+
+Memperbaikinya berarti membuat tesnya memakai jalur sah: commit sungguhan
+yang gagal di `_commit_inner`, dengan jam palsu. `writes` tidak pernah
+disetel. Pemeriksaan interval yang tumbuh dijaga lewat commit yang
+berhasil dengan biaya tulis terkontrol, bukan lewat counter yang
+disetel.
+**Aturan:** suite merah karena tesnya mencapai state yang tidak pernah
+dicapai produksi adalah temuan tentang tesnya. Jangan ubah sistem supaya
+tes terlihat benar.
+
+#### Pola 3 - audit yang punya lubang lebih buruk dari tidak ada audit
+
+Setiap verifikasi "0 non-Latin" di sesi ini memakai kelas karakter
+
+    [\u3000-\u9fff \u0400-\u04ff \uff00-\uffef]
+
+yang mencakup CJK, Cyrillic, dan fullwidth, tapi **tidak mencakup
+U+AC00-U+D7A3**, yaitu blok Hangul Syllables. Jadi berkas yang memuat
+huruf Korea lolos dari audit saya, sementara `nl.py` milik proyek
+menandainya dengan benar.
+
+Audit yang lebih buruk dari tidak ada audit, karena ia melaporkan
+keamanan yang tidak ada. Di repo ini ada satu berkas yang pernah
+ter-commit dan benar-benar memuat karakter Hangul - ditemukan dan
+diperbaiki pada 2026-10-03, di
+`tools/tests/test_retune_guard_sabotage.py`. Semua berkas kode repo
+ini sekarang bebas karakter di luar ASCII, kecuali simbol format
+dokumen yang disengaja (`§`, panah, box drawing, emoji checklist).
+**Aturan:** kalau audit memakai kelas karakter, audit itu bisa punya
+lubang. Untuk deteksi yang harus mutlak, lebih baik tandai karakter
+memakai nama Unicode-nya satu per satu dan menilai dengan mata, bukan
+memercayakan pola yang benar.
+
+#### Satu kalimat yang mencakup ketiganya
+
+Kalau tesnya tidak bisa diandalkan, perbaikilah **tesnya**. Kalau
+instrumennya tidak bisa dipercaya, perbaikilah **instrumennya**. Kalau
+auditnya punya lubang, perbaikilah **auditnya**. Mengubah sistem
+supaya semuanya terlihat hijau menyelesaikan ketiganya dengan cara
+yang menghapus bukti.
+
+---
+
 ### CATATAN METODOLOGI: kesetaraan byte bukan kebenaran
 
 Muncul dari bug gambar-tabel DOCX (2026-10-03) dan berlaku untuk semua gerbang byte-identik yang pernah dibuat di repo ini, termasuk `pytests/pdf_resume_byte_identity_test.py`.
