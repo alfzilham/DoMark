@@ -468,6 +468,15 @@ membuktikan "note() merekam progres", padahal tidak.
 > **ANGKA ABSOLUT YANG TERUKUR DI PERANGKAT: 30,42 ms untuk 4 commit
 > = 7,605 ms per commit.** Angka inilah yang menggantikan Consideration
 > persentase di sini.
+>
+> **TAPI ANGKA ITU DIUKUR DENGAN ATURAN LAMA.** Setelah `_retune()` diubah
+> dari persentase ke absolut (2026-10-02), biaya tulis diukur ulang dengan
+> `spike/measure_write_budget.py` dan hasilnya **berbeda**: ketiga fixture
+> PDF sekarang berada di 51,8 sampai 58,2 ms (median), dengan commit
+> 22 sampai 24 kali. Nomor 30,42 ms hanya berlaku untuk aturan lama dan
+> hanya untuk perangkat; jangan dipakai sebagai pembanding dengan angka
+> baru. Yang membandingkan keduanya secara sah adalah kolom absolut,
+> bukan kolom persen.
 
 Keputusan yang disetujui (ARCHITECTURE.md section 8 butir 4): interval
 checkpoint PDF adaptif dengan **target overhead I/O <= 2%**.

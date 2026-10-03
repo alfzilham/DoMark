@@ -130,7 +130,7 @@ def friendly_error(exc):
 def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
              display_name=None,
             reporter=None, checkpoint_id=None, resume_state=None,
-            min_work_ms=None):
+            min_work_ms=None, max_write_ms=None):
     """
     Konversi satu dokumen. Mengembalikan dict terstruktur.
 
@@ -197,6 +197,7 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
             checkpoint_id, fmt, path, display_name or filename,
             element_unit=ckpt.granularity_for(fmt),
             **({} if min_work_ms is None else {"min_work_ms": min_work_ms}),
+            **({} if max_write_ms is None else {"max_write_ms": max_write_ms}),
         )
         writer.begin(total_elements=0, adopt=adopt)
         extra = {"checkpoint": writer, "resume": resume_state}

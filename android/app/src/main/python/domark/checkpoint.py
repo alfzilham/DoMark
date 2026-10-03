@@ -82,19 +82,57 @@ class CheckpointRejected(Exception):
 #     picker SAF, lalu 815 ms dari file ditekan sampai halaman
 #     Konfirmasi tampil). Angka itu TIDAK bergantung pada ukuran
 #     dokumen, jadi inilah yang sebenarnya dihemat oleh resume - bukan
-#     mengulang parse yang cuma ~0,9 ms per halaman.
-#   * Satu tulis checkpoint 0,5-0,8 ms warm dan ~2,75 ms untuk tulis
-#     pertama ke direktori baru. Pada 50 ms, overhead terburuk 5,5%
-#     sekali, lalu mendekati nol.
+#     mengulang parse. Untuk PDF, parse cuma ~2-36 ms per halaman di host.
+#
+#   * Biaya tulis checkpoint di PERANGKAT terukur 7,605 ms per commit
+#     (30,42 ms untuk 4 commit pada dokumen 48 halaman).
+#
+# KOREKSI 2026-10-02 pada versi lama blok ini: angka "0,5-0,8 ms warm dan
+# ~2,75 ms untuk tulis pertama" berasal dari `spike/thresholds.py`, dan
+# angka itu TIDAK sebanding dengan biaya tulis produksi - fungsi spike
+# tidak melakukan flush, fsync, maupun os.replace, sedangkan
+# `_commit_inner` melakukan ketiganya. Selisihnya terukur 3x sampai 15x.
+# Jangan memakai angka spike sebagai pembanding.
 #
 # Konsekuensi disengaja: karena yang dihemat adalah interaksi picker,
 # ambangnya harus RENDAH. Ambang tinggi akan membuang 1557 ms itu tepat
 # untuk dokumen sedang yang paling terluka oleh pilih-ulang.
 #
-# CATATAN untuk SETELAH kill-test device (item 7): angka ini divalidasi
-# ulang dengan rasio pypdf device/host yang terukur. Kalau meleset jauh,
-# satu baris ini yang direvisi.
+# CATATAN hasil kill-test device (selesai): ambang ini BELUM direvisi
+# setelah invariant absolut dipasang. Yang diketahui sekarang: deck
+# kecil yang di host tidak pernah menyentuh ambang ini bisa, di
+# perangkat, melewatinya - karena ambangnya diukur dalam ms perangkat.
+# Angka perangkat untuk PPTX belum pernah diukur sama sekali.
 DEFAULT_MIN_WORK_MS = 50.0
+
+# ---------------------------------------------------------------------------
+# ANGGARAN OVERHEAD CHECKPOINT - ABSOLUT, BUKAN PERSENTASE
+# ---------------------------------------------------------------------------
+#
+# Keputusan 2026-10-02, menggantikan aturan "overhead I/O <= 2%".
+#
+# Alasan penggantiannya, karena persentase mengukur satuan yang salah.
+# Menulis 10 ms memberi 50% overhead pada dokumen yang cepat dan 2% pada
+# dokumen yang lambat: biaya absolutnya identik, artinya sama sekali
+# berbeda. Persentase tidak bisa membedakan "mahal tapi tidak terasa"
+# dari "murah tapi terasa". PDF cocok hanya secara kebetulan, karena
+# tulisannya murah. PPTX tidak - writer-nya sendiri 17-22% dan aset
+# gambar menambah 3,4 ms per gambar.
+#
+# `DEFAULT_MAX_WRITE_MS` adalah NILAI KERJA, bukan angka final. Host
+# adalah BATAS BAWAH untuk perangkat: `min_work_ms` mengukur waktu, jadi
+# mesin yang lebih lambat menghasilkan commit pertama yang lebih awal dan
+# jumlah commit yang lebih banyak. Terukur pada fixture yang sama:
+# 10, 3, 3, 3, 4 commit dalam lima run pada satu mesin. Angka perangkat
+# belum pernah diukur, jadi N belum dikunci.
+DEFAULT_MAX_WRITE_MS = 100.0
+
+# Pita kendali terhadap plafon. `_retune` bekerja pada PROYEKSI total
+# menulis, bukan pada rasio ke kecepatan dokumen - itulah inti perbaikan.
+# Mulai memperbesar interval saat proyeksi menyentuh 80% plafon, dan
+# mulai memperkecilnya lagi saat proyeksi turun di bawah 40%.
+_WRITE_HIGH_WATER = 0.80
+_WRITE_LOW_WATER = 0.40
 
 # Nama format -> satuan elemen besarnya. Sama dengan progress.GRANULARITY,
 # tapi dicetak di sini supaya checkpoint.py tidak menarik dependensi ke
@@ -325,14 +363,16 @@ class CheckpointWriter:
     """
 
     def __init__(self, checkpoint_id, fmt, source_path, source_name,
-                 element_unit, min_work_ms=50.0):
+                 element_unit, min_work_ms=50.0,
+                 max_write_ms=DEFAULT_MAX_WRITE_MS):
         self.checkpoint_id = checkpoint_id
         self.fmt = fmt
         self.source_path = source_path
         self.source_name = source_name
         self.element_unit = element_unit
         self.min_work_ms = float(min_work_ms)
-
+        # Plafon absolut (L1). Per dokumen, bukan per elemen.
+        self.max_write_ms = float(max_write_ms)
         self.root = checkpoint_dir(checkpoint_id)
         self.assets_dir = os.path.join(self.root, "assets")
         self._segment = None      # dict: {"name", "fh", "bytes", "upto"}
@@ -347,6 +387,11 @@ class CheckpointWriter:
         self.committed = 0
         self.last_error = None
         self.writes = 0
+        # L2: berapa kali plafon absolut menahan sebuah commit yang
+        # sebwvarna sudah waktunya. Dan elemen commit pertama, dipakai L3
+        # untuk membuktikan plafon tidak mengunda checkpoint pertama.
+        self.budget_blocked = 0
+        self.first_commit_element = None
 
     # ------------------------------------------------------------------ api
 
@@ -384,19 +429,34 @@ class CheckpointWriter:
         """
         self.total_elements = int(total_elements or 0)
 
+    def budget_left_ms(self):
+        """Sisa anggaran tulis absolut, dalam ms. Boleh negatif."""
+        return self.max_write_ms - self._write_ms
+
     def due(self, element_index):
         """
         Apakah element ini sudah waktunya di-checkpoint.
 
-        Dua syarat, dan keduanya penting:
+        Tiga syarat:
 
         1. `element_index % interval == 0` - jarak adaptif.
         2. Kerja yang sudah lewat >= `min_work_ms`. Tanpa ini, dokumen
            kecil menyimpan checkpoint yang isinya tidak berarti dan
            kartu "Lanjutkan" muncul untuk pekerjaan yang tidak pernah
            terasa.
+        3. SISA ANGGARAN ABSOLUT masih positif.
+
+        Syarat 3 punya kecuali yang wajib, dan kecuali itu adalah lengan
+        **L2**: plafon absolut TIDAK BOLEH menahan commit yang PERTAMA.
+        Tanpa kecuali ini, L1 terpenuhi secara hampa oleh fitur yang
+        tidak pernah menulis apa pun - dokumen besar akan terlihat
+        "berhemat" padahal tidak punya satu pun titik resume. Itu
+        kegagalan, bukan keberhasilan.
         """
         if self._loop_started is None:
+            return False
+        if self.budget_left_ms() <= 0 and self.writes > 0:
+            self.budget_blocked += 1
             return False
         if element_index % self.interval:
             return False
@@ -407,6 +467,8 @@ class CheckpointWriter:
         """Tulis satu tick checkpoint. Tidak pernah melempar."""
         if self._loop_started is None:
             return
+        if self.first_commit_element is None:
+            self.first_commit_element = int(element_index)
         started = time.perf_counter()
         try:
             self._commit_inner(element_index, delta, collector_state)
@@ -557,45 +619,69 @@ class CheckpointWriter:
             })
         return idx
 
+    def _projected_write_ms(self):
+        """
+        Perkiraan total biaya tulis kalau interval sekarang diteruskan
+        sampai dokumen selesai.
+
+        INILAH yang membuat invariant ini absolut dan bukan persentase:
+        perkiraannya bersatuan ms, dan tidak menyebut kecepatan dokumen
+        sama sekali. Versi lama membandingkan `write_ms / work_ms`, jadi
+        dokumen yang lambat selalu terlihat "murah" padahal bayarannya
+        persis sama.
+
+        Kalau `total_elements` belum diisi, perkiraan jatuh ke biaya
+        sekarang - pemanggil yang belum tahu totalnya tidak akan membuat
+        controller percaya terlalu murah.
+        """
+        total = int(getattr(self, "total_elements", 0) or 0)
+        if total <= 0 or self.writes <= 0:
+            return self._write_ms
+        avg = self._write_ms / float(self.writes)
+        remaining = max(0, total - self.committed)
+        expected_more = remaining // max(1, self.interval)
+        return self._write_ms + avg * expected_more
+
     def _retune(self):
         """
-        Sesuaikan jarak checkpoint supaya overhead I/O tetap di bawah
-        anggaran 2% (ARCHITECTURE.md section 8), TANPA mengorbankan
-        nilai resume itu sendiri.
+        Sesuaikan jarak checkpoint terhadap ANGGARAN ABSOLUT (L1).
 
-        Angka 2% itu hasil pengukuran spike, dan "tiap 2 halaman" yang
-        tertulis di plan ternyata bukan jawaban yang benar untuk PDF:
-        fixture text-berat memilih 10, fixture gambar-berat memilih 2.
+        Tiga lengan, semuanya ditegakkan di sini, bukan hanya di dokumen:
 
-        ADA PERTAHANKAN YANG WAJIB ADA. Tanpa plafon, controller ini
-        terkunci di pangkat dua yang besar dan tidak pernah kembali.
-        Penyebabnya bisa diukur: rasio
-        `write_ms / work_ms` dihitung kumulatif, dan di awal loop
-        penyebutnya sangat kecil sementara tulis PERTAMA mahal
-        (membuat folder, fsync). Jadi rasio awal selalu jauh di atas 2%,
-        interval naik, dan tidak pernah ada kesempatan turun lagi karena
-        syarat turun memakai 0,5% - sepuluh kali lebih ketat.
+        **L1 - plafon absolut.** Total tulis per dokumen tidak boleh
+        melewati `max_write_ms`. Yang dikendalikan adalah PROYEKSI total
+        (`_projected_write_ms`), bukan rasio ke `work_ms`. Persentase
+        mengukur kecepatan dokumen, bukan biaya checkpoint.
 
-        Terukur: dokumen 96 halaman di host menghasilkan titik checkpoint
-        [1, 2, 4, 8, 16, 32, 64] lalu berhenti. Proses yang mati di
-        halaman 90 harus mengulang dari 64 - kehilangan 27% pekerjaan.
+        **L2 - lantai.** Commit PERTAMA tidak boleh ditahan plafon; ia
+        dijamin di [due]. Tanpa itu, L1 terpenuhi oleh fitur yang mati.
 
-        Plafonnya bukan angka percobaan, tapi sifat dari resume itu
-        sendiri: jarak `interval` berarti proses yang mati secara acak
-        rata-rata kehilangan SETENGAH interval. Agar yang hilang
-        rata-rata di bawah sekitar 6%, interval tidak boleh lebih dari
-        `total / 8`.
+        **L3 - tidak boleh dicapai dengan mengunda commit pertama.**
+        Menambah interval SETELAH commit pertama terjadi tidak bisa
+        mengundanya, karena `interval` hanya dibaca di `due()`, dan
+        `_retune()` baru jalan sesudah sebuah commit selesai. Jadi
+        memperbesar interval demi menghemat biaya BUKAN pelanggaran L3.
+        Yang akan melanggar L3 adalah menaikkan interval sebelum commit
+        pertama - dan itu tidak mungkin terjadi di sini. Itulah yang
+        diuji oleh test L3.
+
+        Plafon `total / 8` tetap berlaku dan tidak diubah: dia yang
+        menjaga kegunaan resume. Tanpa plafon, controller terkunci di
+        pangkat dua besar dan proses yang mati di halaman 90 harus
+        mengulang 27% pekerjaannya.
         """
         cap = self._interval_cap()
         if self.interval > cap:
             self.interval = cap
-        elapsed = self.work_ms()
-        if elapsed <= 0 or self._write_ms <= 0:
+        if self.writes <= 0:
+            # Belum ada data biaya. `_retune` dipanggil dari `finally`
+            # `commit`, jadi `writes` sudah bertambah; cabang ini hanya
+            # untuk pemanggil lain.
             return
-        overhead = self._write_ms / elapsed
-        if overhead > 0.02:
+        projected = self._projected_write_ms()
+        if projected > self.max_write_ms * _WRITE_HIGH_WATER:
             self.interval = min(self.interval * 2, cap)
-        elif overhead < 0.005:
+        elif projected < self.max_write_ms * _WRITE_LOW_WATER:
             self.interval = max(1, self.interval // 2)
 
     def _interval_cap(self):
