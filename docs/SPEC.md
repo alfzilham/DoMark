@@ -170,6 +170,56 @@ Fixture `spike_fixtures/big.docx` (9 gambar) melaporkan 0/0 sebelum fix dan
 Dokumen yang sebelumnya sudah benar menghasilkan markdown byte-identik
 setelah fix - tidak ada output lama yang berubah.
 
+### 7.2 Catatan: gambar DOCX di dalam sel tabel (bug produksi, 2026-10-03)
+
+**Kelas bug yang sama seperti 7.1, jalur berbeda.** Akar masalahnya
+persis: ekstraksi gambar harus menjadi SATU aturan, dan aturan itu
+tadi punya dua implementasi.
+
+Cabang tabel di `docx_conv.convert` hanya memanggil
+`_paragraph_inline_md(p)` lalu `continue`, sehingga loop `a:blip` yang
+ada di cabang paragraf tidak pernah menyentuhnya. Hasilnya: gambar di
+dalam sel tabel menghasilkan **nol aset, nol placeholder, dan nol
+error** - hilang senyap, padahal section 3.5 menyatakan semua gambar dalam
+dokumen diekstrak.
+
+**Ini pelanggaran spesifikasi, bukan celah spesifikasi.** Section 3.5
+sudah menyatakan aturannya; tidak ada yang perlu diputuskan. Yang belum
+ada hanyaStatement bahwa gambar di dalam tabel punya perlakuan berbeda -
+dan itulah yang membuat bug ini lolos dari review.
+
+**Metode konfirmasi, dan pelajaran dari kesalahan sebelumnya.** Probe
+pertama membandingkan DUA dokumen berbeda dan keduanya mengembalikan satu
+aset; itu terbaca sebagai "kedua bentuk berfungsi". Padahal keduanya
+memiliki dua gambar dan hanya satu diekstrak - yang di tabel, di keduanya.
+**Dua angka yang sama itu buktinya bug, bukan buktinya ketiadaan bug.**
+Metode yang benar: satu dokumen, dua gambar, satu di paragraf dan satu di
+sel tabel. Hasilnya satu aset, jadi bug terkonfirmasi.
+
+**Perbaikan.** Ekstraksi gambar dipindah ke satu fungsi
+`extract_pictures(para_element)` yang dipakai kedua bentuk paragraf.
+Pencarian tetap `.//blip` - keturunan, bukan anak langsung - jadi
+tingkat nesting tidak berpengaruh dan sel tabel otomatis ikut ter-cover.
+Kontrak urutan aset: **`image_index` mengikuti urutan dokumen** - blok
+top-level berurutan, dan di dalam tabel sel ikut urutan baris lalu kolom.
+Placeholder ditulis inline di dalam sel, supaya posisi gambar di dokumen
+terjaga. Urutan ini bagian dari kontrak, bukan pilihan teknis: gate
+byte-identik membandingkan berkas penuh, dan urutan entri zip ikut
+terbandingkan.
+
+**Yang TIDAK diperbaiki, dan alasannya.** Gambar di header/footer tetap
+tidak diekstrak - `docx_conv` hanya menelusuri `d.element.body`. Itu di luar
+scope by construction, terpisah dari bug ini, dan belum diputuskan.
+
+**Pola yang harus diingat:** setiap bentuk baru dari elemen dokumen akan
+mewarisi bug ini kalau ada aturan yang ditulis dua kali. Penyatuan
+sebagai satu fungsi adalah priced-in-nya, bukan bonus.
+
+`tools/tests/test_docx_images.py` sekarang 31 pemeriksaan; 14 di antaranya
+menutup bug ini, termasuk pemeriksaan **isi** aset (bukan hanya
+jumlahnya - dua aset yang tertukar lolos semua tes yang hanya menghitung),
+tabrakan nama, dan determinisme urutan.
+
 ---
 
 ## 8. Struktur Navigasi

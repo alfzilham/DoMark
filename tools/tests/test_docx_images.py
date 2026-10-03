@@ -197,7 +197,123 @@ def main():
                   "%r != %r" % (r7.get("images_extracted"),
                                 r7.get("images_detected")))
         else:
-            print("  (big.docx tidak ada, case 7 dilewati)")
+            print("  (big.docx tidak ada, case 7 dilewati")
+
+        # ======================================================== case 8-11
+        # TABLE CELL IMAGES - the bug fixed 2026-10-03.
+        #
+        # Root cause: the table branch called `_paragraph_inline_md` only
+        # and then `continue`d, skipping the whole paragraph pipeline, so a
+        # picture inside a table cell produced no asset, no placeholder
+        # and no error. `SPEC.md` section 3.5 says every image in the
+        # document is extracted, so this was a spec violation, not a gap.
+        #
+        # METHOD WARNING carried over from the probe that first missed it:
+        # the original probe compared TWO DIFFERENT documents and both
+        # returned one asset, which read as "both shapes work". They
+        # actually each held two pictures and extracted one. Equal numbers
+        # across different documents was the evidence of the bug. Every
+        # case below therefore uses ONE document and counts the assets, and
+        # checks CONTENT, not just count.
+
+        # ---------------------------------------------------------- case 8
+        # THE regression: a picture alone inside a table cell.
+        def table_cell_picture(d, p):
+            d.add_paragraph("Teks sebelum tabel.")
+            t = d.add_table(rows=1, cols=1)
+            t.cell(0, 0).paragraphs[0].add_run().add_picture(
+                img, width=Inches(1.0))
+            d.add_paragraph("Teks sesudah tabel.")
+        p8 = build("table_only.docx", table_cell_picture)
+        r8 = convert(p8)
+        check("case 8: gambar di sel tabel terdeteksi",
+              r8.get("images_detected") == 1,
+              "dapat %r" % r8.get("images_detected"))
+        check("case 8: gambar di sel tabel terekstrak",
+              r8.get("images_extracted") == 1,
+              "dapat %r" % r8.get("images_extracted"))
+        check("case 8: has_images True", r8.get("has_images") is True)
+        md8 = r8.get("markdown") or ""
+        check("case 8: placeholder gambar ada di markdown",
+              "doc-image-1" in md8, md8[:160])
+
+        # ---------------------------------------------------------- case 9
+        # One document, paragraph picture AND table picture, DIFFERENT
+        # bytes. Two assets with correct contents each - a swapped pair
+        # passes every count-only check.
+        img_b = os.path.join(tmp, "b.png")
+        with open(img_b, "wb") as fh:
+            fh.write(_png(99))
+        def para_and_table(d, p):
+            d.add_paragraph("Paragraf dengan gambar.")
+            d.add_paragraph().add_run().add_picture(img, width=Inches(1.0))
+            t = d.add_table(rows=1, cols=1)
+            t.cell(0, 0).paragraphs[0].add_run().add_picture(
+                img_b, width=Inches(1.0))
+        p9 = build("para_and_table.docx", para_and_table)
+        r9 = convert(p9)
+        check("case 9: dua gambar terdeteksi",
+              r9.get("images_detected") == 2,
+              "dapat %r" % r9.get("images_detected"))
+        check("case 9: dua gambar terekstrak",
+              r9.get("images_extracted") == 2,
+              "dapat %r" % r9.get("images_extracted"))
+        blobs9 = r9.get("image_blobs") or {}
+        names9 = [i["name"] for i in (r9.get("image_summary") or {}).get(
+            "items", [])]
+        check("case 9: dua nama aset unik", len(set(names9)) == 2, str(names9))
+        if len(names9) == 2:
+            first = blobs9.get(names9[0])
+            second = blobs9.get(names9[1])
+            want_a = open(img, "rb").read()
+            want_b = open(img_b, "rb").read()
+            check("case 9: ISI aset pertama benar (bukan tertukar)",
+                  first == want_a,
+                  "ukuran %s vs %s" % (len(first or b""), len(want_a)))
+            check("case 9: ISI aset kedua benar (bukan tertukar)",
+                  second == want_b,
+                  "ukuran %s vs %s" % (len(second or b""), len(want_b)))
+
+        # --------------------------------------------------------- case 10
+        # Name collision: the SAME bytes in a paragraph and in a table cell.
+        # If both land on one name, the correct asset can overwrite the
+        # wrong one and the symptom becomes "right count, wrong contents".
+        def same_bytes_two_places(d, p):
+            d.add_paragraph().add_run().add_picture(img, width=Inches(1.0))
+            t = d.add_table(rows=1, cols=1)
+            t.cell(0, 0).paragraphs[0].add_run().add_picture(
+                img, width=Inches(1.0))
+        p10 = build("same_bytes.docx", same_bytes_two_places)
+        r10 = convert(p10)
+        names10 = [i["name"] for i in (r10.get("image_summary") or {}).get(
+            "items", [])]
+        check("case 10: dua aset terekstrak",
+              r10.get("images_extracted") == 2,
+              "dapat %r" % r10.get("images_extracted"))
+        check("case 10: nama aset TIDAK bertabrakan",
+              len(set(names10)) == len(names10) and len(names10) == 2,
+              str(names10))
+        check("case 10: kedua aset punya isi yang sama (byte identik)",
+              len(names10) == 2
+              and (r10.get("image_blobs") or {}).get(names10[0])
+              == (r10.get("image_blobs") or {}).get(names10[1]),
+              str(names10))
+
+        # --------------------------------------------------------- case 11
+        # Determinism: asset ORDER is part of the contract, because the
+        # byte-identity gate compares whole files and the zip entry order
+        # is part of those bytes. Two runs must agree exactly.
+        first_run = convert(p9)
+        second_run = convert(p9)
+        order1 = [i["name"] for i in (first_run.get("image_summary") or {})
+                  .get("items", [])]
+        order2 = [i["name"] for i in (second_run.get("image_summary") or {})
+                  .get("items", [])]
+        check("case 11: urutan aset identik antar dua konversi",
+              order1 == order2, "%s vs %s" % (order1, order2))
+        check("case 11: markdown identik antar dua konversi",
+              (first_run.get("markdown") or "") ==
+              (second_run.get("markdown") or ""))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

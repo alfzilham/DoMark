@@ -17,6 +17,24 @@ Comparison is on the FINAL OUTPUT BYTES from `build_output`, not on the
 markdown. A resume that loses one image byte still produces correct
 markdown, so comparing markdown alone would pass on broken code.
 
+WHAT THIS GATE DOES NOT PROVE
+-----------------------------
+Byte equality is not correctness. This gate proves that RESUME does not
+damage the result. It says nothing about whether the result is RIGHT, and
+it cannot: a bug that is deterministic and present in BOTH the full
+conversion and the resume is byte-identical across the two.
+
+That is not hypothetical. On 2026-10-03 the DOCX converter was found to
+drop every picture inside a table cell - zero assets, zero placeholders,
+no error - while SPEC.md section 3.5 requires every image to be extracted.
+A byte-identity gate for DOCX would have passed that bug forever, because
+both paths drop the image identically. The bug was caught by a different
+test that checks CONTENT.
+
+So: keep using this gate to protect the resume path, and never cite it as
+evidence that an output is correct. For "is it right", the question belongs
+to a test that looks at the content.
+
 Run: python pytests/pdf_resume_byte_identity_test.py
 Exit code is non-zero on any failure.
 """

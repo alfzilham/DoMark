@@ -2519,6 +2519,79 @@ tersebut berasal dari miss, bukan dari Resume. Arah dari sekarang
 menggunakan bahasa itu, dan tidak mengulang percobaan kill pada fixture
 yang jendelanya sudah terbukti pendek.
 
+### CATATAN METODOLOGI: kesetaraan byte bukan kebenaran
+
+Muncul dari bug gambar-tabel DOCX (2026-10-03) dan berlaku untuk semua gerbang byte-identik yang pernah dibuat di repo ini, termasuk `pytests/pdf_resume_byte_identity_test.py`.
+
+**Yang kesetaraan byte buktikan:** bahwa RESUME tidak merusak hasil. Kalau konversi penuh dan resume menghasilkan byte yang sama, tidak ada yang hilang, tidak ada yang berubah urutan, tidak ada yang terpotong.
+
+**Yang tidak dibuktikan:** bahwa hasilnya BENAR. Byte yang sama dijamin kalau bug-nya deterministik dan ada di kedua jalur sekaligus.
+
+Bukti konkretnya sudah terjadi di repo ini: `docx_conv` membuang setiap gambar di dalam sel tabel - nol aset, nol placeholder, tanpa error - sementara `SPEC.md` section 3.5 menyatakan semua gambar diekstrak. Gerbang byte-identik untuk DOCX akan **lulus selamanya** pada bug itu, karena kedua jalur membuang gambar dengan cara yang persis sama. Yang menangkapnya adalah tes lain, yang memeriksa **isi**.
+
+Aturan yang dipakai sejak itu:
+
+1. Gerbang byte-identik dipakai untuk melindungi jalur resume. Itu tujuannya, dan itu cukup.
+2. Gerbang itu **tidak boleh dikutip** sebagai bukti bahwa sebuah output benar.
+3. Pertanyaan "apakah hasilnya benar" milik tes yang melihat isi, bukan milik tes yang membandingkan dua output.
+
+Ini yang membedakan "hijau" dari "benar", dan bedanya tidak terlihat di exit code.
+
+---
+
+### TEMUAN TERBUKA: dua tes lama gagal setelah invariant absolut
+
+Status: **TERBUKA, belum diperbaiki.** Ditemukan 2026-10-03 saat seluruh suite
+`tools/tests/` dijalankan untuk pertama kalinya sejak `_retune()` diubah di
+`3d03a8a`. Di sesi itu hanya `pytests/` dan Dart - suite
+`tools/tests/` tidak pernah dijalankan, jadi dua kegagalan ini tertinggal
+tanpa terlihat.
+
+#### `test_checkpoint_store.py` - 2 dari 28 pemeriksaan, deterministik
+
+| pemeriksaan | hasil |
+| --- | --- |
+| `overhead tinggi -> interval membesar` | GAGAL, interval tetap 1 |
+| `overhead rendah -> interval mengecil` | GAGAL, 1 -> 1 |
+
+Akar masalahnya sudah diketahui dan tidak Misterius: kedua tes itu
+mem-poke internal lalu memanggil `_retune()` langsung, dengan
+`self.writes` masih **0**. `_retune()` versi absolut sekarang punya guard
+
+    if self.writes <= 0:
+        return
+
+sehingga skenario itu tidak pernah mencapai perhitungan apa pun. Guard itu
+ditambahkan di `3d03a8a`, dan tidak ada tes yang yelled ketika ia masuk -
+karena suite-nya tidak dijalankan.
+
+**Kenapa tidak langsung diperbaiki:** perbaikannya berarti menghapus guard
+tersebut, dan itu menyentuh `_retune()` - jalur resume yang secara
+eksplisit di luar scope pekerjaan 2026-10-03. Jadi dicatat, bukan
+diperbaiki diam-diam.
+
+Catatan objektif soal guard itu: ia **duplikat**. `_projected_write_ms()`
+sudah memiliki guard `writes <= 0` sendiri dan mengembalikan
+`self._write_ms`, jadi guard di `_retune()` tidak melindungi apa pun.
+Menghapusnya akan menyederhanakan kode DAN membuat kedua tes hijau -
+tetapi itu keputusan yang harus diambil di task resume, bukan di task bug
+gambar tabel.
+
+#### `test_resume_host_proof.py` - gagal sekali, lalu 3 dari 3 hijau
+
+Terobservasi gagal pada satu rangkaian suite, lalu **lolos pada tiga
+run berikutnya** (101 pemeriksaan, 0 gagal, SHA `5ef71996213e91e3` cocok
+dengan hash yang tercatat dari perangkat). Akar penyebabnya belum
+ditemukan. Test ini meng-set `HOME` ke direktori sementara sendiri, jadi
+kontaminasi silang antar-test bukan penjelasan yang meyakinkan - tapi itu
+hipotesis, bukan bukti.
+
+Dicatat sebagai **flaky yang belum dijelaskan**, bukan sebagai lulus.
+Suara besar dari "lolos 3 dari 3" tidak boleh dipakai untuk menutup
+kegagalan yang pernah terjadi.
+
+---
+
 ### Acceptance criteria
 
 Semua harus bisa diuji di perangkat, bukan "seharusnya jalan":

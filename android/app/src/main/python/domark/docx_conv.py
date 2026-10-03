@@ -223,6 +223,15 @@ def _body_size_pt(doc):
 _PROGRESS_EVERY = 250
 
 
+def _img_ph(block):
+    """
+    Placeholder gambar, dalam bentuk yang sama persis dengan yang dipakai
+    perakit akhir. Satu fungsi supaya tidak ada dua format yang bisa
+    berbeda.
+    """
+    return "<!--IMAGE:%d:%s-->" % (block[1], block[2])
+
+
 def convert(path, extract_images=False, image_sink=None, progress=None):
     """
     Konversi DOCX -> Markdown.
@@ -268,18 +277,79 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             elif tag == "tbl":
                 yield Table(child, parent)
 
+    def extract_pictures(para_element):
+        """
+        Ambil SETIAP gambar di subtree satu paragraf.
+
+        Kenapa ini satu fungsi untuk dua bentuk paragraf, bukan logika
+        terpisah untuk paragraf biasa dan paragraf sel tabel:
+
+        Bug yang diperbaiki pada 2026-10-03 terjadi justru KARENA keduanya
+        punya jalurnya sendiri. Cabang tabel hanya memanggil
+        `_paragraph_inline_md` lalu `continue`, sehingga loop `a:blip` yang
+        ada di cabang paragraf tidak pernah menyentuhnya. Gambar di dalam
+        sel tabel hilang tanpa aset, tanpa placeholder, dan tanpa error -
+        padahal `SPEC.md` section 3.5 menyatakan semua gambar dalam
+        dokumen diekstrak.
+
+        Dua jalur untuk satu aturan berarti aturan itu bisa dilanggar di
+        salah satu jalur tanpa ada tes yang gagal. Menyatukannya membuat
+        bentuk baru di masa depan otomatis ikut ter-cover.
+
+        `para_element` boleh elemen `w:p` mana pun, termasuk milik sel
+        tabel. Pencarian memakai `.//blip` - keturunan, bukan anak
+        langsung - jadi tingkat nesting tidak berpengaruh.
+
+        Mengembalikan list of `("image", index, name)`, bentuk yang sama
+        dengan entri `blocks`, supaya pemanggilnya tidak perlu tahu asal
+        gambarnya.
+        """
+        nonlocal image_index
+        found = []
+        if not (extract_images and image_sink is not None):
+            return found
+        for blip in para_element.findall(
+            ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
+        ):
+            rid = blip.get(
+                "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+            if not rid:
+                continue
+            try:
+                part = d.part.related_parts[rid]
+                ext = (part.content_type or "").split("/")[-1]
+                blob = part.blob
+            except Exception:
+                continue
+            name = image_sink("doc", blob, ext)
+            images.append({"index": image_index, "name": name,
+                           "ext": ext, "size": len(blob)})
+            found.append(("image", image_index, name))
+            image_index += 1
+        return found
+
     for block in iter_block_items(d):
         if progress is not None:
             progress.element("parse", len(blocks), every=_PROGRESS_EVERY)
         if isinstance(block, Table):
+            # Sel tabel punya paragrafnya sendiri, dan gambar di dalam
+            # sel harus diekstrak dengan aturan yang SAMA seperti paragraf
+            # biasa - lihat `extract_pictures`. Placeholder-nya ditulis
+            # inline di dalam sel supaya posisi gambar di dokumen tetap
+            # terjaga, bukan ditumpuk setelah tabel.
             rows = []
             for row in block.rows:
-                rows.append([
-                    " ".join(
-                        _paragraph_inline_md(p) for p in cell.paragraphs
-                    ).strip()
-                    for cell in row.cells
-                ])
+                cells_out = []
+                for cell in row.cells:
+                    parts = []
+                    for cell_p in cell.paragraphs:
+                        text = _paragraph_inline_md(cell_p).strip()
+                        if text:
+                            parts.append(text)
+                        for pic in extract_pictures(cell_p._element):
+                            parts.append(_img_ph(pic))
+                    cells_out.append(" ".join(parts).strip())
+                rows.append(cells_out)
             blocks.append(("table", table_to_markdown(rows)))
             table_count += 1
             continue
@@ -295,44 +365,14 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         m = HEADING_STYLE_RE.match(style_name.strip()) if style_name else None
         inline = _paragraph_inline_md(block).strip()
 
-        # Ekstraksi gambar HARUS jalan untuk SETIAP paragraf, sebelum
-        # rantai klasifikasi teks di bawah.
-        #
-        # dulu blok ini berada di akhir loop, SETELAH enam `continue`.
-        # Akibatnya gambar hilang di semua jalur itu, bukan cuma paragraf
-        # kosong: paragraf Heading, Title, Subtitle, heading heuristik, dan
-        # list item. Kasus paling sering: paragraf yang isinya HANYA
-        # gambar - itu cara python-docx dan Word menyisipkan gambar, jadi
-        # fixture `big.docx` (9 gambar) melaporkan 0/0 extracted.
-        #
-        # Yang lebih buruk: `images_detected` juga 0, jadi pemeriksaan
-        # anti-silent-failure di sisi Dart (`extracted >= detected`) LOLOS
-        # dan user tidak pernah diberi tahu. Persis yang ARCHITECTURE.md
-        # section 4 harus cegah.
+        # Ekstraksi gambar memakai `extract_pictures` - fungsi yang sama
+        # dengan yang dipakai sel tabel. Lihat docstringnya untuk kenapa
+        # bentuknya harus satu.
         #
         # Catatan urutan: gambar tetap ditulis ke `blocks` SESUDAH blok
         # teks, supaya markdown dokumen yang sebelumnya sudah benar tidak
         # berubah satu byte pun.
-        image_blocks = []
-        if extract_images and image_sink is not None:
-            for blip in block._element.findall(
-                ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
-            ):
-                rid = blip.get(
-                    "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
-                if not rid:
-                    continue
-                try:
-                    part = d.part.related_parts[rid]
-                    ext = (part.content_type or "").split("/")[-1]
-                    blob = part.blob
-                except Exception:
-                    continue
-                name = image_sink("doc", blob, ext)
-                images.append({"index": image_index, "name": name,
-                               "ext": ext, "size": len(blob)})
-                image_blocks.append(("image", image_index, name))
-                image_index += 1
+        image_blocks = extract_pictures(block._element)
 
         if m:
             level = min(int(m.group(1)), 6)
