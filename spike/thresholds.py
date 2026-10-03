@@ -29,6 +29,17 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+# CATATAN 2026-10-03 - ATURAN INI SUDAH TIDAK BERLAKU.
+# `TARGET_PCT = 2.0` di bawah underlies seluruh "berhentinya" di file ini,
+# dan anggaran 2% sudah dibatalkan: digantikan plafon absolut dalam ms.
+# Angka yang DIHASILKAN file ini - durasi baseline per elemen, biaya satu
+# append - tetap sah sebagai pengukuran. Yang usang adalah PENYIMPULAN
+# yangKESIMPULAN
+# dengan aturan lama: "baseline perlu >= X s agar muat 2%", dan tabel
+# `viable`. Jangan dipakai untuk memilih interval.
+# Untuk pengukuran dengan aturan yang berlaku, lihat
+# `spike/measure_write_budget.py`.
+
 from spike_common import (  # noqa: E402
     CheckpointStore, SimulatedCrash, add_pkg_to_path,
 )

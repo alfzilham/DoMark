@@ -273,7 +273,7 @@ def main():
                          "overhead_s": over, "overhead_pct": pct})
             report_line("  every %-4d (%d writes)" % (every, rows[-1]["writes"]),
                         "+%.4f s  (%+.2f%%)%s" % (
-                            over, pct, "   <=2% OK" if pct <= 2.0 else ""))
+                            over, pct, "   <=2% OK (ATURAN USANG)" if pct <= 2.0 else ""))
         store.cleanup()
         case["cost"] = rows
         chosen = None
@@ -282,7 +282,14 @@ def main():
                 chosen = r["every"]
                 break
         case["chosen_interval"] = chosen
+        case["chosen_interval_rule"] = "PERCENTAGE-2%-SUPERSEDED"
         report_line("RECOMMENDED INTERVAL (<=2%)", chosen)
+        report_line("  ^ ATURAN USANG. Anggaran 2% dibatalkan 2026-10-02 "
+                    "dan digantikan plafon absolut dalam ms. Nilai "
+                    "`chosen_interval` di keluaran ini TIDAK boleh dipakai "
+                    "sebagai acuan - ia dipilih dengan aturan yang sudah "
+                    "tidak berlaku. Lihat `spike/measure_write_budget.py` "
+                    "untuk pengukuran dengan aturan yang berlaku.")
 
         case["verdict"] = "LOLOS" if case["all_b_match"] else "GAGAL"
         print("")

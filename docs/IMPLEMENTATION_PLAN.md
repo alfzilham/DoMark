@@ -2176,6 +2176,163 @@ untuk ambang checkpoint, **tidak ada yang terjadi** - bukan error, bukan
 pesan. Kalau ini bisa dilihat user sebagai "resume rusak", itu kesimpulan
 yang salah dan harus memperbaiki penampilannya, bukan membiarkan.
 
+### ANALISIS KESIAPAN DOCX - hasil ukur, 2026-10-03
+
+Status: **analisis selesai, keputusan BELUM diambil, implementasi BELUM
+DIMULAI.** Nol baris `docx_conv.py` diubah. Semua angka host.
+
+#### 0. Gerbang fidilitas
+
+Tidak ada loop yang disalin di analisis ini. `docx_conv.convert()` dan
+`CheckpointWriter` produksi dijalankan apa adanya, karena pertanyaan yang
+dijawab adalah soal biaya dan bentuk dokumen - bukan soal kesetiaan salinan.
+Menyalin loop hanya menambah risiko fidilitas tanpa manfaat apa pun di sini.
+
+#### 1. Satu elemen besar = satu paragraf, dengan tabel dihitung SATU
+
+`iter_block_items` (didefinisikan di dalam `docx_conv.convert`) menelusuri
+`body.iterchildren()` dan menghasilkan dua jenis: `Paragraph` dan `Table`.
+Jadi satu elemen besar = satu paragraf **atau satu tabel**, bukan paragraf
+di dalam tabel.
+
+Ini yang pertama berbeda dari PDF, dan bedanya besar - bukan kosmetik.
+
+#### 2. Yang bisa diserialisasi ke JSON dengan utuh
+
+| state | bentuk | bisa JSON? |
+| --- | --- | --- |
+| `blocks` | list of tuple `("para"\|"heading"\|"list"\|"table"\|"image", ...)` | ya, tuple jadi array |
+| `headings_by_level` | dict str -> int, kunci "1".."6" | ya |
+| `heading_sources` | dict {"style", "heuristic"} -> int | ya |
+| `table_count` | int | ya |
+| `fallback_notes` | list of dict, **dibatasi 20** | ya |
+| `image_index` | int | ya |
+| byte aset | bytes | file terpisah |
+
+Semuanya JSON-safe. Tidak seperti PPTX, tidak ada objek python-docx yang
+harus ikut diserialisasi.
+
+#### 3. Cross-paragraph state yang harus selamat
+
+Enam hal: `blocks`, `headings_by_level`, `heading_sources`, `table_count`,
+`fallback_notes` (dengan batas 20), dan **`image_index`**.
+
+`image_index` adalah coupling yang sama persis dengan PPTX: ia counter
+lokal di `docx_conv.py:258`, terpisah dari `ImageCollector._next_global`,
+dan nilainya sudah dipanggang ke dalam placeholder saat paragraf diproses.
+Melewatkan satu checkpoint berarti placeholder setelah titik itu menunjuk
+entri collector yang salah.
+
+**Yang reassuring:** `_body_size_pt(d)` yang dipakai untuk level heading
+fallback **dihitung sekali sebelum loop**, bukan per paragraf. Jadi ia BUKAN
+cross-paragraph state, dan resume akan menghitungnya dengan nilai sama
+karena dokumennya sama. Kekhawatiran awal saya di sini terbukti tidak
+berdasar - dicatat supaya tidak dianggap sebagai risiko yang diketahui.
+
+#### 4. Biaya reopen: DOCX jauh lebih murah dari PPTX
+
+Ini hasil yang membalik dugaan awal.
+
+| fixture | ukuran | elemen | `docx.Document()` | porsi reopen | ms/elemen |
+| --- | --- | --- | --- | --- | --- |
+| `sample.docx` | 0,04 MB | 9 | 8,70 ms | 26,9% | 2,67 |
+| `no_heading_styles.docx` | 0,04 MB | 6 | 8,27 ms | 40,1% | 1,98 |
+| `_ctrl_textpara.docx` | 0,21 MB | 2 | 8,81 ms | 49,5% | - |
+| `_ctrl_picpara.docx` | 0,21 MB | 3 | 8,82 ms | 43,7% | - |
+| `docx_resume_test.docx` | 0,53 MB | 261 | 10,38 ms | **0,6%** | 6,43 |
+| `docx_killtest.docx` | 1,04 MB | 12.000 | 86,67 ms | **0,1%** | 6,82 |
+| `big_text.docx` | 48,59 MB | 20.002 | 329,57 ms | **0,2%** | 6,96 |
+| `big.docx` | 50,55 MB | 11 | 65,12 ms | 62,8% | 3,51 |
+
+Bandingkan PPTX: porsi reopen **16% sampai 50%**. Untuk DOCX, pada
+dokumen-dokumen tempat resume berarti, reopen **di bawah 1%**.
+
+Penyebabnya struktural: `iter_block_items` memakai `body.iterchildren()`
+yang **lazy**, jadi python-docx tidak perlu membangun ulang seluruh
+dokumen saat iterasi. PPTX tidak punya itu.
+
+Porsi reopen yang tinggi hanya muncul pada dokumen kecil, yang total
+kerjanya sendiri cuma puluhan milidetik - jadi tidak relevan untuk resume.
+
+**Per-paragraph cost-nya justru mahal: 6,4 sampai 7,0 ms**, dibanding
+PPTX 0,2-0,3 ms/slide. Sekitar 25 kali lebih mahal per elemen. Jadi DOCX
+tidak punya masalah reopen, tapi punya masalah elemen.
+
+#### 5. Ambang 50 ms: tercapai di elemen ke-7 sampai ke-8
+
+| fixture | elemen sampai 50 ms |
+| --- | --- |
+| `docx_resume_test.docx` | 8 |
+| `docx_killtest.docx` | 7 |
+| `big_text.docx` | 7 |
+| `big.docx` | 15 (**tidak tercapai - hanya 11 elemen**) |
+
+Untuk dokumen besar, checkpoint pertama muncul sangat awal. Itu baik:
+resume punya titik awal yang dekat.
+
+#### 6. Dua temuan yang tidak ada di PDF, dan keduanya merusak
+
+**6a. Dokumen besar bisa punya elemen sangat sedikit.**
+
+`big.docx` berukuran **50,55 MB** tetapi hanya berisi **11 paragraf**.
+Total kerja parse-nya 38,6 ms - **di bawah ambang 50 ms**. Jadi dokumen
+50 MB itu **tidak pernah menulis satu pun checkpoint**.
+
+Ini kebalikan dari kekhawatiran PPTX: bukan elemennya terlalu banyak, tapi
+terlalu sedikit. `_interval_cap()` untuk 11 elemen menghasilkan 1, dan
+`min_work_ms` tidak pernah tercapai. Konsekuensi untuk user: dokumen
+resmi besar bisa Looks besar tapi tidak punya "Lanjutkan".
+
+Perlu dicatat WHY: sebagian besar isi `big.docx` tidak disentuh konverter
+sama sekali. Nine image parts diekstrak, tapi byte-nya sendiri hanya
+dibaca sebagai blob - tidak di-decode. Isi 50 MB itu sebagian besar ada di
+bagian paket yang tidak pernah diparse.
+
+**6b. Gambar di dalam sel tabel hilang SENYAP - terbukti, bukan reading.**
+
+Ini yang paling serius dan paling mudah terlewat.
+
+From `docx_conv.py`, cabang tabel membangun markdown dengan
+`_paragraph_inline_md` saja. Loop ekstraksi gambar yang mencari elemen
+`a:blip` hanya ada di cabang **paragraf**. Diuji dengan dua dokumen yang masing-masing berisi tepat satu gambar:
+Diuji dengan dua dokumen yang masing-masing berisi tepat satu gambar:
+
+| gambar diletakkan di | aset | placeholder | error |
+| --- | --- | --- | --- |
+| paragraf biasa | **1** | 1 | tidak ada |
+| sel tabel | **0** | **0** | tidak ada |
+
+Gambar di dalam sel tabel menghasilkan nol aset dan nol placeholder, tanpa
+error. Dua dokumen itu(byte-identik) untuk full-convert maupun resume -
+jadi **gate byte-identik tidak akan pernah menangkapnya.** Ini Precis
+fail yang paling berbahaya: benar, deterministik, dan tak terlihat.
+
+Metodenya penting dan dicatat: versi pertama probe ini salah dan hampir
+menghasilkan kesimpulan yang terbalik. Probe itu menaruh satu gambar di
+paragraf DAN satu di sel tabel, lalu membandingkan hasilnya. Kedua dokumen
+mengembalikan tepat satu aset, dan perbandingan yang naif membaca itu
+sebagai "kedua bentuk berfungsi". Padahal kedua dokumen berisi dua gambar
+dan hanya satu yang diekstrak - yang di dalam tabel, di keduanya. **Dua
+angka yang sama itu buktinya bug, bukan buktinya ketiadaan bug.** Probe
+sekarang membangun tiap dokumen dengan tepat satu gambar sehingga
+harapannya tidak ambigu.
+
+Catatan yang sama berlaku untuk PPTX dan untuk gate byte-identik yang baru
+dibuat: **kesetaraan byte tidak sama dengan kebenaran.** Gate itu
+membuktikan resume tidak merusak hasil, tidak membuktikan hasilnya benar.
+
+#### 7. Yang TIDAK boleh disimpulkan
+
+- Rasio device/host untuk python-docx **tidak pernah diukur**. Angka
+  3,1041x adalah pypdf, dan memakainya untuk python-docx adalah proyeksi.
+  Semua angka di sini host.
+- Angka ms/elemen di host tidak otomatis berlaku di perangkat; yang berlaku
+  adalah **perbandingan antar-fixture**, bukan nilai absolutnya.
+- Struktur tabel yang hides paragraf dianalisis pada `sample.docx` saja,
+  yang punya 9 paragraf di dalam 1 tabel. Fixture dengan tabel besar
+ (columns banyak, ribuan sel) belum ada - dan justru itu kasus yang
+  paling mungkin merusak.
+
 ### TEMUAN TERBUKA: penguncian N terhalang noise `write_ms` di perangkat
 
 Status: **TERBUKA. Nol baris kode diubah, nol operasi perangkat.** Angka
@@ -2275,6 +2432,68 @@ metrik yang diukur tidak stabil.
    yang anomali, L2 tidak mencegah checkpoint berikutnya hilang.
    L2 menjawab "fitur tidak mati total", tidak menjawab "keputusan tidak
    berayun".
+
+#### KOREKSI 2026-10-03: kill meleset karena ALAT, bukan karena fixture
+
+Temuan di atas menyebut pengukuran distribusi `write_ms` di perangkat
+sebagai langkah pertama. Itu benar urutan secara umum, tapi asumsi
+pendampingnya - "fixture yang dipakai=jendelanya terlalu sempit" - **salah,
+dan sudah diukur.**
+
+#### Jendela kill per fixture (host)
+
+`spike/measure_kill_window.py`. Yang diukur: dari checkpoint pertama ditulis
+sampai konversi selesai. Selisih itulah jendela kill.
+
+| fixture | total | ckpt pertama | jendela | rasio vs 147 ms |
+| --- | --- | --- | --- | --- |
+| `resume_proof_tables.pdf` (yang GAGAL) | 740,75 ms | 63,32 ms | **677,85 ms** | **4,6x** |
+| `resume_proof_images.pdf` | 283,31 ms | 57,57 ms | 227,00 ms | 1,5x |
+| `resume_proof_text.pdf` | 247,87 ms | 55,40 ms | 192,47 ms | 1,3x |
+| `with_image.pdf` | 9,67 ms | - | 0,00 ms | 0,0x (0 commit) |
+
+Hipotesis awal - "gambar adalah kandidat terbaik, karena aset menulis
+lambat sehingga jendela lebar" - **ditolak oleh angka.** Fixture yang
+GAGAL justru yang jendelanya terlebar. `resume_proof_images.pdf` (4,36 MB,
+55 aset) memparse dalam 283 ms, lebih cepat dari fixture tabel yang 740 ms.
+Yang mahal di fixture gambar adalah sisi **tulis** (52 ms `write_ms`), bukan
+sisi parse - dan sisi tulis tidak menambah jendela kill.
+
+#### Jendelanya di perangkat juga lebar, dari data yang sudah ada
+
+Dari manifest checkpoint yang benar-benar terbentuk di perangkat:
+
+    committed 4, work_ms 701,0   -> 175,25 ms per halaman
+
+Proyeksi 48 halaman ~8412 ms kerja loop, checkpoint pertama di elemen 2
+~350 ms, jadi **jendela ~8062 ms - 55x latensi force-stop yang terukur
+(147 ms)**. Angka ini proyeksi dengan asumsi biaya per halaman seragam,
+yang tidak selalu benar; tapi mesmo pada asumsi paling pessimis, marginnya
+jauh di atas latensi.
+
+#### Kenapa kill tetap meleset: bug di watcher saya
+
+Dua cacat, keduanya alat ukur:
+
+1. `$ignore = @{}` bertabrakan dengan parameter `$Ignore` - PowerShell
+   case-insensitive, jadi keduanya satu variabel. Filter "abaikan folder
+   lama" tidak pernah aktif.
+2. Yang lebih menentukan: watcher memakai `exit 0` **setelah trigger
+   pertama**. Begitu ia memicu pada folder basi pukul 16:01:07, watcher
+   KELUAR. Folder baru milik job yang sedang berjalan tidak pernah
+   dipantau, dan konversi itu selesai 24 detik kemudian pada 16:01:31.
+
+#### Konsekuensi ke work order
+
+Langkah "cari fixture dengan jendela lebih lebar" **tidak dibutuhkan** dan
+tidak boleh dikerjakan - fixture yang ada sudah memadai dengan margin 55x
+di perangkat. Yang perlu diperbaiki adalah **alatnya**: watcher harus
+memantau job yang sedang berjalan, tidak keluar pada trigger pertama, dan
+hanya memicu pada folder yang benar-benar baru.
+
+Ini dicatat karena work order yang salah mahal: ia akan mengarahkan sesi
+berikutnya membuat fixture 50 MB tanpa_reason, sementara masalahnya
+sebenarnya ada di skrip 40 baris.
 
 #### Urutan kerja, berurutan
 

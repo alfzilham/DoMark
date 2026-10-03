@@ -18,6 +18,16 @@ target overhead follows directly:
 This script measures per-write cost with enough repetitions to be stable,
 reports the implied interval for a 2% budget, and then VALIDATES that
 prediction against the real 50 MB document rather than asserting it.
+
+SUPERSEDED RULE (2026-10-03). The 2% budget this file reports intervals for
+was cancelled and replaced by an absolute ceiling in ms. The MEASUREMENTS
+here - per-write cost, baseline duration - remain valid. The `implied
+interval` and anything downstream of `target_pct` DO NOT: they answer a
+question that is no longer being asked. Note the irony this file already
+spotted for itself: per-write percentages "cannot be trusted", and the
+interval formula it validates was derived from exactly that untrustworthy
+quantity. For measurements under the rule that actually ships, use
+`spike/measure_write_budget.py`.
 """
 
 import json

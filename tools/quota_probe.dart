@@ -14,13 +14,41 @@
 //
 // PEMAKAIAN
 // ---------
+//     adb shell am force-stop com.domark.domark
 //     adb exec-out run-as com.domark.domark cat app_flutter/domark.sqlite > probe.sqlite
 //     adb exec-out run-as com.domark.domark cat files/.domark_db_key > key.txt
+//
+//     dart run tools/quota_probe.dart <probe.sqlite> <key.txt>
 //
 // CATATAN JALUR: database aplikasi ADA DI `app_flutter/domark.sqlite`,
 // bukan di `databases/` - yang itu kosong. Jalur yang salah membuat
 // "tidak ada database" terbaca sebagai "tidak ada terpakai".
-//     dart run tools/quota_probe.dart <probe.sqlite> <key.txt>
+//
+// BAHAYA WAL - WAJIB APP MATI SEBELUM MENARIK (perbaikan 2026-10-03)
+// ------------------------------------------------------------------------
+// Kode aplikasi TIDAK PERNAH menyetel `PRAGMA journal_mode`. Jadi mode
+// jurnal diambil dari default build SQLite, dan kita tidak boleh
+// berasumsi. Kalau ternyata WAL:
+//   * setiap penulisan masuk ke `domark.sqlite-wal`, BUKAN ke berkas utama;
+//   * mtime `domark.sqlite` TIDAK berubah meski database ditulis;
+//   * membuka WAL database secara readOnly tanpa `-shm` yang bisa dibaca
+//     bisa gagal ATAU membaca keadaan yang tertinggal.
+//
+// Efeknya kalau diabaikan: angka yang tampil terlihat sah tapi BASI.
+// Untuk pengukuran kuota, itu lebih buruk daripada alat yang tidak ada -
+// hasil salah yang meyakinkan lebih berbahaya daripada tidak punya hasil.
+//
+// Aturan yang dipegang alat ini: SNAPSHOT harus diambil saat aplikasi
+// MATI. Force-stop menutup database dengan rapi, dan tanpa `-wal` yang
+// tertinggal, `domark.sqlite` adalah keadaan lengkap. Kalau aplikasi
+// hidup, hasilnya TIDAK BOLEH dipakai.
+//
+// Verifikasi sebelum menarik (harus kosong):
+//     adb shell pidof com.domark.domark
+//
+// Kalau `-wal` atau `-shm` ternyata ada, tarik keduanya ke samping
+// probe.sqlite dengan nama yang sama plus suffix, dan JANGAN pakai
+// hasil sebelum memverifikasi bahwa isinya konsisten.
 //
 // Kunci tidak pernah dicetak ke output, dan file-nya tidak dikomit.
 import 'dart:io';
