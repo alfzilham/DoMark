@@ -37,6 +37,39 @@ BAGAIMAIN PROSES MATI DISIMULASIKAN
    lama ikut terambil ulang, isinya diputar dua kali dan markdown
    keluar dobel.
 
+TIGA KONDISI YANG HARUS DIPISAHKAN
+-----------------------------------
+Versi lama menggabungkan dua kondisi berbeda ke dalam satu pemeriksaan
+"benar-benar mati", sehingga suite merah **6 dari 10 run** - dan merah
+karena alasan yang salah.
+
+Dua kondisi itu:
+
+  (a) TITIK TIDAK TERCAPAI. Titik potong diambil dari run A2, lalu
+      diterapkan ke run B yang terpisah. Kalau B melakukan lebih sedikit
+      commit daripada yang A2 catat, titik terakhir tidak pernah tercapai
+      dan proses mati yang disimulasikan tidak pernah terjadi. Ini fakta
+      tentang SAMPLING, bukan tentang resume - di titik itu tidak ada
+      yang diuji, jadi tidak ada yang bisa rusak. Dicatat dan dicetak,
+      bukan diperlakukan sebagai kegagalan dan bukan dilewati diam-diam.
+
+  (b) TITIK TERCAPAI. Proses benar-benar mati di titik itu. Di situlah
+      klaim byte-identik diuji, dan jalur ini wajib diuji.
+
+  (c) TIDAK ADA YANG TERCAPAI. Kalau tidak satu pun titik tercapai per
+      fixture, resume tidak pernah diuji untuk fixture itu dan suite
+      HARUS gagal - hijau karena tidak menguji apa pun lebih berbahaya
+      daripada merah karena alasan yang salah.
+
+Terukur: jumlah checkpoint untuk satu fixture yang sama bergerak antara
+17 dan 26 pada input byte-identik. Itu `_retune()` yang bekerja benar -
+interval memang disesuaikan dengan waktu tulis yang terukur - sehingga
+banyaknya commit adalah fungsi timing mesin, bukan properti dokumen.
+Konsekuensinya, titik potong TIDAK dipindahkan ke run itu sendiri:
+memilih titik dari apa yang kebetulan terjadi akan membuat test hanya
+menguji titik yang sudah terjadi, dan keberhasilannya bergantung pada
+kebetulan.
+
 APA YANG DIBANDINGKAN
 ---------------------
 Bukan cuma markdown. `pipeline._zip_entry` memakai timestamp tetap
@@ -88,6 +121,14 @@ KASUS = (
 FAILS = []
 N = [0]
 
+# Catatan sampling, sengaja dipisahkan dari kegagalan.
+# Lihat `klasifikasi_kill`.
+SAMPLING = []
+TERCAPAI = {}
+
+REACHED = "TERCAPAI"
+NOT_REACHED = "TIDAK_TERCAPAI"
+
 
 def cek(nama, ok, detail=""):
     N[0] += 1
@@ -96,6 +137,43 @@ def cek(nama, ok, detail=""):
     else:
         print("  GAGAL %s%s" % (nama, (" - " + detail) if detail else ""))
         FAILS.append(nama)
+
+
+def klasifikasi_kill(ke, mati, commit_a2, commit_b):
+    """
+    Pisahkan dua kondisi yang sebelumnya tercampur jadi satu.
+
+    (a) TITIK TIDAK TERCAPAI. Run B tidak melakukan commit sebanyak yang
+        run A2 catat, jadi proses mati yang disimulasikan tidak pernah
+        terjadi. Ini fakta tentang SAMPLING - berapa titik potong yang
+        kebetulan ada di run itu - dan BUKAN fakta tentang resume.
+
+    (b) TITIK TERCAPAI. Proses benar-benar mati di titik itu, dan di
+        situlah klaim byte-identik diuji.
+
+    Versi lama menggabungkan keduanya jadi satu `cek`, sehingga (a)
+    dilaporkan sebagai kegagalan resume padahal resume tidak pernah
+    diuji di titik itu. Terukur: 6 dari 10 run suite merah karena
+    jadwal commit, bukan karena ada bug - dan suite merah yang salah
+    adalah yang paling mahal, karena ia menutupi hasil baru.
+
+    Yang TIDAK diubah: titik potong tetap diambil dari run A2. Mengambil
+    titik dari run itu sendiri terdengar lebih benar, tapi itu hanya menguji
+    yang kebetulan terjadi, jadi keberhasilannya jadi bergantung pada
+    kebetulan dan run yang commit-nya sedikit akan menguji lebih sedikit.
+    Ketidakstabilan itu harus DIEKSPOSER sebagai informasi sampling, bukan
+    dihilangkan dengan memindahkan sumber titik.
+
+    Fungsi ini murni supaya bisa diuji kontrol negatif tanpa menjalankan
+    satu pun konversi.
+    """
+    if mati:
+        return REACHED, "proses mati di commit ke-%d" % ke
+    return NOT_REACHED, (
+        "run ini melakukan %d commit, A2 mencatat %d, jadi titik ke-%d "
+        "tidak pernah tercapai. Ini fakta tentang sampling, bukan tentang "
+        "resume - belum ada yang diuji di titik ini."
+        % (commit_b, commit_a2, ke))
 
 
 # --------------------------------------------------------------- utilitas
@@ -393,11 +471,24 @@ def kasus_satu_fixture(nama, expect_pages, expect_assets):
                     convert_penuh(path, job_id="B", with_checkpoint=True)
                 except ProsesMati:
                     mati = True
-            cek("%s B(kill #%d) benar-benar mati" % (nama, ke), mati,
-                "konversi selesai tanpa dilumpuhkan - titik potong tidak "
-                "berpengaruh dan test ini tidak membuktikan apa pun")
-            if not mati:
+            status, catatan = klasifikasi_kill(ke, mati, n_commit, _h[0])
+            if status == NOT_REACHED:
+                # (a) DI CATAT. Bukan kelulusan diam-diam dan bukan
+                # kegagalan: di titik ini resume memang tidak pernah
+                # diuji, jadi tidak ada yang bisa rusak. Dicetak supaya
+                # jejaknya terlihat - kalau hanya `continue`, suite akan
+                # terlihat hijau tanpa tanda bahwa ada titik yang
+                # dilewati.
+                SAMPLING.append((nama, ke, catatan))
+                print("       info  %s B(kill #%d) TIDAK TERCAPAI: %s"
+                      % (nama, ke, catatan))
                 continue
+            # (b) Titik tercapai. Inilah satu-satunya tempat klaim
+            # byte-identik diuji, dan jalur ini tidak boleh dilewati
+            # tanpa diperiksa.
+            TERCAPAI[nama] = TERCAPAI.get(nama, 0) + 1
+            print("       info  %s B(kill #%d) TERCAPAI, proses mati setelah "
+                  "%d commit" % (nama, ke, _h[0]))
 
             man = ckpt.read_manifest("B")
             cek("%s B(kill #%d) manifest sah di elemen %r"
@@ -500,12 +591,46 @@ def kasus_satu_fixture(nama, expect_pages, expect_assets):
                   "berhasil: %r - bocor file di host, bukan cacat "
                   "kontrak UI" % (sisa,))
 
+    # (c) Kekosongan. Kalau TIDAK SATU pun titik potong tercapai per
+    # fixture, resume tidak pernah diuji sama sekali untuk fixture itu -
+    # dan itu HARUS gagal. Suite yang hijau karena tidak ada yang
+    # diuji lebih berbahaya daripada suite yang merah karena alasan
+    # yang salah: yang kedua setidaknya terlihat.
+    cek("%s: minimal satu titik potong benar-benar tercapai" % nama,
+        TERCAPAI.get(nama, 0) >= 1,
+        "%d titik potong semuanya tidak tercapai; resume tidak pernah "
+        "diuji untuk fixture ini" % len(titik_uji))
+
 
 def main():
     print("BUKTI KEBENARAN RESUME DI HOST (entry point produksi)")
     for nama, pages, aset in KASUS:
         kasus_satu_fixture(nama, pages, aset)
-    print("\nTOTAL: %d pemeriksaan, %d gagal" % (N[0], len(FAILS)))
+
+    if SAMPLING:
+        print("\n" + "=" * 72)
+        print("CATATAN SAMPLING - BUKAN KEGAGALAN")
+        print("=" * 72)
+        print("Titik potong yang TIDAK tercapai dalam run ini. Run melakukan")
+        print("lebih sedikit commit daripada yang run A2 catat, jadi proses")
+        print("mati yang disimulasikan tidak terjadi di titik itu. Resume")
+        print("TIDAK diuji di titik tersebut - dan tidak ada yang rusak.")
+        print("Jumlah checkpoint adalah fungsi timing mesin, bukan properti")
+        print("dokumen: terukur 17-26 commit untuk satu fixture yang sama.")
+        for nama, ke, catatan in SAMPLING:
+            print("  - %s B(kill #%d): %s" % (nama, ke, catatan))
+        print("=" * 72)
+
+    print("")
+    for nama, _pages, _aset in KASUS:
+        if nama in TERCAPAI or any(s[0] == nama for s in SAMPLING):
+            print("  titik potong tercapai: %-26s %d dari %d"
+                  % (nama, TERCAPAI.get(nama, 0),
+                     TERCAPAI.get(nama, 0)
+                     + sum(1 for s in SAMPLING if s[0] == nama)))
+
+    print("\nTOTAL: %d pemeriksaan, %d gagal, %d titik tidak tercapai"
+          % (N[0], len(FAILS), len(SAMPLING)))
     for f in FAILS:
         print("  - %s" % f)
     return 1 if FAILS else 0

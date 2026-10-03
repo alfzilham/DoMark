@@ -2741,19 +2741,115 @@ Tiga hipotesis lain gugur dengan bukti:
 Yang tersisa bukan daftar hipotesis yang gagal dieliminasi, melainkan satu
 penyebab yang sudah terukur.
 
-##### Arah perbaikan, TIDAK diterapkan
+##### PERBAIKAN: pemeriksa sudah memisahkan sampling dari resume
 
-`test_resume_host_proof.py` **tidak diubah** - sengaja, karena mengedit
-tes yang gagal agar hijau adalah obat yang menghapus bukti, bukan
-memperbaikinya. Arah yang benar nanti:
+Catatan versi sebelumnya mencantumkan dua arah perbaikan, dan **salah
+satunya salah.** "Ambil titik potong dari run itu sendiri" terdengar lebih
+benar, tapi justru itu jebakan yang harus dihindari: titik yang dipilih
+dari apa yang kebetulan terjadi membuat test hanya menguji titik yang
+sudah terjadi, keberhasilannya bergantung pada kebetulan, dan run yang
+commit-nya sedikit akan menguji lebih sedikit. Ketidakstabilan itu harus
+**diekspos** sebagai informasi, bukan dihilangkan dengan memindahkan sumber
+titik.
 
-- titik potong harus diambil **dari run itu sendiri**, bukan dari A2; atau
-- pemeriksa harus membedakan "konversi itu tidak melakukan commit sebanyak
-  itu" (tes tidak berlaku) dari "resume merusak dokumen" (bug produksi).
+Arah yang benar adalah yang kedua, dan sekarang sudah dikerjakan.
 
-Selama itu belum dikerjakan, **perlakukan `test_resume_host_proof.py`
-sebagai gagal sampai lusa** dan andalkan `pytests/pdf_resume_byte_identity_test.py`
-untuk klaim byte-identik - gate itu tidak punya ketergantungan jadwal commit.
+Kondisi yang tadinya tercampur dipisah menjadi tiga:
+
+| kondisi | arti | perlakuan |
+| --- | --- | --- |
+| (a) TITIK TIDAK TERCAPAI | run melakukan lebih sedikit commit dari yang A2 catat, jadi proses mati tidak terjadi | **catatan sampling**, dicetak di ringkasan, suite tetap hijau |
+| (b) TITIK TERCAPAI | proses benar-benar mati di titik itu | di sinilah klaim byte-identik diuji, tidak boleh dilewati |
+| (c) TIDAK ADA YANG TERCAPAI | resume tidak pernah diuji untuk fixture itu | **HARUS gagal** - hijau karena tidak menguji apa pun lebih berbahaya |
+
+Titik potong **tidak dipindahkan**. Yang dipindahkan adalah pemeriksa.
+
+#### Yang dikurangi dan yang ditambah - harus dibaca sebagai hitungan
+#### Yang dikurangi dan yang ditambah - harus dibaca sebagai hitungan
+Jumlah pemeriksaan turun dari sekitar 101 menjadi 87-97. Itu **bukan**
+lemahnya klaim, dan perhitungannya harus dibaca eksplisit:
+
+- **dikurangi 9**: pemeriksaan "B(kill #N) benar-benar mati", tiga per
+  fixture. Semuanya tentang **sampling** - apakah simulasi tadi
+  tadi benar-benar menembak - bukan tentang resume. Kalau tidak
+  menembak, resume tidak pernah diuji di titik itu, jadi pemeriksaan itu
+  tidak bisa menopang klaim apa pun tentang resume.
+- **ditambah 3**: "minimal satu titik potong benar-benar tercapai", satu
+  per fixture. Ini **lebih ketat** dari yang dihapus: ia melarang kelulusan
+  hampa yang tidak mungkin dicegah oleh pemeriksaan lama.
+- **tidak disentuh**: setiap pemeriksaan `A == B` byte-identik, di setiap
+  titik yang benar-benar tercapai.
+
+Jadi 9 fakta sampling dikurangi, 3 penjaga kekosongan ditambah, dan
+**nol klaim resume dilemmaah**. Angka 87 versus 101 terlihat seperti
+pemangkasan kalau tidak dibuka; dibaca begini, ia pengalihan.
+
+#### Kontrol negatif: pembuktian bahwa ini bukan pembungkaman
+
+`tools/tests/test_resume_host_proof_controls.py`, **19 pemeriksaan, 0
+gagal**. Tiga kontrol:
+
+**Kontrol 1 - resume yang benar-benar merusak hasil harus terdeteksi.**
+Sabotage dilakukan di `checkpoint.load_state`, bukan di kode produksi:
+`committed` dinaikkan satu, sehingga `pdf_conv` menghitung
+`start_pno = committed + 2` dan **resume melewati satu halaman**. Ini kelas
+bug senyap yang persis harus ditangkap gate byte-identik.
+
+Hasil: suite GAGAL, dan kegagalannya **berupa pemeriksaan `A == B`**, dengan
+detail yang menunjuk ke perbedaan isi dokumen. Inilah pembuktian bahwa
+perbaikan tidak membungkam: kalau kontrol ini lolos, klaim byte-identik
+tidak lagi berarti apa pun.
+
+**Kontrol 2 - kondisi (a) harus jadi informasi, bukan kegagalan.** Patch
+membuat kill hanya memicu di commit ke-1, sehingga titik tengah dan
+titik akhir tidak tercapai. Hasil: suite **tetap hijau**, enam catatan
+tercetak, dan klaim `A == B` tetap dijalankan untuk titik yang tercapai.
+
+**Kontrol 3 - kondisi (c) harus gagal.** Kalau tidak ada satu pun titik
+tercapai, suite WAJIB gagal. Hasil: gagal, pada ketiga fixture.
+
+Ditambah enam pemeriksaan unit untuk `klasifikasi_kill` sendiri.
+
+Kontrol 2 sengaja memakai aturan "hanya kill di commit ke-1" supaya
+terdapat titik yang tidak tercapai, tanpa perlu mereproduksi jumlah
+yang persis - tujuannya membuktikan klasifikasinya, bukan meniru timing.
+Kebenaran timing-nya diukur oleh run berulang pada suite aslinya, di bawah
+beban CPU.
+
+#### Hasil run berulang
+
+Dua belas run berturut-turut, **sengaja dibebani suite lain berjalan
+paralel** - justru kondisi yang membuat suite lama merah:
+
+| | sebelum | sesudah |
+| --- | --- | --- |
+| run gagal | **6 dari 10** | **0 dari 12** |
+| tanda tangan kegagalan | "benar-benar mati" | tidak ada |
+| titik tidak tercapai | dilaporkan sebagai kegagalan | dilaporkan sebagai catatan sampling |
+
+Delapan dari dua belas run mencapai 3 dari 3 titik potong. Empat run punya
+tepat satu titik yang tidak tercapai, dan keempatnya **ditercetak** di
+ringkasan, bukan hilang. Tidak satu pun run menghasilkan klaim byte-identik
+yang lebih lemah: setiap titik yang benar-benar tercapai tetap dibandingkan
+dengan konversi penuh pada SHA-256 berkas penuh.
+
+Jumlah pemeriksaan bergerak antara 87 dan 97 dari 12 run, dan itu memang
+harus bergerak - fasanya mengikuti berapa titik yang kebetulan tercapai di
+run itu. Yang tidak bergerak adalah apa yang diuji: pada setiap titik
+yang tercapai, `A == B` tetap dijalankan.
+
+**Batas yang jujur dari pengukuran ini:** ini host, bukan perangkat.
+Tidak ada yang membuktikan perilaku di Android, dan pengukuran `write_ms`
+besok tetap harus diulang di sana.
+
+#### Yang TIDAK berubah, dan mengapa itu penting
+
+Titik potong tetap diambil dari run A2. Dan klaim byte-identik tetap
+bersandar pada `pytests/pdf_resume_byte_identity_test.py` untuk
+pernyataan "resume tidak merusak dokumen" - gate itu tidak punya
+ketergantungan jadwal commit sama sekali. Test jadwal commit ini
+menyakai sesuatu yang lain: resume benar **diuji di beberapa titik
+penghentian**, bukan hanya satu.
 
 ---
 
@@ -3307,4 +3403,5 @@ python-docx jadi 50 KB. Butuh noise acak per gambar.
 | 32 | SubscriptionPage tidak punya tombol back yang terlihat | **SELESAI 30 Sep 2026.** Perbaikan: `AppPageHeader` digeneralisasi jadi satu komponen dua bentuk (halaman tab pakai slot menu, halaman yang di-push pakai `onBack`), lalu `_BackHeader` privat di halaman konfirmasi DIHAPUS dan diganti komponen itu - bukan membuat header baru. Bukti: tombol `Kembali` 48x48dp di `[15,30][105,120]`, diketuk di device mengembalikan ke halaman Konfirmasi (dulu hanya back sistem Android yang tak terlihat). |
 | 33 | Crown di header SubscriptionPage adalah tombol mati | **DITEMUKAN 30 Sep 2026, SELESAI bersamaan dengan 32.** Crown itu `IconButton` bertooltip `Menu` yang memanggil `Scaffold.openDrawer`, tapi halaman ini di-push dan tidak punya drawer (drawer hanya ada di `AppShell`), jadi diketuk tidak terjadi apa apa. Tidak crash - sudah diuji, `openDrawer` di Scaffold tanpa drawer hanya no-op. Perbaikan: `AppPageHeader` hanya merender slot menu kalau `Scaffold.maybeOf(context)?.hasDrawer` benar, jadi komponen menjaga dirinya sendiri dan kesalahan yang sama tidak bisa terulang. |
 | 34 | Baris harga meluber saat font diperbesar | **DITEMUKAN 30 Sep 2026 lewat test, SELESAI.** `Row` harga punya tiga anak tanpa faktor flex apa pun; pada 320dp dengan skala font 1.5 meluber **28px ke kanan** dan harga reguler jadi tidak terlihat sama sekali. Catatan koreksi: overflow 85px yang sempat terlihat pada skala 1.0 adalah artefak font fallback Ahem di `flutter test`, bukan cacat di perangkat. Perbaikan: `Row` diganti `Wrap`, jadi harga reguler turun ke baris sendiri hanya di kondisi sempit itu dan tetap satu baris di kondisi normal. |
+
 
