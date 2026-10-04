@@ -144,6 +144,39 @@ _ELEMENT_UNIT = {
     "pdf": "halaman",
 }
 
+# Pembagi interval cap per format.
+#
+# `pdf` TETAP 8. Nilainya sudah terbukti di perangkat pada tiga occasion
+# dan tidak ada alasan untuk menyentuhnya.
+#
+# `pptx` 16, dipilih dari pengukuran perangkat pada deck 150 slide:
+#
+#     work_ms 724,6 pada slide 16
+#     work_ms 738,4 pada slide 36
+#
+# Dua titik itu memisahkan biaya tetap dari biaya per-slide:
+#
+#     per-slide : 0,690 ms
+#     tetap     : 713,6 ms   <- 87% dari total kerja
+#
+# Jadi biaya reopen mendominasi, bukan pemrosesan slide. Menambah commit
+# tidak menambah waktu berarti - yang bertambah hanya penulisan
+# checkpoint, sekitar 11 sampai 15 ms per commit. Turunnya cap dari 18
+# ke 9 memangkas hilang rata-rata dari 9 slide menjadi 4,5, dengan
+# tambahan 3 sampai 4 commit.
+#
+# Clamp-nya pernah teramati langsung di perangkat: lintasan commit
+# 1, 2, 4, 8, 16, 18, 36 pada deck 150 slide. Lonjakan 16 -> 18 adalah
+# min(16 * 2, cap), bukan 32.
+#
+# Format yang tidak ada di sini memakai default. Mengubah angka di
+# tabel ini adalah keputusan produk, bukan tweak.
+_INTERVAL_DIVISOR = {
+    "pdf": 8,
+    "pptx": 16,
+}
+_INTERVAL_DIVISOR_DEFAULT = 8
+
 
 def granularity_for(fmt):
     """Satuan elemen besar untuk format ini."""
@@ -733,8 +766,17 @@ class CheckpointWriter:
             self.interval = max(1, self.interval // 2)
 
     def _interval_cap(self):
-        """Plafon jarak checkpoint, dari jumlah elemen dokumen."""
+        """
+        Plafon jarak checkpoint, dari jumlah elemen dokumen.
+
+        Pembaginya per format - lihat [_INTERVAL_DIVISOR] untuk angka dan
+        alasannya. PDF dan PPTX punya profil biaya yang berbeda: pada
+        PPTX biaya membuka file mendominasi, sehingga cap yang lebih
+        kecil jauh lebih murah daripada yang kelihatan.
+        """
         total = int(getattr(self, "total_elements", 0) or 0)
         if total <= 8:
             return max(1, total or 1)
-        return max(1, total // 8)
+        pembagi = _INTERVAL_DIVISOR.get(
+            (self.fmt or "").lower(), _INTERVAL_DIVISOR_DEFAULT)
+        return max(1, total // pembagi)

@@ -2059,6 +2059,105 @@ lalu aktifkan langkah 4. Alasannya tunggal: kill window adalah satu-satunya
 hal yang belum diketahui, dan mengaktifkan fitur sebelum jendela kill-nya
 diketahui berarti membakar kuota untuk sesuatu yang belum siap.
 
+### CAP PPTX: DITURUNKAN KE `total // 16`, PDF TETAP `// 8`
+
+Angka-angka di bawah bukan hasil catatan; semuanya diukur.
+
+#### 1. Dua titik perangkat memisahkan biaya tetap dari biaya per-slide
+
+Dari dua kill yang mendarat pada deck 150 slide:
+
+| percobaan | slide | `work_ms` |
+| --- | --- | --- |
+| 1 | 16 | 724,6 ms |
+| 2 | 36 | 738,4 ms |
+
+```
+per-slide : 0,690 ms
+TETAP     : 713,6 ms   <- 87% dari total kerja
+cek titik 2 : 738,4 ms  (713,6 + 0,690 x 36)
+```
+
+Biaya **membuka file** adalah 713,6 ms. Pemrosesan slide hanya 0,690 ms
+per slide. Ini mengukur temuan "biaya reopen" di perangkat, bukan
+menyimpulkannya dari host.
+
+Konsekuensi: Runnable penuh 150 slide hanya sekitar **817 ms** kerja,
+bukan 6.793 ms. Eksktrapolasi satu-titik yang linier dari nol salah
+sekitar delapan kali, dan sudah dicoret.
+
+#### 2. Clamp cap TERAMATI langsung di perangkat
+
+Selama ini clamp hanya disimpulkan. Sekarang terbaca dari record delta
+di perangkat:
+
+```
+percobaan 1:  1 ->  2 ->  4 ->  8 -> 16              (mati sebelum clamp)
+percobaan 2:  1 ->  2 ->  4 ->  8 -> 16 -> 18 -> 36
+                                    ^^ min(16 x 2, cap 18) = 18, bukan 32
+```
+
+Dan `interval == cap` **YA** di percobaan kedua. Lonjakan 16 ke 18
+adalah bukti langsung bahwa plafon yang mengikat adalah `cap`, bukan
+`_WRITE_HIGH_WATER`.
+
+#### 3. Kenapa cap PPTX diturunkan
+
+Karena biaya reopen mendominasi, menambah commit **tidak** menambah
+waktu berarti. Yang bertambah hanya penulisan checkpoint.
+
+Host, deck 150 slide, 5 run per cap, lewat jalur produksi:
+
+| | `// 8` | `// 16` | selisih |
+| --- | --- | --- | --- |
+| commit (median) | 12 | 18 | **+6** |
+| `write_ms` (median) | 78,83 | **105,43** | **+26,60 ms (+34%)** |
+| `write_ms` per commit | 6,83 | **6,04** | **-0,79 ms** |
+| interval akhir | 16 | 9 | |
+| hilang rata-rata (interval/2) | 8,0 | **4,5** | **-3,5 slide** |
+
+Baris yang paling penting adalah `write_ms per commit`: **turun**, dari
+6,83 ke 6,04. Jadi kenaikan 34% datang **seluruhnya** dari jumlah
+commit, bukan dari biaya per commit. Itu memverifikasi dugaan bahwa
+menurunkan cap tidak menambah biaya menulis per satuan pekerjaan.
+
+#### 4. RAZAKAN INI MEMUTUSKAN N, DAN ITU BELUM SELESAI
+
+`write_ms` di host dengan cap `// 16` adalah **105,43 ms**, yang sudah
+**melewati** `N = 100`.
+
+Artinya cap dan N **tidak bisa dipilih terpisah**:
+
+```
+cap // 8  ->  host write_ms  78,83 ms   (di bawah N=100)
+cap // 16 ->  host write_ms 105,43 ms   (di ATAS N=100)
+```
+
+Menurunkan cap tanpa menaikkan N menghasilkan checkpoint yang
+melanggar anggarannya sendiri pada dokumen yang sama. Ini bukan
+detail teknis - itu penghalang untuk N yang belum dipecahkan.
+
+Angka perangkat yang tercatat: `projected` 171,8 sampai 249,3 ms pada
+cap `// 8`, yaitu 1,7x sampai 2,5x N. Cap `// 16` akan menaikkan itu
+lagi.
+
+#### 5. Yang terkunci dan yang tidak
+
+Terrkunci oleh `tools/tests/checkpoint_interval_cap.py`, dengan kontrol
+negatif yang membuktikan kunci itu benar-benar menangkap:
+
+| sabotage | tertangkap |
+| --- | --- |
+| PPTX dikembalikan ke `// 8` | ya, 6 titik |
+| PDF ikut diubah ke `// 16` | ya, 6 titik |
+| default diubah ke `// 4` | ya |
+
+Nilai yang dikunci: `pdf` `// 8` **tidak diubah**, `pptx` `// 16`,
+default `// 8` untuk format yang tidak ada di tabel.
+
+Belum diukur: `// 16` di perangkat. Semua angka `// 16` di atas
+adalah host.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
