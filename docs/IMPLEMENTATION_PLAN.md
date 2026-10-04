@@ -2541,94 +2541,189 @@ _retune()         -> interval berubah DI SINI
 Angka 37,87 sampai 90,95 itu **jumlah kumulatif C-1 commit
 pertama**, BUKAN biaya per-commit.
 
-#### 6. PERTANYAAN TERBUKA #1 - JAWAB: NOISE TIDAK MENGGESER KEPUTUSAN
+#### 6. PERTANYAAN TERBUKA #1 - KLAIM ASLI DIBATALKAN
 
-Enam run `sizing_x12.pdf` di host, tanpa kill:
+**Klaim yang dibatalkan, dan tidak dihapus:**
 
-| run | commit | interval akhir | write_ms |
-|---|---|---|---|
-| 1 | 9 | 8 | 62,61 |
-| 2 | 9 | 8 | 58,41 |
-| 3 | 9 | 8 | 59,13 |
-| 4 | 9 | 8 | 55,67 |
-| 5 | 9 | 8 | 54,76 |
-| 6 | 9 | 8 | 61,28 |
+> Enam run `sizing_x12.pdf` di host: lintasan interval identik di 6 dari 6 run (`1, 2, 4, 8, 8, 8, 8, 8, 8`), noise 13,4%. "Jadi noise tidak pernah menggeser keputusan controller."
 
-Noise host: min 54,76, median 58,77, maks 62,61 = **13,4%**.
+**Pengukuran aslinya benar.** Enam run itu memang menghasilkan lintasan
+itu.
 
-Dan **lintasan interval identik di 6 dari 6 run**:
+**Alasan pembatalannya:** `sizing_x12` **tidak jenuh**. Interval-nya
+menetap di 8 dari cap 12, sehingga `projected` tidak pernah melewati
+pita mati. Di fixture yang jenuh, klaim itu tidak berlaku - dan catatan
+batas yang ditulis waktu itu ternyata menentukan, bukan catatan kaki.
+
+Enam run `sizing_x50.pdf` di host, yang **jenuh di cap 50**:
 
 ```
-1, 2, 4, 8, 8, 8, 8, 8, 8
+x4  [1, 2, 4, 8, 16, 32, 50, 50, 50, 50]
+x2  [1, 2, 4, 8, 16, 32, 32, 50, 50, 50, 50]
 ```
 
-Jadi noise **tidak pernah** menggeser keputusan controller pada
-fixture ini. Itu menjawab pertanyaan #1 untuk separuh: noise itu
-ada, tapi tidak masuk ke keputusan.
+**2 lintasan dari 6 run.** Pada fixture jenuh, noise **menggeser
+keputusan** - bukan cuma angkanya. Perbedaannya ada di posisi 32:
+`projected` 61,9 sampai 78,9 ms, yaitu **di dalam pita mati 40..80**.
+Di pita itu `_retune()` tidak melakukan apa pun, jadi keputusan
+sepenuhnya ditentukan noise.
 
-**BATAS BUKTI INI - jangan dilewati:**
+Dari 56 titik keputusan sah di fixture jenuh itu:
 
-- Noise host 13,4% lebih kecil dari noise perangkat 23,6%. Angka
-  perangkat belum diuji dengan run berulang, jadi belum diketahui
-  apakah ia menggeser keputusan.
-- Run host BERAKHIR di interval 8 dari cap 12 - yaitu titik tetap
-  yang BELUM jenuh. Situasi perangkat berbeda: interval sudah
-  JENUH di cap. Untuk sementara,argumen yang paling kuat adalah
-  bahwa pembatas yang sudah jenuh tidak bisa digeser ke arah mana
-  pun - tapi itu argumen, bukan pengukuran.
+| pengukuran | nilai |
+|---|---|
+| titik keputusan sah | 56 |
+| jatuh di pita mati 40..80 | **14 (25%)** |
+| titik dengan margin ke ambang < noise | **21 dari 56** |
 
-Jadi statusnya: **terjawab untuk host, masih terbuka untuk
-perangkat**. Jawaban perangkatnya murah sekarang - blokirnya
-sudah hilang lewat nomor 7.
+#### 7. RUN PENUH TANPA KILL - KLAIM ASLI DIBATALKAN DI PERANGKAT
 
-#### 7. RUN PENUH TANPA KILL - blokir kill di titik terakhir hilang
+**Klaim yang dibatalkan, dan tidak dihapus:**
 
-Terukur di host, tanpa kill sama sekali:
+> "Kill tidak perlu mendarat di titik akhir - di titik mana pun commit sudah menumpuk melewati N." Dan: proyeksi ke perangkat memakai faktor 3,3 = **449 ms**.
 
-| fixture | byte | commit | interval | write_ms host |
-|---|---|---|---|---|
-| sizing_x1 | 19.907 | 8 | 1 | 49,43 |
-| sizing_x5 | 34.928 | 9 | 5 | 74,07 |
-| sizing_x12 | 61.423 | 9 | 12 | 112,23 |
-| sizing_x25 | 110.629 | 8 | 25 | 100,02 |
-| **sizing_x50** | 205.589 | 8 | **50** | **136,08** |
+**Pengukuran aslinya benar di host.** Dan proyeksi bukan fakta.
 
-`sizing_x50` sudah cukup besar. Proyeksi ke perangkat dengan
-faktor 3,3 yang diwarisi dari keputusan PPTX = **449 ms**, jauh
-melewati N.
+**Alasan pembatalannya - diukur di perangkat:**
 
-**Kill tidak perlu mendarat di titik akhir.** Di titik mana pun
-commit sudah menumpuk melewati N. Ini menghapus blokir "butuh
-kill di titik terakhir" tanpa memakai kuota.
+| yang diklaim | yang terukur |
+|---|---|
+| kill di titik mana pun melewati N | kill di **100 dari 400** menghasilkan `write_ms` **90,94**, itu **DI BAWAH** N=100 |
+| faktor perangkat 3,3 kali host | **2,56 kali** pada jumlah commit sama (90,94 vs 35,47 ms) |
 
-#### 8. YANG MENGIKAT ADALAH PLAFON `cap`, BUKAN HIGH WATER
+Artinya **run penuh di perangkat belum pernah terjadi.** Semua yang
+diukur_devices masih parsial, terpotong di 32 sampai 100 dari 400.
+
+Proyeksi run penuh - dan ini **proyeksi, bukan pengukuran**:
+
+```
+terukur   : write_ms 90,94 pada 7 commit (posisi 100)
+sisa      : 300 elemen, interval 50 -> 6 commit lagi
+per-commit: 11-15 ms, dari increment terukur
+PROYEKSI  : write_ms 157-181 ms  vs  N = 100
+```
+
+Asumsi yang belum diuji: lintasan berlanjut tanpa divergensi sampai 400,
+dan kill selalu mendarat sebelum itu. Jadi run penuh diperkirakan
+**1,6 sampai 1,8 kali** melewati N.
+
+#### 8. `cap` MEMANG MENGIKAT, TAPI BUKAN LEVER YANG BENAR
+
+**Klaim yang dikoreksi, dan tidak dihapus:**
+
+> "Lever yang benar adalah `cap`. Dan plan ini sendiri menyebut cap itu yang menjaga kegunaan resume, jadi menurunkannya adalah keputusan produk yang lebih besar - bukan tweak teknis."
+
+**Yang benar dan dipertahankan:** `cap` memang mengikat pada host dan
+perangkat, dan kenaikan `_WRITE_HIGH_WATER` tetap tidak dilakukan.
 
 | fixture | total | cap | interval tertinggi |
 |---|---|---|---|
-| sizing_x1 | 8 | 8 | 1 |
-| sizing_x5 | 40 | 5 | 2 |
 | sizing_x12 | 96 | 12 | **12 = cap** |
 | sizing_x25 | 200 | 25 | **25 = cap** |
 | sizing_x50 | 400 | 50 | **50 = cap** |
 
-Di setiap fixture besar, interval menyentuh plafon `total // 8`.
-Di perangkat: `element_total` 48 -> **cap 6**, dan kelima
-manifest mencatat `interval: 6` - persis cap.
+Di perangkat, `element_total` 48 -> cap 6, dan `element_total` 400 ->
+cap 50. **Kelima run perangkat pada `sizing_x50` mencatat interval
+= cap** setelah clamp sempat terjadi. Jadi `cap` mengikat - pada host
+maupun perangkat.
 
-Jadi pembatas yang aktif adalah **`cap`**, bukan
-`_WRITE_HIGH_WATER`. Kenaikan high water tidak mengubah apa yang
-terjadi, karena `min(interval * 2, cap)` sudah menjepit hasilnya
-sebelum high water sempat berperan. Yang terjadi hanyalah
-interval naik lebih lambat, jadi lebih banyak commit, jadi
-`write_ms` **naik** - arah yang berlawanan dengan yang diinginkan.
+Maka kenaikan `_WRITE_HIGH_WATER` tetap **tidak dilakukan**:
+`min(interval * 2, cap)` sudah menjepit hasilnya sebelum high water
+sempat berperan, dan yang terjadi hanyalah interval naik lebih lambat ->
+lebih banyak commit -> `write_ms` **naik**.
 
-Karena itu kenaikan `_WRITE_HIGH_WATER` **tidak dilakukan**: itu
-perubahan produksi yang tidak akan mencapai tujuannya, dengan test
-yang harus di-hardcode ulang.
+**Dan `cap` sendiri juga bukan lever.** Menurunkannya menambah jumlah
+commit, jadi `write_ms` naik - arah yang berlawanan. Kedua arah lever
+`cap` sama-sama salah.
 
-**Lever yang benar adalah `cap`.** Dan plan ini sendiri menyebut
-cap itu yang menjaga kegunaan resume, jadi menurunkannya adalah
-keputusan produk yang lebih besar - bukan tweak teknis.
+**Yang benar-benar mengikat adalah `projected` terhadap ambang**, dan
+ambang itu bukan cap. Lihat nomor 9.
+
+#### 9. PITA MATI 40-80 MS - PENYEBAB SEBENARNYA
+
+`_retune()` hanya punya dua movements:
+
+```
+projected > 100 * 0.80 (=80)  ->  interval = min(interval*2, cap)
+projected < 100 * 0.40 (=40)  ->  interval = max(1, interval//2)
+selain itu                      ->  interval tidak berubah sama sekali
+```
+
+Jadi **noise hanya berbahaya kalau `projected` mendarat di antara kedua
+ambang**. Di pita mati 40..80, `_retune()` tidak melakukan apa pun:
+interval membeku, dan keputusan sepenuhnya ditentukan noise.
+
+Menurunkan `cap` **tidak menyentuh** pita mati. Pita mati muncul dari
+kombinasi `write_ms` dan `(total - committed) // interval`, bukan dari
+cap.
+
+**Di perangkat: 0 dari 5 run, dan itu bukan kabar baik.**
+
+| run | posisi kill | projected batas bawah | batas atas |
+|---|---|---|---|
+| jmuthg2od-1 | 100 | 159,1 | 181,9 |
+| jmuthuk93-1 | 50 | 179,3 | 209,2 |
+| jmuthzjrb-1 | 50 | **132,1** | 154,1 |
+| jmuti20j0-1 | 32 | 171,5 | 205,8 |
+| jmutiup99-1 | 50 | 160,5 | 187,3 |
+
+Batas bawah terkecil 132,1 ms, itu **65% di atas** ambang 80. Nol dari 5
+karena **perangkat lebih lambat**, jadi `projected` terdorong ke atas.
+Kalau perangkat secepat host, pita mati akan muncul.
+
+Jadi perangkat itu **kurang rentan**, bukan kebal. Dan 0 dari 5 adalah
+situasi, bukan bukti bahwa damping tidak diperlukan.
+
+#### 10. NOISE PERANGKAT 29,4% - BUKAN 23,6%
+
+Tiga run pada posisi kill identik (50) dan jumlah commit identik (7),
+jadi perbandingannya sah tanpa confound:
+
+```
+write_ms: 66,06  80,27  89,64
+min 66,06   median 80,27   maks 89,64   ->  noise 29,4%
+margin ke ambang 65%   noise 29%   rasio 2,2 kali
+```
+
+Angka **23,6% yang tercatat di bagian 4 adalah underestimate** dan
+harus dibaca sebagai 29,4%.
+
+Yang baik adalah rasio 2,2 kali: margin lebih besar dari noise, sehingga
+pada posisi yang terukur noise tidak sempat membalik keputusan.
+
+#### 11. "INTERVAL == CAP" BUKAN INDIKATOR SATURASI BERDIRI SENDIRI
+
+Manifest mencatat `interval` **sebelum** `_retune()` berjalan (bagian 5).
+Jadi pada run yang kill-nya mendarat di posisi 32, manifest mencatat
+`interval: 32` - padahal clamp ke 50 baru terjadi **sesudah** commit itu.
+
+Konsekuensi: `interval == cap` hanya berarti "sudah jenuh" kalau kill
+mendarat **setelah** clamp dari commit sebelumnya. Pada run yang lebih
+awal, nilainya belum sempat jenuh meski controller sudah memutuskan
+`min(32*2, 50) = 50`.
+
+Jadi angka "jenuh" dari sebuah manifest harus dibaca bersama **posisi
+kill**, tidak berdiri sendiri.
+
+#### 12. N TETAP PROVISIONAL - DUA SEBAB YANG TERPISAH
+
+Ini bukan "belum diukur" saja. Ada dua sebab yang berbeda dan keduanya
+harus ditangani terpisah:
+
+1. **Run penuh belum pernah terjadi di perangkat.** Semua pengukuran
+   perangkat terpotong di 32 sampai 100 dari 400 elemen, dan
+   `write_ms` terukur di bawah N. Angka run penuh hanya proyeksi
+   (bagian 7).
+2. **Noise 29,4% terbukti memengaruhi angka.** Margin 65% lebih besar
+   dari noise 29%, jadi pada posisi yang terukur noise tidak terbukti
+   memengaruhi **keputusan** - tapi itu belum diuji di posisi lain, dan
+   di host noise **terbukti** menggeser keputusan pada fixture jenuh.
+
+Keduanya keputusan produk. `cap` sudah dinyatakan tidak diubah, dengan
+alasan berbasis data: interval sudah jenuh di cap, dan menurunkan cap
+menaikkan `write_ms`.
+
+**Tidak ada angka final yang ditulis di sini.** N belum dikunci.
 
 #### Masalah yang lebih dalam: anggaran atas metrik bising menghasilkan perilaku erratic
 
