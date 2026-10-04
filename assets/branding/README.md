@@ -92,7 +92,9 @@ Dua-duanya sah. Bedanya bukan teknis, tapi apakah "identik" lebih penting
 daripada "hijau yang sedikit lebih cerah". Itu penilaian pemilik produk,
 bukan penilaian teknis - jadi sengaja tidak diputuskan di sini.
 
-Selama belum diputuskan: `logo.svg` dan mipmap **tidak** dipakai.
+`logo.svg` **tidak** dipakai: isinya PNG yang dibungkus base64, bukan
+vektor. Mipmap **sudah** dipakai sejak 2026-10-04 - lihat bagian
+"Ikon launcher" di bawah.
 
 ## `logo.ico` kemungkinan tidak terpakai
 
@@ -110,6 +112,127 @@ Kalau nanti dipakai untuk adaptive icon, format yang dibutuhkan bukan
 Alasan memilih crop: padding 4 piksel dengan warna latar yang sama akan
 memperlebar jarak antara mark dan tepi, yang justru mengecilkan mark.
 Crop tidak mengubah proporsi mark sama sekali.
+
+---
+
+# Ikon launcher
+
+Status: aktif sejak 2026-10-04, terpasang dan terverifikasi di
+Samsung SM-A075F (Galaxy A07), Android 16.
+
+## Master TIDAK punya alpha, dan itu sebab awal
+
+`domark_symbol_master.png` ber-mode **RGB**. Tidak ada channel alpha
+sama sekali - pojoknya warna solid `(13, 17, 21)`, artinya latar
+sudah tertanam di dalam gambar.
+
+Ini sebab awal ikon tidak bisa langsung dipakai: **transparansi
+tidak bisa direkonstruksi dari berkas yang tidak pernah
+mencatatnya.** Tidak ada informasi alpha yang bisa dipulihkan,
+karena tidak pernah ada. Memakainya apa adanya akan menghasilkan
+ikon opaque - dan di launcher gelap itu sama saja merusak, hanya
+berwarna gelap.
+
+## Sumber yang dipakai: `logo_square_3000.png`
+
+Berkas ini RGBA dan **satu warna datar**: 4.208.277 piksel dengan
+alpha lebih dari 0, dan hanya **satu** nilai RGB, `#3DD992`.
+
+| Yang diukur | Angka |
+|---|---|
+| Bounding box mark | 83,27% x 99,73% dari kanvas |
+| Sisi terpanjang | 99,73% - jauh di luar safe zone 66,7% |
+| Margin ke tepi atas | 9 px pada ambang alpha 250 (mark utuh) |
+
+Jadi mark diberi **padding ke area aman 72/108 = 66,7%**. Proporsi
+diambil dari artwork master itu sendiri (56,9% dari kanvas), yang
+sudah berada di dalam area aman - bukan dari angka tebakan.
+
+## Layer coloured dan layer monochrome
+
+Launcher memakai **dua** layer, dan mana yang tampil bergantung pada
+setelan perangkat:
+
+| Kondisi perangkat | Yang tampil |
+|---|---|
+| "Theme icons" **mati** | layer adaptive **berwarna** - hijau brand `#3DD992` |
+| "Theme icons" **aktif** | layer `<monochrome>` - **abu-abu** |
+
+## CATATAN PENTING: warna themed berasal dari AKSEN SISTEM
+
+Lapisan monochrome **bukan** versiAbu-abu dari logo. Ia adalah
+*silhouette*: bentuknya saja, tanpa warna.
+
+Saat "Theme icons" aktif, launcher mewarnai siluet itu dengan
+**warna aksen sistem**, bukan dengan warna artwork.
+
+Konsekuensinya, dan ini tidak bisa dikelabui:
+
+- **Ikon themed DoMark tidak mungkin berwarna hijau brand.**
+  Tidak ada mekanisme di berkas ikon yang bisa memaksa itu.
+- Warna hijau `#3DD992` yang terlihat di Settings dan di launcher
+  saat themed icons mati berasal dari layer adaptive berwarna.
+- Warna di launcher saat themed aktif akan **ikut berubah** kalau
+  aksen tema perangkat berubah. Warna launcher adalah mengecil dari
+  tema, bukan warnanya sendiri.
+
+## Bukti bahwa layer monochrome benar-benar terpakai
+
+Diperiksa di perangkat, bukan diasumsikan. Pada drawer yang sama:
+
+| Ikon | Piksel jenuh |
+|---|---|
+| **DoMark** | **0,0%** |
+| Stimuler | 16,7% |
+| TikTok | 47,0% |
+| DANA | 86,3% |
+
+DoMark satu-satunya ikon tanpa warna sama sekali. Tidak mungkin
+terjadi tanpa sengaja: aplikasi yang tidak punya layer monochrome
+tetap berwarna. Detail siluetnya utuh - termasuk lubang kecil di
+tengah `#`, yang justru hilang kalau siluet diambil dengan filter
+warna.
+
+## CATATAN UNTUK SESI BERIKUTNYA
+
+Kalau ada yang melaporkan **"ikon DoMark jadi abu-abu"**, itu
+**BUKAN bug**. Itu themed icon bekerja.
+
+Jawabannya: matikan "Theme icons", atau ganti aksen tema. **Jangan
+"memperbaiki" dengan menghapus layer monochrome** - menghapus itu
+berarti membuang dukungan Android 13+ yang justru diminta, dan
+ikonnya tetap tidak akan jadi hijau.
+
+## Konfigurasi perangkat untuk ini
+
+Terukur di perangkat ini:
+
+- Produsen: **samsung**, model **SM-A075F** (Galaxy A07), Android 16
+- Launcher: `com.sec.android.app.launcher` (Samsung One UI)
+- Aksen tema saat pengujian: `ff5e5e5e` (abu-abu)
+
+Menyalakan themed icons di perangkat ini:
+**Settings > Wallpaper and style > Theme icons**.
+
+## Percobaan aksen tema hijau, dan kenapa dibatalkan
+
+Opsi "ganti aksen tema ke hijau" sempat dicoba pada 2026-10-04
+dengan mengubah `theme_customization_overlay_packages`. Hasilnya
+**seluruh ikon launcher menjadi abu-abu** - Samsung, Google,
+WhatsApp, Instagram, GitHub, semuanya - bukan hanya DoMark.
+
+Jadi mekanisme ini tidak mencapai tujuan: tujuan opsi itu adalah
+"DoMark ikut warna tema dan warnanya hijau", yang terjadi adalah
+launcher kehilangan warna secara keseluruhan.
+
+Nilai setelan sudah dipulihkan **byte-identik** ke nilai semula,
+tetapi launcher tetap abu-abu karena status monochrome tersimpan di
+data launcher, bukan di setelan sistem - dan `am force-stop` tidak
+cukup untuk membersihkannya. Satu UI tidak punya kunci `settings`
+yang bisa ditulis lewat adb.
+
+Pemulihan memerlukan **Settings > Wallpaper and style > Theme icons >
+Off**. Itu satu tindakan manual dan tidak bisa di automate.
 
 Diverifikasi setelah crop: bounding box mark asal 83.3% x 99.6% -> 83.3% x
 99.7%, dan seluruh isi masih berada di dalam kanvas (`alpha.getbbox()`
