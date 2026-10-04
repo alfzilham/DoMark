@@ -1936,6 +1936,129 @@ Dua hal TERUKUR dan berdampak pada perilaku user:
    sudah format-agnostik dan siap" di tabel di atas perlu dikoreksi -
    API-nya format-agnostik, tetapi skema yang ia persisten bukan.
 
+### STATUS RESUME PPTX: FONDASI SELESAI, BELUM AKTIF
+
+Empat langkah. Tiga selesai dan terbukti. Yang keempat **sengaja tidak**
+dikerjakan, karena itu titik di mana resume PPTX benar-benar menyala -
+bukan fondasi.
+
+| langkah | isi | status |
+| --- | --- | --- |
+| 1 | skema payload generik di `checkpoint.py` | selesai, terbukti |
+| 2 | tes skema + kontrol negatifnya | selesai, terbukti |
+| 3 | wiring per-slide di `pptx_conv.py` | selesai, terbukti |
+| 4 | `"pptx"` masuk `CHECKPOINT_CAPABLE` | **belum - keputusan terpisah** |
+
+Perbaikan langsung terhadap bagian 10 di atas: kalimat "resume berakhir
+dengan `KeyError`" **tidak terjadi**. Diperiksa langsung: delta PPTX
+yang kuncinya diletakkan di luar `payload` membuat `load_state` selesai
+normal dengan `payload` `{}` dan `blocks` `[]`.
+
+Jadi risikonya bukan exception - itu akan terasa. Risikonya **state
+kosong yang diam-diam**: slide-slide hilang tanpa error dan tanpa
+peringatan, dan dokumennya hanya salah sebagian. Itu alasan kenapa
+langkah 1 menekankan `payload` sebagai satu-satunya jalan, dan kenapa
+kontrol negatifnya memeriksa perubahan tipe.
+
+#### 1. Dua jebakan yang HANYA ketemu karena tes berjalan
+
+**Jebakan A - wiring-nya tidak bisa dijangkau lewat jalur produksi.**
+`pipeline.convert` hanya membangun `CheckpointWriter` kalau `fmt` ada
+di `CHECKPOINT_CAPABLE`. Selama `"pptx"` belum ada di sana, **nol
+commit terjadi**, sehingga injektor crash pada `commit` tidak pernah
+menyala. Run pertama gerbang melaporkan "tidak ada crash" di keempat
+fixture - dan itulah yang membongkar masalahnya, bukan tebakan.
+
+Kalau tes ditulis tanpa menemukan hal ini, gerbang akan hijau sambil
+**tidak menguji apa pun**.
+
+**Jebakan B - `image_index` hanya naik di satu cabang.** Kenaikannya
+hanya terjadi di dalam `if extract_images and image_sink is not None`.
+Picture shape yang terlihat saat ekstraksi mati menambah `None` ke
+`slide_images` dan **tidak** menaikkan counter.
+
+Jadi `image_index` menghitung **gambar terekstraksi**, bukan picture
+shape yang ditemukan. Kalau dihitung yang lain, nomor placeholder
+melompat pada slide yang gambarnya tidak ikut diekstrak.
+
+#### 2. Kondisi fixture yang berbeda - dan kenapa itu penting
+
+`due()` menolak commit sampai `min_work_ms` berlalu. Itu desain: deck
+yang selesai dalam 3 ms tidak perlu checkpoint, dan kartu "Lanjutkan"
+tidak boleh muncul untuk pekerjaan yang tidak pernah terasa.
+
+Konsekuensinya untuk gerbang:
+
+| fixture | slide | gambar | `min_work_ms` | commit |
+| --- | --- | --- | --- | --- |
+| `five_slides.pptx` | 5 | 0 | **0** | ada |
+| `pptx_resume_test.pptx` | 8 | 2 | **0** | ada |
+| `pptx_big_resume_test.pptx` | 60 | 2 | default 50 | ada |
+| `pptx_heavy_resume_test.pptx` | 150 | 37 | default 50 | ada |
+
+Dua deck kecil harus memakai `min_work_ms=0`, dan itu **dicetak di
+baris mereka** pada keluaran gerbang. Dua deck besar jalan dengan default
+produksi 50 ms - itu pengaturan yang benar-benar penting.
+
+**Dan ini harus dibaca bersama koreksi bagian G:** "nol commit" di host
+**bukan bukti fitur mati di perangkat**. Proyeksi kerja deck 8 slide di
+perangkat adalah 87 sampai 99 ms, itu **melewati** ambang 50 ms, jadi
+deck kecil kemungkinan besar **AKTIF** di perangkat. Pernyataan
+"checkpoint tidak aktif untuk deck kecil" tidak boleh ditulis tanpa
+catatan bahwa statusnya bisa berbeda per mesin.
+
+#### 3. Angka gerbang
+
+| fixture | slide | gambar | keluaran | byte |
+| --- | --- | --- | --- | --- |
+| `five_slides.pptx` | 5 | 0 | md | 218 |
+| `pptx_resume_test.pptx` | 8 | 2 | zip | 1.044 |
+| `pptx_big_resume_test.pptx` | 60 | 2 | zip | 1.962 |
+| `pptx_heavy_resume_test.pptx` | 150 | 37 | zip | 19.328 |
+
+- **8 titik resume byte-identik** di 4 fixture, total **41 gambar**.
+- Regresi jalur tanpa checkpoint: output **identik** di kelima fixture -
+  178, 218, 1.409, 10.502, dan 169.088 byte.
+- Suite penuh **20 dari 20 hijau**, termasuk gerbang byte-identik PDF dan
+  kontrol negatifnya.
+
+Kontrol negatif gerbang PPTX, dua kerusakan, keduanya exit 1 tanpa
+traceback: resume melewati satu slide (tertangkap sebagai selisih byte di
+keempat fixture), dan payload korup diterima (tertangkap sebagai
+konversi gagal - **gagal keras**, bukan ditolak `load_state`, karena
+penolakan itu sengaja dimatikan agar kerusakannya bisa diamati).
+
+#### 4. ATURAN: tes boleh mempatch proses, produksi tidak boleh
+
+Gerbang PPTX menambahkan `"pptx"` ke `CHECKPOINT_CAPABLE` **di proses
+saja**, karena itulah satu-satunya cara menguji wiring tanpa
+mengaktifkan fiturnya. Tiga hal yang membuat ini aman, dan semuanya
+diperiksa:
+
+1. Direfleksikan di dalam tes, **bukan** di `pipeline.py`.
+2. Tes menolak jalan kalau `"pptx"` ternyata **sudah ada** di nilai
+   produksi - artinya langkah 4 sudah dikerjakan dan simulasi ini sudah
+   tidak berlaku.
+3. Nilai produksi diperiksa ulang **setelah** run dan harus sama.
+
+Kalau pola ini dipakai ulang, bedanya harus jelas: **tes boleh mempatch
+proses; produksi tidak boleh pernah memuat `pptx` sebelum siap.**
+
+#### 5. Yang MASIH belum terukur
+
+Resume PPTX punya fondasi dan terbukti, tapi belum aktif dan belum
+sampai ke perangkat. Yang belum:
+
+- `"pptx"` di `CHECKPOINT_CAPABLE` - langkah 4, keputusan terpisah
+- **kill window untuk deck 150 slide di perangkat** - belum pernah
+  diukur, dan ini **tidak bisa dijawab di host**
+- PPTX resume end-to-end di perangkat - belum
+
+Rekomendasi urutan: ukur dulu kill window deck 150 slide di perangkat,
+lalu aktifkan langkah 4. Alasannya tunggal: kill window adalah satu-satunya
+hal yang belum diketahui, dan mengaktifkan fitur sebelum jendela kill-nya
+diketahui berarti membakar kuota untuk sesuatu yang belum siap.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
