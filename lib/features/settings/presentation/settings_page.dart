@@ -219,7 +219,11 @@ class _NotificationCardState extends State<_NotificationCard> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Buka setelan sistem > Notifikasi > domark untuk mengaktifkan.',
+              // Nama di sini HARUS sama persis dengan `android:label`.
+              // Setelan sistem menampilkan nama aplikasi dari label itu,
+              // jadi kalau keduanya berbeda user tidak akan menemukan
+              // toggle-nya. Dikunci oleh `branding_identity_test.dart`.
+              'Buka setelan sistem > Notifikasi > DoMark untuk mengaktifkan.',
             ),
           ),
         );

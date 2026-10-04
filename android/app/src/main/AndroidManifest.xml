@@ -5,7 +5,7 @@
          mewajibkan runtime permission; di bawahnya izinnya implisit. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
-        android:label="domark"
+        android:label="DoMark"
         android:name="com.chaquo.python.android.PyApplication"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher">
