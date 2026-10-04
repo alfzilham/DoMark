@@ -2158,6 +2158,207 @@ default `// 8` untuk format yang tidak ada di tabel.
 Belum diukur: `// 16` di perangkat. Semua angka `// 16` di atas
 adalah host.
 
+### SENSITIVITAS NOISE: `// 16` LEBIH TAHAN DARI `// 8`, AKARNANYA TERBALIK
+
+**Batas keras: HOST ONLY.** 8 run per cap, deck 150 slide, nol
+perangkat, nol kuota. Tidak ada satu pun angka di sini yang berasal dari
+perangkat.
+
+#### 1. Angka
+
+| | `// 8` | `// 16` |
+| --- | --- | --- |
+| commit, 8 run | 99 | 126 |
+| **titik di pita mati 40-80** | **43 (43,4%)** | **1 (0,8%)** |
+| margin < noise 29,4% | 74 (74,7%) | **32 (25,4%)** |
+| **margin median** | **1,7%** | **39,9%** |
+| bentuk lintasan berbeda | **7 dari 8 run** | 4 dari 8 run |
+
+#### 2. AKARNANYA - dan ini membalik premis yang dipakai menolak `// 16`
+
+Dugaan waktu itu: `// 16` menambah jumlah commit, lebih banyak titik
+keputusan, jadi lebih banyak yang jatuh di pita mati.
+
+Titik keputusannya memang bertambah 27. **Pita matinya justru turun
+42.**
+
+Rumusnya:
+
+```
+projected = W + (W / writes) * ((total - committed) // interval)
+```
+
+`interval` lebih besar -> `expected_more` lebih kecil -> `projected`
+lebih rendah -> **lebih dekat ke pita mati**.
+
+Jadi yang menentukan adalah **besarnya interval, bukan jumlah commit**.
+Dan `// 8` justru menghasilkan interval 16 sampai 18, yang menarik
+`projected` turun ke 70 sampai 80 - tepat pita mati. `// 16` naik dan
+tinggal di atas pita, di 100 sampai 112.
+
+#### 3. `// 8` bukan cuma rapuh, jalannya benar-benar bercabang
+
+Tujuh dari delapan run punya bentuk berbeda, dan **empat di antaranya
+berhenti di 8 atau 16 tanpa pernah sampai cap 18**:
+
+```
+[1, 2, 4, 8, 8, 8, 8, 8, 16, ...]      tersangkut di 8
+[1, 2, 4, 8, 8, 8, 8, 16, 16, ...]
+[1, 2, 4, 8, 16, 16, 16, 16, 16, ...]  tersangkut di 16
+[1, 2, 4, 8, 16, 16, 16, 16, 16, 18, ...]
+```
+
+`// 16` juga punya empat bentuk, tapi selisihnya **satu elemen di ujung**
+- jumlah commit terakhir 13, 14, 15, atau 16. Itu noise ekor, bukan
+cabang jalur.
+
+#### 4. YANG BELUM DIKETAHUI - dan tidak boleh dilupakan
+
+Semua angka di atas **host**. Secara khusus:
+
+- **Apakah `// 8` di perangkat juga beku, belum diketahui.** Perangkat
+  sekitar 2,5 kali lebih lambat, jadi `projected` lebih tinggi dan
+  seharusnya jauh dari pita mati - **tapi itu penalaran, bukan
+  pengukuran.**
+- **`// 16` belum pernah diukur di perangkat sama sekali.** Seluruh
+  angka `// 16` adalah angka host.
+- Noise 29,4% yang dipakai sebagai pembanding adalah noise **perangkat**
+  yang diukur pada cap `// 8`. Jadi perbandingan di atas mencampur data
+  host dengan ambang noise perangkat.
+
+Artinya: temuan ini **tidak** membuktikan `// 16` lebih baik di
+perangkat. Ia membuktikan bahwa **argumen penolakan `// 16` berbasis
+jumlah commit adalah argumen yang salah**, dan itu harus tercatat
+supaya tidak diulang.
+
+### KECEPATAN PERANGKAT BERUBAH SEPANJANG SESI - SEMUA ANGKA LINTAS-WAKTU HARUS DIBACA ULANG
+
+Ini ditulis **sebelum** percobaan berikutnya, supaya hasilnya tidak
+bisa membentuk cara temuan ini dibaca.
+
+#### 1. Datanya
+
+`work_ms` di perangkat, deck 150 slide, APK yang sama persis:
+
+| jam | `work_ms` | pada slide |
+| --- | --- | --- |
+| 16:49 | 724,6 ms | 16 |
+| 17:01 | 738,4 ms | 36 |
+| **18:00** | **2142,7 ms** | **8** |
+
+**Delapan slide hari ini lebih lambat daripada enam belas slide dua
+jam sebelumnya.** Faktor sekitar 3.
+
+Yang membuatnya bukan cold start: `work_ms` dihitung dari
+`_loop_started`, yaitu dari dalam loop konversi, bukan dari start
+aplikasi. APK sama, perangkat sama, fixture sama.
+
+#### 2. Akibatnya
+
+1. **Semua angka perangkat dari sesi berbeda TIDAK sebanding satu sama
+   satu.** Angka 16:49 dan angka 18:00 mengukur kondisi mesin yang
+   berbeda.
+2. **Rasio perangkat/host yang selama ini dipakai tidak konstan.**
+   Nilai 2,56, 3,3, dan 2,5 muncul di dokumen ini dari pengukuran
+   berbeda. Sekarang ada bukti sebaliknya: kalau satu perangkat bisa
+   3 kali lebih lambat dari dirinya sendiri dalam tiga jam, rasionya
+   tidak bisa dianggap tetap. **Rasio itu adalah asumsi yang belum
+   diuji**, dan temperaturnya buruk.
+3. **Apa pun yang sudah dibandingkan lintas waktu hari ini harus dibaca
+   ulang dengan batas ini.** Termasuk projected, write_ms, work_ms,
+   kill window, dan perbandingan projected sebelum-sesudah cap.
+
+#### 3. Yang TIDAK boleh dilakukan
+
+- Jangan memakai rasio perangkat/host lama untuk memproyeksikan angka
+  mana pun yang belum diukur di perangkat.
+- Jangan membandingkan projected 16:49 dengan projected 18:00 seolah
+  itu satu percobaan.
+- Jangan menyimpulkan perangkat "melambat" sebagai sifat perangkat.
+  Yang terbukti adalah **kondisi mesin berubah**, dan penyebabnya belum
+  diketahui - termal, beban latar, atau baterai semuanya mungkin.
+
+#### 4. Yang harus dilakukan sebelum membandingkan dua pengukuran
+
+Ukur `work_ms` pada titik yang sama di kedua run, dan hanya bandingkan
+kalau keduanya sudah dihitung dari kondisi mesin yang sama. Kalau tidak
+bisa, pengukuran kedua tidak dipakai untuk membandingkan.
+
+### HASIL `// 8` DI PERANGKAT, DAN CAP PPTX KEMBALI KE `// 8` - SEMENTARA
+
+#### 1. Yang diukur
+
+Kill yang mendarat di **interval 18**, yaitu titik yang di host jadi
+berbahaya:
+
+```
+folder jmutqnl7v-2
+committed : 36 dari 150    interval : 18    cap : 18
+interval == cap : YA
+lintasan  : 1, 2, 4, 8, 16, 18, 36      <- clamp 16 -> 18 teramati lagi
+write_ms  : 93,85   work_ms : 439,5
+
+expected_more = 114 // 18 = 6
+projected = 93,85 + (93,85/7) x 6 = 174,3 ms
+```
+
+| | host `// 8` | **perangkat `// 8`** |
+| --- | --- | --- |
+| projected di interval 16-18 | 70 sampai 80, **pita mati** | **174,3 ms** |
+| margin ke ambang 80 | median **1,7%** | **118%** |
+| titik di pita mati | 43,4% | **0 dari 1** |
+
+Jadi **`// 8` tidak beku di perangkat** pada titik yang paling berisiko.
+Perangkat lebih lambat, jadi `projected`-nya terdorong ke atas.
+
+**BATAS: n = 1.** Satu titik berisiko terukur, bukan distribusi. Ini
+tidak membuktikan `// 8` tidak akan pernah beku - hanya membuktikan
+bahwa satu kali ini projected-nya 118% di atas ambang.
+
+#### 2. Yang JAUH lebih penting dari pita mati: anggaran
+
+```
+projected // 8 di perangkat = 174,3 ms  vs  N = 100 ms  ->  174% dari N
+```
+
+Di host `// 8` menghasilkan 78,83 ms, yaitu **79% dari N** - aman. Di
+perangkat `// 8` sudah **melewati N sebesar 74%**, dengan cap yang
+sama.
+
+**`N = 100` tidak realistis untuk PPTX di perangkat ini.** Itu fakta
+terukur, bukan suggestion.
+
+Dan `// 16` menambah commit sekitar 50%, jadi projected-nya naik lagi.
+Jadi `// 16` **tidak menyelesaikan** masalah anggaran; ia memperburuk.
+
+#### 3. CAP PPTX KEMBALI KE `// 8` - SEMENTARA
+
+Ini **bukan penolakan `// 16`**. `// 16` masih kandidat. Yang terjadi
+hanya urutan pengukuran:
+
+- `// 16` **belum pernah** diukur di perangkat.
+- `// 8` **sudah**, dan aman dari pita mati di sana.
+- Jangan pakai yang belum diukur sebelum yang sudah diukur selesai
+  diuji.
+
+`// 16` menunggu **N final**. Yang perlu diubah lebih dulu adalah N,
+bukan cap.
+
+Dikunci oleh `tools/tests/checkpoint_interval_cap.py` di **8** untuk
+kedua format, dan kontrol negatifnya sekarang menangkap secara khusus
+`pptx` diubah ke `// 16` - jadi mengaktifkannya lagi tidak bisa
+terlewat.
+
+#### 4. Jangan dipaksakan ke pita mati
+
+Kalau `// 8` ternyata rapuh di perangkat, argumennya **bukan** pita
+mati - angka itu tidak mendukungnya di sana. Argumen yang ada
+sekarang adalah anggaran: projected 174% dari N, dan `// 16` membuatnya
+lebih buruk.
+
+Mencari alasan lain untuk menolak `// 16` memang tidak dilarang, tapi
+ia harus diukur, bukan dikarang.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk

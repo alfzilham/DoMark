@@ -2,8 +2,9 @@
 """Negative control for the interval cap lock.
 
 A lock that has never been seen to fail is not a lock. This sets the
-PPTX divisor back to 8 - the value it had before the decision - and
-requires `checkpoint_interval_cap.py` to fail because of it.
+PPTX divisor to 16 - the value that was implemented in fe56ca7 and
+then reverted while N is undecided - and requires
+`checkpoint_interval_cap.py` to fail because of it.
 
 It also checks the other direction: PDF must still be 8, so the lock
 would notice somebody "fixing" PPTX by moving PDF too.
@@ -101,8 +102,8 @@ def main():
           % ([l for l in out.splitlines() if "Bukti_running" in l] or
              ["(tidak tercetak)"])[0].strip())
 
-    a = cek("PPTX dikembalikan ke // 8",
-            lambda: ckpt._INTERVAL_DIVISOR.update({"pptx": 8}))
+    a = cek("PPTX diubah ke // 16 (nilai yang sedang ditunggu N)",
+            lambda: ckpt._INTERVAL_DIVISOR.update({"pptx": 16}))
     b = cek("PDF ikut diubah ke // 16",
             lambda: ckpt._INTERVAL_DIVISOR.update({"pdf": 16}))
     c = cek("default diubah ke // 4",
@@ -113,6 +114,8 @@ def main():
         print("GAGAL: ada perubahan yang tidak tertangkap.")
         return 1
     print("LOLOS: ketiga perubahan angka tertangkap oleh kunci.")
+    print("  termasuk `// 16` untuk PPTX - jadi mengaktifkannya lagi")
+    print("  tanpa sengaja melewati kunci ini.")
     return 0
 
 

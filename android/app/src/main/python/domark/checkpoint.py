@@ -146,34 +146,33 @@ _ELEMENT_UNIT = {
 
 # Pembagi interval cap per format.
 #
-# `pdf` TETAP 8. Nilainya sudah terbukti di perangkat pada tiga occasion
-# dan tidak ada alasan untuk menyentuhnya.
+# KEDUA FORMAT SEMENTARA DI 8, dan itu keputusan sementara - bukan
+# penolakan `// 16` untuk PPTX.
 #
-# `pptx` 16, dipilih dari pengukuran perangkat pada deck 150 slide:
+# `pdf` 8. Terbukti di perangkat pada tiga occasion, tidak ada alasan
+# menyentuhnya.
 #
-#     work_ms 724,6 pada slide 16
-#     work_ms 738,4 pada slide 36
+# `pptx` pernah diuji di 16 (commit fe56ca7) lalu dikembalikan ke 8.
+# Alasannya urutan pengukuran, bukan rasa:
 #
-# Dua titik itu memisahkan biaya tetap dari biaya per-slide:
+#   - `// 16` BELUM PERNAH diukur di perangkat.
+#   - `// 8` sudah: projected 174,3 ms di interval 18, margin 118% di
+#     atas ambang 80. Aman dari pita mati di sana.
+#   - `// 16` menambah commit sekitar 50%, jadi projected naik lagi,
+#     sementara `// 8` sudah 174% dari N = 100.
 #
-#     per-slide : 0,690 ms
-#     tetap     : 713,6 ms   <- 87% dari total kerja
+# Jangan pakai yang belum diukur sebelum yang sudah diukur selesai diuji.
+# `// 16` menunggu N final. Yang perlu diubah lebih dulu adalah N, bukan
+# cap.
 #
-# Jadi biaya reopen mendominasi, bukan pemrosesan slide. Menambah commit
-# tidak menambah waktu berarti - yang bertambah hanya penulisan
-# checkpoint, sekitar 11 sampai 15 ms per commit. Turunnya cap dari 18
-# ke 9 memangkas hilang rata-rata dari 9 slide menjadi 4,5, dengan
-# tambahan 3 sampai 4 commit.
-#
-# Clamp-nya pernah teramati langsung di perangkat: lintasan commit
-# 1, 2, 4, 8, 16, 18, 36 pada deck 150 slide. Lonjakan 16 -> 18 adalah
-# min(16 * 2, cap), bukan 32.
+# Yang perlu dibedakan: `// 16` ini BUKAN penolakan. Ia masih kandidat,
+# dan data yang akan dibutuhkannya sudah tercatat di plan.
 #
 # Format yang tidak ada di sini memakai default. Mengubah angka di
 # tabel ini adalah keputusan produk, bukan tweak.
 _INTERVAL_DIVISOR = {
     "pdf": 8,
-    "pptx": 16,
+    "pptx": 8,
 }
 _INTERVAL_DIVISOR_DEFAULT = 8
 

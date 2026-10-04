@@ -1,15 +1,29 @@
 # -*- coding: utf-8 -*-
 """Locks the per-format interval cap divisor.
 
-Two formats, two different numbers, and both are load-bearing:
+BOTH are 8 right now, and that is deliberate and TEMPORARY.
 
-    pdf   -> 8    proven on device three times, unchanged
-    pptx  -> 16   chosen from device measurements of a 150-slide deck
+    pdf   -> 8   proven on device three times
+    pptx  -> 8   SEMENTARA. See below before reading it as a verdict.
 
-This test exists so that neither number can drift silently. A cap that
-drifts is invisible: it does not crash, it just resumes more coarsely or
-more finely than intended, and nobody notices until a user complains
-about losing work.
+`// 16` for PPTX was implemented in fe56ca7 and then reverted, because of
+measurement order rather than taste:
+
+  - `// 16` has NEVER been measured on device.
+  - `// 8` has: projected 174,3 ms at interval 18, margin 118% above the
+    upper threshold. Not frozen in the dead band on device.
+  - `// 16` adds roughly 50% more commits, so projected rises further,
+    while `// 8` is already at 174% of N = 100 on device.
+
+The rule applied: do not use something unmeasured before the measured
+thing has finished being tested. `// 16` is still a candidate and waits
+on a final N. This lock records what the code does TODAY, not what is
+best.
+
+This test exists so the number cannot drift silently. A cap that drifts
+is invisible: it does not crash, it just resumes more coarsely or more
+finely than intended, and nobody notices until a user complains about
+losing work.
 
 What it checks:
   - the divisor table itself, format by format
@@ -52,7 +66,7 @@ TOTAL = [16, 17, 48, 96, 150, 400, 401, 1000]
 
 HARAP = {
     "pdf": 8,
-    "pptx": 16,
+    "pptx": 8,
     "docx": None,      # None = harus jatuh ke default
     "zork": None,
 }
@@ -85,12 +99,12 @@ def main():
                           ckpt._INTERVAL_DIVISOR_DEFAULT))
     print("")
 
-    if ckpt._INTERVAL_DIVISOR.get("pptx") != 16:
-        print("  GAGAL: pembagi pptx harus 16, dapat %r"
+    if ckpt._INTERVAL_DIVISOR.get("pptx") != 8:
+        print("  GAGAL: pembagi pptx harus 8, dapat %r"
               % (ckpt._INTERVAL_DIVISOR.get("pptx"),))
         gagal += 1
     else:
-        print("  ok   pembagi pptx = 16")
+        print("  ok   pembagi pptx = 8 (SEMENTARA, // 16 menunggu N)")
     if ckpt._INTERVAL_DIVISOR.get("pdf") != 8:
         print("  GAGAL: pembagi pdf harus 8, dapat %r"
               % (ckpt._INTERVAL_DIVISOR.get("pdf"),))
@@ -135,7 +149,7 @@ def main():
     if gagal:
         print("GAGAL: %d pemeriksaan" % gagal)
         return 1
-    print("LOLOS: interval cap terkunci. pdf //8, pptx //16.")
+    print("LOLOS: interval cap terkunci. pdf //8, pptx //8 (SEMENTARA).")
     print("  Bukti_running: %d cap dihitung, %d format, %d total."
           % (len(TOTAL) * 4, 4, len(TOTAL)))
     return 0
