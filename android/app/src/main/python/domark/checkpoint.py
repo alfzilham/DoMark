@@ -266,6 +266,40 @@ def _source_signature(path):
     }
 
 
+def _merge_payload(acc, incoming):
+    """
+    Gabungkan satu payload delta ke akumulator state per format.
+
+    Dua aturan konvensi, dan hanya dua:
+      - nilai LIST di-append, jadi state per format bisa tumbuh seiring
+        elemen yang diproses
+      - nilai selain list di-timpa, jadi counter atau posisi terakhir
+        menang
+
+    Perubahan TIPE pada kunci yang sama DITOLAK. Itu bentuk kerusakan
+    yang paling berbahaya di sini: kalau dibiarkan, resume akan
+    merakit output dari state separuh lama dan separuh baru, tidak ada
+    error, tidak ada traceback, dan hasilnya hanya diam-diam salah.
+    """
+    if incoming is None:
+        return
+    if not isinstance(incoming, dict):
+        raise CheckpointRejected("payload checkpoint bukan objek")
+    for key, val in incoming.items():
+        if key not in acc:
+            acc[key] = list(val) if isinstance(val, list) else val
+            continue
+        lama_list = isinstance(acc[key], list)
+        baru_list = isinstance(val, list)
+        if lama_list != baru_list:
+            raise CheckpointRejected(
+                "payload checkpoint berubah tipe pada kunci %r" % (key,))
+        if baru_list:
+            acc[key].extend(val)
+        else:
+            acc[key] = val
+
+
 def load_state(checkpoint_id, source_path):
     """
     Muat state yang cukup untuk melanjutkan loop.
@@ -293,6 +327,10 @@ def load_state(checkpoint_id, source_path):
     blocks = []
     pages_info = []
     images = []
+    # State per format tinggal di dalam `payload`. Kunci lama di atas
+    # (blocks, page_info, images) TIDAK disentuh: itu jalur baca yang
+    # sudah dipakai PDF dan sudah hijau tiga kali.
+    payload = {}
 
     for seg in man.get("segments") or []:
         path = os.path.join(root, seg["name"])
@@ -317,6 +355,7 @@ def load_state(checkpoint_id, source_path):
             if info is not None:
                 pages_info.append(info)
             images.extend(delta.get("images") or [])
+            _merge_payload(payload, delta.get("payload"))
 
     assets = os.path.join(root, "assets")
     blobs = {}
@@ -342,6 +381,7 @@ def load_state(checkpoint_id, source_path):
         "committed": int(man.get("committed") or 0),
         "collector": man.get("collector") or {},
         "blobs": blobs,
+        "payload": payload,
     }
 
 
@@ -529,12 +569,20 @@ class CheckpointWriter:
 
         # (2) append baris delta.
         seg = self._ensure_segment()
-        line = json.dumps({
+        row = {
             "p": int(element_index),
             "blocks": delta.get("blocks") or [],
             "page_info": delta.get("page_info"),
             "images": delta.get("images") or [],
-        }, ensure_ascii=False, default=str) + "\n"
+        }
+        # Payload per format hanya ikut kalau konverter memang
+        # mengirimnya. Baris delta PDF TIDAK berubah satu byte pun, jadi
+        # jalur yang sudah hijau tiga kali tidak tersentuh - bukan
+        # "kemungkinan besar tidak tersentuh".
+        payload = delta.get("payload")
+        if payload:
+            row["payload"] = payload
+        line = json.dumps(row, ensure_ascii=False, default=str) + "\n"
         seg["fh"].write(line.encode("utf-8"))
         seg["fh"].flush()
         os.fsync(seg["fh"].fileno())
