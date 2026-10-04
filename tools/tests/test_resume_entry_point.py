@@ -113,10 +113,45 @@ def run(home):
           ckpt.checkpoint_dir("job1"))
 
     # --------- 3. dokumen kecil di bawah ambang tidak menghasilkan checkpoint
-    # Fixture 8 halaman selesai dalam ~9 ms di host, di bawah ambang
-    # `min_work_ms = 50`. Kalau membunuhnya tidak menghasilkan checkpoint
-    # apa pun, itu PERILAKU YANG BENAR: tidak ada yang cukup dihemat untuk
-    # disimpan, dan user tidak akan diberi tombol untuk 9 ms pekerjaan.
+    # Fixture 8 halaman selesai dalam ~16 ms di host setelah inisialisasi,
+    # di bawah ambang `min_work_ms = 50`. Kalau membunuhnya tidak
+    # menghasilkan checkpoint apa pun, itu PERILAKU YANG BENAR: tidak ada
+    # yang cukup dihemat untuk disimpan, dan user tidak akan diberi tombol
+    # untuk 16 ms pekerjaan.
+    #
+    # MARGIN TIPIS - TAHAN BEBAN, DAN ITU SEDIAH DIAM
+    # ---------------------------------------------------
+    # Angka diukur, bukan dikira:
+    #
+    #   dingin (proses baru) : 483,7 ms  -> 9,7 kali DI ATAS ambang
+    #   sudah hangat         : 15,8 ms  -> margin 3,2 kali
+    #
+    # Runnable pertama membayar inisialisasi PyMuPDF dan cache font,
+    # jadi proses yang baru jauh lebih lambat. Pemeriksaan ini jalan di
+    # fase ketiga, setelah dua konversi lain di proses yang sama, jadi
+    # biasanya sudah hangat dan aman.
+    #
+    # Tapi marginnya hanya 3,2 kali. Perlambatan 3,1 kali sudah cukup
+    # untuk membalik pemeriksaan ini, dan mesin yang sedang sibuk
+    # gampang memberi perlambatan segitu. Status GAGAL di sini berarti
+    # margin yang tipis, BUKAN bukti bahwa ambangnya salah.
+    #
+    # ATURAN - JANGAN PERNAH MENAIKKAN `min_work_ms` DI TEST INI
+    # ----------------------------------------------------------
+    # Ambang 50 ms sengaja dibiarkan, dan sengaja tidak Dinaikkan.
+    # Test ini menguji nilai default produksi pada kondisi workload-nya.
+    # Menaikkan ambangnya supaya flake hilang akan:
+    #
+    #   1. menguji ambang yang dipilih untuk menyelesaikan masalah, bukan
+    #      ambang yang benar-benar dipakai produksi;
+    #   2. memperlebar jarak antara 16 ms dan ambang, jadi gejalanya
+    #      hilang sementara penyebabnya tetap ada.
+    #
+    # Itu menghapus bukti, bukan memperbaiki. Kalau ambient ini suatu
+    # saat benar-benar perlu diubah, itu keputusan terpisah dengan
+    # alasan sendiri - bukan perbaikan untuk test yang berfluk.
+    #
+    # Catatan lengkap ada di docs/IMPLEMENTATION_PLAN.md.
     ckpt.drop_checkpoint("kecil")
     for cid in _kill_after_first_commit(kecil, "kecil"):
         pass

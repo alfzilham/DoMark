@@ -2769,7 +2769,71 @@ yang menghapus bukti.
 
 ---
 
-### WORK ORDER: audit karakter teks -lubangnya ditutup dan diaudit ulang
+### CATATAN KNAP: `test_resume_entry_point.py` punya margin tipis dan itu disengaja
+
+**Status: dibiarkan apa adanya atas keputusan user, 2026-10-04.
+Tidak ada satu baris kode atau threshold yang diubah.**
+
+#### Gejalanya
+
+Satu-satunya pemeriksaan yang bisa gagal karena beban mesin adalah
+
+    dokumen di bawah ambang tidak menghasilkan checkpoint
+
+Fixture-nya `spike/fixtures/pdf_resume_test.pdf` (20.267 B, 8
+halaman) dan ambangnya `min_work_ms = 50`. Angka diukur, bukan
+dikira:
+
+| Kondisi | Workload | Relasi ke ambang |
+|---|---|---|
+| Proses baru | **483,7 ms** | 9,7 kali **di atas** ambang |
+| Sudah hangat | **15,8 ms** | margin **3,2 kali** |
+
+Runnable pertama membayar inisialisasi PyMuPDF dan cache font.
+Pemeriksaan itu jalan di **fase ketiga**, setelah dua konversi lain
+di proses yang sama, jadi biasanya sudah hangat.
+
+#### Mengapa ia rapuh
+
+Marginnya hanya 3,2 kali. **Perlambatan 3,1 kali sudah cukup** untuk
+membalikkan pemeriksaan ini, dan mesin yang sedang sibuk gampang
+memberi perlambatan segitu. Kegagalan diamati satu kali pada
+2026-10-04 saat seluruh suite Python dijalankan tepat setelah
+`flutter test` selesai.
+
+Tidak terreproduksi: 0 dari 12 kalau dijalankan sendiri, 0 dari 21
+dalam batch. Itu karena marginnya tipis, bukan karena ia lenyap.
+
+#### ATURAN: jangan pernah menaikkan ambang di test ini
+
+Ambang 50 ms **sengaja dibiarkan**. Menaikkannya demi menghilangkan
+flake akan melakukan dua hal yang salah sekaligus:
+
+1. **Menguji ambang yang dipilih untuk menyelesaikan masalah**, bukan
+   ambang yang benar-benar dipakai produksi. Test ini ada untuk
+   menguji nilai default 50 ms pada kondisi workload-nya.
+2. **Menghapus bukti tanpa memperbaiki penyebabnya.** Memperlebar
+   jarak antara 15,8 ms dan ambang membuat gejala hilang, sementara
+   ketiadaan margin yang terjamin tetap ada. Kalau nanti ambient ini
+   berubah, tidak ada yang merekam bahwa ketiadaan margin itu pernah
+   diketahui.
+
+Kalau `min_work_ms` produksi suatu saat memang perlu diubah, itu
+**keputusan terpisah dengan alasan sendiri** - bukan perbaikan untuk
+test yang berfluk, dan bukan sesuatu yang boleh ikut berubah
+karena satu test sedang rewel.
+
+Opsi yang juga ditolak: mengganti fixture, atau mengubah pemeriksaan
+menjadi sekadar aritmetika ambang. Keduanya membuat test berhenti menguji
+**perilaku** yang harus dilindungi - bahwa dokumen kecil benar-benar
+tidak menghasilkan checkpoint yang tidak berguna.
+
+Kalau tes ini gagal, **baca dulu comment di dalamnya**. Comment itu
+sudah memuat angkanya, jadi tidak perlu menebak.
+
+---
+
+### WORK ORDER: audit karakter teks - lubangnya ditutup dan diaudit ulang
 
 **Status: selesai, 2026-10-03. Tidak ada kode produksi yang disentuh.**
 
