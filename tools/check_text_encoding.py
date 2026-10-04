@@ -154,7 +154,7 @@ ALLOW_DOC = {
 # karena karakter non-ASCII di file kode hampir selalu kebetulan korup dan
 # dan tidak pernah menjadi bagian yang disengaja.
 CODE_SUFFIX = (".py", ".dart", ".yaml", ".yml", ".gradle", ".kts", ".json",
-               ".cfg", ".ini", ".sh", ".toml", ".properties")
+               ".cfg", ".ini", ".sh", ".toml", ".properties", ".xml")
 DOC_SUFFIX = (".md", ".txt")
 
 SKIP_EXT = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".zip", ".pdf",
@@ -169,10 +169,10 @@ SKIP_EXT = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".zip", ".pdf",
 # dan `Spec section 7`, dan pemisah UI memakai titik tengah. Keduanya
 # muncul di berkas .dart yang tidak bisa dihindari.
 #
-# Kenapa ini tidak disastrous meski tetap membuka lubang kecil: korup yang
-#_failed_to_catch kita lihat selama ini bentuknya multi-huruf dari satu
-# blok skrip - kata Korea, kata Arab, kata Rusia, CJK. Dua karakter ini
-# berdiri sendiri dan punya makna yang jelas di konteksnya, jadi jauh
+# Kenapa ini tetap membuka lubang kecil: korup yang kita lihat
+# selama ini bentuknya multi-huruf dari satu blok skrip - kata
+# Korea, kata Arab, kata Rusia, CJK. Dua karakter ini berdiri
+# sendiri dan punya makna yang jelas di konteksnya, jadi jauh
 # berbeda dari pola korup yang nyata terjadi.
 CODE_ALLOW = {
     0x00A7: "rujukan section di komentar kode, mis. `SPEC.md section 6`",
@@ -183,7 +183,6 @@ CODE_ALLOW = {
 # Format global tidak bisa dipakai untuk ini: `gen_fixtures.py` membuat
 # dokumen uji berisi `naive`, `Japanese`, dan `bitcoin` - itu tugasnya,
 # bukan kebetulan, dan tidak akan pernah muncul di berkas lain.
-# Format global tidak bisa dipakai untuk ini. `gen_fixtures.py` membuat
 # dokumen uji berisi `naive`, `Japanese`, dan `bitcoin` - itu tugasnya,
 # bukan kebetulan.
 #
