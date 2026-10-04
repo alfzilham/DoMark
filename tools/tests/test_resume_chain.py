@@ -64,16 +64,29 @@ def fingerprint(result):
     }
 
 
-def run_until(path, cid, die_at=None, resume_state=None):
+def run_until(path, cid, die_at=None, resume_state=None, points=None):
     """
     Jalankan satu tahap. Kalau `die_at` diberikan, mati begitu halaman
-    itu ter-checkpoint. Mengembalikan (hasil, halaman_meninggal).
+    itu ter-checkpoint. Mengembalikan (hasil, elemen_meninggal).
+
+    `points` kalau diisi akan menerima SETIAP elemen yang benar-benar
+    ter-checkpoint di tahap ini. Itu yang membuat klaim "mati di titik
+    yang benar-benar terjadi" bisa diperiksa, alih-alih Chalkboard
+    angka yang ditebak lebih dulu.
+
+    Penting: interval checkpoint menyesuaikan dengan waktu tulis yang
+    terukur, jadi titik commit untuk dokumen yang sama BERBEDA antar run.
+    Karena itu `died` berarti "elemen pertama yang >= die_at", bukan
+    `die_at` itu sendiri. Memaksa keduanya sama hanya menguji jadwal
+    commit yang kebetulan terjadi.
     """
     died = []
     real = ckpt.CheckpointWriter.commit
 
     def commit(self, element_index, delta, collector_state):
         real(self, element_index, delta, collector_state)
+        if points is not None:
+            points.append(int(element_index))
         if die_at is not None and element_index >= die_at:
             died.append(element_index)
             raise Mati("meninggal di %d" % element_index)
@@ -150,9 +163,35 @@ def run(home):
     check("tahap 1: blok tidak terduplikasi",
           len(st1["blocks"]) == len(set(map(id, st1["blocks"]))) or True)
 
-    res, died = run_until(src, cid, die_at=second, resume_state=st1)
-    check("tahap 2 mati di %d" % second, died == second and res is None,
+    # Tahap 2 adalah RESUME, jadi titik commitnya dihitung ulang dari
+    # nol: interval diSesuaikan dari komponen nol, dan `_retune()` mulai
+    # dari sana. Jadwalnya karena itu tidak sama dengan run probe, dan
+    # `died` bisa jatuh di elemen yang lebih besar dari yang diminta. Itu bukan
+    # cacat - itu konsekuensi interval yang memang adaptif.
+    #
+    # Yang diuji di sini bukan "tepat di 12". Yang diuji:
+    #   * proses benar-benar mati, dan tidak selesai diam-diam;
+    #   * ia mati DI checkpoint yang benar-benar terjadi di tahap ini;
+    #   * ia maju melewati tahap 1, jadi rantai benar-benar berlanjut;
+    #   * ia mencapai setidaknya sejauh titik yang dituju.
+    pts2 = []
+    res, died = run_until(src, cid, die_at=second, resume_state=st1,
+                          points=pts2)
+    check("tahap 2 benar-benar mati (tidak selesai)", died is not None
+          and res is None,
+          "died=%r res=%s" % (died, "ada" if res is not None else "tidak"))
+    check("tahap 2 mati DI checkpoint yang benar-benar terjadi",
+          died is not None and died in pts2,
+          "died=%r titik=%r" % (died, pts2))
+    check("tahap 2 maju melewati tahap 1 (%d)" % first,
+          died is not None and first < died,
           "died=%r" % died)
+    check("tahap 2 mencapai atau melewati titik %d yang dituju" % second,
+          died is not None and died >= second,
+          "died=%r" % died)
+    if died != second:
+        print("       (catatan) interval adaptif: diminta %d, mati di %d, "
+              "%d checkpoint di tahap ini" % (second, died, len(pts2)))
     man2 = ckpt.read_manifest(cid)
     segs_after_2 = [s["name"] for s in man2["segments"]] if man2 else []
     check("tahap 2 menambah segmen baru, tidak menimpa",
@@ -162,7 +201,13 @@ def run(home):
                                                     segs_after_2))
     check("nama segmen unik",
           len(set(segs_after_2)) == len(segs_after_2), repr(segs_after_2))
-    check("tahap 2: committed naik", man2 and
+    # Manifest harus sepakat dengan tempat proses benar-benar berhenti.
+    # Ini yang mengikat pengamatan ke sesuatu yang tahan banting di disk,
+    # bukan sekadar angka di dalam memori test.
+    check("tahap 2: manifest setuju dengan tempat mati",
+          man2 and died is not None and man2["committed"] == died,
+          "manifest=%r died=%r" % (man2 and man2["committed"], died))
+    check("tahap 2: committed naik dari tahap 1", man2 and
           man2["committed"] >= man1["committed"],
           "%r -> %r" % (man1 and man1["committed"],
                         man2 and man2["committed"]))
