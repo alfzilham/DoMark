@@ -3059,6 +3059,84 @@ Aturan yang dipakai sejak itu:
 Ini yang membedakan "hijau" dari "benar", dan bedanya tidak terlihat di exit code.
 
 ---
+### ATURAN KERJA PERANGKAT: langkah yang tidak bisa ditarik kembali harus dibuktikan bisa ditarik kembali dulu
+
+Asalnya: insiden aksen tema One UI, 2026-10-04. Berlaku untuk SEMUA
+pekerjaan perangkat di project ini - branding, tema, setelan, dan
+apa pun yang belum ada.
+
+Rekomendasi "ganti aksen tema ke hijau" datang dari pemilik produk,
+dengan alasan yang terdengar benar: mematikan "Theme icons" untuk
+seluruh launcher memang menurunkan tampilannya di mode gelap.
+
+Alasan itu benar. Yang terlewat: mekanismenya tidak menyasar DoMark
+saja, dan akibatnya tidak bisa dibatalkan dengan satu perintah.
+Rekomendasi itu sempat merusak perangkat tanpa perlu mencoba dulu.
+
+#### Tiga ciri yang membuatnya berbahaya
+
+| Ciri | Yang terjadi |
+|---|---|
+| **Dampaknya GLOBAL** | Semua ikon jadi abu-abu - Samsung, Google,
+  WhatsApp, Instagram, GitHub. Bukan hanya DoMark. |
+| **Tidak ada jalur pemulihan** | Nilai setelan bisa dipulihkan
+  byte-identik, tapi status monochrome tersimpan di **data launcher**,
+  bukan setelan sistem. `am force-stop` tidak membersihkannya,
+  `killall` ditolak tanpa root, dan One UI tidak mengekspos kunci
+  `settings`. |
+| **Tidak terlihat sampai diukur** | Pada tangkapan layar pertama, ikon
+  DoMark terlihat hijau seperti biasa. Yang baru terlihat hanya
+  setelah mengukur piksel jenuh tiap ikon di drawer. |
+
+Ciri ketiga itu yang paling menipu: tanpa pengukuran, perubahan itu
+tampak berhasil. Kerusakan GLOBAL disembunyikan oleh satu ikon yang
+masih terlihat benar.
+
+#### Aturannya
+
+> **Kalau sebuah langkah di perangkat tidak bisa dibatalkan dengan satu
+> perintah, itu harus diuji dan dibuktikan bisa dibatalkan dulu
+> sebelum direkomendasikan.**
+
+Mencoba di perangkat bukan bukti. Bukti itu "setelah
+dicoba, ternyata bisa dikembalikan". Urutannya tidak boleh
+balik: coba dulu, buktikan bisa ditarik kembali, lalu
+rekomendasi boleh keluar.
+
+Kalau langkahnya **tidak bisa** dibatalkan sama sekali, jangan
+direkomendasikan sebelum ada persetujuan eksplisit pemilik
+produk. Dan persetujuan itu harus disertai bukti terukur yang
+disampaikan, bukan hanya niatnya.
+
+#### Aturan kedua: setiap langkah perangkat punya bukti TERUKUR
+
+> **Bukti adalah angka, bukan kata.**
+
+"Ikonnya hijau" itu klaim. **Piksel jenuh pada ikon DoMark** itu
+bukti. "Labelnya DoMark" itu klaim. **Label itu muncul dua kali
+di hierarki UI** itu bukti.
+
+Bedanya tidak subtel. Pada 2026-10-04, "semua ikon jadi abu-abu"
+baru ketahuan setelah mengukur persen piksel jenuh di launcher -
+dan hasil pengukuran itulah yang membuktikan kerusakannya GLOBAL,
+bukan hanya pada DoMark.
+
+Aturan praktis untuk device testing:
+
+1. **Klaim visual apa pun harus jadi angka.** Persen piksel jenuh,
+   jumlah kemunculan label di hierarki UI, dimensi berkas, ukuran
+   ikon di layar.
+2. **Klaim yang tidak cocok dengan harapan harus diukur ulang,**
+      bukan diterima begitu saja sebagai fakta.
+3. **Kalau pengukurannya mustahil, tulis itu.** Lebih baik
+   "tidak bisa diukur" daripada angka yang kelihatan meyakinkan.
+
+Aturan ini sudah dipakai di sesi yang sama: pengukuran fringe
+alpha, dimensi ikon, dan persen piksel jenuh semuanya menggantikan
+rasa. Yang membuat sesi itu berakhir dengan bukti yang bisa
+dipercaya adalah setiap klaim punya angka di sampingnya.
+
+---
 
 ### TEMUAN TERBUKA: dua tes lama gagal setelah invariant absolut
 
