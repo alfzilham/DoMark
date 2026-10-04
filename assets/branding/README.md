@@ -36,7 +36,7 @@ Artwork-nya sama (rasio keduanya ~0.835), tapi framing-nya berbeda
   menyentuh tepi atas dan bawah (margin 0.3%). Android akan memotong lagi
   dengan mask, dan bagian mark bisa ikut terpotong. Kalau `logo.png` mau
   dipakai, mark-nya harus diberi padding lebih dulu - dan keputusan
- 
+
 
 ## `logo.svg` - PLACEHOLDER, jangan dipakai untuk themed icon
 
@@ -198,76 +198,55 @@ warna.
 Kalau ada yang melaporkan **"ikon DoMark jadi abu-abu"**, itu
 **BUKAN bug**. Itu themed icon bekerja.
 
-Jawabannya: matikan "Theme icons", atau ganti aksen tema. **Jangan
-"memperbaiki" dengan menghapus layer monochrome** - menghapus itu
-berarti membuang dukungan Android 13+ yang justru diminta, dan
-ikonnya tetap tidak akan jadi hijau.
+Jawabannya satu, dan hanya satu: **matikan "Theme icons" di
+perangkat**. Itu membuat launcher memakai layer adaptive berwarna, dan
+hijau brand `#3DD992` muncul kembali.
 
-## Konfigurasi perangkat untuk ini
+### JANGAN "memperbaiki" dengan menghapus layer monochrome
 
-Terukur di perangkat ini:
+Layer itu **tetap berguna**, dan ada gunanya di device lain:
 
-- Produsen: **samsung**, model **SM-A075F** (Galaxy A07), Android 16
-- Launcher: `com.sec.android.app.launcher` (Samsung One UI)
-- Aksen tema saat pengujian: `ff5e5e5e` (abu-abu)
+- Menghapusnya membuang dukungan themed icon Android 13+ yang justru
+  diminta, dan tidak ada yang menggantinya.
+- Ikonnya **tidak akan jadi hijau** setelah layer itu dihapus. Hijau
+  di launcher datang dari layer adaptive berwarna, bukan dari
+  monochrome.
+- Kalau layer monochrome dihapus karena alasan apa pun, themed icon
+  hilang di **semua** device - dan pengguna tidak bisa memilih
+  sebaliknya. Kehilangan opsi, bukan perbaikan.
 
-Menyalakan themed icons di perangkat ini:
-**Settings > Wallpaper and style > Theme icons**.
+## JANGAN PERNAH mengubah aksen tema di One UI
 
-## Percobaan aksen tema hijau, dan kenapa dibatalkan
+Proven secara empiris pada 2026-10-04, bukan berdasarkan argumen.
 
-Opsi "ganti aksen tema ke hijau" sempat dicoba pada 2026-10-04
-dengan mengubah `theme_customization_overlay_packages`. Hasilnya
-**seluruh ikon launcher menjadi abu-abu** - Samsung, Google,
-WhatsApp, Instagram, GitHub, semuanya - bukan hanya DoMark.
+Mengubah `theme_customization_overlay_packages` untuk membuat aksen
+tema jadi hijau **memicu mode monochrome GLOBAL** di launcher One UI.
+Hasil terukur: seluruh ikon jadi 0% jenuh - Samsung, Google,
+Microsoft, Settings, WhatsApp, ChatGPT, Obsidian, Discord, Facebook,
+Instagram, GitHub, X. Bukan hanya DoMark.
 
-Jadi mekanisme ini tidak mencapai tujuan: tujuan opsi itu adalah
-"DoMark ikut warna tema dan warnanya hijau", yang terjadi adalah
-launcher kehilangan warna secara keseluruhan.
+Dua alasan ini menjadikannya langkah yang tidak layak dicoba:
 
-Nilai setelan sudah dipulihkan **byte-identik** ke nilai semula,
-tetapi launcher tetap abu-abu karena status monochrome tersimpan di
-data launcher, bukan di setelan sistem - dan `am force-stop` tidak
-cukup untuk membersihkannya. Satu UI tidak punya kunci `settings`
-yang bisa ditulis lewat adb.
+1. **Tidak mencapai tujuan.** Tujuan opsi itu adalah DoMark ikut
+   warna tema dan warnanya hijau. Yang terjadi adalah launcher
+   kehilangan warna secara keseluruhan.
+2. **Tidak bisa dipulihkan lewat adb.** Nilai setelan bisa
+   dipulihkan byte-identik, tapi status monochrome tersimpan di
+   data launcher, bukan di setelan sistem.
 
-Pemulihan memerlukan **Settings > Wallpaper and style > Theme icons >
-Off**. Itu satu tindakan manual dan tidak bisa di automate.
+### Provenan ini terjadi
 
-Diverifikasi setelah crop: bounding box mark asal 83.3% x 99.6% -> 83.3% x
-99.7%, dan seluruh isi masih berada di dalam kanvas (`alpha.getbbox()`
-hasil berada di dalam bbox sumber). **Original `logo.png` tidak
-ditimpa** - membetulkan ukuran di tempatnya menghapus bukti bahwa
-mentahnya tidak persegi.
+Rekomendasi "ganti aksen tema ke hijau" datang dari pemilik
+produk, dengan alasan yang terdengar benar: mematikan "Theme
+icons" untuk seluruh launcher memang menurunkan tampilannya di
+mode gelap.
 
-## Status: BELUM menjadi launcher icon
+Alasan itu benar, tapi tidak perlu diuji untuk bisa tahu:
+mekanismenya tidak hanya menyasar DoMark, dan akibatnya tidak
+bisa dibatalkan dengan satu perintah. Rekomendasi itu sempat
+merusak perangkat tanpa perlu mencoba dulu.
 
-Semua berkas di sini **hanya** master. Belum ada resolusi mipmap yang
-dihasilkan, dan `android/app/src/main/res/mipmap-*/ic_launcher.png` masih
-berisi icon Flutter default. **Sengaja tidak disentuh.**
-
-Yang belum diputuskan dan harus direview terpisah:
-
-- [ ] Lockup final dengan teks "DoMark" (posisi, spasi, optical size)
-- [x] Warna hijau: token project TIDAK diubah (opsi b)
-      - [ ] Logo perlu re-export `#3FB950`, **atau** dipakai terpisah dari
-        UI (splash/marketing). **Menunggu Alfiz.**
-- [ ] Framing: pakai `domark_symbol_master.png` yang berpadding, atau
-      `logo.png` yang rapat lalu diberi padding baru
-- [ ] Adaptive icon: lapisan foreground vs background, dan `monochrome`
-      untuk Android 13+ themed icons
-- [ ] Vektor asli untuk lockup (lihat catatan `logo.svg`)
-- [ ] Resolusi mipmap: mdpi 48, hdpi 72, xhdpi 96, xxhdpi 144, xxxhdpi 192
-
-## Kenapa master tidak langsung dipakai sebagai icon
-
-Launcher icon bukan gambar yang sama dengan master, dan memang tidak
-bisa:
-
-- **Android 8+ memotong** adaptive icon dengan mask (lingkaran, squircle,
-  atau bentuk OEM). Isi harus muat di safe zone 72/108 = 66.7%.
-- **Android 13+** punya themed icon yang butuh layer `monochrome` - warna
-  diabaikan, hanya alpha yang dipakai.
-- **Legacy launcher** butuh padding supaya tidak menyentuh tepi ikon.
-
-Semuanya butuh keputusan tampilan, bukan sekadar resize.
+Aturan yang bisa dipakai berikutnya: kalau sebuah langkah di
+perangkat tidak bisa dibatalkan dengan satu perintah, **itu
+harus diuji dan dibuktikan bisa dibatalkan dulu** sebelum
+direkomendasikan.
