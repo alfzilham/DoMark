@@ -57,44 +57,55 @@ FIXTURES = [
 
 _REAL_COMMIT = ckpt.CheckpointWriter.commit
 _PROD_CAPABLE = pipeline.CHECKPOINT_CAPABLE
+_HARAP_PRODUKSI = frozenset({"pdf", "pptx"})
 
 # ---------------------------------------------------------------------------
-# WHY THIS TEST HAS TO SIMULATE STEP 4
+# STEP 4 IS DONE - THIS TEST NO LONGER PATCHES ANYTHING
 # ---------------------------------------------------------------------------
-# `pipeline.convert` builds a CheckpointWriter only when
-# `fmt in CHECKPOINT_CAPABLE`. PPTX is deliberately NOT in that set yet -
-# adding it is step 4 of the scheme, and step 4 is deliberately not done,
-# because it is the point where PPTX resume starts being real.
+# The history, because the mechanism changed completely and the reason
+# matters:
 #
-# The consequence is concrete: with the production value, the wiring in
-# `pptx_conv.convert` is UNREACHABLE. Zero commits happen, so a crash
-# injector on `commit` never fires and the gate silently tests nothing.
-# That was observed, not predicted - the first run of this test reported
-# "tidak ada crash" on every fixture.
+# When "pptx" was NOT in CHECKPOINT_CAPABLE, `pipeline.convert` built no
+# writer at all: zero commits, the crash injector never fired, and this
+# gate would have been green while testing nothing. The first run
+# reported "tidak ada crash" on all four fixtures, which is what exposed
+# it.
 #
-# So the test adds "pptx" to the set IN PROCESS ONLY, for the duration of
-# the run, and asserts afterwards that the production value never
-# changed. `pipeline.py` is not edited.
+# The fix at the time was to add "pptx" IN PROCESS ONLY, for the
+# duration of the run, then check the production value had not changed.
+# That is a SIMULATION, and a simulation can hide a defect that exists in
+# the real production value.
+#
+# Now "pptx" is in production. So this test needs no patch, and must not
+# apply one: what is under test is the real production configuration,
+# through the real resume path.
+#
+# What is held here:
+#   1. "pptx" MUST be in the production CHECKPOINT_CAPABLE.
+#   2. Its contents must be EXACTLY {"pdf", "pptx"}. Any other format
+#      appearing without its capability shows up here, not on a device.
+#   3. The production value must still be the same object after the run -
+#      this test must not touch it at all.
 # ---------------------------------------------------------------------------
 
-_ASLI_PIPELINE_AWAL = None
+
+def periksa_konfigurasi_produksi():
+    """Pastikan produksi mengaktifkan PPTX, dan persis apa adanya."""
+    masalah = []
+    if "pptx" not in _PROD_CAPABLE:
+        masalah.append(("'pptx' tidak ada di CHECKPOINT_CAPABLE produksi",
+                        "dapat %s" % (sorted(_PROD_CAPABLE),)))
+    if set(_PROD_CAPABLE) != set(_HARAP_PRODUKSI):
+        masalah.append(("isi CHECKPOINT_CAPABLE produksi berubah",
+                        "dapat %s, harap %s"
+                        % (sorted(_PROD_CAPABLE),
+                           sorted(_HARAP_PRODUKSI))))
+    return masalah
 
 
-def aktifkan_pptx_untuk_tes():
-    """Tambahkan 'pptx' ke CHECKPOINT_CAPABLE selama proses ini saja."""
-    global _ASLI_PIPELINE_AWAL
-    _ASLI_PIPELINE_AWAL = pipeline.CHECKPOINT_CAPABLE
-    pipeline.CHECKPOINT_CAPABLE = frozenset(
-        set(_ASLI_PIPELINE_AWAL) | {"pptx"})
-
-
-def kembalikan_produksi():
-    """Pulihkan nilai produksi dan pastikan benar-benar pulih."""
-    global _ASLI_PIPELINE_AWAL
-    if _ASLI_PIPELINE_AWAL is not None:
-        pipeline.CHECKPOINT_CAPABLE = _ASLI_PIPELINE_AWAL
-        _ASLI_PIPELINE_AWAL = None
-    return pipeline.CHECKPOINT_CAPABLE == _PROD_CAPABLE
+def produksi_utuh():
+    """Nilai produksi harus objek yang sama - tes tidak boleh menyentuh."""
+    return pipeline.CHECKPOINT_CAPABLE is _PROD_CAPABLE
 
 
 class SimulatedCrash(BaseException):
@@ -222,17 +233,18 @@ def main():
     print("Gerbang byte-identik PPTX (jalur produksi, loader asli)")
     print("HOME sementara: %s" % _PROBE_HOME)
     print("")
-    print("PENTING: 'pptx' BELUM ada di CHECKPOINT_CAPABLE produksi.")
-    print("Tes ini menambahkannya di proses saja supaya wiring-nya bisa")
-    print("dijangkau. pipeline.py tidak diedit, dan nilai produksi")
-    print("diperiksa kembali di akhir.")
+    print("CHECKPOINT_CAPABLE produksi: %r"
+          % (sorted(_PROD_CAPABLE),))
+    print("'pptx' ADA di produksi, dan tes ini tidak menambal apa pun -")
+    print("yang diuji adalah konfigurasi produksi apa adanya.")
     print("")
-    if "pptx" in _PROD_CAPABLE:
-        print("GAGAL: 'pptx' sudah ada di CHECKPOINT_CAPABLE produksi.")
-        print("  Step 4 tampaknya sudah dikerjakan; tes ini tidak lagi")
-        print("  menyimulasikannya dan perkecilannya tidak berlaku.")
+    masalah_konfigurasi = periksa_konfigurasi_produksi()
+    for judul, detail in masalah_konfigurasi:
+        print("    GAGAL: %s - %s" % (judul, detail))
+    if masalah_konfigurasi:
+        print("")
+        print("GATE GAGAL: konfigurasi produksi CHECKPOINT_CAPABLE salah.")
         return 2
-    aktifkan_pptx_untuk_tes()
 
     all_problems = []
     total_gambar = 0
@@ -257,14 +269,12 @@ def main():
                              "diperiksa", "gate tidak bisa menangkap "
                              "kehilangan aset"))
 
-    pulih = kembalikan_produksi()
-    if not pulih:
-        all_problems.append(("CHECKPOINT_CAPABLE produksi tidak pulih",
-                             "nilai sekarang %r" % (pipeline.
-                                                      CHECKPOINT_CAPABLE,)))
-    else:
-        print("CHECKPOINT_CAPABLE produksi dipulihkan: %r"
-              % (sorted(pipeline.CHECKPOINT_CAPABLE),))
+    if not produksi_utuh():
+        all_problems.append(("tes menyentuh CHECKPOINT_CAPABLE produksi",
+                             "objeknya berubah menjadi %r"
+                             % (pipeline.CHECKPOINT_CAPABLE,)))
+    print("CHECKPOINT_CAPABLE produksi (tidak disentuh tes): %r"
+          % (sorted(pipeline.CHECKPOINT_CAPABLE),))
     print("")
 
     if all_problems:

@@ -39,7 +39,14 @@ CONVERTERS = {
 # `xlsx` TIDAK ada di sini dan tidak akan ditambah: `openpyxl` bukan
 # read-only, jadi seluruh workbook di-load ulang saat resume dan selalu
 # lebih lambat dari konversi penuh (1,59x sampai 1,75x).
-CHECKPOINT_CAPABLE = frozenset({"pdf"})
+#
+# `pptx` DITAMBAHKAN setelah capability-nya benar-benar ada:
+# `pptx_conv.convert` menerima `checkpoint` dan `resume`, menyimpan
+# state-nya lewat `payload`, dan byte-identik saat diuji pada 8 titik
+# resume di 4 fixture (41 gambar). Menambah format di sini tanpa
+# capability-nya akan gagal dengan TypeError, bukan diam-diam - dan
+# itulah urutan yang harus dijaga.
+CHECKPOINT_CAPABLE = frozenset({"pdf", "pptx"})
 
 # KOSAKATA ERROR yang dipakai kedua sisi aplikasi.
 #

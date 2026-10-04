@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(REPO, "android", "app", "src", "main", "python")
 
 from domark import api  # noqa: E402
 from domark import checkpoint as ckpt  # noqa: E402
+from domark import pipeline  # noqa: E402
 
 FAILS = []
 N = [0]
@@ -196,8 +197,16 @@ def run(home):
 
     # --------------------------------------------- 5. resume_supported
     sup = json.loads(api.resume_supported())
-    check("resume_supported hanya pdf", sup.get("formats") == ["pdf"],
+    # Dibanding dengan KONSTANTA PRODUKSI, bukan dengan literal - satu
+    # sumber kebenaran, bukan dua. Lihat catatan yang sama di
+    # test_channel_json_contract.py.
+    check("resume_supported = CHECKPOINT_CAPABLE",
+          sup.get("formats") == sorted(pipeline.CHECKPOINT_CAPABLE),
           repr(sup.get("formats")))
+    check("hanya pdf dan pptx yang bisa resume",
+          set(sup.get("formats") or []) == {"pdf", "pptx"},
+          repr(sup.get("formats")))
+    # ATURAN - JANGAN PERNAH MENAIKKAN `min_work_ms` DI TEST INI
     check("min_work_ms terkirim", float(sup.get("min_work_ms") or 0) == 50.0,
           repr(sup.get("min_work_ms")))
 

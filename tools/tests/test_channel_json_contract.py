@@ -245,8 +245,21 @@ def main():
                repr(rejected.get("error_code")))
 
     sup = json.loads(api.resume_supported())
-    check_true("resume_supported hanya pdf",
-               sup.get("formats") == ["pdf"], repr(sup.get("formats")))
+    # Dibanding dengan KONSTANTA PRODUKSI, bukan dengan literal.
+    #
+    # Literal kedua adalah sumber kebenaran ganda: kalau produksi berubah
+    # dan tesnya masih memakai literal lama, tes itu merah tanpa
+    # penjelasan - dan kalau literalnya ikut diubah, perubahan
+    # produksi bisa lolos tanpa pernah tercatat. Membaca konstantanya
+    # membuat kedua sisi benar-benar satu sumber.
+    check_true("resume_supported = CHECKPOINT_CAPABLE",
+               sup.get("formats") == sorted(pipeline.CHECKPOINT_CAPABLE),
+               repr(sup.get("formats")))
+    # Penjaga kedua: format yang muncul tanpa disengaja harus tertangkap
+    # di sini, bukan di perangkat.
+    check_true("hanya pdf dan pptx yang bisa resume",
+               set(sup.get("formats") or []) == {"pdf", "pptx"},
+               repr(sup.get("formats")))
     check_true("resume_supported mengirim min_work_ms",
                float(sup.get("min_work_ms") or 0) == 50.0,
                repr(sup.get("min_work_ms")))
