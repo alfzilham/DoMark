@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warna latar untuk adaptive icon.
+
+     Nilai ini diambil dari token `background` mode dark di
+     docs/DESIGN.md, bukan dari sampel piksel. Warna pojok
+     domark_symbol_master.png diukur #0D1115, jadi berbeda 2 dari 255
+     pada kanal biru - tidak terlihat, tapi token yang benar dipakai
+     supaya ikon tidak menyimpang dari sistem warna aplikasi.
+
+     Latar ditulis sebagai color resource, bukan PNG per densitas:
+     ia warna datar, jadi PNG hanya akan menambah ukuran tanpa
+     menambah kualitas. -->
+<resources>
+    <color name="ic_launcher_background">#0D1117</color>
+</resources>

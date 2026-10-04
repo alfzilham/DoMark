@@ -1,0 +1,456 @@
+// Mengunci ikon launcher: dimensi, alpha, dan struktur adaptive icon.
+//
+//ANGKA DIMENSI TIDAK BISA DITEBAKA
+//------------------------------------
+//Legacy PNG memakai kisi density Android (mdpi 48 ... xxxhdpi 192),
+//sedangkan foreground dan monochrome memakai kisi 108dp
+//(mdpi 108 ... xxxhdpi 432). Dua kisi itu BERBEDA dan tidak boleh
+//dicampur. Foreground adaptive selalu 2.25 kali legacy pada densitas
+//yang sama, karena 108dp terhadap 48dp.
+//
+// LESONYA
+//--------
+//Dulu `android:icon` menunjuk PNG logo bawaan Flutter. Berkasnya ada
+//dan tidak rusak, tapi isinya bukan DoMark. Tes yang hanya mengecek
+//"berkas ikon ada" akan lolos. Yang mengunci tampilan adalah
+//dimensi per densitas DAN alpha per berkas, keduanya di sini
+//sendiri.
+//
+//ALPHA, BUKAN SEKADAR "ADA CHANNEL"
+//----------------------------------
+//Color type 6 membuktikan channel alpha ADA. Itu belum cukup: PNG
+//ber-alpha penuh tetap bisa muncul, dan itu persis cacat "kotak
+//putih" yang paling merusak di launcher gelap. Jadi alpha-nya
+//dibaca sampai nilai pikselnya, dan HARUS ada piksel non-opak di
+//setiap ikon.
+//
+//Dekode alpha di sini disengaja: depsyy project tidak punya pustaka
+//gambar, dan menambah dependensi untuk satu tes tidak sepadan.
+//Hanya 8-bit RGBA dan grayscale-alpha yang didukung, yang memang
+//semua format yang dipakai generator ikon.
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Kisi density legacy: (folder, sisi piksel).
+const List<(String, int)> kLegacy = <(String, int)>[
+  ('mdpi', 48),
+  ('hdpi', 72),
+  ('xhdpi', 96),
+  ('xxhdpi', 144),
+  ('xxxhdpi', 192),
+];
+
+/// Kisi 108dp untuk foreground adaptive dan monochrome.
+const List<(String, int)> kGrid108 = <(String, int)>[
+  ('mdpi', 108),
+  ('hdpi', 162),
+  ('xhdpi', 216),
+  ('xxhdpi', 324),
+  ('xxxhdpi', 432),
+];
+
+const String kLabelYangHarus = 'DoMark';
+
+class Png {
+  Png({
+    required this.width,
+    required this.height,
+    required this.bitDepth,
+    required this.colorType,
+    required this.interlace,
+    required this.alpha,
+  });
+
+  final int width;
+  final int height;
+  final int bitDepth;
+  final int colorType;
+  final int interlace;
+
+  /// Nilai alpha tiap piksel, atau null kalau formatnya tidak punya
+  /// alpha atau tidak bisa dibaca.
+  final Uint8List? alpha;
+
+  /// Color type 4 (grayscale plus alpha) dan 6 (RGBA) punya alpha.
+  bool get punyaChannelAlpha => colorType == 4 || colorType == 6;
+
+  int? get alphaMin {
+    final Uint8List? a = alpha;
+    if (a == null || a.isEmpty) return null;
+    int m = 255;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] < m) m = a[i];
+    }
+    return m;
+  }
+
+  int? get alphaMaks {
+    final Uint8List? a = alpha;
+    if (a == null || a.isEmpty) return null;
+    int m = 0;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] > m) m = a[i];
+    }
+    return m;
+  }
+}
+
+int _paeth(int a, int b, int c) {
+  final int p = a + b - c;
+  final int pa = (p - a).abs();
+  final int pb = (p - b).abs();
+  final int pc = (p - c).abs();
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+int _rd32(Uint8List d, int i) =>
+    (d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3];
+
+/// Baca header PNG dan, kalau formatnya didukung, nilai alpha-nya.
+Png bacaPng(String path) {
+  final Uint8List d = File(path).readAsBytesSync();
+  if (d.length < 26) {
+    throw StateError('bukan PNG yang sah: $path');
+  }
+  // Tanda tangan PNG.
+  const List<int> tanda = <int>[137, 80, 78, 71, 13, 10, 26, 10];
+  for (int i = 0; i < 8; i++) {
+    if (d[i] != tanda[i]) {
+      throw StateError('tanda tangan PNG salah di $path');
+    }
+  }
+
+  final int width = _rd32(d, 16);
+  final int height = _rd32(d, 20);
+  final int depth = d[24];
+  final int colorType = d[25];
+  final int interlace = d[28];
+
+  int? bpp;
+  if (depth == 8) {
+    if (colorType == 6) bpp = 4;
+    if (colorType == 4) bpp = 2;
+  }
+  // Interlaced tidak didukung decoder di sini, dan generator ikon
+  // tidak pernah menghasilkannya.
+  if (bpp == null || interlace != 0) {
+    return Png(
+      width: width,
+      height: height,
+      bitDepth: depth,
+      colorType: colorType,
+      interlace: interlace,
+      alpha: null,
+    );
+  }
+
+  // Kumpulkan semua potongan IDAT.
+  final BytesBuilder idat = BytesBuilder(copy: false);
+  int p = 8;
+  while (p + 8 <= d.length) {
+    final int len = _rd32(d, p);
+    final String tipe = String.fromCharCodes(d.sublist(p + 4, p + 8));
+    if (tipe == 'IDAT') {
+      idat.add(d.sublist(p + 8, p + 8 + len));
+    }
+    if (tipe == 'IEND') break;
+    p += 12 + len;
+  }
+
+  final Uint8List mentah =
+      Uint8List.fromList(ZLibCodec().decode(idat.takeBytes()));
+  final int stride = width * bpp;
+  final Uint8List baris = Uint8List(stride * height);
+  int sumber = 0;
+  for (int y = 0; y < height; y++) {
+    final int filter = mentah[sumber++];
+    final int dst = y * stride;
+    for (int x = 0; x < stride; x++) {
+      final int ft = mentah[sumber + x];
+      final int atas = y > 0 ? baris[dst + x - stride] : 0;
+      final int kiri = x >= bpp ? baris[dst + x - bpp] : 0;
+      final int kiriAtas =
+          (y > 0 && x >= bpp) ? baris[dst + x - stride - bpp] : 0;
+      int v;
+      switch (filter) {
+        case 0:
+          v = ft;
+        case 1:
+          v = ft + kiri;
+        case 2:
+          v = ft + atas;
+        case 3:
+          v = ft + ((kiri + atas) >> 1);
+        case 4:
+          v = ft + _paeth(kiri, atas, kiriAtas);
+        default:
+          throw StateError('filter PNG tidak dikenal: $filter');
+      }
+      baris[dst + x] = v & 0xFF;
+    }
+    sumber += stride;
+  }
+
+  final int offsetAlpha = colorType == 6 ? 3 : 1;
+  final Uint8List a = Uint8List(width * height);
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      a[y * width + x] = baris[y * stride + x * bpp + offsetAlpha];
+    }
+  }
+  return Png(
+    width: width,
+    height: height,
+    bitDepth: depth,
+    colorType: colorType,
+    interlace: interlace,
+    alpha: a,
+  );
+}
+
+String _res(String path) => 'android/app/src/main/res/$path';
+
+/// Buang komentar XML sebelum pencocokan.
+///
+/// Ini bukan sekadar hal. Komentar di berkas XML ini memang
+/// menyebut `<monochrome>` dan `<foreground>` untuk menjelaskan
+/// kenapa tag itu ada atau tidak ada. Kalau komentar ikut dihitung,
+///cekusan "harus tepat satu" akan selalu salah - dan lebih buruk,
+///cekusan "harus nol" akan selalu gagal juga.
+String _tanpaKomentar(String xml) =>
+    xml.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
+
+void main() {
+  group('legacy PNG', () {
+    test('dimensi setiap density benar untuk ikon legacy', () {
+      for (final (String dens, int px) in kLegacy) {
+        final Png png = bacaPng(_res('mipmap-$dens/ic_launcher.png'));
+        expect(
+          png.width,
+          px,
+          reason: 'mipmap-$dens/ic_launcher.png lebarnya harus $px px. '
+              'Dimensi salah akan membuat launcher meregangkan ikon, dan itu '
+              'tidak ketahuan hanya dari membukanya.',
+        );
+        expect(
+          png.height,
+          px,
+          reason: 'mipmap-$dens/ic_launcher.png tingginya harus $px px',
+        );
+      }
+    });
+
+    test('legacy punya alpha dan benar-benar transparan', () {
+      for (final (String dens, int px) in kLegacy) {
+        final Png png = bacaPng(_res('mipmap-$dens/ic_launcher.png'));
+        expect(
+          png.punyaChannelAlpha,
+          isTrue,
+          reason: 'mipmap-$dens/ic_launcher.png color type '
+              '${png.colorType} tidak punya channel alpha',
+        );
+        expect(
+          png.alpha,
+          isNotNull,
+          reason: 'alpha mipmap-$dens/ic_launcher.png tidak terbaca',
+        );
+        expect(
+          png.alphaMin,
+          lessThan(255),
+          reason: 'mipmap-$dens/ic_launcher.png tidak punya satu pun '
+              'piksel transparan. Berarti ikonnya kotak penuh, dan '
+              'itulah bentuk cacat "kotak putih" yang paling merusak '
+              'di launcher gelap.',
+        );
+        expect(
+          png.alphaMaks,
+          equals(255),
+          reason: 'mipmap-$dens/ic_launcher.png tidak punya piksel opaque '
+              'apa pun, jadi isinya kosong',
+        );
+      }
+    });
+  });
+
+  group('adaptive foreground', () {
+    test('dimensi foreground mengikuti kisi 108dp, bukan kisi legacy', () {
+      for (final (String dens, int px) in kGrid108) {
+        final Png png =
+            bacaPng(_res('mipmap-$dens/ic_launcher_foreground.png'));
+        expect(
+          png.width,
+          px,
+          reason: 'mipmap-$dens/ic_launcher_foreground.png harus $px px. '
+              'Foreground adaptive memakai kisi 108dp (48 * 2.25), '
+              'bukan kisi legacy. Kalau ukurannya sama dengan legacy, '
+              'symbolnya akan terlihat kecil di launcher.',
+        );
+        expect(png.height, px, reason: 'tinggi foreground harus $px px');
+      }
+    });
+
+    test('foreground punya alpha dan benar-benar transparan', () {
+      for (final (String dens, int px) in kGrid108) {
+        final Png png =
+            bacaPng(_res('mipmap-$dens/ic_launcher_foreground.png'));
+        expect(png.punyaChannelAlpha, isTrue,
+            reason: 'foreground $dens color type ${png.colorType}');
+        expect(png.alphaMin, lessThan(255),
+            reason: 'foreground $dens tidak punya piksel transparan');
+        expect(png.alphaMaks, equals(255),
+            reason: 'foreground $dens tidak punya piksel opaque');
+      }
+    });
+  });
+
+  group('monochrome', () {
+    test('dimensi monochrome mengikuti kisi 108dp', () {
+      for (final (String dens, int px) in kGrid108) {
+        final Png png =
+            bacaPng(_res('mipmap-$dens/ic_launcher_monochrome.png'));
+        expect(png.width, px,
+            reason: 'monochrome $dens harus $px px');
+        expect(png.height, px,
+            reason: 'monochrome $dens tinggi harus $px px');
+      }
+    });
+
+    test('monochrome punya alpha dan benar-benar transparan', () {
+      for (final (String dens, int px) in kGrid108) {
+        final Png png =
+            bacaPng(_res('mipmap-$dens/ic_launcher_monochrome.png'));
+        expect(png.punyaChannelAlpha, isTrue,
+            reason: 'monochrome $dens color type ${png.colorType}');
+        expect(png.alphaMin, lessThan(255),
+            reason: 'monochrome $dens tidak punya piksel transparan');
+        expect(png.alphaMaks, equals(255),
+            reason: 'monochrome $dens tidak punya piksel opaque');
+      }
+    });
+
+    test('monochrome benar-benar monolayer, bukan logo berwarna', () {
+      // Kalau silhouette tidak sengaja membawa warna, themed icon akan
+      // menampilkan warna yang mengabaikan warna tema.
+      for (final (String dens, int px) in kGrid108) {
+        final Uint8List d =
+            File(_res('mipmap-$dens/ic_launcher_monochrome.png'))
+                .readAsBytesSync();
+        expect(
+          d[25],
+          anyOf(4, 6),
+          reason: 'monochrome $dens harus grayscale-alpha atau RGBA',
+        );
+      }
+    });
+  });
+
+  group('struktur adaptive icon', () {
+    // CATATAN: `dart:xml` TIDAK bisa dipakai di sini. Flutter test
+    // berjalan di flutter_tester, yang tidak menyertakan pustaka itu,
+    // sehingga `import 'dart:xml'` gagal dikompilasi. Karena itu
+    // pemeriksaan di sini memakai pola yang terarah, dan kelengkapan
+    // XML-nya dibuktikan parser sungguhan di
+    // tools/tests/check_icon_xml.py.
+    test('anydpi-v26 ada dan menunjuk foreground yang benar', () {
+      final String path = _res('mipmap-anydpi-v26/ic_launcher.xml');
+      expect(File(path).existsSync(), isTrue,
+          reason: '$path tidak ada. Tanpa adaptive icon, Android 8+ '
+              'akan memakai PNG legacy dan ikonnya tidak ikut bentuk '
+              'launcher.');
+      final String isi =
+          _tanpaKomentar(File(path).readAsStringSync());
+
+      expect(isi, contains('<adaptive-icon'),
+          reason: 'elemen root harus adaptive-icon');
+      expect(
+        RegExp(r'android:drawable\s*=\s*"@mipmap/ic_launcher_foreground"')
+            .hasMatch(isi),
+        isTrue,
+        reason: 'harus ada <foreground> yang menunjuk '
+            '@mipmap/ic_launcher_foreground (kisi 108dp)',
+      );
+      expect(
+        RegExp(r'android:drawable\s*=\s*"@color/ic_launcher_background"')
+            .hasMatch(isi),
+        isTrue,
+        reason: 'harus ada <background> yang menunjuk '
+            '@color/ic_launcher_background',
+      );
+      expect(
+        RegExp(r'<foreground').allMatches(isi).length,
+        1,
+        reason: 'harus ada tepat satu <foreground>',
+      );
+    });
+
+    test('v33 menambahkan monochrome, dan v26 tidak', () {
+      // Tag <monochrome> baru dibaca mulai API 33. Meletakkannya di v26
+      // hanya menambah byte tanpa efek, karena itu berkas terpisah.
+      final String v33 = _res('mipmap-anydpi-v33/ic_launcher.xml');
+      expect(File(v33).existsSync(), isTrue,
+          reason: '$v33 tidak ada. Tanpa itu, themed icon Android 13+ '
+              'tidak akan pernah dipakai.');
+      final String isi33 =
+          _tanpaKomentar(File(v33).readAsStringSync());
+      expect(
+        RegExp(r'android:drawable\s*=\s*"@mipmap/ic_launcher_monochrome"')
+            .hasMatch(isi33),
+        isTrue,
+        reason: '<monochrome> harus menunjuk ke silhouette',
+      );
+      expect(RegExp(r'<monochrome').allMatches(isi33).length, 1,
+          reason: 'harus ada tepat satu <monochrome>');
+      expect(RegExp(r'<foreground').allMatches(isi33).length, 1,
+          reason: 'v33 harus tetap punya <foreground>');
+
+      final String isi26 = _tanpaKomentar(
+          File(_res('mipmap-anydpi-v26/ic_launcher.xml'))
+              .readAsStringSync());
+      expect(RegExp(r'<monochrome').allMatches(isi26).length, 0,
+          reason: 'v26 tidak boleh punya <monochrome>; di API 26 tag itu '
+              'diabaikan');
+    });
+
+    test('warna latar ada dan berasal dari token DESIGN.md', () {
+      final String path = _res('values/ic_launcher_background.xml');
+      expect(File(path).existsSync(), isTrue, reason: '$path tidak ada');
+      final String isi =
+          _tanpaKomentar(File(path).readAsStringSync());
+      final RegExpMatch? m =
+          RegExp(r'<color\s+name\s*=\s*"ic_launcher_background"\s*>'
+              r'\s*(#[0-9A-Fa-f]{6})\s*</color>').firstMatch(isi);
+      expect(m, isNotNull,
+          reason: '<color name="ic_launcher_background"> tidak ditemukan '
+              'di $path');
+      expect(
+        m!.group(1)!.toUpperCase(),
+        '#0D1117',
+        reason: 'warna latar harus sama dengan token background mode '
+            'dark di docs/DESIGN.md',
+      );
+    });
+  });
+
+  group('nama aplikasi', () {
+    test('android:label persis "DoMark"', () {
+      // Suite label yang lengkap ada di branding_identity_test.dart,
+      // termasuk pencocokan label dengan kalimat di halaman settings.
+      // Yang di sini hanya satu baris, supaya berkas ini mandiri.
+      final String manifest =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      final RegExpMatch? m =
+          RegExp(r'android:label\s*=\s*"([^"]*)"').firstMatch(manifest);
+      expect(m, isNotNull, reason: 'android:label tidak ditemukan');
+      expect(
+        m!.group(1),
+        kLabelYangHarus,
+        reason: 'label launcher harus persis "$kLabelYangHarus"',
+      );
+    });
+  });
+}

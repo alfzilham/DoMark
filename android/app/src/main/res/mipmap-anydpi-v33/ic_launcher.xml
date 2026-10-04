@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon untuk Android 13 (API 33) dan seterusnya.
+
+     Bedanya dari mipmap-anydpi-v26 hanya satu: ada <monochrome>.
+     Tag itu hanya dibaca mulai API 33, jadi harus ada di folder v33.
+     Launcher mewarnai layer ini dengan warna tema, jadi isinya harus
+     benar-benar silhouette - bentuk pekat, tanpa warna.
+
+     Bentuk monochrome diambil dari channel alpha artworks, bukan dari
+     filter otomatis atas logo berwarna. Alpha channel memang geometry
+     itu sendiri, jadi tidak ada detail yang bisa hilang: sudut
+     lipatan, tanda pagar, dan dua garis semuanya ikut, dan rongga di
+     dalamnya tetap rongga. Filter dari warna justru BERBAHAYA,
+     karena rongga bisa ikut terisi dan berubah jadi gumpalan solid
+     yang tidak terbaca.
+
+     Warna hijau DoMark adalah warna brand, dan pada themed mode
+     warna tema itulah yang akan dipakai - jadi hijau yang
+     terlihat di mode terang adalah memang disengaja. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>

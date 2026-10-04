@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon untuk Android 8.0 (API 26) dan seterusnya.
+
+     Struktur adaptive icon: kanvas 108dp, dan hanya area tengah 72dp
+     yang dijamin terlihat. Sisanya dipangkas launcher menjadi lingkaran,
+     squircle, atau persegi membulat - sehingga isi harus muat di 72dp
+     itu, bukan mengisi kanvas penuh.
+
+     Foreground TIDAK boleh memakai skala yang sama dengan legacy PNG.
+     Legacy tidak dipangkas, jadi simbolnya harus lebih besar agar
+     terlihat ukuran yang sama setelah ditampilkan. Angka yang diukur
+     pada ic_launcher.png xxxhdpi (192px):
+
+         legacy   : simbol 164 px / tile 192 px   = 85.4%
+         adaptive : simbol 246 px / area  288 px = 85.4%
+
+     Selisih 0.00 poin persen, jadi keduanya tampil ukuran yang sama.
+
+     <monochrome> sengaja TIDAK ada di berkas ini. Tag itu baru
+     diakui mulai API 33, jadi meletakkannya di v26 hanya menambah
+     byte tanpa efek. Yang dipakai ada di mipmap-anydpi-v33. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
