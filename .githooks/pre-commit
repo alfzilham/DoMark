@@ -1,0 +1,59 @@
+#!/bin/sh
+# Gatewa commit: audit karakter + bukti bahwa audit itu masih bisa gagal.
+#
+# KENAPA ADA
+# ----------
+# Audit encoding sudah benar sejak awal, tapi tidak pernah dijalankan.
+# Huruf Cyrillic pernah ikut ter-commit ke
+# lib/features/convert/application/convert_flow_controller.dart dan
+# terbawa ke APK yang terpasang. Polanya benar; yang tidak ada adalah
+# pemanggilnya. Hook ini adalah pemanggilnya.
+#
+# Hook ini dilacak di dalam repo (bukan di .git/hooks) supaya ikut
+# ter-clone. Sekali saja setelah clone:
+#
+#     git config core.hooksPath .githooks
+#
+# Menghapus baris "non-Latin" dari daftar perkenan TIDAK boleh dilakukan
+# untuk membuat commit lolos. Allowlist ada di tools/check_text_encoding.py
+# dan perubahannya harus disengaja.
+
+set -e
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+PY=python
+command -v python >/dev/null 2>&1 || PY=python3
+
+fail() {
+    echo ""
+    echo "commit DITOLAK: $1"
+    echo "Kalau ini memang disengaja, perbaiki allowlist di"
+    echo "tools/check_text_encoding.py - jangan mematikan gatewa ini."
+    exit 1
+}
+
+# 1. Audit SELURUH repo, bukan hanya berkas yang kebetulan disentuh.
+#    Runners dan berkasnya sendiri sudah tersaring oleh audit.
+echo "audit encoding (seluruh repo)..."
+if ! "$PY" tools/check_text_encoding.py; then
+    fail "ada karakter non-Latin di repo."
+fi
+
+# 2. Buktikan audit ini masih bisa GAGAL. Audit yang diam-diam tidak
+#    menemukan apa pun sama nilainya dengan audit yang tidak dijalankan,
+#    dan itu tidak bisa dibedakan dari luar. Self-test inilah yang
+#    membuat kedua keadaan itu bisa dibedakan.
+#
+#    Kontrol sabotase sengaja TIDAK dijalankan di sini: ia mengubah
+#    berkas untuk melihat apakah audit menangkapnya, dan melakukan itu
+#    di tengah commit adalah ide buruk. Jalankan manual saat mengubah
+#    audit:
+#        python tools/tests/test_text_encoding_audit_sabotage.py
+echo "self-test audit (bukti alat masih bisa gagal)..."
+if ! "$PY" tools/tests/test_text_encoding_audit.py; then
+    fail "self-test audit gagal - audit ini tidak bisa dipercaya."
+fi
+
+exit 0

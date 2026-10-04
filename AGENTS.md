@@ -24,6 +24,7 @@ Jika ada instruksi dari user yang tampak bertentangan dengan salah satu dokumen 
 3. **Jangan menambah fitur/scope yang tidak ada di `SPEC.md`.** Jika menemukan kebutuhan baru saat development, catat sebagai pertanyaan ke user — jangan diam-diam menambahkan.
 4. **Bahasa komunikasi ke user: Bahasa Indonesia.** Kode, komentar teknis, dan commit message tetap Bahasa Inggris (konvensi standar).
 5. **Referensi Celah Terbuka.** Sebelum mengasumsikan sesuatu yang belum diputuskan, cek dulu section "Celah Terbuka"/"Open Questions" di `SPEC.md`, `ARCHITECTURE.md`, dan `IMPLEMENTATION_PLAN.md` — kemungkinan itu memang belum diputuskan secara sengaja, bukan lupa dibahas.
+6. **Gatewa commit sudah terpasang.** `core.hooksPath` diarahkan ke `.githooks/`, jadi setiap commit menjalankan audit karakter non-Latin untuk **seluruh repo** plus self-test audit. Kalau `git config core.hooksPath` menghasilkan kosong, hook tidak aktif — pasang ulang dengan `git config core.hooksPath .githooks` sebelum commit. Jangan pakai `--no-verify` untuk melewati audit; perbaiki allowlist di `tools/check_text_encoding.py`.
 
 ---
 
