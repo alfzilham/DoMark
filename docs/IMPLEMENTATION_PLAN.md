@@ -2509,6 +2509,127 @@ controller.
 diperiksa, dan membukanya butuh inspeksi `_retune()` yang tidak
 dilakukan hari ini.
 
+#### 5. SEMANTIKA MANIFEST - membatalkan pembacaan bagian 4
+
+Terbukti di host, 8 dari 8 commit. `commit()` berurutan:
+
+```
+_commit_inner()   -> manifest ditulis   <- interval & write_ms DIBACA
+writes += 1
+_write_ms += durasi commit INI
+_retune()         -> interval berubah DI SINI
+```
+
+##### Yang terbukti
+
+| Klaim | Bukti |
+|---|---|
+| `manifest_interval` == interval **SEBELUM** commit | 8 dari 8 |
+| `manifest_write_ms` == kumulatif **SEBELUM** commit | 8 dari 8 |
+
+##### Dua akibat yang membatalkan inference sebelumnya
+
+1. **Manifest tidak pernah memuat hasil `_retune()`.** Jadi tidak
+   ada kontradiksi pada sampel 90,95 ms yang `interval`-nya 6: itu
+   nilai yang berlaku saat commit itu terjadi, bukan sesudahnya.
+2. **`write_ms` di manifest TIDAK termasuk durasi commit yang
+   menulisnya.** Pada manifest dengan C commit, nilainya jumlah
+   C-1 commit pertama.
+
+##### KONSEKUENSI KE BAGIAN 4 - ini yang membatalkan satu inferensi
+
+Angka 37,87 sampai 90,95 itu **jumlah kumulatif C-1 commit
+pertama**, BUKAN biaya per-commit.
+
+#### 6. PERTANYAAN TERBUKA #1 - JAWAB: NOISE TIDAK MENGGESER KEPUTUSAN
+
+Enam run `sizing_x12.pdf` di host, tanpa kill:
+
+| run | commit | interval akhir | write_ms |
+|---|---|---|---|
+| 1 | 9 | 8 | 62,61 |
+| 2 | 9 | 8 | 58,41 |
+| 3 | 9 | 8 | 59,13 |
+| 4 | 9 | 8 | 55,67 |
+| 5 | 9 | 8 | 54,76 |
+| 6 | 9 | 8 | 61,28 |
+
+Noise host: min 54,76, median 58,77, maks 62,61 = **13,4%**.
+
+Dan **lintasan interval identik di 6 dari 6 run**:
+
+```
+1, 2, 4, 8, 8, 8, 8, 8, 8
+```
+
+Jadi noise **tidak pernah** menggeser keputusan controller pada
+fixture ini. Itu menjawab pertanyaan #1 untuk separuh: noise itu
+ada, tapi tidak masuk ke keputusan.
+
+**BATAS BUKTI INI - jangan dilewati:**
+
+- Noise host 13,4% lebih kecil dari noise perangkat 23,6%. Angka
+  perangkat belum diuji dengan run berulang, jadi belum diketahui
+  apakah ia menggeser keputusan.
+- Run host BERAKHIR di interval 8 dari cap 12 - yaitu titik tetap
+  yang BELUM jenuh. Situasi perangkat berbeda: interval sudah
+  JENUH di cap. Untuk sementara,argumen yang paling kuat adalah
+  bahwa pembatas yang sudah jenuh tidak bisa digeser ke arah mana
+  pun - tapi itu argumen, bukan pengukuran.
+
+Jadi statusnya: **terjawab untuk host, masih terbuka untuk
+perangkat**. Jawaban perangkatnya murah sekarang - blokirnya
+sudah hilang lewat nomor 7.
+
+#### 7. RUN PENUH TANPA KILL - blokir kill di titik terakhir hilang
+
+Terukur di host, tanpa kill sama sekali:
+
+| fixture | byte | commit | interval | write_ms host |
+|---|---|---|---|---|
+| sizing_x1 | 19.907 | 8 | 1 | 49,43 |
+| sizing_x5 | 34.928 | 9 | 5 | 74,07 |
+| sizing_x12 | 61.423 | 9 | 12 | 112,23 |
+| sizing_x25 | 110.629 | 8 | 25 | 100,02 |
+| **sizing_x50** | 205.589 | 8 | **50** | **136,08** |
+
+`sizing_x50` sudah cukup besar. Proyeksi ke perangkat dengan
+faktor 3,3 yang diwarisi dari keputusan PPTX = **449 ms**, jauh
+melewati N.
+
+**Kill tidak perlu mendarat di titik akhir.** Di titik mana pun
+commit sudah menumpuk melewati N. Ini menghapus blokir "butuh
+kill di titik terakhir" tanpa memakai kuota.
+
+#### 8. YANG MENGIKAT ADALAH PLAFON `cap`, BUKAN HIGH WATER
+
+| fixture | total | cap | interval tertinggi |
+|---|---|---|---|
+| sizing_x1 | 8 | 8 | 1 |
+| sizing_x5 | 40 | 5 | 2 |
+| sizing_x12 | 96 | 12 | **12 = cap** |
+| sizing_x25 | 200 | 25 | **25 = cap** |
+| sizing_x50 | 400 | 50 | **50 = cap** |
+
+Di setiap fixture besar, interval menyentuh plafon `total // 8`.
+Di perangkat: `element_total` 48 -> **cap 6**, dan kelima
+manifest mencatat `interval: 6` - persis cap.
+
+Jadi pembatas yang aktif adalah **`cap`**, bukan
+`_WRITE_HIGH_WATER`. Kenaikan high water tidak mengubah apa yang
+terjadi, karena `min(interval * 2, cap)` sudah menjepit hasilnya
+sebelum high water sempat berperan. Yang terjadi hanyalah
+interval naik lebih lambat, jadi lebih banyak commit, jadi
+`write_ms` **naik** - arah yang berlawanan dengan yang diinginkan.
+
+Karena itu kenaikan `_WRITE_HIGH_WATER` **tidak dilakukan**: itu
+perubahan produksi yang tidak akan mencapai tujuannya, dengan test
+yang harus di-hardcode ulang.
+
+**Lever yang benar adalah `cap`.** Dan plan ini sendiri menyebut
+cap itu yang menjaga kegunaan resume, jadi menurunkannya adalah
+keputusan produk yang lebih besar - bukan tweak teknis.
+
 #### Masalah yang lebih dalam: anggaran atas metrik bising menghasilkan perilaku erratic
 
 `_retune()` membandingkan `_write_ms` kumulatif terhadap N. Kalau
