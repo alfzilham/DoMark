@@ -2386,17 +2386,128 @@ yang sangat lebar.
 
 Dan inilah kenapa ini belum bisa disebut noise maupun pola: **dua sampel
 bukan distribusi.** Kita punya rentang 3x dari dua titik. Menyebutnya
-"noise" sebelum mengukur sebarannya samaanyi dengan menyebutnya
+"noise" sebelum mengukur sebarannya sama dengan menyebutnya
 "pola" - keduanya klaim yang belum didukung data.
 
 #### 3. N = 100 ms belum boleh dikunci
 
 Langsung mengikuti nomor 2. Nilai 100 ms sekarang adalah **nilai kerja**,
 dan pada perangkat ia hampir habis dalam 3 commit. Menguncinya berarti
-mengunci controller ke angka yang belum pernah diukurdistribution-nya.
+mengunci controller ke angka yang belum pernah diukur distribusinya.
 
-Yang sudah dit boldly di docstring: nilai ini ada untuk membuat aturan
+Yang sudah dit-bold di docstring: nilai ini ada untuk membuat aturan
 dapat diuji, bukan karena sudah benar.
+
+#### 4. PENGUKURAN 2026-10-04 - 5 sampel kill di perangkat
+
+Fixture `resume_proof_tables.pdf` (48 elemen, 646.461 B). Watcher
+`spike/kill_watch.py`, self-test 17/17, **5 trigger, 5 kill, 0 miss**,
+0 kuota terpakai. Semua trigger menunjukkan proses benar-benar mati
+setelah `am force-stop`.
+
+##### TERUKUR
+
+| | |
+|---|---|
+| min | 37,87 ms |
+| median | 54,03 ms |
+| maks | 90,95 ms |
+| rata-rata | 58,32 ms |
+| rentang | 53,08 ms |
+
+Data mentah per sampel:
+
+| folder | write_ms | work_ms | committed | interval | byte |
+|---|---|---|---|---|---|
+| jmuteqq43-1 | 48,00 | 1186,8 | 12 | 6 | 8.199 |
+| jmuter3mu-1 | 37,87 | 1033,8 | 6 | 6 | 4.166 |
+| jmutere08-1 | 60,75 | 1031,5 | 12 | 6 | 8.199 |
+| jmuterpbl-1 | 54,03 | 1001,8 | 12 | 6 | 8.199 |
+| jmutes26i-1 | 90,95 | 1904,9 | 30 | 6 | 21.540 |
+
+`interval` = **6 di kelima sampel**. Controller sampai ke keputusan
+yang sama setiap kali.
+
+0 dari 5 melewati N = 100,0 ms. **1 dari 5** melewati high water 80,0 ms.
+
+##### Angka mentah itu MENYESATKAN, dan itu justru yang paling penting
+
+Rasio maks/min mentah **2,40x** - tapi angka itu mencampur dua hal
+berbeda: **seberapa banyak yang ditulis** dengan **seberapa bising
+penulisannya**. `committed` bervariasi 6 sampai 30, jadi byte bervariasi
+4x lipat. Membandingkan `write_ms` mentah di antara kelima sampel
+menyamakan apel dengan jeruk.
+
+Pada grup dengan byte **identik** (8.199 B, n=3): 48,00 / 54,03 / 60,75
+
+> **Noise sejati = 12,75 ms, yaitu 23,6% dari median.**
+
+Jadi noise sebenarnya sekitar 24%, bukan 2,40x. Dan `write_ms` jelas
+mengikuti ukuran: 4.166 B -> 37,87 ms; 8.199 B -> 54,03 ms;
+21.540 B -> 90,95 ms.
+
+##### EKSTRAPOLASI - BUKAN PENGUKURAN
+
+Diturunkan dari 3 titik. Arahnya penting, nilainya tidak:
+
+| | |
+|---|---|
+| Untuk mencapai 100 ms | ~24.500 B |
+| Kalau 48 elemen semua ter-commit | ~34.500 B |
+| `write_ms` di titik itu | ~130 ms |
+
+##### "0 dari 5 melewati N" BUKAN bukti bahwa N = 100 aman
+
+Ini penolakan yang paling berharga dari pengukuran ini, jadi ditulis
+dengan tegas.
+
+Commit terbesar yang berhasil tertangkap = **30 elemen**. Kita **tidak
+pernah menulis cukup untuk mendekati N.** Sampelnya **TERCENSORED oleh
+titik kill**: metrik diukur pada jumlah byte yang kebetulan tertulis
+sebelum proses dibunuh, bukan pada jumlah yang akan ditulis.
+
+Kalau hanya melaporkan "0 dari 5, aman", keputusan produknya akan salah
+- arah ektrapolasinya justru ke sebaliknya: satu run PENUH akan
+melewati N.
+
+##### Pertanyaan terbuka #1 - TERJAWAB SEBAGIAN
+
+**Tertutup:** noise itu ADA, dan sekitar 24% pada ukuran tetap. Cukup
+untuk membuat controller mengikat atau melonggarkan secara acak.
+
+**MASIH TERBUKA:** apakah 24% itu cukup untuk mengunci N, atau perlu
+lebih banyak sampel **pada ukuran yang sama**. n=3 belum cukup untuk
+membedakan noise dari pola, dan itu perbedaan yang menentukan
+apakah N bisa dikunci apa pun.
+
+##### PERTANYAAN TERBUKA BARU - belum dijawab, dan tidak boleh dijawab sendiri
+
+**N = 100 mungkin terlalu sempit untuk perangkat ini pada fixture ini**,
+karena `write_ms` proporsional terhadap byte dan run penuh menulis
+sekitar 60% lebih banyak dari sampel terbesar yang tertangkap.
+
+Jawabannya hanya bisa didapat dari **SATU run yang benar-benar penuh** -
+yaitu kill di titik TERAKHIR, setelah semua halaman ter-commit.
+
+- Itu doable dengan watcher (kill terakhir).
+- Hanya **SEKALI per hari**.
+- Memerlukan kuota 0 kalau kill-nya berhasil.
+- **Kalau run penuh itu melewati N, itu BUKAN kegagalan controller.**
+  Itu jawaban bahwa N memang perlu dinaikkan.
+
+##### CATAT JUJUR - belum diperiksa, dan sengaja tidak diperiksa sekarang
+
+Sampel `jmutes26i-1` = 90,95 ms **melewati high water 80 ms**, tapi
+`interval` di manifest tetap **6**.
+
+Kemungkinannya: `interval` yang tercatat di manifest adalah interval
+yang sedang berlaku saat commit, bukan hasil `_retune()` setelahnya.
+Kalau begitu, manifest tidak bisa dipakai untuk membaca keputusan
+controller.
+
+**Ini ditulis sebagai pertanyaan terbuka, bukan kesimpulan.** Belum
+diperiksa, dan membukanya butuh inspeksi `_retune()` yang tidak
+dilakukan hari ini.
 
 #### Masalah yang lebih dalam: anggaran atas metrik bising menghasilkan perilaku erratic
 
