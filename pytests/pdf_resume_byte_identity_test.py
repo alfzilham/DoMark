@@ -13,9 +13,24 @@ process death - and it is injected as a `BaseException`, because
 `pdf_conv` wraps per-page work in `except Exception` and any ordinary
 exception would be swallowed and the "crash" would silently continue.
 
-Comparison is on the FINAL OUTPUT BYTES from `build_output`, not on the
-markdown. A resume that loses one image byte still produces correct
-markdown, so comparing markdown alone would pass on broken code.
+Comparison is on the FULL byte payload returned by `build_output` - in
+memory, not a file read back from disk. Which bytes those are depends on
+the output kind, and only one of the three fixtures produces an archive:
+
+    resume_proof_tables.pdf   md    33,352 byte    0 assets
+    resume_proof_text.pdf     md    38,448 byte    0 assets
+    resume_proof_images.pdf   zip   2,263,979 byte 55 assets
+
+An earlier version of this docstring said "not on the markdown". That was
+wrong: two of the three fixtures DO compare markdown, because a PDF with
+no extractable images converts to markdown. The argument below still
+holds, but only for the third fixture, so it is stated where it applies:
+
+  For the archive fixture, a resume that loses one image byte still
+  produces correct markdown, so comparing markdown alone would pass on
+  broken code. Two of the three fixtures cannot catch that class of bug
+  at all, because their output has no image payload to lose. Only
+  resume_proof_images.pdf covers it.
 
 WHAT THIS GATE DOES NOT PROVE
 -----------------------------
