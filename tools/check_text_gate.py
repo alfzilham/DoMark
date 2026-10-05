@@ -170,8 +170,16 @@ MARKER = "# gate-memin-self"
 # kelonggaran: gate akan menolak jalan kalau salah satu tidak ada.
 # Itu membuat daftar exclusion tidak bisa diperbesar diam-diam.
 MARKER_HARUS_ADA_DI = (
+    # Daftar kata korup kelas 1, sebagai data yang harus ditulis literal.
     "tools/check_text_gate.py",
+    # Menanam kata korup dengan sengaja, untuk menguji gate.
     "tools/tests/check_text_gate_sabotage.py",
+    # Menanam kata korup di berkas LAIN untuk membuktikan gate masih
+    # menangkap. Dulu uji ini hidup di folder sementara sistem - di luar
+    # repo, jadi tidak ada yang bisa mereviewnya atau mewajibkannya
+    # memulihkan working tree yang ia rusak. Sekarang ia di repo, dengan
+    # pemulihan yang diverifikasi hash.
+    "tools/tests/test_gate_exclusion_holes.py",
 )
 
 
@@ -265,6 +273,40 @@ SKIP_BUKAN_UTF8 = True
 # Dilaporkan di akhir supaya "hijau" tidak berarti "hijau tanpa
 # melihat beberapa berkas" - itu perbedaan yang harus terlihat.
 DILEWATI_BUKAN_UTF8 = []
+
+# Berkas yang BELUM di-commit, jadi tidak terlihat oleh `git ls-files`.
+#
+# Ini celah nyata dan ditemukan waktu menambahkan berkas tes baru: gate
+# keluar exit 2 dengan "berkas wajib tidak punya marker" untuk berkas
+# yang marker-nya ADA, hanya karena berkas itu belum di-commit. Sumber
+# masalahnya bukan marker - `git ls-files` hanya mengembalikan berkas
+# tracked, jadi seluruh repo yang belum di-commit tidak pernah dipindai
+# sama sekali.
+#
+# Gate TIDAK ikut memindai berkas untracked. Memindai semuanya akan
+# membuat gate tergantung pada keadaan Lokal yang tidak direview, dan
+# hasil PR bisa berbeda dari hasil lokal. Yang dilakukan di sini hanya
+# DILAPORKAN, supaya "hijau" tidak menyembunyikan fact bahwa ada isi
+# repo yang belum pernah diperiksa.
+DILEWATI_UNTRACKED = []
+
+
+def berkas_untrack():
+    """Daftar berkas yang ada di working tree tapi belum di-commit."""
+    import subprocess
+    try:
+        proc = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=all"],
+            cwd=ROOT, capture_output=True, text=True)
+    except (OSError, ValueError):
+        return []
+    if proc.returncode != 0:
+        return []
+    out = []
+    for baris in proc.stdout.splitlines():
+        if baris.startswith("?? "):
+            out.append(baris[3:].strip())
+    return sorted(out)
 
 
 # Berkas ini mendeklarasikan dirinya sendiri: KORUP_TERAMATI ada DI
@@ -459,6 +501,17 @@ def main(argv):
         print("Dilewati karena bukan UTF-8 (bukan berkas teks): %d"
               % len(DILEWATI_BUKAN_UTF8))
         for p, _alasan in DILEWATI_BUKAN_UTF8[:10]:
+            print("   %s" % p)
+        print("")
+
+    belum = berkas_untrack()
+    if belum:
+        print("BELUM DIPERIKSA - berkas ada tapi belum di-commit: %d"
+              % len(belum))
+        print("  `git ls-files` hanya melihat berkas tracked, jadi isi")
+        print("  berkas ini BELUM pernah diperiksa gate. Jalankan gate lagi")
+        print("  setelah di-commit kalau ini sudah jadi bagian repo.")
+        for p in belum[:10]:
             print("   %s" % p)
         print("")
 
