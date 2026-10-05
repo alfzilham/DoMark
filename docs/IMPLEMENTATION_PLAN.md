@@ -2633,6 +2633,90 @@ lambat. Itu harga yang harus diukur, bukan diasumsikan.
 dari pilihan ini yang boleh dikerjakan hari ini: semuanya butuh
 pengukuran ulang pada N yang akan dipakai.
 
+### GERBANG TEKS KORUP: DARI INVENTARISASI MENJADI GERBANG
+
+#### 1. Gap yang ditutup
+
+`tools/scan_text_corruption.py` sudah ada dan **tidak pernah dipakai
+sebagai gerbang**. Ia hanya inventarisasi: 2.082 kandidat yang
+hampir semuanya kata sah. Perbedaannya bukan kekuatan - keduanya
+memakai pemindaian yang sama. Perbedaannya pada **siapa yang deciding**.
+
+Inventory/report dipakai manusia yang memutuskan. Gerbang dipakai
+skrip yang menolak. Kalau hanya ada inventarisasi, spec KIRIM pertama
+yang butuh pemeriksaan ini akan lolos karena tidak ada yang membacanya -
+dan spec itu sendiri sudah membawa 4 baris CJK plus 2 kata korup yang
+hanya ditemukan karena saya membacanya.
+
+Gerbangnya sekarang `tools/check_text_gate.py`. Semua PR yang KIRIM
+buka harus lewat dia lebih dulu; lihat spec `3.1`.
+
+#### 2. Dua pendekatan yang diukur dan DIBUANG
+
+Ini yang membuat gerbang ini jujur, jadi tidak disembunyikan:
+
+| pendekatan | hasil | nasib |
+| --- | --- | --- |
+| kata muncul sekali | 2.082 kandidat | dibuang |
+| jarak edit ke kata sering | 715 dari 2.083, **34,3%** | dibuang |
+| pola struktural di repo | 34.378 | dibuang |
+| pola struktural di prosa | 164 | dibuang |
+
+Semua yang tersisa di 2.082 kandidat itu kata Indonesia atau Inggris
+yang sah: `keputusan`, `dipakai`, `yaitu`, `sehingga`, `alasannya`.
+Semua yang tersisa di 715 kata "dekat" itu juga sah: `compiler` ke
+`compile`, `dibanggil` ke `dipanggil`, `vector` ke `vektor`, `48x48dp`
+ke `x86_64`.
+
+Gerbang dengan 164 false positive akan diisi allowlist sampai
+allowlist jadi lebih besar dari daftar temuannya. Setelah itu gerbang
+berhenti memeriksa apa pun sambil tetap terlihat hijau - lebih
+berbahaya dari tidak ada gerbang, karena ia memberi rasa aman yang
+tidak ia miliki.
+
+Jadi kelas 2 di gerbang **kosong**, dan itu keputusan terukur, bukan
+kelalaian.
+
+#### 3. Batas gerbang, dinyatakan terbuka
+
+Gerbang menangkap **YANG PERNAH TERJADI**. Daftar kelas 1 berisi
+7 kesaksian, bukan kamus. Deteksi yang mungkin terjadi butuh kamus
+Bahasa Indonesia; dua pendekatan tanpa kamus sudah dicoba dan
+keduanya gagal terukur.
+
+Batas kedua yang tidak boleh disembunyikan: kata korup yang **glued
+ke kata lain di sebelah kirinya** akan lolos. Batas eksplisit
+meyakini bahwa huruf di sebelah kiri itu bagian dari kata yang sedang
+dicarikan, jadi kata korup yang menempel pada kata lain tidak akan
+tertangkap. Bentuk spesifiknya tercatat di `tools/check_text_gate.py`;
+di sini sengaja tidak ditulis ulang, karena menuliskannya akan membuat
+gerbang menuduh dokumentasinya sendiri. Itu konsekuensi jujur dari
+tidak adanya kamus, dan lebih baik dicatat daripada ditutupi
+ekspektasi palsu.
+
+#### 4. Kata yang saya catat salah sejak awal
+
+Plan ini sejak awal menyebut kata korup di `checkpoint.py` dengan
+ejaan yang salah: 8 huruf, bukan 9. Bentuk sebenarnya diverifikasi
+dari `git show 96e743a^` - ada huruf tambahan di tengahnya, sehingga
+kata itu 9 huruf.
+
+Kesalahannya tidak sedikit: gerbang yang saya bangun mencari kata
+yang **tidak pernah ada di repo mana pun**, jadi ia tidak bisa
+menangkap apa pun, dan semua kontrol negatif yang saya tulis ikut
+hijau karena menguji hal yang salah. Yang membuat ini bertahan begitu
+lama adalah gate itu sendiri terlihat sangat meyakinkan: pola regex
+saya buat eksplisit, lengkap dengan batas kata yang benar, dan
+`re.search` menghasilkan `False` untuk pola yang wajib cocok -
+tanda yang jelas ada yang salah, tapi saya membaca itu sebagai
+instrument yang tidak bisa dipercaya, bukan sebagai target yang salah.
+
+Yang benar-benar memperbaiki: batas kata diganti operasi string
+biasa, yang diuji 15 kasus dan benar 15 kali. Tidak ada regex
+lookaround di gerbang sekarang. Selain benar, ini juga menutup kelas
+kegagalan yang sempat muncul: `.pyc` yang usang membuat gerbang
+memakai hasil lama tanpa complaint, dan `-B` hanya mencegah
+penulisan, bukan pembacaan.
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk

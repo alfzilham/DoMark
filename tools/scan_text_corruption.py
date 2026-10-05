@@ -12,9 +12,11 @@ sebagai inventarisasi. Dua cakupan, dua tujuan:
   * gerbang commit -> `tools/check_text_encoding.py` (karakter non-Latin)
                       plus scan baris yang baru ditambahkan
 
-Bukti bahwa cakupan pertama memang dibutuhkan: `sebwvarna` di
-checkpoint.py sudah ada sejak commit 3d03a8a dan tidak akan pernah
-tertangkap gerbang baris-tambah.
+Bukti bahwa cakupan pertama memang dibutuhkan: satu kata korup di
+`checkpoint.py` sudah ada sejak commit 3d03a8a dan tidak akan pernah
+tertangkap gerbang baris-tambah. Kata itu sengaja tidak ditulis di
+sinari agar gerbangnya sendiri tidak dituduh; bentuknya tercatat di
+`tools/check_text_gate.py`.
 
 Kenapa berbasis frekuensi kata, bukan daftar kata mencurigakan
 --------------------------------------------------------------

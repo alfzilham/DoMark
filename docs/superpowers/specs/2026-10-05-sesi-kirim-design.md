@@ -125,7 +125,44 @@ Melaporkan lalu berhenti lebih lambat dan lebih buruk. Commit yang
 bercampur bisa dirapikan manual dalam satu menit. Commit yang sudah
 di-pick dengan message yang kehilangan konteks tidak bisa dipulihkan.
 
-### 3.2 Bentuk laporan KILANG
+### 3.2 Gerbang teks korup: KIRIM tidak boleh membuka PR tanpa dia
+
+Sebelum membuka PR, KIRIM menjalankan gerbang ini pada **setiap berkas
+yang disentuh commit itu**:
+
+```
+python tools/check_text_gate.py <berkas>
+```
+
+Kalau keluarannya bukan 0, **KIRIM tidak membuka PR** dan melaporkannya
+sebagai temuan, bukan membuka PR dengan catatan.
+
+Alasannya bukan formalitas. Spec ini sendiri - dokumen yang sedang Anda
+baca - sempat membawa 4 baris CJK dan 2 kata korup. Semuanya saya
+temukan karena saya membacanya. Pemeriksaan yang bergantung pada
+ketelitian pembaca akan lolos pada PR pertama yang tidak dibaca, dan
+itulah syarat yang harus dipenuhi sebelum KIRIM boleh ada.
+
+Gerbang ini menangkap kata Latin yang korup, yang buta bagi audit
+karakter non-Latin yang sudah ada.
+
+**Batas gerbang ini dinyatakan terbuka, dan batasnya ikut ke dalam
+laporan PR:** daftar kelas 1 berisi 7 kesaksian, bukan kamus. Gerbang
+menangkap **yang pernah terjadi**, bukan yang mungkin terjadi. Dan kata
+korup yang menempel ke kata lain di sebelah kirinya akan lolos. Kalau
+PR ini dibaca orang, batas itu yang perlu diketahui lebih dahulu.
+
+Dua pendekatan lain sudah diuji dan dibuang karena gagal terukur.
+Kata yang muncul sekali memberi 2.082 kandidat; jarak edit ke kata yang
+sering dipakai memberi 715 dari 2.083 kata dengan false positive 34,3%.
+Sisanya kata sah: `compiler` ke `compile`, `dibanggil` ke `dipanggil`,
+`vector` ke `vektor`. Gerbang dengan ratusan false positive akan diisi
+allowlist sampai allowlist jadi lebih besar dari daftar temuannya, dan
+setelah itu ia berhenti memeriksa apa pun sambil tetap terlihat hijau -
+lebih berbahaya dari tidak ada gerbang, karena memberi rasa aman yang
+tidak ia miliki.
+
+### 3.3 Bentuk laporan KILANG
 
 Format yang berlaku tidak berubah, lengkap di `AGENTS.md`:
 `STATUS` / `HASIL` / `KEPUTUSAN TEKNIS BARU` / `BLOCKER` / `NEXT`.
