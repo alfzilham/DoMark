@@ -187,7 +187,7 @@ def bagian_3_preflight_menolak_tree_kotor():
 
         # 3b. tree kotor -> preflight HARUS menolak
         with io.open(korban, "wb") as fh:
-            fh.write(raw + bNL.encode() + b"baris tambahan dari kontrol 3b")
+            fh.write(raw + NL.encode() + b"baris tambahan dari kontrol 3b")
         try:
             G.preflight("kontrol-kotor")
             cek("3b tree kotor -> TreeKotor", False,
@@ -207,25 +207,48 @@ def bagian_3_preflight_menolak_tree_kotor():
 
 
 # --------------------------------------------------------------- bagian 4
-def bagian_4_pulih_dan_kunci_menolak():
-    """Meny liberallykan damaging test tanpa preflight harus gagalkan."""
+def bagian_4_umbreling_bisa_menangkap_damage():
+    """Buktikan instrumennya bisa gagal SEBELUM dipakai percaya.
+
+    Bagian 6 membandingkan sidik jari repo sebelum dan sesudah menjalankan
+    sabotage test. Perbandingan seperti itu tidak berarti apa-apa kalau ia
+    tidak pernah menemukan damage - ia akan selalu hijau, sama persis
+    dengan kejadian aslinya yang tidak terlihat.
+
+    Jadi di sini sengaja dibikin damage yang TIDAK dipulihkan, lalu
+    pemeriksaan yang sama dijalankan. Kalau pemeriksaan ini tetap hijau,
+    bagian 6 tidak berarti apa-apa dan harus ditulis ulang.
+    """
     print("")
-    print("BAGIAN 4 - damaging test wajib lewat preflight")
+    print("BAGIAN 4 - apakah sidik jari repo benar-benar bisa gagal")
 
-    target = os.path.join(REPO, "tools", "tests", "_guard_probe4.tmp")
+    korban = os.path.join(REPO, "AGENTS.md")
+    raw, h0 = G.baca_dan_hash(korban)
     try:
-        with io.open(target, "wb") as fh:
-            fh.write(b"baseline 4")
-
-        # 4a. varian yang MEMANGGI preflight: tree harus bersih dulu.
-        # Disini tree bisa saja sudahotor dari bagian sebelumnya, jadi
-        # ini diuji sebagai: preflight tidak bisa dilewati diam-diam.
-        status_sekarang = G.status_porcelain()
-        cek("4a status porchelain terbaca dan bisa dibandingkan",
-            isinstance(status_sekarang, str), repr(status_sekarang)[:120])
+        sebelum, _ = sidik_jari_repo()
+        # Damage yang disengaja, tidak dipulihkan oleh si perusak.
+        with io.open(korban, "wb") as fh:
+            fh.write(raw + NL.encode()
+                     + b"damage yang disengaja oleh bagian 4")
+        sesudah, _ = sidik_jari_repo()
+        berubah = sorted(k for k in sebelum
+                         if sebelum[k] != sesudah.get(k, "<hilang>"))
+        cek("4a damage terdeteksi oleh sidik jari repo", bool(berubah),
+            "sidik jari tidak berubah padahal isi berkas berubah - "
+            "instrumen buta, bagian 6 tidak berarti apa pun")
+        cek("4b dan berkas yang terdeteksi memang AGENTS.md",
+            berubah == ["AGENTS.md"], "terdeteksi: %r" % (berubah[:4],))
     finally:
-        if os.path.exists(target):
-            os.remove(target)
+        G.pulih_terverifikasi(korban, raw, h0, "kontrol-4")
+
+    # Setelah dipulihkan, sidik jari harus kembali sama. Kalau tidak,
+    # pemeriksaan di atas hanya bisa melaporkan damage, tidak bisa
+    # melaporkan bahwa pemulihannya berhasil.
+    pulih, status_pulih = sidik_jari_repo()
+    cek("4c setelah dipulihkan, sidik jari kembali sama",
+        pulih == sebelum, "masih berbeda")
+    cek("4d git status bersih setelah pemulihan",
+        not status_pulih.strip(), status_pulih.strip()[:200])
 
 
 # --------------------------------------------------------------- bagian 5
@@ -235,7 +258,10 @@ def daftar_sabotage_test():
     Daftar manual akan usang, dan usangnya tidak terlihat: berkas baru
     tidak akan pernah ikut diuji.
     """
-    pola = re.compile(r"(sabotage|_pulih_)", re.IGNORECASE)
+    # `exclusion_holes` ikut masuk meskipun namanya bukan sabotage: berkas itu
+    # mengubah gate DI DALAM repo, jadi justru yang paling perlu
+    # dipantau oleh bagian umbrella ini.
+    pola = re.compile(r"(sabotage|_pulih_|exclusion_holes)", re.IGNORECASE)
     hasil = []
     for sub in ("tools", "pytests", "spike"):
         for dirpath, dirnames, filenames in os.walk(os.path.join(REPO, sub)):
@@ -327,7 +353,7 @@ def main():
     bagian_1_pulih_terverifikasi_menolak_kebohongan()
     bagian_2_konteks_memulihkan()
     bagian_3_preflight_menolak_tree_kotor()
-    bagian_4_pulih_dan_kunci_menolak()
+    bagian_4_umbreling_bisa_menangkap_damage()
     bagian_6_umbreling_semua_sabotage_test()
     print("")
     if FAILS:
