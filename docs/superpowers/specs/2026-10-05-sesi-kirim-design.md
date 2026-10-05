@@ -219,6 +219,26 @@ lewat langkah 4.1 dan 4.2 lebih dulu, dan bisa gugur seluruhnya.
 | reopen PPTX | apakah sudah diputuskan |
 | 2.060 kandidat teks korup | apakah inventarisinya sudah ada di repo |
 
+### 4.3a Keadaan repo GitHub saat ini
+
+Diverifikasi dengan `gh` yang sudah terautentikasi ke
+`alfzilham/DoMark-Mobile`:
+
+```
+gh pr list     -> 0 PR
+gh issue list  -> 0 issue
+branch         -> main
+remote         -> https://github.com/alfzilham/DoMark-Mobile
+```
+
+Kedua kuadran kosong itu **diverifikasi ada**, bukan gagal dibuat.
+Yang berbeda adalah sekarang kita tahu isinya kosong karena memang belum
+ada, bukan karena perintahnya gagal dan hasilnya tidak terlihat.
+
+Konsekuensi untuk bagian 4: daftar kandidat di 4.3 adalah seluruh isi
+kuadran issue yang akan diisi. Kalau suatu saat `gh issue list`
+menampilkan isi, daftar itu sudah usang dan harus dibaca ulang.
+
 ### 4.4 Issue N-provisional dibuat setelah pengukuran selesai
 
 Ini dicatat eksplisit karena mudah terbalik.
@@ -301,20 +321,42 @@ Alasannya: tidak ada yang menriage. Label prioritas pada repo dengan
 satu orang adalah field yang tidak pernah dibaca dan tidak pernah diisi.
 Yang benar-benar dipakai orang, bukan yang field-nya lengkap.
 
-### 5.4 Proteksi main
+### 5.4 Proteksi `main`: TIDAK TERSEDIA DI SINI
+
+Ini keadaan nyata, bukan permintaan:
 
 ```
-require pull request   AKTIF
-require approvals      TIDAK
+$ gh api repos/alfzilham/DoMark-Mobile/branches/main/protection
+gh: Upgrade to GitHub Pro or make this repository public to enable this
+feature. (HTTP 403)
 ```
 
-`require approvals` harus TIDAK. User satu-satunya yang merge, dan
-GitHub tidak menghitung self-approval, jadi kalau `require approvals`
-aktif, PR-nya sendiri terkunci dan tidak akan pernah bisa di-merge.
-Itu bukan proteksi, itu kebuntuan.
+Repo privat, akun free. GitHub mengunci branch protection untuk
+kombinasi itu: fiturnya di balik paywall, bukan token yang kurang dan
+bukan izin yang kurang. Tidak bisa diselesaikan dari sisi klien.
 
-`require pull request` tetap AKTIF karena itu memang bekerja: mencegah
-push langsung ke `main`, yang persis hal yang KIRIM lakukan.
+Jadi **`require pull request` tidak diaktifkan**, dan spec ini tidak
+berlainan sendiri soal itu. Yang menggantikannya:
+
+**Gerbang PR adalah KONVENSI TERTULIS, bukan constraint teknis.**
+Tidak ada yang membuat GitHub menolak push ke `main`. Yang menahan
+KILANG adalah aturan di `AGENTS.md`: `push` termasuk tindakan KIRIM,
+dan KIRIM tidak berjalan di tengah sesi eksekusi.
+
+Aturan yang bisa dilanggar tanpa sistem yang menolak adalah aturan, dan
+harus diperlakukan seperti itu. Ekspektasi yang salah tentang kekuatan
+sebuah aturan lebih berbahaya daripada tidak punya aturan, karena orang
+berhenti memeriksanya karena merasa sudah dijaga.
+
+**Usulan pre-commit hook - MENUNGGU PERSETUJUAN USER.**
+Belum diimplementasikan. Kalau nanti disetujui, hook-nya memanggil gate
+teks korup dan menolak commit yang tidak bersih. Yang perlu diputuskan
+lebih dulu:
+
+  - apakah pre-commit cukup, atau perlu pre-push untuk gerbang PR
+  - toleransi `--no-verify`, karena kalau ada, hook bisa dilewati
+  - apa yang dilakukan kalau gate keluar 2 (cakupan tidak jelas):
+    blok, atau lewati dengan catatan
 
 ---
 

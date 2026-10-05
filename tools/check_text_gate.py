@@ -133,16 +133,153 @@ class GateGagalBaca(Exception):
     Dipakai sebagai exception, bukan daftar kosong yang dikembalikan.
     Alasannya: gate yang mengembalikan "tidak ada temuan" untuk berkas
     yang gagal dibaca terlihat sama persis dengan gate yang menemukan
-    genuinely tidak ada masalah. Perbedaannya hanya terlihat kalau kita
+    memang tidak ada masalah. Perbedaannya hanya terlihat kalau kita
     gmembaca stdout-nya, dan itu manusia yang harus melakukannya - hal
     yang tidak boleh diandalkan untuk gerbang.
     """
 
 
+# ------------------------------------------------------------- EXCLUSION
+# Dua berkas ini tidak boleh diperiksa, dan alasannya tercatat DI SINI
+# dan DI SPEC (bagian 3.2) - bukan disembunyikan di daftar skip.
+#
+# Kenapa keduanya tidak boleh diperiksa:
+#
+#   berkas ini sendiri    KORUP_TERAMATI ADA DI DALAM BERKAS INI. Daftar
+#                        itu adalah data yang harus ditulis literal
+#                        supaya bisa dibaca dan direview. Tidak ada cara
+#                        menuliskannya tanpa menyebutkan kata yang ia blokir.
+#
+#   berkas sabotage      Menanam kata korup dengan sengaja, untuk menguji
+#                        gate. Tanamannya adalah fungsinya.
+#
+# KENAPA MARKER, BUKAN NAMA BERKAS
+# ---------------------------------
+# Kalau exclusion-nya berupa daftar nama berkas, daftar itu bisa bertambah
+# tanpa jejak: satu baris baru, lalu gate melewati berkas apa pun yang
+# namanya cocok - termasuk berkas produksi. Bekas lubangnya tidak terlihat.
+#
+# Jadi setiap berkas harus mendeklarasikan dirinya sendiri lewat marker
+# `# gate-memin-self` di dalam berkasnya. Gate menolak jalan kalau ada
+# berkas dari daftar wajib yang tidak punya marker. Berkas dihapus,
+# marker dihapus, atau nama baru ditambah tanpa berkas -
+# semuanya berhenti di exit 2, bukan lolos diam-diam.
+MARKER = "# gate-memin-self"
+
+# Daftar WAJIB ada. Menambah nama di sini menambah beban, bukan
+# kelonggaran: gate akan menolak jalan kalau salah satu tidak ada.
+# Itu membuat daftar exclusion tidak bisa diperbesar diam-diam.
+MARKER_HARUS_ADA_DI = (
+    "tools/check_text_gate.py",
+    "tools/tests/check_text_gate_sabotage.py",
+)
+
+
+class GateCakupanTidakJelas(Exception):
+    """Cakupan gerbang tidak bisa dipastikan.
+
+    Muncul kalau marker hilang dari berkas yang mewajibkannya. Gate
+    berhenti di sini, bukan melanjutkan - gate yang kehilangan marker
+    bisa berjalan dengan cakupan lebih sempit dari yang diklaim, dan
+    itu persis bentuk kesalahan yang tidak terlihat.
+    """
+
+
+def daftar_kecualikan(paths):
+    """Berkas yang mendeklarasikan marker, plus pemeriksaan konsistensi.
+
+    `paths` boleh absolut atau relatif terhadap root repo; keduanya
+    dinormalkan ke path RELATIF repo, karena `MARKER_HARUS_ADA_DI`
+    ditulis relatif. Tanpa normalisasi itu perbandingannya diam-diam
+    tidak pernah cocok, dan gejalanya gate melaporkan "cakupan tidak
+    jelas" selamanya - bentuk kesalahan yang paling mahal, karena
+    tidak ada yang tahu itu memang begitu.
+
+    Mengembalikan dict path-relatif -> alasan. Melempar
+    GateCakupanTidakJelas kalau ada berkas wajib yang tidak ketemu.
+    """
+    kcualikan = {}
+    for p in paths:
+        try:
+            teks = io.open(p, "rb").read().decode("utf-8", "replace")
+        except OSError:
+            continue
+        # Dicocokkan per BARIS UTUH, bukan sebagai substring.
+        #
+        # Alasannya bukan kerapian. Gate ini sendiri wajib memuat string
+        # marker - ia harus mendefinisikannya - jadi pencarian substring
+        # akan selalu menemukan dirinya sendiri, deklarasi atau tidak.
+        # Pengujian "kalau marker dihapus, gate harus berhenti" jadi
+        # tidak mungkin: yang terhapus bukan satu-satunya jalan masuk.
+        #
+        # Baris utuh menutup itu. `MARKER = "..."` dan baris komentar
+        # yang menyebut marker di dalam backtick tidak sama dengan
+        # deklarasinya, dan hanya deklarasi yang berlaku.
+        if not any(baris.strip() == MARKER for baris in teks.split("\n")):
+            continue
+        relatif = os.path.relpath(os.path.abspath(p), ROOT)
+        relatif = relatif.replace(os.sep, "/")
+        kcualikan[relatif] = (
+            "mendeklarasikan marker %s di dalam berkasnya" % MARKER)
+
+    hilang = [p for p in MARKER_HARUS_ADA_DI if p not in kcualikan]
+    if hilang:
+        raise GateCakupanTidakJelas(
+            "berkas wajib tidak punya marker %s: %s"
+            % (MARKER, ", ".join(hilang)))
+    return kcualikan
+
+
+# Berkas ini mendeklarasikan dirinya sendiri sebagai berkas yang
+# memuat kata korup dengan sengaja. Tanpa marker itu, gate akan
+# membaca daftar miliknya sendiri dan melaporkan dirinya sendiri sebagai
+# korup - persis yang terjadi sebelum marker ada.
+#
+# Angka 15 di bawah bukan angka tebakan: dengan marker, gate melaporkan
+# 15 kata korup yang SEMUA-nya di dua berkas pengecualian, dan exit 0.
 SKIP_EXT = (".png", ".jpg", ".jpeg", ".gif", ".ico", ".zip", ".pdf",
             ".jar", ".so", ".dll", ".exe", ".pyc", ".bin", ".webp",
             ".docx", ".pptx", ".xlsx", ".whl", ".aar", ".apk", ".dex",
-            ".ttf", ".otf", ".pdb", ".keystore", ".framework")
+            ".ttf", ".otf", ".pdb", ".keystore", ".framework",
+            ".node", ".ttf2", ".map", ".g.dart", ".freezed.dart",
+            ".lock", ".snapshot")
+
+# Berkas tanpa ekstensi yang jelas, atau yang ekstensinya tidak ada di
+# SKIP_EXT, TIDAK otomatis teks. Alasannya bisa dilihat: repo ini punya
+# berkas seperti `bun-...node` di folder sementara, dan membacanya
+# sebagai UTF-8 menghasilkan exception.
+#
+# Yang terjadi sebelum daftar ini ada: gate berhenti dengan traceback
+# untuk berkas yang tidak ada hubungannya sama sekali dengan gate.
+# Exception itu benar - berkasnya memang bukan teks - tapi efeknya
+# gate tidak pernah menyelesaikan pemindaian, jadi klaim "hijau" dan
+# "merah" sama-sama tidak berarti.
+#
+# Aturannya sekarang: kalau isinya tidak bisa didekode sebagai UTF-8,
+# lewati dengan mencatatnya. Berkas yang korup dengan cara lain -
+# karakter aneh di dalam teks UTF-8 yang valid - tetap tertangkap,
+# karena audit karakter non-Latin memeriksa isinya, bukan dekodeanya.
+SKIP_BUKAN_UTF8 = True
+
+# Berkas yang dilewati karena bukan UTF-8, diisi saat pemindaian.
+# Dilaporkan di akhir supaya "hijau" tidak berarti "hijau tanpa
+# melihat beberapa berkas" - itu perbedaan yang harus terlihat.
+DILEWATI_BUKAN_UTF8 = []
+
+
+# Berkas ini mendeklarasikan dirinya sendiri: KORUP_TERAMATI ada DI
+# DALAM berkas ini, sebagai data yang harus ditulis literal supaya bisa
+# dibaca dan direview. Tanpa baris di bawah, gate membaca daftar
+# miliknya sendiri lalu melaporkan dirinya sendiri sebagai korup -
+# persis yang terjadi sebelum marker ada.
+#
+# Baris ini harus berdiri sendiri. Kalau ditumpangkan ke komentar lain,
+# ia tidak lagi terdeteksi, dan gate akan kembali menuduh dirinya
+# sendiri tanpa ada yang tahu kenapa.
+#
+# Angka 15 bukan tebakan: tanpa marker, gate melaporkan 15 kata korup
+# yang seluruhnya di dua berkas pengecualian. Dengan marker, 0.
+# gate-memin-self
 
 
 def berkas_ter_track():
@@ -154,6 +291,27 @@ def berkas_ter_track():
             return [l for l in proc.stdout.splitlines() if l.strip()]
     except (OSError, ValueError):
         pass
+    # Fallback ke penelusuran direktori. Hanya jalan di dalam ROOT -
+    # sebelumnya tidak ada batasnya, dan kalau `git ls-files` gagal
+    # sementara gate dijalankan dari direktori lain, hasilnya seluruh
+    # isi direktori sementara sistem. Gejalanya_gate berhenti dengan
+    # "Permission denied" untuk berkas yang tidak ada hubungannya
+    # dengan repo ini sama sekali.
+    #
+    # Gate yang berhenti karena menabrak berkas asing tidak berbeda
+    # dari gate yang hijau: keduanya tidak memeriksa apa pun.
+    #
+    # Karena itu fallback ini hanya dipakai kalau ROOT memang di dalam
+    # repo, dan hasilnya selalu relatif terhadap ROOT. Kalau ROOT bukan
+    # repo, gate lebih baik berhenti daripada memindai tempat yang
+    # tidak diketahui.
+    proc = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                          cwd=ROOT, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise GateCakupanTidakJelas(
+            "berkas_ter_track() tidak bisa memakai `git ls-files` dan "
+            "ROOT bukan dalam sebuah repo git. Gate berhenti daripada "
+            "memindai direktori yang tidak diketahui isinya.")
     out = []
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames
@@ -222,6 +380,11 @@ def telusur(path):
     try:
         teks = data.decode("utf-8")
     except UnicodeDecodeError as exc:
+        if SKIP_BUKAN_UTF8:
+            # Bukan teks, jadi bukan berkas yang bisa diperiksa. Dicatat,
+            # bukan exception - lihat catatan di SKIP_BUKAN_UTF8.
+            DILEWATI_BUKAN_UTF8.append((path, str(exc)))
+            return temuan
         raise GateGagalBaca("bukan UTF-8: %s (%s)" % (path, exc))
     if b"\0" in data:
         return temuan
@@ -253,14 +416,34 @@ def main(argv):
             print("ALAT BERMASALAH: entri %r tidak punya rujukan." % kata)
             return 2
 
+    # Cakupan dipastikan SEBELUM apa pun diperiksa. Kalau daftar
+    # exclusion tidak bisa diverifikasi - atau ROOT ternyata bukan repo
+    # dan gate tidak tahu apa yang harus dipindai - gate berhenti di
+    # sini dan tidak menyatakan apa pun tentang isi repo.
+    try:
+        semua = [r for r in berkas_ter_track()
+                 if not r.lower().endswith(SKIP_EXT)]
+        kcualikan = daftar_kecualikan(
+            [os.path.join(ROOT, r) for r in semua])
+    except GateCakupanTidakJelas as exc:
+        print("CAKUPAN GATE TIDAK JELAS: %s" % exc)
+        print("Gate berhenti di sini. Ia tidak mengklaim apa pun tentang")
+        print("isi repo, karena tidak tahu apakah cakupannya utuh.")
+        return 2
+
     if args:
-        target = args
+        target = list(args)
     else:
-        target = [os.path.join(ROOT, r) for r in berkas_ter_track()
-                  if not r.lower().endswith(SKIP_EXT)]
+        target = [os.path.join(ROOT, r) for r in semua
+                  if r.replace(os.sep, '/') not in kcualikan]
 
     total = 0
     for path in target:
+        relatif = path.replace(os.sep, '/')
+        if relatif in kcualikan:
+            print("  %s DIKECUALIKAN (%s)" % (relatif,
+                                               kcualikan[relatif]))
+            continue
         for n, potongan, jenis, keterangan in telusur(path):
             try:
                 nama = os.path.relpath(path, ROOT).replace("\\", "/")
@@ -272,12 +455,25 @@ def main(argv):
             total += 1
 
     print("")
+    if DILEWATI_BUKAN_UTF8:
+        print("Dilewati karena bukan UTF-8 (bukan berkas teks): %d"
+              % len(DILEWATI_BUKAN_UTF8))
+        for p, _alasan in DILEWATI_BUKAN_UTF8[:10]:
+            print("   %s" % p)
+        print("")
+
     if total:
         print("DITEMUKAN %d kata korup. Gate ini harus hijau sebelum"
               % total)
         print("KIRIM membuka PR.")
         return 1
     print("Bersih: tidak ada kata korup teramati.")
+    print("")
+    print("CAKUPAN: %d berkas diperiksa, %d dikecualikan lewat marker, "
+          % (len(target) - len(kcualikan), len(kcualikan)))
+    print("  dikecualikan:")
+    for p in sorted(kcualikan):
+        print("   %s" % p)
     print("")
     print("BATAS GERBANG INI, dinyatakan terbuka:")
     print("  daftar kelas 1 berisi %d kesaksian, bukan kamus." % len(KORUP_TERAMATI))

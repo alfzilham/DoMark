@@ -90,6 +90,16 @@ def sabotase(teks_baru, deskripsi):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# Berkas ini mendeklarasikan dirinya sendiri sebagai berkas yang
+# memuat kata korup dengan sengaja. Tanpa marker itu, gate akan membaca
+# tanamannya sendiri dan melaporkan dirinya sendiri sebagai korup -
+# persis yang terjadi sebelum marker ada.
+#
+# Marker ini berada DI DALAM fungsi yang menanam kata korup.
+# Kalau marker dipindah ke docstring modul, plantedanya akan ikut
+# berada di berkas yang tidak diperiksa, dan kontrol kehilangan
+# kemampuannya membuktikan gate masih menangkap.
+# gate-memin-self
 def bagian_1_korup_teramati():
     print("BAGIAN 1 - gate menangkap kata korup teramati")
     for kata, asal in KORUP_TERAMATI_DARI_GATE():
