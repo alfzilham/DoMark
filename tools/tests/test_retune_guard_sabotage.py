@@ -33,16 +33,26 @@ lalu melaporkan hasil yang tidak berarti.
 Empat prasyarat:
 
   1. Jam palsu MAJU, tidak mundur.
-  2. Kegagalan lambat menghasilkan `_write_ms` di atas high water (80 ms),
-     jadi projected-nya sudah cukup untuk MENGGANDUKAN interval.
-  3. Kegagalan cepat menghasilkan `_write_ms` di bawah low water (40 ms),
-     jadi projected-nya sudah cukup untuk MEMANGKAS interval.
+  2. Kegagalan lambat menghasilkan `_write_ms` di atas high water, yaitu
+     `DEFAULT_MAX_WRITE_MS` dikali fraksi high water, jadi projected-nya
+     sudah cukup untuk MENGGANDUKAN interval.
+  3. Kegagalan cepat menghasilkan `_write_ms` di bawah low water, yaitu
+     `DEFAULT_MAX_WRITE_MS` dikali fraksi low water, jadi projected-nya
+     sudah cukup untuk MEMANGKAS interval.
   4. Dengan `writes == 0`, `_projected_write_ms()` mengembalikan
      `_write_ms` - jadi perbandingan ambang punya angka yang hidup, bukan
      nol mati.
 
-Prasyarat 2 dan 3_verify bahwa kedua arah diuji, bukan cuma satu. Kalau
-hanya satu arah, kontrol bisa lolos karena alasan yang salah.
+ANGKA SENGAJA TIDAK DISEBUT DI SINI. Prasyarat 2 dan 3 diuji terhadap
+`DEFAULT_MAX_WRITE_MS` x fraksinya, bukan terhadap angka yang ditulis di
+docstring ini. Alasannya: begitu angka ikut ditulis di sini, ubah `N`
+membuat docstring berbohong sementara test tetap hijau - kelas kesalahan
+yang paling buruk, karena assertion yang lolos tanpa menyatakan apa pun
+yang sebenarnya. Preseden itu sudah terjadi di berkas ini dan sudah
+diperbaiki; angka tidak boleh dikembalikan.
+
+Prasyarat 2 dan 3 memverifikasi bahwa kedua arah diuji, bukan cuma satu.
+Kalau hanya satu arah, kontrol bisa lolos karena alasan yang salah.
 
 ATURAN: tidak ada kode produksi yang tersisa berubah. Sumber dipulihkan
 byte-identik dan diverifikasi dari disk.
