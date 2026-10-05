@@ -81,6 +81,27 @@ def teks(path, isi):
                         "pun untuk dicari"
 
 
+def daftar_kecualikan_dari(keluaran):
+    """Baca daftar berkas pengecualian dari keluaran gate.
+
+    Gate mencetaknya sendiri, jadi yang dibandingkan di sini bukan angka
+    yang kita karang, melainkan apa yang gate memberi tahu dia kecualikan.
+    """
+    baris = keluaran.split(NL)
+    hasil = []
+    mulai = False
+    for l in baris:
+        if l.strip().startswith("dikecualikan:"):
+            mulai = True
+            continue
+        if mulai:
+            if l.startswith("   ") and l.strip():
+                hasil.append(l.strip())
+            else:
+                break
+    return hasil
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="uji_lubang_")
     try:
@@ -145,25 +166,34 @@ def main():
         # Ekspektasi awal saya salah dua kali di bagian ini, dan dua-duanya
         # mengajari hal yang sama: saya mengira yang memberi pengecualian
         # adalah daftar wajib. Yang memberikannya adalah MARKER. Daftar
-        # wajib hanya memastikan dua berkas itu tidak diam-diam kehilangan
-        # statusnya.
+        # Daftar WAJIB ada sengaja dikosongkan. Yang diuji bukan
+        # jumlahnya - angka itu berubah setiap kali berkas pengecualian
+        # sahaja bertambah, dan infiltrated angka hardcoded membuat test
+        # gagal karena alasan yang salah. Yang diuji adalah PROPERTI:
+        # mengosongkan daftar tidak boleh menambah atau mengurangi
+        # siapa pun yang dikecualikan.
         #
-        # Jadi dengan daftar wajib dikosongkan, gate tetap memakai marker
-        # sebagai satu-satunya alat pengecualian, dan hasilnya tetap exit 0.
-        # Mengosongkan daftar tidak bisa melemahkan apa pun - karena
-        # tidak ada yang berubah jadi pengecualian.
-        with G.berkas_terkunci(GATE, "gate") as k:
-            kosong = k.raw.replace(b"MARKER_HARUS_ADA_DI = (",
-                                   b"MARKER_HARUS_ADA_DI = () and (", 1)
-            cek("daftar wajib bisa dikosongkan", kosong != k.raw)
-            with io.open(GATE, "wb") as fh:
+        # Spike: daftar pengecualian dibaca dari keluaran gate sendiri,
+        # sebelum dan sesudah daftar dikosongkan.
+        kode_awal, out_awal = jalankan([])
+        daftar_awal = daftar_kecualikan_dari(out_awal)
+        cek('daftar pengecualian terbaca dari keluaran gate',
+            bool(daftar_awal), out_awal[-200:])
+
+        with G.berkas_terkunci(GATE, 'gate') as k:
+            kosong = k.raw.replace(b'MARKER_HARUS_ADA_DI = (',
+                                   b'MARKER_HARUS_ADA_DI = () and (', 1)
+            cek('daftar wajib bisa dikosongkan', kosong != k.raw)
+            with io.open(GATE, 'wb') as fh:
                 fh.write(kosong)
             kode, out = jalankan([])
-            cek("daftar wajib kosong: marker tetap alatnya, exit 0",
-                kode == 0, "exit=%d" % kode)
-            cek("dan daftar kosong tidak menambah pengecualian baru",
-                "CAKUPAN:" in out and "2 dikecualikan" in out,
-                [l for l in out.split(NL) if "CAKUPAN" in l])
+            cek('daftar wajib kosong: marker tetap alatnya, exit 0',
+                kode == 0, 'exit=%d' % kode)
+            daftar_kosong = daftar_kecualikan_dari(out)
+            cek('dan daftar kosong TIDAK mengubah siapa yang dikecualikan',
+                daftar_kosong == daftar_awal,
+                'sebelum=%r sesudah=%r' % (daftar_awal, daftar_kosong))
+
 
         # -----------------------------------------------------------
         print("")
@@ -177,7 +207,7 @@ def main():
         kode, out = jalankan([p7])
         cek("berkas bersih -> exit 0 (gate benar-benar berjalan)",
             kode == 0, "exit=%d\n%s" % (kode, out[:200]))
-        cek("dan keluarannya bukan kosong (gate-something yang jalan)",
+        cek("dan keluarannya bukan kosong (gate benar-benar jalan)",
             "Bersih" in out or "DITEMUKAN" in out, out[:200])
 
         # -----------------------------------------------------------
