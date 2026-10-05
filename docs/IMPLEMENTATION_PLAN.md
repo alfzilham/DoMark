@@ -2457,6 +2457,182 @@ Langkah 3 tidak boleh dilewati. Percobaan sebelumnya sudah pernah menemukan APK 
 dijalankan dalam commit ini.** Tidak ada sentuhan ke perangkat selain
 baca.
 
+### PITA MATI PADA N = 200, DAN BATAS JUJUR SOAL JENDELA KOSONG
+
+#### 1. BATAS JUJUR: dua jendela berakhir tanpa percobaan
+
+Pengukuran pada N = 200 punya empat jendela. Dua pertama berakhir
+tanpa percobaan sama sekali:
+
+```
+jendela 1  17:16:48 - 17:46:48   exit 2 (timeout)
+            killed []   0 versi manifest   folder 15 tetap
+            files/converted/ tidak ada file baru
+
+jendela 2  (tidak dimulai - user sedang away)
+```
+
+Yang tercatat di plan sebagai **null result, bukan sampel**. Alasannya
+sama seperti saat null result pertama dicatat: null result bukan
+sampel, dan menghitungnya sebagai sampel akan menggeser angka ke arah
+yang salah tanpa ada yang bisa mengoreksinya.
+
+Yang resmi menjadi sampel hanyalah dua jendela terakhir, yang keduanya
+memang punya kill yang mendarat. Sinyal penentu adalah
+`files/converted/`, karena `pipeline.convert` membuang checkpoint
+setelah file output ditulis - jadi konversi yang **selesai**
+meninggalkan nol jejak checkpoint, dan "folder tidak berubah" saja
+akan salah melaporkan 0 kuota.
+
+#### 2. Yang benar-benar terukur: n = 3, bukan n = 1
+
+```
+percobaan 1  kill 18:04:01  folder jmuv56t8m-1  8 commit
+percobaan 2  kill 18:11:53  folder jmuv5gxjn-1  5 commit
+dua-duanya 0 kuota terpakai
+```
+
+Jumlah commit diambil dari **jumlah baris segmen**, bukan dari lintasan
+commit yang dikarang. `commit()` menambah `writes` **setelah**
+`_commit_inner` menulis manifest, jadi `write_ms` di manifest mencakup
+C-1 commit.
+
+| interval | committed | W | writes | projected | % dari N | posisi |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 | 16 | 46,04 | 4 | **138,12** | 69% | **DALAM PITA MATI** |
+| 18 | 18 | 98,75 | 6 | **213,96** | 107% | di atas high water |
+| 18 | 54 | 122,98 | 7 | **210,82** | 105% | di atas high water |
+
+#### 3. Menaikkan N tidak menghapus pita mati, ia MEMINDAHKANNYA
+
+Ini yang membalikkan cara N dibaca sampai sini.
+
+`projected` adalah **besaran fisik yang tidak bergantung pada N**:
+
+```
+projected = W + (W / writes) x ((total - committed) // interval)
+```
+
+Tidak ada `N` di dalamnya. Yang berubah saat N dinaikkan adalah
+**bandingannya terhadap ambang** - dan pita mati ikut melebar:
+
+```
+N = 100   pita mati  40 -  80 ms
+N = 200   pita mati  80 - 160 ms
+```
+
+Pita yang lebih lebar menangkap lebih banyak nilai `projected`. Titik
+yang sebelumnya aman berada di atas ambang, sekarang bisa jatuh ke
+dalam pita:
+
+```
+interval 16, projected 138,12 ms
+  N = 100 -> di atas 80  -> cabang GANDA
+  N = 200 -> 138 < 160 dan 138 > 80 -> BEKU
+```
+
+Jadi N yang lebih besar tidak menghapus risiko pita mati. Ia
+memindahkannya, dan menagih biaya di tempat lain.
+
+#### 4. Tradeoff-nya, dalam angka
+
+```
+N = 100   projected di perangkat = 174% dari N   0 dari 1 titik beku (n=1)
+N = 200   projected di perangkat = 105% dari N   1 dari 3 titik beku (n=3)
+```
+
+`N = 100` memang tidak realistis untuk PPTX di perangkat ini; itu tetap
+benar dan sudah tercatat. Yang berubah adalah **harga** perbaikannya:
+overrun 174% ditukar menjadi 105%, dengan tangkapan pita mati yang naik
+dari 0 ke 1 dari 3.
+
+Kedua angka itu tidak sebanding secara apples-to-apples - n=1 untuk
+N=100 dan n=3 untuk N=200. Bandingkan sebagai ukuran kasar saja, bukan
+sebagai bukti.
+
+#### 5. Titik yang beku itu TIDAK menyebabkan overrun
+
+Ini yang perlu-balanced, supaya pitanya tidak terlihat lebih besar
+daripada reality-nya.
+
+```
+titik beku:  interval 16, projected 138,12 ms  =  69% dari N
+```
+
+Nilainya **di bawah** anggaran. Membeku di sana tidak menambah total
+biaya tulis - justru sebaliknya, membekukan interval menahan biaya
+supaya tidak naik. Overrun terjadi di titik yang projected-nya **di
+atas** N, yaitu dua titik interval 18 (105% dan 107%).
+
+Jadi dua risiko ini berbeda sifat dan tidak boleh dijumlahkan:
+
+| risiko | mekanisme |-gejala |
+| --- | --- | --- |
+| **overrun** | projected > N | biaya tulis total melampaui anggaran |
+| **pita mati** | low < projected < high | interval tidak adaptsi |
+
+Menekan satu tidak otomatis menekan yang lain. Itu sebabnya
+"cukup besar N" bukan pertanyaan yang benar.
+
+#### 6. Pita mati adalah hysteresis yang disengaja
+
+Pita mati **adalah desain**, bukan cacat. Tanpa pita mati, `projected`
+yang bergetar di sekitar ambang akan membuat interval naik-turun
+setiap commit: gede, kecil, gede, kecil. Itu osilasi, dan osilasi
+justru lebih buruk daripada membeku - karena membuat interval sering
+berubah, dan reopen jadi mahal.
+
+Pita mati menyatakan: " kalau tidak jelas lebih mahal atau lebih
+murah, jangan ubah apa pun". Itu hysteresis, dan hysteresis adalah
+yang membuat sistem tidak bergetar.
+
+Konsekuensinya harus dinyatakan apa adanya: begitu masuk pita, sistem
+**tidak akan keluar sendiri** hanya karena waktu berjalan. `projected`
+tidak turun dengan sendirinya - `W` dan `writes` hanya naik. Jadi keluar
+dari pita harus datang dari commit berikutnya yang cukup mahal untuk
+mendorong `projected` melewati ambang.
+
+#### 7. Yang BELUM terbukti, dan kenapa n=3 tidak cukup
+
+- **n = 3 dengan 1 titik beku tidak mengunci N.** Rentang 105% sampai
+  138% dari N terlalu lebar. Noise perangkat yang sudah tercatat 29,4%
+  pada posisi dan jumlah commit yang sama - cukup untuk memindahkan
+  titik mana pun melewati ambang.
+- **Tidak ada titik di N = 100 pada interval 16** untuk dibandingkan.
+  Bandingan di bagian 4 tidak berpasangan.
+- **`projected` di sini adalah batas bawah**, karena `write_ms` di
+  manifest belum termasuk biaya commit terakhir.
+- **Hanya satu device, satu fixture, satu hari.** Angka perangkat dari
+  waktu lain dalam sesi yang sama tidak sebanding - sudah tercatat
+  rentang 5x dua arah di `// 8`.
+
+#### 8. Yang sebenarnya dipertanyakan: mekanisme, bukan angka N
+
+Ini bagian yang paling penting dari temuan ini.
+
+n = 3 dengan 1 tangkapan pita mati **belum cukup untuk mengunci N**,
+dan menambah sampel kemungkinan besar tidak menyelesaikannya. Kalau
+mekanismenya memang bisa masuk pita pada kondisi normal, menunggu
+sampel hanya memperlambat penemuan masalah yang sama.
+
+Pertanyaan sebenarnya bukan "N berapa", tapi:
+
+> **Apakah interval sebaiknya hanya dinaikkan setelah `projected`
+> melewati ambang DUA KALI berturut-turut?**
+
+Jadi perlakuan saat di dalam pita berubah dari "langsung adaptsi"
+menjadi "tunggu konfirmasi". Itu yang menghapus osilasi tanpa
+membekukan sistem lebih lama dari yang perlu.
+
+Konsekuensi yang harus ikut dihitung: menunggu satu commit tambahan
+berarti satu commit lebih banyak, jadi `write_ms` naik sedikit, jadi
+`projected` naik sedikit - yang membuat keluar dari pita justru lebih
+lambat. Itu harga yang harus diukur, bukan diasumsikan.
+
+**Ini keputusan produk, bukan tuning angka.** Dan tidak ada satu pun
+dari pilihan ini yang boleh dikerjakan hari ini: semuanya butuh
+pengukuran ulang pada N yang akan dipakai.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
