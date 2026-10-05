@@ -28,6 +28,32 @@ Jika ada instruksi dari user yang tampak bertentangan dengan salah satu dokumen 
 
 ---
 
+## Nama Sesi: KILANG dan GERBANG
+
+Dua sesi bekerja pada repo ini. Keduanya punya **nama**, bukan peran.
+
+- **KILANG** — sesi eksekusi. Menulis kode, menjalankan pengukuran, memverifikasi, dan melaporkan.
+- **GERBANG** — sesi audit. Membaca laporan, memverifikasi temuan, lalu menyusun instruksi berikutnya.
+
+Perkenalan di antara keduanya memakai nama, bukan peran:
+
+- "GERBANG: laporan sudah dibaca, verifikasi selesai, berikut instruksinya."
+- "KILANG: pekerjaan selesai, berikut laporan."
+
+### Format laporan KILANG — wajib, urutannya tetap
+
+1. `STATUS` — apa yang sedang dikerjakan, singkat
+2. `HASIL` — angka dan berkas, termasuk HASH kalau ada commit
+3. `KEPUTUSAN TEKNIS BARU` — temuan yang membatalkan atau mengubah kesimpulan sebelumnya; kalau tidak ada, tulis "tidak ada"
+4. `BLOCKER` — apa yang tidak bisa dilanjutkan dan kenapa
+5. `NEXT` — apa yang menunggu keputusan user
+
+Isi format ini tidak berubah karena pemindahan sesi. Yang berubah hanya cara penyebutannya.
+
+Konvensi berlaku untuk **seluruh repo**, bukan hanya satu fase.
+
+---
+
 ## Mode: Coding (opencode)
 
 Gunakan konvensi ini saat menulis/mengedit kode.

@@ -8,6 +8,8 @@ Dokumen ini breakdown eksekusi teknis, fase demi fase. Setiap fase punya tujuan,
 
 ---
 
+> **Sesi eksekusi = KILANG, sesi audit = GERBANG.** Konvensi nama sesi dan format laporan ada di `AGENTS.md`. Berlaku untuk seluruh repo.
+
 ## Prinsip Urutan Fase
 
 Risiko terbesar proyek ini bukan di fitur, tapi di **fondasi teknis yang belum pernah divalidasi**: integrasi Chaquopy+Flutter manual, dan kelayakan library Python (python-docx, python-pptx, openpyxl, pypdf) berjalan stabil on-device. Karena itu, **Fase 0 didedikasikan penuh untuk validasi teknis** sebelum satu pun fitur UI lengkap dibangun. Kalau Fase 0 gagal atau menemukan blocker fundamental, seluruh rencana di fase berikutnya perlu direvisi — lebih baik diketahui sekarang daripada di tengah development fitur.
@@ -2358,6 +2360,102 @@ lebih buruk.
 
 Mencari alasan lain untuk menolak `// 16` memang tidak dilarang, tapi
 ia harus diukur, bukan dikarang.
+
+### N UNTUK PPTX = 200, PROVISIONAL - BELUM FINAL
+
+#### 1. Angka yang menjadi dasarnya
+
+```
+perangkat, deck 150 slide, cap // 8, 6 commit
+    write_ms 93,85
+
+    projected di interval 18 = 174,3 ms
+    N = 100  ->  174% dari N, sudah terlampaui sebesar 74%
+
+host, cap // 8 yang sama
+    projected 78,83 ms  ->  79% dari N, aman
+```
+
+Jadi `N = 100` **tidak realistis untuk PPTX di perangkat ini**, dengan cap
+yang sama seperti di host. Yang membedakan bukan capnya, tapi
+kecepatan mesinnya.
+
+`200 = 2 x write_ms terukur`. Dipilih supaya marginnya realistis tanpa
+terlalu longgar - bukan angka bulat yang enak dibaca.
+
+#### 2. Kenapa belum final
+
+Nurunannya dari **satu** titik berisiko di perangkat. Satu titik bukan
+distribusi. Noise perangkat pada posisi dan jumlah commit yang sama
+terukur **29,4%** dalam tiga run, jadi satu sampel tidak bisa
+dipakai untuk mengunci ambang.
+
+N dikunci setelah sampel `projected` di interval 16-18 cukup, dan
+sampel itu **wajib diambil pada `N = 200`** - bukan pada `N = 100`.
+
+Mencampur sampel `N = 100` dengan sampel `N = 200` dalam satu
+distribusi menghasilkan angka yang tidak mewakili apa pun. Itu kelas
+kesalahan yang sama dengan mencampur host dengan ambang perangkat, dan
+sudah pernah ditulis di dokumen ini sebagai kesalahan yang diakui.
+
+#### 3. Yang harus ikut berubah dan ikut berubah apa
+
+Satu test meng-hardcode ambang turunan dari `N`. **Dilaporkan, bukan
+disamarkan:**
+
+`tools/tests/test_retune_guard_sabotage.py` menulis `80 ms` dan `40 ms`
+langsung di label assertion. Setelah `N = 200` ambangnya jadi `160` dan
+`80`, jadi labelnya akan **berbohong sementara test tetap hijau** - dan
+itu kelas kesalahan yang paling buruk, karena test yang lolos tanpa
+menyatakan apa pun yang sebenarnya.
+
+Diperbaiki: ambangnya diturunkan dari konstanta produksi, dan biaya
+waktu yang dibakar juga diskalakan ke ambang. Kalau tidak, test itu
+diam-diam bergantung pada `N = 100` dan akan gagal dengan **alasan
+salah** saat `N` berubah lagi.
+
+`tools/tests/test_checkpoint_store.py` **tidak** perlu diubah. Ia
+kalibrasi diri sendiri lewat `unit` dan punya anggaran fixture sendiri
+(`max_write_ms=100.0` di parameternya), jadi decoupling itu disengaja
+dan kebetulan menjadi kebal terhadap perubahan `N`.
+
+#### 4. Percobaan perangkat yang DIBATALKAN - hasil nol, bukan sampel
+
+Watcher dinyalakan dan baseline 15 folder tercatat, tapi percobaan
+dibatalkan sebelum Convert ditekan. Buktinya:
+
+```
+killed              : []
+versi manifest      : 0
+folder di perangkat : 15, sama dengan baseline
+```
+
+Recorder keluar dengan kode **2** - timeout, bukan kill. **Tidak ada
+kill yang mendarat, jadi nol kuota terpakai.**
+
+Ini dicatat sebagai **null result**, bukan sebagai sampel. Null result
+adalah sampel, dan membawanya ke distribusi akan menggeser angka
+tersebut ke arah yang salah.
+
+#### 5. Urutan untuk pengambilan sampel berikutnya
+
+Tidak boleh diacak:
+
+```
+1. pasang N = 200 di repo          -> sudah dilakukan, commit ini
+2. build APK + install             -> tidak memakai kuota
+3. verifikasi lastUpdateTime DAN bytecode N di APK yang terpasang
+4. nyalakan watcher BARU, baseline baru
+5. BARU THEN user menekan Convert
+```
+
+Langkah 3 tidak boleh dilewati. Percobaan sebelumnya sudah pernah
+Langkah 3 tidak boleh dilewati. Percobaan sebelumnya sudah pernah menemukan APK yang terbaca masih versi pra-build, karena `lastUpdateTime` tidak berubah.
+`lastUpdateTime` tidak berubah.
+
+**Tidak ada install, tidak ada watcher, tidak ada Convert yang
+dijalankan dalam commit ini.** Tidak ada sentuhan ke perangkat selain
+baca.
 
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 

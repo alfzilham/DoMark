@@ -112,6 +112,13 @@ def prasyarat_instrumen():
 
     DELTA = {"blocks": ["b"], "page_info": None, "images": []}
 
+    # Ambang kendali, diturunkan dari konstanta produksi. N = 200
+    # (PROVISIONAL) membuat high/low menjadi 160/80 ms, jadi biaya yang
+    # dibakar harus mengikuti - kalau tidak test ini diam-diam bergantung
+    # pada N = 100.
+    high = ck.DEFAULT_MAX_WRITE_MS * ck._WRITE_HIGH_WATER
+    low = ck.DEFAULT_MAX_WRITE_MS * ck._WRITE_LOW_WATER
+
     # 1. jam maju
     jam = Jam(1.0)
     a, b = jam.perf_counter(), jam.perf_counter()
@@ -136,17 +143,22 @@ def prasyarat_instrumen():
 
     asli_time = ck.time
     try:
-        # 2. kegagalan lambat -> di atas high water
+        # 2. kegagalan lambat -> di atas high water. 3x ambang, jadi
+        #    masih di atasnya walau N berubah lagi.
         ck.time = Jam(1.0)
-        ck.CheckpointWriter._commit_inner = gagal_dengan_biaya(300)
+        ck.CheckpointWriter._commit_inner = gagal_dengan_biaya(
+            int(high * 3.0) + 10)
         wl = writer(tempfile.mkdtemp(prefix="pre_"))
         wl.commit(2, DELTA, {})
         lambat = wl._write_ms
         projected_lambat = wl._projected_write_ms()
 
-        # 3. kegagalan cepat -> di bawah low water
+        # 3. kegagalan cepat -> di bawah low water. Separuh ambang, bukan
+        #    nol, supaya batasnya benar-benar diuji dan bukan sekadar
+        #    "nol lebih kecil dari semuanya".
         ck.time = Jam(1.0)
-        ck.CheckpointWriter._commit_inner = gagal_dengan_biaya(0)
+        ck.CheckpointWriter._commit_inner = gagal_dengan_biaya(
+            int(low / 2.0) + 1)
         wc = writer(tempfile.mkdtemp(prefix="pre_"))
         wc.commit(2, DELTA, {})
         cepat = wc._write_ms
@@ -155,10 +167,12 @@ def prasyarat_instrumen():
         ck.CheckpointWriter._commit_inner = asli_inner
         ck.time = asli_time
 
-    cek("instrumen 2: kegagalan lambat melewati high water (80 ms)",
-        projected_lambat > 80.0, "%.1f ms" % projected_lambat)
-    cek("instrumen 3: kegagalan cepat di bawah low water (40 ms)",
-        projected_cepat < 40.0, "%.1f ms" % projected_cepat)
+    cek("instrumen 2: kegagalan lambat melewati high water (%.0f ms)" % high,
+        projected_lambat > high,
+        "%.1f ms, butuh > %.0f" % (projected_lambat, high))
+    cek("instrumen 3: kegagalan cepat di bawah low water (%.0f ms)" % low,
+        projected_cepat < low,
+        "%.1f ms, butuh < %.0f" % (projected_cepat, low))
     cek("instrumen 4: writes==0 tapi projected hidup (bukan nol mati)",
         projected_lambat == lambat and projected_cepat == cepat
         and projected_lambat > 0.0,

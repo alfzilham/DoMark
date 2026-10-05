@@ -123,9 +123,25 @@ DEFAULT_MIN_WORK_MS = 50.0
 # adalah BATAS BAWAH untuk perangkat: `min_work_ms` mengukur waktu, jadi
 # mesin yang lebih lambat menghasilkan commit pertama yang lebih awal dan
 # jumlah commit yang lebih banyak. Terukur pada fixture yang sama:
-# 10, 3, 3, 3, 4 commit dalam lima run pada satu mesin. Angka perangkat
-# belum pernah diukur, jadi N belum dikunci.
-DEFAULT_MAX_WRITE_MS = 100.0
+# 10, 3, 3, 3, 4 commit dalam lima run pada satu mesin.
+#
+# N = 200, PROVISIONAL - belum final. Alasannya pengukuran perangkat,
+# bukan tebakan. Pada deck 150 slide dengan cap `// 8`:
+#
+#     write_ms 93,85   di 6 commit   (terukur di perangkat)
+#
+# Pada host cap yang sama memberi 78,83 ms, yaitu 79% dari N = 100 -
+# aman. Di perangkat N = 100 sudah terlampaui sebesar 74% pada satu
+# titik berisiko, jadi N = 100 tidak realistis untuk PPTX di sini.
+# 200 = 2x write_ms terukur, jadi marginnya realistis tanpa terlalu
+# longgar.
+#
+# BATAS YANG MENGAPA BELUM FINAL: nurunanya dari SATU titik berisiko
+# di perangkat (interval 18, projected 174,3 ms). Satu titik bukan
+# distribusi. N dikunci setelah sampel projected di interval 16-18
+# cukup, dan sampel itu harus diambil pada N = 200 - mencampur sampel
+# N = 100 dengan N = 200 menghasilkan angka yang tidak mewakili apa pun.
+DEFAULT_MAX_WRITE_MS = 200.0
 
 # Pita kendali terhadap plafon. `_retune` bekerja pada PROYEKSI total
 # menulis, bukan pada rasio ke kecepatan dokumen - itulah inti perbaikan.
@@ -460,7 +476,7 @@ class CheckpointWriter:
         self.last_error = None
         self.writes = 0
         # L2: berapa kali plafon absolut menahan sebuah commit yang
-        # sebwvarna sudah waktunya. Dan elemen commit pertama, dipakai L3
+        # seharusnya sudah waktunya. Dan elemen commit pertama, dipakai L3
         # untuk membuktikan plafon tidak mengunda checkpoint pertama.
         self.budget_blocked = 0
         self.first_commit_element = None
