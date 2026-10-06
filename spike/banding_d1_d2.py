@@ -72,6 +72,11 @@ TEMP_DIR = os.path.join(
 
 SNAP_FMT = os.path.join(TEMP_DIR, "%s.json")
 
+# SHA-256 dari string kosong. Nilai yang sah secara bentuk, tapi berarti
+# TIDAK ADA data yang terbaca - dan ia pernah muncul dari bentuk argumen
+# adb yang salah.
+KOSONG_SHA256 = hashlib.sha256(b"").hexdigest()
+
 
 # ------------------------------------------------------------- instrumen
 def adb(*args):
@@ -108,26 +113,50 @@ def daftar_di_perangkat():
 
 
 def hash_semua_di_perangkat():
-    """Semua sha256 di DI PERANGKAT, satu panggilan adb.
+    """Semua sha256 di DI PERANGKAT, tanpa kutip dan tanpa glob.
 
-    Bentuk per-berkas tidak bisa dipakai: `files/converted/` memuat
-    `resume_proof_tables (2).md`, dan `adb shell` menyatukan argumen
-    jadi satu baris yang dipecah lagi oleh shell perangkat, sehingga
-    sha256sum menerima beberapa pathname dan gagal.
+    Bentuk yang DULU  dipakai - `sh -c "sha256sum files/converted/*"` -
+    terbukti TIDAK PORTABEL. Lima bentuk argumen diuji terhadap
+    perangkat yang sama; hanya satu yang cocok dari Python, dan bentuk
+    itu mengembalikan hash string KOSONG saat perintah yang sama
+    dijalankan dari shell lain. Kutip dalam hilang di tangan shell yang
+    menuliskan argumen, shell perangkat memecah baris, dan `sh -c`
+    menerima `sha256sum` sebagai string perintah sementara pathname jadi
+    argumen posisional.
 
-    Perintah harus sampai sebagai SATU string agar kutipnya tidak
-    hilang di tengah. `sh -c` sebagai argumen terpisah kelihatan
-    bekerja justru karena shell perangkat memecah baris itu: sha256sum
-    lalu membaca stdin dan mengembalikan hash input KOSONG
-    (e3b0c442...), yang bentuknya sahih tapi isinya bohong.
+    Bentuk sekarang tidak membutuhkan quoting apa pun. Hanya satu token
+    yang masuk ke perangkat, `files/converted`, dan token itu tidak punya
+    spasi maupun kurung. Tidak ada glob yang perlu berkembang dan tidak
+    ada shell di perangkat yang harus mengurai apa pun. Hash dihitung di
+    host dari byte yang dialirkan `exec-out`.
+
+    Biayanya 173 KB per snapshot. Itu bukan alasan untuk memakai bentuk
+    yang menyimpan hash kosong - yang bentuknya terlihat sahih.
     """
-    teks = adb("shell", 'run-as %s sh -c "sha256sum %s/*"' % (PKG, DIR_HASIL))
+    import subprocess as _sp
+    import tarfile as _tf
+
+    p = _sp.run(["adb", "exec-out", "run-as", PKG, "tar", "cf", "-",
+                 DIR_HASIL], capture_output=True)
+    if p.returncode != 0:
+        raise RuntimeError(
+            "exec-out tar gagal: %s"
+            % (p.stderr or b"").decode("utf-8", "replace")[:160])
     hasil = {}
-    for baris in teks.splitlines():
-        m = re.match(r"^([0-9a-f]{64})\s\s(.*\S)\s*$", baris)
-        if not m:
-            continue
-        hasil[m.group(2).split("/")[-1]] = m.group(1)
+    with _tf.open(fileobj=io.BytesIO(p.stdout)) as tf:
+        for m in tf.getmembers():
+            if not m.isfile():
+                continue
+            hasil[m.name.split("/")[-1]] = hashlib.sha256(
+                tf.extractfile(m).read()).hexdigest()
+
+    # Hash string kosong berarti tidak ada data yang terbaca. Nilai itu
+    # pernah muncul dari bentuk argumen yang salah dan bentuknya terlihat
+    # sahih, jadi ia ditolak di sini dan tidak pernah masuk snapshot.
+    if KOSONG_SHA256 in hasil.values():
+        raise RuntimeError(
+            "perangkat melaporkan hash string kosong - itu bukan checksum "
+            "berkas, dan snapshot berhenti di sini.")
     return hasil
 
 
@@ -155,6 +184,15 @@ def ambil_snapshot(label):
             "%d berkas tidak berhasil di-hash: %s. Snapshot berhenti "
             "daripada menyimpan data yang tidak lengkap."
             % (len(tak_terhash), ", ".join(tak_terhash[:4])))
+
+    # Kelebihannya harus dicek juga. Snapshot yang lebih banyak berarti
+    # ada berkas yang tidak terlihat di `ls -la`, dan itu membuat delta
+    # menghitung berkas yang tidak ada - acak, bukan gagal.
+    kelebihan = sorted(set(peta_hash) - nama_ada)
+    if kelebihan:
+        raise RuntimeError(
+            "%d berkas ter-hash tapi tidak ada di ls -la: %s. Snapshot "
+            "berhenti." % (len(kelebihan), ", ".join(kelebihan[:4])))
 
     peta = {}
     for nama, ukuran, mtime in entri:
