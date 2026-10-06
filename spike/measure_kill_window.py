@@ -58,6 +58,14 @@ FIXTURES = [
     ("spike_fixtures/resume_proof_tables.pdf", "0,62 MB, 48 hal, 0 aset (GAGAL)"),
     ("spike_fixtures/with_image.pdf", "0,88 MB"),
     ("spike_fixtures/resume_proof_images.pdf", "4,36 MB, 48 hal, 55 aset"),
+    # Ditambah 6 Okt 2026 untuk gerbang perangkat PPTX dan DOCX.
+    # CATATAN AKURASI: kolom window_ms di semua baris - termasuk yang
+    # baru ini - DIHITUNG dari DEVICE_FORCE_STOP_MS, yaitu konstanta
+    # yang diukur di perangkat pada 3 Okt 2026. Jadi window_ms adalah
+    # turunan dari host + satu konstanta perangkat, BUKAN pengukuran
+    # baru di perangkat. Hanya DEVICE_FORCE_STOP_MS itu angka perangkat.
+    ("spike/fixtures/pptx_heavy_resume_test.pptx", "0,18 MB, 150 slide"),
+    ("spike/fixtures/docx_killtest.docx", "1,04 MB, killtest docx"),
 ]
 REPS = 3
 
