@@ -480,12 +480,21 @@ def main(argv):
                   if r.replace(os.sep, '/') not in kcualikan]
 
     total = 0
+    # Dihitung dari loop, bukan dari rumus.
+    #
+    # Rumus lama `len(target) - len(kcualikan)` benar hanya kalau target
+    # masih memuat berkas yang dikecualikan. Di mode repo file itu sudah
+    # dibuang lebih dulu, jadi pengurangannya berlaku dua kali dan cakupan
+    # yang dilaporkan 3 berkas lebih kecil dari kenyataan - kesalahan yang
+    # tidak terlihat, karena angkanya terlihat wajar.
+    dicek = 0
     for path in target:
         relatif = path.replace(os.sep, '/')
         if relatif in kcualikan:
             print("  %s DIKECUALIKAN (%s)" % (relatif,
                                                kcualikan[relatif]))
             continue
+        dicek += 1
         for n, potongan, jenis, keterangan in telusur(path):
             try:
                 nama = os.path.relpath(path, ROOT).replace("\\", "/")
@@ -522,9 +531,16 @@ def main(argv):
         return 1
     print("Bersih: tidak ada kata korup teramati.")
     print("")
-    print("CAKUPAN: %d berkas diperiksa, %d dikecualikan lewat marker, "
-          % (len(target) - len(kcualikan), len(kcualikan)))
-    print("  dikecualikan:")
+    if args:
+        print("CAKUPAN: %d berkas benar-benar diperiksa dari %d yang diminta."
+              % (dicek, len(target)))
+        print("  mode: BERKAS YANG DIMINTA - hasilnya hanya berlaku untuk")
+        print("    berkas itu, bukan untuk repo.")
+    else:
+        print("CAKUPAN: %d berkas benar-benar diperiksa dari %d yang "
+              "terdaftar." % (dicek, len(semua)))
+        print("  mode: SELURUH REPO")
+    print("  dikecualikan: %d" % len(kcualikan))
     for p in sorted(kcualikan):
         print("   %s" % p)
     print("")
