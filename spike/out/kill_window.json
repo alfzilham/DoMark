@@ -1,6 +1,10 @@
 {
   "device_force_stop_ms_measured": 147.0,
   "device_force_stop_ms_pessimistic": 550.0,
+  "device_side_not_measured_here": "measure_kill_window.py tidak menyentuh perangkat sama sekali. Satu-satunya angka perangkat di file ini adalah device_force_stop_ms_measured dan device_force_stop_ms_pessimistic.",
+  "docx_row_absent_reason": "Tidak ada baris docx_killtest.docx dan itu bukan kelalaian: pipeline.py hanya membangun CheckpointWriter untuk format yang ada di CHECKPOINT_CAPABLE, yaitu frozenset({'pdf', 'pptx'}). docx tidak ada di sana, jadi tidak ada yang bisa di-resume dan jendela kill tidak bisa diukur untuk format itu.",
+  "pdf_rows_preserved": "Empat baris PDF di bawah adalah hasil run yang lebih lama dan DISALIN UTUH, tidak dihitung ulang. Run 6 Okt 2026 menghasilkan angka yang lebih buruk untuk ketiganya - jumlah commit turun sekitar 40 persen dan window naik twofold, dan with_image.pdf keluar 0,00 ms dengan 0 commit. Angka itu TIDAK ditulis di sini karena akan menghapus bukti yang sudah tercatat.",
+  "pptx_row_note": "Baris pptx_heavy_resume_test.pptx (window_ms 233,03) diukur di host pada 6 Okt 2026, 3 replikasi. Angka itu waktu host ditambah device_force_stop_ms_measured - bukan kill yang benar-benar terukur di perangkat untuk deck ini.",
   "reps": 3,
   "rows": [
     {
@@ -66,6 +70,23 @@
       "window_over_measured_latency": 0.0,
       "window_over_pessimistic_latency": 0.0,
       "write_ms": 0.0
+    },
+    {
+      "assets": 37,
+      "commits": 19,
+      "first_commit_ms": 54.72,
+      "first_element": 1,
+      "fixture": "pptx_heavy_resume_test.pptx",
+      "label": "0,18 MB, 150 slide",
+      "size_mb": 0.18,
+      "total_min": 271.37,
+      "total_ms": 287.76,
+      "window_min": 217.7,
+      "window_ms": 233.03,
+      "window_over_measured_latency": 1.6,
+      "window_over_pessimistic_latency": 0.4,
+      "write_ms": 56.264
     }
-  ]
+  ],
+  "window_ms_derivation": "window_ms pada SETIAP baris - termasuk baris pptx yang ditambahkan 6 Okt 2026 - DIHITUNG dari device_force_stop_ms_measured, yaitu konstanta yang diukur di perangkat pada 3 Okt 2026. Jadi window_ms adalah turunan dari pengukuran host ditambah satu konstanta perangkat. BUKAN pengukuran perangkat baru, dan tidak boleh dibaca sebagai itu."
 }
