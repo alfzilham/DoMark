@@ -62,6 +62,31 @@ Perkenalan KILANG dan GERBANG memakai nama, bukan peran:
      yang sudah terlanjur tercampur adalah operasi yang bisa kehilangan
      isi, dan keputusan apakah itu boleh adalah keputusan user.
 
+### Satu sesi pada satu working tree
+
+Dua sesi - KILANG dan KIRIM, atau KILANG dua kali - **tidak boleh
+menjalankan perintah yang menyentuh working tree secara bersamaan.**
+
+Suite berisi sabotage test yang **merusak berkas repo sungguhan** lalu
+memulihkannya di `finally`. Yang rusak itu bukan filenya: sesi lain
+yang menjalankan `git status` di tengah jendela itu akan melihat damage
+yang memang sudah dipulihkan, lalu melaporkannya sebagai temuan.
+Laporan palsu lebih berbahaya daripada laporan kosong, karena ia
+membuat orang bertindak terhadap sesuatu yang tidak terjadi.
+
+Aturannya: **KILANG menjalankan suite, KIRIM menunggu.** Kalau KIRIM
+perlu tahu state repo, KILANG harus diam lebih dulu - dan KIRIM
+membaca ulang `git status` SETELAH KILANG selesai, bukan mengambil
+kesimpulan dari snapshot yang diambil di tengah jalan.
+
+Dua lokasi di dalam repo yang muncul-hilang selama suite berjalan.
+Keduanya sudah masuk `.gitignore`, jadi tidak lagi dilaporkan untracked:
+
+- `.sabotase_cadangan/` - cadangan ikon branding, dibuat di
+  `tools/tests/branding_icon_sabotage.py:145`, dihapus di `finally`. Berkas repo-nya dipulihkan;
+  foldernya tidak.
+- `tools/tests/_guard_probe*.tmp` - kontrol `_repo_guard`, dibuat lalu dihapus di `finally`.
+
 ### Format laporan KILANG — wajib, urutannya tetap
 
 1. `STATUS` — apa yang sedang dikerjakan, singkat

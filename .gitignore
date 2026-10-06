@@ -73,20 +73,36 @@ pids/
 *.pid
 crashlytics-build.properties
 
+# --- Sabotage test: berkas yang muncul-hilang saat suite jalan -----------
+# Dua lokasi di dalam repo yang dibuat dan dihapus di dalam `finally`.
+# Berkas repo-nya dipulihkan, tapi selama tes berjalan lokasinya ADA,
+# jadi sesi lain yang mengintip `git status` akan melihatnya sebagai
+# perubahan. Aturan sesinya ada di AGENTS.md bagian "Satu sesi pada satu
+# working tree".
+#
+#   .sabotase_cadangan/          tools/tests/branding_icon_sabotage.py:145
+#   tools/tests/_guard_probe*.tmp tools/tests/test_repo_pulih_sabotage.py
+#
+# `_guard_probe*` ditulis dengan prefiks, bukan `*.tmp` polos, supaya
+# ignore ini tidak ikut menutupi berkas sementara lain yang mungkin
+# nanti memang perlu terlihat.
+.sabotase_cadangan/
+tools/tests/_guard_probe*.tmp
+
 # --- Agents -----------------------------------------------------------------
 graphify-out/
 
 # ===========================================================================
 # YANG SENGAJA DI-COMMIT (penegasan, bukan aturan baru)
 #
-# Folder-folder berikut TIDAK boleh masuk daftar ignore di atas. Menjhantikannya
-# di sini supaya saat someone menambah rule baru tidak ikut meng-exclude-nya:
+# Folder-folder berikut TIDAK boleh masuk daftar ignore di atas. Mencantikannya
+# di sini supaya saat ada yang menambah rule baru tidak ikut meng-exclude-nya:
 #
 #   assets/fonts/              Font Manrope + JetBrains Mono. Font-nya di-bundled,
 #                              bukan di-fetch runtime, supaya app tetap offline
 #                              (SPEC.md section 1.3).
 #
-#   android/wheels/            27 wheel Python (22.6 MB) untuk 3 ABI. Dibutuh-
+#   android/wheels/            27 wheel Python (22.6 MB) untuk 3 ABI. Dibutuhkan
 #                              kan karena `pip install` ke internet tidak
 #                              bisa diandalkan di lingkungan build ini.
 #
