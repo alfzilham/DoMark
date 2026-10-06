@@ -28,17 +28,39 @@ Jika ada instruksi dari user yang tampak bertentangan dengan salah satu dokumen 
 
 ---
 
-## Nama Sesi: KILANG dan GERBANG
+## Nama Sesi: KILANG, GERBANG, dan KIRIM
 
-Dua sesi bekerja pada repo ini. Keduanya punya **nama**, bukan peran.
+Tiga sesi bekerja pada repo ini. Ketiganya punya **nama**, bukan peran.
 
 - **KILANG** — sesi eksekusi. Menulis kode, menjalankan pengukuran, memverifikasi, dan melaporkan.
 - **GERBANG** — sesi audit. Membaca laporan, memverifikasi temuan, lalu menyusun instruksi berikutnya.
 
-Perkenalan di antara keduanya memakai nama, bukan peran:
+Perkenalan KILANG dan GERBANG memakai nama, bukan peran:
 
 - "GERBANG: laporan sudah dibaca, verifikasi selesai, berikut instruksinya."
 - "KILANG: pekerjaan selesai, berikut laporan."
+
+### Entri KIRIM
+
+- **KIRIM** — sesi GitHub. Branch, push, Pull Request, dan Issue. **Tidak
+  menulis kode produksi.**
+
+  Peran lengkap, batas, dan alurnya ada di `docs/superpowers/specs/2026-10-05-sesi-kirim-design.md`.
+  Spec itu yang berwenang; bagian ini **hanya penunjuk**. Isinya tidak
+  disalin ke sini dengan sengaja, supaya tidak ada dua versi yang bisa
+  melenceng satu sama lain dan tidak ada yang lupa memperbarui saat spec
+  berubah.
+
+  Dua hal yang wajib ada di entri ini, karena keduanya yang membuat KIRIM
+  tidak bisa merusak repo:
+
+  1. **Gate teks korup wajib dijalankan sebelum membuka PR.** Exit bukan 0
+     berarti **jangan buka PR** — laporkan lebih dulu.
+     Perintah: `python tools/check_text_gate.py`
+  2. **Kalau commit dari TEMA BERBEDA tercampur, KIRIM melaporkan dan
+     BERHENTI.** KIRIM tidak memisahkannya sendiri. Memisahkan commit
+     yang sudah terlanjur tercampur adalah operasi yang bisa kehilangan
+     isi, dan keputusan apakah itu boleh adalah keputusan user.
 
 ### Format laporan KILANG — wajib, urutannya tetap
 
