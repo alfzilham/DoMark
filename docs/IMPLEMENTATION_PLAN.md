@@ -2717,6 +2717,144 @@ lookaround di gerbang sekarang. Selain benar, ini juga menutup kelas
 kegagalan yang sempat muncul: `.pyc` yang usang membuat gerbang
 memakai hasil lama tanpa complaint, dan `-B` hanya mencegah
 penulisan, bukan pembacaan.
+### KONVENSI TES: `_repo_guard` - TES YANG MERUSAK REPO WAJIB MEMBUKTIKAN BAHWA DIA MEMULIHKAN
+
+Status: **berlaku untuk SETIAP tes di repo, sejak 6 Okt 2026. Bukan
+saran - ini syarat.** Berkas: `tools/tests/_repo_guard.py`.
+
+#### 1. Apa yang terjadi, dan kenapa tidak cukup diperbaiki sekali
+
+Working tree pernah rusak oleh skrip sabotase yang mengubah
+`tools/check_text_gate.py` DI DALAM repo lalu tidak memulihkannya: 99
+baris hilang dari satu berkas, marker hilang dari berkas lain, dan angka
+"gate exit 0" yang saya laporkan berasal dari SEBELUM skrip itu
+dijalankan. Gerbang sendiri yang menangkap kerusakannya - keluar `exit 2`
+dengan "cakupan tidak jelas" - dan itu benar, tapi itu gejala, bukan
+perbaikan.
+
+Kerusakannya sendiri diperbaiki `git checkout` dalam satu detik. Yang
+mahal adalah yang mengitarinya:
+
+| fakta | kenapa mahal |
+| --- | --- |
+| skrip perusaknya ada di folder sementara sistem | tidak ada yang bisa membacanya atau mereviewnya |
+| tidak ada yang mewajibkannya memulihkan apa pun | tanpa kewajiban, tanpa jaminan |
+| tidak ada yang merekam sidik jari repo sebelum tes jalan | pembalikan dirahasiakan, jadi tidak terlihat |
+| tes yang merusak tetap bisa melaporkan hijau | kelas kesalahan yang tidak ada yang melihat |
+
+Penyebab tunggal tidak diketahui, dan itu dicatat apa adanya. Dua pelaku
+yang dicurigai diuji satu per satu terhadap tree bersih, dan keduanya
+tidak meninggalkan damage: sha256 kedua berkas identik sebelum dan
+sesudah. `git` tidak bisa menghapus isi ter-commit dari working tree.
+Sisa yang masuk akal adalah proses yang dibunuh di tengah blok, karena
+`finally` tidak berjalan ketika proses dibunuh. Yang dikerjakan di sini
+menutup kelas kerusakannya, bukan mencari satu penyebab - karena kelasnya
+yang berulang, bukan penyebab tunggalnya yang penting.
+
+#### 2. Tiga aturan `_repo_guard`, masing-masing dengan sebabnya
+
+**Aturan 1 - TOLAK JALAN kalau working tree sudah kotor.**
+
+Damage yang menimpa damage sebelumnya tidak bisa dibedakan dari damage
+sebelumnya. Tes yang jalan dari tree kotor tidak menghasilkan bukti apa
+pun tentang apa yang diujinya; ia hanya menambah damage. Bukti bahwa ini
+operasional dan bukan aturan di atas kertas: saat kontrol ini pertama
+dijalankan, ia menolak menjalankan diri sendiri - karena edit saya sendiri
+belum di-commit.
+
+**Aturan 2 - VERIFIKASI setiap pemulihan dengan sha256.**
+
+Menulis ulang isi berkas BUKAN bukti bahwa isi berkasnya kembali; yang
+membuktikan adalah hash sebelum dan hash sesudah. Tanpa itu, tes yang
+merusak repo bisa lolos sambil meninggalkan kerusakannya - kelas kesalahan
+yang paling mahal, karena tidak ada yang melihat. `pulih_terverifikasi()`
+tidak punya jalur yang mengembalikan sukses tanpa bukti, dan kontrol
+negatifnya mengujinya dengan hash yang sengaja tidak cocok.
+
+**Aturan 3 - TULISAN yang merusak harus DI DALAM daerah yang dijaga.**
+
+Menulis berkas sebelum `try` berarti satu kegagalan pada tulisan itu
+sendiri - permissions, sharing violation di Windows, disk penuh -
+melewati `finally` dan meninggalkan berkas dalam keadaan setengah tertulis.
+Itu kelas kerusakan yang paling sulit terlihat, karena tes berikutnya
+masih jalan dan tidak ada yang gagal. `berkas_terkunci` memegang isinya,
+dan pemulihan diverifikasi hash di `__exit__` - yang tidak pernah dilewati,
+termasuk ketika badan blok melempar exception.
+
+Yang TIDAK bisa dijamin, dan tidak diklaim: proses yang dibunuh di tengah
+blok, karena `finally` tidak berjalan saat proses mati. Yang menutup
+lubang itu adalah aturan 1: tree yang bersih sebelum tes dimulai berarti
+tree yang rusak sesudahnya SELALU terlihat di `git status`, tanpa perlu
+tebakan.
+
+Tidak ada daftar berkas yang "aman diubah". Ketiga aturan berlaku untuk
+semua berkas, terlepas mana pun. Daftar seperti itu adalah lubang yang
+ukurannya ditentukan oleh setiap orang yang menambah nama, dan ukuran itu
+tidak terlihat di diff kalau dipakai diam-diam.
+
+#### 3. WAJIB: setiap tes yang memanipulasi repo memakai `_repo_guard`
+
+Tanpa ini, `_repo_guard` cuma satu berkas lagi yang tidak dibaca sesi
+berikutnya. Aturan eksplisitnya:
+
+- Setiap tes yang menulis ke berkas DI DALAM repo wajib membungkus
+  perubahan itu dengan `berkas_terkunci(path)`, bukan `try/finally` biasa.
+- Setiap tes yang merusak repo wajib memanggil `preflight()` lebih dulu,
+  dan wajib gagal - bukan melanjutkan dengan peringatan - kalau tree kotor.
+- Menghapus damage setelah fakta tidak dihitung sebagai pemulihan. Yang
+  dihitung pemulihan yang tidak pernah terjadi, karena itulah yang tidak
+  terlihat.
+- Tester yang mengubah repo tapi tidak memakai `_repo_guard` dianggap
+  belum selesai, sama seperti tes tanpa kontrol negatif.
+
+Uji exclusion juga dipindahkan ke dalam repo: `test_gate_exclusion_holes.py` tadinya
+hidup di folder sementara dan mengubah gate in-place. Sekarang ada di
+repo, dibungkus `berkas_terkunci`, dan ikut diawasi.
+
+#### 4. Bagian yang membuktikan instrumennya bisa gagal DULU
+
+`sidik_jari_repo()` membandingkan sha256 seluruh berkas tracked plus
+`git status --porcelain` sebelum dan sesudah menjalankan SELURUH sabotage
+test di repo. Perbandingan seperti itu tidak berarti apa-apa kalau ia
+tidak pernah menemukan damage - ia akan selalu hijau, persis seperti
+kejadian aslinya yang tidak terlihat.
+
+Jadi `test_repo_pulih_sabotage.py` bagian 4 sengaja membuat damage yang
+TIDAK dipulihkan, lalu menjalankan pemeriksaan yang sama. Kalau pemeriksaan
+itu tetap hijau, instrumennya buta dan bagian 6 harus ditulis ulang.
+Barulah setelah itu kredibel, bagian 6 dijalankan. Urutannya dibalik
+sengaja: orang biasanya percaya hasil hijau dulu, baru sadar instrumennya
+bisa buta belakangan.
+
+Bagian 6 lalu menjalankan 12 sabotage test dan membuktikan working tree
+byte-identik sebelum dan sesudah - itulah yang akan menangkap kejadian
+seperti yang terjadi.
+
+#### 5. PRINSIP YANG LEBIH LUAS
+
+Ini pola keempat di sesi ini, jadi ditulis sebagai prinsip dan bukan
+sebagai catatan kasus tunggal:
+
+**Semua instrumen dan tes yang memanipulasi state wajib mengembalikan
+state, dan pengembalian itu diverifikasi oleh instrumen itu sendiri.**
+
+Bentuknya yang sudah muncul di repo ini:
+
+| bentuk | gejala |
+| --- | --- |
+| `write_ms = 0,00` dari manifest yang dibuang | nilai masuk akal tapi salah, bukan crash |
+| pembaca bytecode mengembalikan tuple kunci, bukan dict | nilai masuk akal tapi salah |
+| pemeriksaan cap yang lupa `begin()` | hijau tanpa mengukur apa pun |
+| `.pyc` usang membuat gerbang tetap gagal | hasil berganti sendiri saat diagnosis |
+| gerbang dengan 213 false positive | hijau setelah allowlist jadi lebih besar dari daftar |
+| skrip sabotase yang tidak memulihkan | hijau sambil meninggalkan working tree rusak |
+
+Tester yang merusak lalu melapor hijau adalah kelas kesalahan yang paling
+mahal, karena tidak ada yang melihat - bukan karena angkanya salah, tapi
+karena tidak ada yang punya alasan untuk memircinya. Aturan yang
+dihasilkan: setiap klaim "hijau" harus disertai bukti bahwa instrumennya
+bisa merah pada kondisi yang memang harus merah.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
@@ -4916,6 +5054,12 @@ python-docx jadi 50 KB. Butuh noise acak per gambar.
     - **✅ Terjawab — per elemen besar, bukan per halaman.** Ditetapkan di Fase 4 Batch 2 dan sudah diimplementasikan di tabel `ConversionCheckpoints` (schemaVersion 3). Alasannya baseline terukur: docx 50 MB text-heavy butuh 71 detik, jadi checkpoint per file saja membuat user yang kehilangan progres di menit ke-9 mengulang 9 menit penuh. Granularitasnya mengikuti `ProgressReporter` persis (docx per 250 paragraf, pptx per slide, xlsx per sheet, pdf per halaman) supaya checkpoint jatuh di tempat yang sudah ada event-nya, tanpa menambah panggilan JNI.
     - Catatan: resume yang benar-benar melanjutkan parse masih belum didukung (`kResumeParseSupported = false`). `ProgressReporter` hanya melaporkan indeks elemen selesai, tidak menyerahkan state internal parser. Checkpoint sekarang berfungsi sebagai pencatat posisi dan display progres tersimpan.
 - **[Product]** Apakah harga/limit (2 file/hari, 10MB/50MB, Rp6.500/Rp12.500) perlu diuji ke calon user sebelum rilis, atau langsung dipakai sebagai default v1?
+
+- **[Tooling] Gerbang teks korup tidak pernah memindai berkas yang belum di-commit. TERBUKA, menunggu keputusan user.**
+    - **Ditemukan 6 Okt 2026, saat menambahkan berkas tes baru.** Gejalanya: gerbang keluar `exit 2` dengan "berkas wajib tidak punya marker" untuk berkas yang marker-nya ADA dan benar. Penyebabnya bukan marker - `berkas_ter_track()` memakai `git ls-files`, yang hanya mengembalikan berkas **tracked**. Konsekuensinya: seluruh isi repo yang belum di-commit tidak pernah dipindai sama sekali, dan gerbang diam saja. Itu berarti "gerbang hijau" di working tree bisa menyembunyikan isi yang belum pernah diperiksa.
+    - **Prioritas: TINGGI untuk paparan, SEDANG untuk keputusan.** Yang membuat ini bukan prioritas tertinggi adalah jendelanya sempit dan lokal: gatewa commit menjalankan audit karakter non-Latin atas SELURUH repo, jadi karakter non-Latin di berkas untracked tertangkap sebelum commit. Yang TIDAK tertangkap gatewa commit adalah kata korup yang menempel - glued Latin - dan itu justru kelas yang paling sering terjadi di repo ini. Jadi jalurnya nyata: tulis berkas baru dengan kata korup, gerbang bilang hijau karena berkasnya belum tracked, commit berhasil karena gatewa commit tidak menjalankan gerbang kata, dan kata itu baru terlihat saat gerbang kata dijalankan lagi.
+    - **Arah yang diusulkan (SATU dari dua, belum diputuskan, belum diimplementasikan).** Opsi A: gerbang memindai tracked **dan** untracked, supaya "hijau" berarti working copy yang sedang dikerjakan sudah diperiksa seluruhnya. Ini tidak membuat hasil lokal berbeda dari hasil CI, karena di CI tidak ada berkas untracked sama sekali, jadi jumlahnya identik. Opsi B: nyatakan cakupannya secara eksplisit di keluaran gerbang, supaya "hijau" tidak pernah berarti lebih dari yang dicek, dan pemindaian untracked diserahkan ke gatewa commit. Rekomendasi: **Opsi A**, dan Opsi B ikut dicetak apa pun yang dipilih - separuh Opsi B sudah ada sekarang, karena gerbang sudah mencetak jumlah berkas untracked yang belum diperiksa. Yang tidak boleh terjadi adalah membiarkan status quo: sekarang "hijau" berarti lebih dari yang dicek tanpa admitinya.
+
 | 28 | Tombol utama gagal kontras di dark mode | 2.54:1 - gagal bahkan untuk teks besar. CTA utama aplikasi, mode default. Tidak terlihat di layar karena "pudar" bukan "rusak", dan tidak ada tes kontras sama sekali. |
 | 29 | Tombol Copy di Detail hasil selalu nonaktif | **A dan B SELESAI.** (A) `api.read_result_markdown` mengembalikan dict Python mentah; Kotlin `callAttr(...).toString()` memanggil `str()` padanya sehingga yang menyeberang adalah repr `{'ok': True, ...}` - bukan JSON. `jsonDecode` Dart melempar `FormatException`, ditangkap jadi `null`, tombol nonaktif tanpa pesan. Diperbaiki: logika dipisah ke `_read_result_markdown` dan entry point jadi tipis `return _dump(...)`. (B) `null` yang menutup 6 penyebab diganti `sealed MarkdownLoad` - `MarkdownLoaded` / `MarkdownUnavailable` (kode native) / `MarkdownChannelBroken`. Keenam kode punya pesan Indonesia yang spesifik; `canRetry` hanya true di kode yang benar-benar mungkin berubah. |
 | 30 | Gambar DOCX di paragraf kosong hilang diam-diam | **SELESAI.** Blok ekstraksi gambar di `docx_conv.py` berada di akhir loop, SETELAH enam `continue`, jadi paragraf yang isinya HANYA gambar tidak pernah mencapainya. `big.docx` (9 gambar) melaporkan 0/0; sesudah fix 9/9. `images_detected` juga 0, jadi pemeriksaan anti-silent-failure (0 >= 0) LOLOS dan user tidak diberi tahu. Diperbaiki: ekstraksi dipindah sebelum rantai klasifikasi teks, dengan flush di tiap cabang. 17 pemeriksaan di `tools/tests/test_docx_images.py` menguncinya, terbukti menangkap bug saat disabotase. Markdown dokumen yang sebelumnya benar byte-identik (`sample.docx` SHA tidak berubah). |
