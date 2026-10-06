@@ -65,8 +65,15 @@ import subprocess
 import sys
 import tempfile
 
+# `_repo_guard` dipakai untuk memulihkan `checkpoint.py`, bukan
+# `try/finally` biasa. Alasannya bukan bentuk kode: pemulihan
+# yang tidak diverifikasi hash bisa lolos sambil meninggalkan
+# kode produksi rusak, dan `checkpoint.py` pernah tepat begitu.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _repo_guard as G  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
+REPO = G.REPO
 TARGET = os.path.join(REPO, "android", "app", "src", "main", "python",
                       "domark", "checkpoint.py")
 SUITE = os.path.join(HERE, "test_checkpoint_store.py")
@@ -217,22 +224,27 @@ def sabotage_dan_jalankan():
     if chk.returncode != 0:
         return 2
 
-    backup = os.path.join(tempfile.gettempdir(), "ckpt_guard_backup.py")
-    shutil.copyfile(TARGET, backup)
-    try:
+    # Tidak ada cadangan manual lagi. `berkas_terkunci` menyimpan isi
+    # dan hash-nya di memori, memulihkan di `__exit__`, lalu MEMBUKTIKAN
+    # hash hasilnya sama. Kalau proses dibunuh, `__exit__` tidak jalan -
+    # itu tidak bisa ditutup di sini, dan itulah sebabnya `preflight`
+    # ada: tree yang bersih sebelum tes berarti tree yang rusak sesudahnya
+    # selalu terlihat di `git status`.
+    with G.berkas_terkunci(TARGET, "checkpoint") as kunci:
+        cek("cadangan pembanding ada dan terbaca", kunci.h0 is not None)
         with io.open(TARGET, "w", encoding="utf-8") as fh:
             fh.write(sabotaged)
+        cek("sabotase benar-benar tersimpan di disk",
+            G.baca_dan_hash(TARGET)[1] != kunci.h0,
+            "hash tidak berubah - sabotage tidak benar-benar aktif")
         proc = subprocess.run([sys.executable, SUITE],
                               capture_output=True, text=True)
         out = (proc.stdout or "") + (proc.stderr or "")
-    finally:
-        shutil.copyfile(backup, TARGET)
-        try:
-            os.remove(backup)
-        except OSError:
-            pass
 
-    with io.open(TARGET, encoding="utf-8") as fh:
+    # Di luar blok: `__exit__` sudah memulihkan dan membuktikan hash-nya.
+    # Pemeriksaan di bawah adalah bukti kedua, independen, dibaca dari
+    # disk - bukan pengulangan yang sia-sia.
+    with io.open(TARGET, encoding="utf-8", newline="") as fh:
         restored = fh.read()
     cek("sumber pulih byte-identik dari disk",
         restored == original, "%d byte" % len(restored))
@@ -275,6 +287,14 @@ def sabotage_dan_jalankan():
 
 def main():
     print("Kontrol negatif guard `_retune()`")
+
+    try:
+        G.preflight("test_retune_guard_sabotage")
+    except G.TreeKotor as exc:
+        print("")
+        print("DITOLAK - working tree sudah kotor:")
+        print(str(exc))
+        return 2
 
     print("")
     print("BAGIAN 1 - instrumen ini bisa gagal?")

@@ -36,6 +36,13 @@ import sys
 
 from PIL import Image
 
+# `_repo_guard` dipakai untuk memulihkan berkas repo dan MEMBUKTIKAN
+# hash pemulihannya. Pemulihan yang tidak diverifikasi bisa lolos
+# sambil meninggalkan kode produksi rusak - persis yang menimpa
+# `checkpoint.py` saat suite dibunuh di tengah jalan.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _repo_guard as G  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 RES = os.path.join(REPO, "android", "app", "src", "main", "res")
@@ -127,6 +134,13 @@ def sabotage_aktif():
 
 
 def main():
+    try:
+        G.preflight("branding_icon_sabotage")
+    except G.TreeKotor as exc:
+        print("")
+        print("DITOLAK - working tree sudah kotor:")
+        print(str(exc))
+        return 2
     print("Kontrol negatif branding_icon_test.dart")
     print("")
 
@@ -142,7 +156,10 @@ def main():
         return 2
 
     asal = {p: sha256(p) for p in (LEGACY_MDPI, FG_MDPI, V26, V33)}
-    cadangan = os.path.join(REPO, ".sabotase_cadangan")
+    # DULU: cadangan DI DALAM repo, di root. KIRIM menemukan kebocorannya
+    # lewat `git status`, dan `.gitignore` ikut menutup gejalanya.
+    # Sekarang di tempfile, jadi tidak ada apa pun yang perlu ditutup.
+    cadangan = tempfile.mkdtemp(prefix="icon_backup_")
     if os.path.isdir(cadangan):
         shutil.rmtree(cadangan)
     os.makedirs(cadangan)
@@ -153,18 +170,22 @@ def main():
     # yang merusak berkas repo lebih buruk daripada control yang tidak
     # jalan, jadi sekarang nama cadangan berindeks dan tabrkannya
     # diperiksa lebih dulu.
+    # Isi asli SIMPAN DI MEMORI, bukan di file cadangan.Dengan begitu `finally`
+    # tidak perlu file apa pun, dan pemulihan bisa diverifikasi hash
+    # tanpa bergantung file cadangan yang mungkin ikut hilang.
     peta = {}
     for i, p in enumerate((LEGACY_MDPI, FG_MDPI, V26, V33)):
-        nama = os.path.join(cadangan, "s%d" % i)
-        shutil.copy2(p, nama)
-        peta[p] = nama
-    cek("cadangan tidak bertabrakan (4 hash berbeda)",
-        len({sha256(v) for v in peta.values()}) == 4,
-        "nama cadangan menabrak sehingga satu menimpa yang lain")
+        peta[p] = G.baca_dan_hash(p)
+    cek("isi asli 4 berkas benar-benar berbeda",
+        len({h0 for _, h0 in peta.values()}) == 4,
+        "dua berkas punya isi awal yang sama, jadi verifikasi jadi tidak berarti")
 
     def pulihkan():
-        for p, nama in peta.items():
-            shutil.copy2(nama, p)
+        # DIVERIFIKASI, bukan hanya ditulis ulang. Menulis byte kembali
+        # bukan bukti byte-nya kembali; hash yang sama barulah bukti.
+        for p, (raw, h0) in peta.items():
+            G.pulih_terverifikasi(p, raw, h0, "ikon %s"
+                                  % os.path.relpath(p, REPO))
 
     try:
         sabotage_aktif()

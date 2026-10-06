@@ -49,6 +49,13 @@ import subprocess
 import sys
 import tempfile
 
+# `_repo_guard` dipakai untuk memulihkan berkas repo dan MEMBUKTIKAN
+# hash pemulihannya. Pemulihan yang tidak diverifikasi bisa lolos
+# sambil meninggalkan kode produksi rusak - persis yang menimpa
+# `checkpoint.py` saat suite dibunuh di tengah jalan.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _repo_guard as G  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 
@@ -147,6 +154,13 @@ def kompilasi_gagal(teks):
 
 
 def main():
+    try:
+        G.preflight("branding_identity_sabotage")
+    except G.TreeKotor as exc:
+        print("")
+        print("DITOLAK - working tree sudah kotor:")
+        print(str(exc))
+        return 2
     print("Kontrol negatif branding_identity_test.dart")
     print("")
 
@@ -156,6 +170,8 @@ def main():
 
     asal_manifest = sha256(MANIFEST)
     asal_settings = sha256(SETTINGS)
+    asli_manifest_bytes = G.baca_dan_hash(MANIFEST)[0]
+    asli_settings_bytes = G.baca_dan_hash(SETTINGS)[0]
     cadangan = tempfile.mkdtemp(prefix="branding_backup_")
 
     FLUTTER[0] = flutter_dan()
@@ -166,9 +182,15 @@ def main():
     shutil.copy2(MANIFEST, os.path.join(cadangan, "AndroidManifest.xml"))
     shutil.copy2(SETTINGS, os.path.join(cadangan, "settings_page.dart"))
 
+    # Pemulihan DIVERIFIKASI di dalam pemulihannya, bukan sesudahnya.
+    # Dulu `copy2` di `finally` tanpa bukti; kalau proses dibunuh di
+    # antara `finally` dan baris verifikasi, keduanya hilang dan repo
+    # tertinggal rusak tanpa ada yang menyuruh.
     def pulihkan_semua():
-        shutil.copy2(os.path.join(cadangan, "AndroidManifest.xml"), MANIFEST)
-        shutil.copy2(os.path.join(cadangan, "settings_page.dart"), SETTINGS)
+        G.pulih_terverifikasi(MANIFEST, asli_manifest_bytes,
+                              asal_manifest, "AndroidManifest")
+        G.pulih_terverifikasi(SETTINGS, asli_settings_bytes,
+                              asal_settings, "settings_page")
 
     try:
         # --- baseline: harus hijau ------------------------------------

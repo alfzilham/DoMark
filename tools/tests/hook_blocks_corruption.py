@@ -18,6 +18,13 @@ import subprocess
 import sys
 import tempfile
 
+# `_repo_guard` dipakai untuk memulihkan berkas repo dan MEMBUKTIKAN
+# hash pemulihannya. Pemulihan yang tidak diverifikasi bisa lolos
+# sambil meninggalkan kode produksi rusak - persis yang menimpa
+# `checkpoint.py` saat suite dibunuh di tengah jalan.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _repo_guard as G  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 HOOK = os.path.join(REPO, ".githooks", "pre-commit")
@@ -63,6 +70,13 @@ def jalankan_hook():
 
 
 def main():
+    try:
+        G.preflight("hook_blocks_corruption")
+    except G.TreeKotor as exc:
+        print("")
+        print("DITOLAK - working tree sudah kotor:")
+        print(str(exc))
+        return 2
     print("Uji penolakan hook pre-commit")
     print("")
 
@@ -81,12 +95,17 @@ def main():
 
     # Cyrillic, kelas huruf yang pernah lolos ke APK.
     _hour = u"\u0421\u0430\u0440"          # "Cap"
-    try:
-        with io.open(victim, "a", encoding="utf-8", newline="") as fh:
-            fh.write(u"\n// uji blokir: thermocara%s\n" % _hour)
-    except Exception as exc:                       # noqa: BLE001
-        cek("korupsi bisa ditulis", False, repr(exc))
-        return 2
+    # `with berkas_terkunci` menggantikan try/except yang tidak punya
+    # finally. Kalau append gagal setengah jalan, versi ini memulihkan
+    # dan membuktikan hash-nya; versi lama hanya melaporkan.
+    with G.berkas_terkunci(victim, "hook-victim"):
+        try:
+            with io.open(victim, "a", encoding="utf-8",
+                          newline="") as fh:
+                fh.write(u"\n// uji blokir: thermocara%s\n" % _hour)
+        except Exception as exc:                   # noqa: BLE001
+            cek("korupsi bisa ditulis", False, repr(exc))
+            return 2
 
     # VERIFIKASI Corruption benar-benar ada di berkas. Tanpa baris ini,
     # seluruh hasil di bawah tidak berarti apa-apa.

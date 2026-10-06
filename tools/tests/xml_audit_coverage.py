@@ -31,6 +31,13 @@ import subprocess
 import sys
 import tempfile
 
+# `_repo_guard` dipakai untuk memulihkan berkas repo dan MEMBUKTIKAN
+# hash pemulihannya. Pemulihan yang tidak diverifikasi bisa lolos
+# sambil meninggalkan kode produksi rusak - persis yang menimpa
+# `checkpoint.py` saat suite dibunuh di tengah jalan.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _repo_guard as G  # noqa: E402
+
 REPO = r"D:\2026\Workspace\PersonalApps\.MobileAppProjects\DoMark"
 AUDIT = os.path.join(REPO, "tools", "check_text_encoding.py")
 TARGET_REL = ("android/app/src/main/res/values/"
@@ -74,6 +81,14 @@ def jalankan_audit():
 
 def main():
     print("Kontrol negatif: cakupan .xml pada audit")
+
+    try:
+        G.preflight("xml_audit_coverage")
+    except G.TreeKotor as exc:
+        print("")
+        print("DITOLAK - working tree sudah kotor:")
+        print(str(exc))
+        return 2
     print("")
 
     target = os.path.join(REPO, TARGET_REL)
@@ -100,10 +115,10 @@ def main():
         cek("berkas di-stage dengan git add -N", tracked(TARGET_REL),
             "masih tidak ada di git ls-files")
 
-    cadangan = tempfile.mkdtemp(prefix="xml_audit_")
-    shutil.copy2(target, os.path.join(cadangan, "target.xml"))
-
-    try:
+    # Dulu: cadangan di tempfile, pemulihan `copy2` di finally tanpa
+    # verifikasi. Sekarang pemulihan terjadi di dalam
+    # `berkas_terkunci`, yang memulihkan lalu MEMBUKTIKAN hash-nya.
+    with G.berkas_terkunci(target, "audit-xml") as kunci:
         kode, teks = jalankan_audit()
         cek("baseline: audit hijau pada kode yang utuh", kode == 0,
             "kode balik %d" % kode)
@@ -124,9 +139,6 @@ def main():
             return 2
 
         kode2, teks2 = jalankan_audit()
-    finally:
-        shutil.copy2(os.path.join(cadangan, "target.xml"), target)
-        shutil.rmtree(cadangan, ignore_errors=True)
         if not ada_ter_track:
             git("reset", "-q", "--", TARGET_REL)
 
