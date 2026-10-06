@@ -1655,8 +1655,9 @@ yang membuat gerbang PDF bergeser, perubahan itu salah - bukan gerbangnya.
 
 Tiga hal, dan hanya tiga:
 
-1. **`CHECKPOINT_CAPABLE`** di `android/app/src/main/python/domark/pipeline.py:42`.
-   Sekarang `frozenset({"pdf"})`. Tambah `pptx`, lalu `docx`. **Tidak ada
+1. **`CHECKPOINT_CAPABLE`** di `android/app/src/main/python/domark/pipeline.py:49`.
+   Sekarang `frozenset({"pdf", "pptx"})` - `pptx` sudah ditambahkan di `a1ccf1c`
+   (4 Okt 2026), jadi yang tersisa tinggal `docx`. **Tidak ada
    jalan pintas:** menambah nama format tanpa ikut memberi capability itu ke
    konverter akan gagal dengan `TypeError` yang jelas, bukan diam-diam
    mengabaikan resume - itu perilaku yang memang disengaja dan harus
@@ -1938,18 +1939,20 @@ Dua hal TERUKUR dan berdampak pada perilaku user:
    sudah format-agnostik dan siap" di tabel di atas perlu dikoreksi -
    API-nya format-agnostik, tetapi skema yang ia persisten bukan.
 
-### STATUS RESUME PPTX: FONDASI SELESAI, BELUM AKTIF
+### STATUS RESUME PPTX: EMPAT LANGKAH SELESAI, BELUM TERVERIFIKASI
+### END-TO-END DI PERANGKAT
 
-Empat langkah. Tiga selesai dan terbukti. Yang keempat **sengaja tidak**
-dikerjakan, karena itu titik di mana resume PPTX benar-benar menyala -
-bukan fondasi.
+Keempat langkah selesai. Yang keempat dikerjakan di `a1ccf1c`
+(4 Okt 2026), bukan pada saat status ini pertama ditulis - jadi status
+di bawah sudah basi sekali sebelum diperbarui. Yang belum bukan
+aktivasi di kode, tapi verifikasi end-to-end di perangkat.
 
 | langkah | isi | status |
 | --- | --- | --- |
 | 1 | skema payload generik di `checkpoint.py` | selesai, terbukti |
 | 2 | tes skema + kontrol negatifnya | selesai, terbukti |
 | 3 | wiring per-slide di `pptx_conv.py` | selesai, terbukti |
-| 4 | `"pptx"` masuk `CHECKPOINT_CAPABLE` | **belum - keputusan terpisah** |
+| 4 | `"pptx"` masuk `CHECKPOINT_CAPABLE` | selesai, terbukti (`a1ccf1c`) |
 
 Perbaikan langsung terhadap bagian 10 di atas: kalimat "resume berakhir
 dengan `KeyError`" **tidak terjadi**. Diperiksa langsung: delta PPTX
@@ -1966,8 +1969,9 @@ kontrol negatifnya memeriksa perubahan tipe.
 
 **Jebakan A - wiring-nya tidak bisa dijangkau lewat jalur produksi.**
 `pipeline.convert` hanya membangun `CheckpointWriter` kalau `fmt` ada
-di `CHECKPOINT_CAPABLE`. Selama `"pptx"` belum ada di sana, **nol
-commit terjadi**, sehingga injektor crash pada `commit` tidak pernah
+di `CHECKPOINT_CAPABLE`. **Ini kondisi historis**, saat
+`"pptx"` memang belum ada di sana: **nol commit
+terjadi**, sehingga injektor crash pada `commit` tidak pernah
 menyala. Run pertama gerbang melaporkan "tidak ada crash" di keempat
 fixture - dan itulah yang membongkar masalahnya, bukan tebakan.
 
@@ -2030,36 +2034,54 @@ keempat fixture), dan payload korup diterima (tertangkap sebagai
 konversi gagal - **gagal keras**, bukan ditolak `load_state`, karena
 penolakan itu sengaja dimatikan agar kerusakannya bisa diamati).
 
-#### 4. ATURAN: tes boleh mempatch proses, produksi tidak boleh
+#### 4. ATURAN: gerbang menguji produksi apa adanya, tanpa menambal
 
-Gerbang PPTX menambahkan `"pptx"` ke `CHECKPOINT_CAPABLE` **di proses
-saja**, karena itulah satu-satunya cara menguji wiring tanpa
-mengaktifkan fiturnya. Tiga hal yang membuat ini aman, dan semuanya
-diperiksa:
+Aturan ini **sudah dibalik** di `a1ccf1c` dan versi di
+atas tidak berlaku lagi. Yang benar sekarang: gerbang PPTX **tidak
+menambal apa pun** - ia menguji konfigurasi produksi apa adanya,
+seperti yang tercetak di keluarannya: `'pptx' ADA di produksi, dan
+tes ini tidak menambal apa pun`.
 
-1. Direfleksikan di dalam tes, **bukan** di `pipeline.py`.
-2. Tes menolak jalan kalau `"pptx"` ternyata **sudah ada** di nilai
-   produksi - artinya langkah 4 sudah dikerjakan dan simulasi ini sudah
-   tidak berlaku.
-3. Nilai produksi diperiksa ulang **setelah** run dan harus sama.
+Tiga hal yang dipegang sekarang, semuanya dibaca dari kode tes:
 
-Kalau pola ini dipakai ulang, bedanya harus jelas: **tes boleh mempatch
-proses; produksi tidak boleh pernah memuat `pptx` sebelum siap.**
+1. `'pptx'` **wajib ada** di `CHECKPOINT_CAPABLE`
+   produksi. Kalau tidak, gerbang gagal dengan pesan khusus - bukan lewat
+   diam-diam.
+2. Nilai produksi dicatat sebelum dan sesudah run, dan gerbang gagal
+   kalau berubah - jadi tes yang diam-diam menambal proses ketahuan.
+3. Kalau pola patching dipakai ulang untuk format lain: tes boleh
+   mempatch proses, produksi tidak boleh pernah memuat format yang
+   capability-nya belum ada.
+
+Aturan umum yang berlaku kalau pola ini dipakai ulang untuk format
+lain: **yang diuji harus kondisi produksi, bukan kondisi yang
+direkayasa tes.** Kalau tes perlu menambal supaya bisa menguji,
+pertanyaan yang benar bukan bagaimana cara menambalnya, tapi
+mengapa kondisi produksi belum cukup untuk diuji - karena itu
+artinya ada capability yang belum ada.
 
 #### 5. Yang MASIH belum terukur
 
-Resume PPTX punya fondasi dan terbukti, tapi belum aktif dan belum
-sampai ke perangkat. Yang belum:
+Status per 6 Okt 2026: aktif di kode, terukur sebagian di perangkat,
+belum pernah selesai end-to-end di perangkat. Yang belum:
 
-- `"pptx"` di `CHECKPOINT_CAPABLE` - langkah 4, keputusan terpisah
-- **kill window untuk deck 150 slide di perangkat** - belum pernah
-  diukur, dan ini **tidak bisa dijawab di host**
-- PPTX resume end-to-end di perangkat - belum
+- PPTX resume end-to-end di perangkat - byte-identik baru terbukti di
+  host, belum di perangkat sampai konversi selesai
+- lock penguncian N untuk PPTX - masih provisional, lihat bagian
+  `N UNTUK PPTX = 200`
 
-Rekomendasi urutan: ukur dulu kill window deck 150 slide di perangkat,
-lalu aktifkan langkah 4. Alasannya tunggal: kill window adalah satu-satunya
-hal yang belum diketahui, dan mengaktifkan fitur sebelum jendela kill-nya
-diketahui berarti membakar kuota untuk sesuatu yang belum siap.
+Yang SUDAH terukur di perangkat, jadi tidak lagi terbuka:
+
+- **kill window untuk deck 150 slide - terukur 5 Okt 2026.** Dua kill
+  berhasil mendarat: `jmuv56t8m-1` 18:04:01 dengan 8
+  commit, dan `jmuv5gxjn-1` 18:11:53 dengan 5 commit.
+  Kuota 0 terpakai.Detail ada di section `PITA MATI PADA N = 200`.
+
+Rekomendasi urutan ini **sudah dijalankan**: kill window terukur lebih
+dulu pada 5 Okt 2026, lalu langkah 4 dikerjakan. Alasannya tunggal
+dulu masih berlaku - kill window adalah satu-satunya hal yang belum
+diketahui, dan mengaktifkan fitur sebelum jendela kill-nya diketahui
+berarti membakar kuota untuk sesuatu yang belum siap.
 
 ### CAP PPTX: DITURUNKAN KE `total // 16`, PDF TETAP `// 8`
 
