@@ -153,8 +153,9 @@ korup yang menempel ke kata lain di sebelah kirinya akan lolos. Kalau
 PR ini dibaca orang, batas itu yang perlu diketahui lebih dahulu.
 
 Dua pendekatan lain sudah diuji dan dibuang karena gagal terukur.
-Kata yang muncul sekali memberi 2.082 kandidat; jarak edit ke kata yang
-sering dipakai memberi 715 dari 2.083 kata dengan false positive 34,3%.
+Kata yang muncul sekali memberi 2.114 kandidat (diukur 6 Okt 2026);
+jarak edit ke kata yang sering dipakai memberi 715 dari 2.083 kata dengan
+false positive 34,3%.
 Sisanya kata sah: `compiler` ke `compile`, `dibanggil` ke `dipanggil`,
 `vector` ke `vektor`. Gerbang dengan ratusan false positive akan diisi
 allowlist sampai allowlist jadi lebih besar dari daftar temuannya, dan
@@ -217,7 +218,15 @@ lewat langkah 4.1 dan 4.2 lebih dulu, dan bisa gugur seluruhnya.
 | dua temuan DOCX | apakah keduanya tertulis di dokumen |
 | granularity PPTX | apakah sudah diputuskan |
 | reopen PPTX | apakah sudah diputuskan |
-| 2.060 kandidat teks korup | apakah inventarisinya sudah ada di repo |
+| 2.114 kandidat (diukur 6 Okt 2026) | apakah inventarisinya sudah ada di repo |
+
+Angka kandidat itu **bergerak mengikuti isi repo**, jadi tidak boleh
+dikutip tanpa tanggal. `scan_text_corruption.py` menyebut sebuah kata
+sebagai kandidat kalau muncul paling banyak sekali di seluruh berkas
+tracked, dan sumber berkasnya `git ls-files` - sehingga menambah berkas
+tracked menaikkan angkanya, dan mengurangi juga bisa menurunkan. Kalau
+bertemu angka berbeda di dokumen lain, ukur ulang dengan
+`python tools/scan_text_corruption.py` dan pakai hasilnya.
 
 ### 4.3a Keadaan repo GitHub saat ini
 

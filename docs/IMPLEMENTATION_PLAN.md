@@ -2638,7 +2638,7 @@ pengukuran ulang pada N yang akan dipakai.
 #### 1. Gap yang ditutup
 
 `tools/scan_text_corruption.py` sudah ada dan **tidak pernah dipakai
-sebagai gerbang**. Ia hanya inventarisasi: 2.082 kandidat yang
+sebagai gerbang**. Ia hanya inventarisasi: 2.114 kandidat (diukur 6 Okt 2026) yang
 hampir semuanya kata sah. Perbedaannya bukan kekuatan - keduanya
 memakai pemindaian yang sama. Perbedaannya pada **siapa yang deciding**.
 
@@ -2653,16 +2653,25 @@ buka harus lewat dia lebih dulu; lihat spec `3.1`.
 
 #### 2. Dua pendekatan yang diukur dan DIBUANG
 
+Angka kandidat di tabel ini **bergerak mengikuti isi repo**, jadi
+tidak boleh dikutip tanpa tanggal. `scan_text_corruption.py` menyebut
+sebuah kata sebagai kandidat kalau muncul paling banyak sekali di seluruh
+berkas tracked, dan sumber berkasnya `git ls-files`. Konsekuensinya:
+menambah berkas tracked menaikkan angka - tiga berkas baru antara satu
+pengukuran dan berikutnya menambah 32 kandidat. Kalau muncul angka berbeda
+di dokumen lain, ukur ulang dengan `python tools/scan_text_corruption.py`
+dan pakai hasilnya. Jangan pilih angka yang terlihat lebih rapi.
+
 Ini yang membuat gerbang ini jujur, jadi tidak disembunyikan:
 
 | pendekatan | hasil | nasib |
 | --- | --- | --- |
-| kata muncul sekali | 2.082 kandidat | dibuang |
+| kata muncul sekali | 2.114 kandidat (diukur 6 Okt 2026) | dibuang |
 | jarak edit ke kata sering | 715 dari 2.083, **34,3%** | dibuang |
 | pola struktural di repo | 34.378 | dibuang |
 | pola struktural di prosa | 164 | dibuang |
 
-Semua yang tersisa di 2.082 kandidat itu kata Indonesia atau Inggris
+Semua yang tersisa di 2.114 kandidat (diukur 6 Okt 2026) itu kata Indonesia atau Inggris
 yang sah: `keputusan`, `dipakai`, `yaitu`, `sehingga`, `alasannya`.
 Semua yang tersisa di 715 kata "dekat" itu juga sah: `compiler` ke
 `compile`, `dibanggil` ke `dipanggil`, `vector` ke `vektor`, `48x48dp`
