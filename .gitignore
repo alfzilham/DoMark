@@ -82,12 +82,20 @@ crashlytics-build.properties
 #
 #   .sabotase_cadangan/          tools/tests/branding_icon_sabotage.py:145
 #   tools/tests/_guard_probe*.tmp tools/tests/test_repo_pulih_sabotage.py
+#   *.sabotase.*                  tools/tests/test_pdf_conv_level_a_sabotage.py:21
+#
+# Polanya ditulis `*.sabotase.*`, bukan `*.sabotase.bak`, karena akan
+# ada varian berikutnya - dan pola yang harus ditambah setiap kali
+# ada tes baru adalah pola yang bocor. Orang yang menambah aturan di
+# sini harus tetap menyebut lokasi BARU yang ditutupnya, supaya
+# menambahnya tidak diam-diam.
 #
 # `_guard_probe*` ditulis dengan prefiks, bukan `*.tmp` polos, supaya
 # ignore ini tidak ikut menutupi berkas sementara lain yang mungkin
 # nanti memang perlu terlihat.
 .sabotase_cadangan/
 tools/tests/_guard_probe*.tmp
+*.sabotase.*
 
 # --- Agents -----------------------------------------------------------------
 graphify-out/

@@ -79,13 +79,24 @@ perlu tahu state repo, KILANG harus diam lebih dulu - dan KIRIM
 membaca ulang `git status` SETELAH KILANG selesai, bukan mengambil
 kesimpulan dari snapshot yang diambil di tengah jalan.
 
-Dua lokasi di dalam repo yang muncul-hilang selama suite berjalan.
-Keduanya sudah masuk `.gitignore`, jadi tidak lagi dilaporkan untracked:
+Tiga lokasi di dalam repo yang muncul-hilang selama suite berjalan.
+Semuanya sudah masuk `.gitignore`, jadi tidak lagi dilaporkan untracked:
 
-- `.sabotase_cadangan/` - cadangan ikon branding, dibuat di
-  `tools/tests/branding_icon_sabotage.py:145`, dihapus di `finally`. Berkas repo-nya dipulihkan;
-  foldernya tidak.
+- `.sabotase_cadangan/` - cadangan ikon branding, dibuat di `tools/tests/branding_icon_sabotage.py:145`,
+  dihapus di `finally`. Berkas repo-nya dipulihkan; foldernya tidak.
 - `tools/tests/_guard_probe*.tmp` - kontrol `_repo_guard`, dibuat lalu dihapus di `finally`.
+- `*.sabotase.*` - cadangan `pdf_conv.py` di `test_pdf_conv_level_a_sabotage.py:21`.
+  Berkasnya ada di dalam repo, bersebelahan dengan kode produksi.
+  Polanya ditulis tanpa ekstensi spesifik supaya menutup varian
+  berikutnya juga.
+
+Daftar ini menutup APA yang terlihat, bukan mencegah damage. Suite
+yang dibunuh di tengah jalan meninggalkan berkas repo dalam keadaan
+sabotase, karena `finally` tidak berjalan saat proses dibunuh - dan
+`checkpoint.py` pernah tertinggal persis seperti itu. Yang
+menutup gejala ini adalah `.gitignore`. Yang menutup SEBABnya adalah
+`_repo_guard`, dan tes yang merusak kode produksi belum
+memakainya.
 
 ### Format laporan KILANG — wajib, urutannya tetap
 
