@@ -107,15 +107,28 @@ def daftar_di_perangkat():
     return sorted(hasil)
 
 
-def hash_di_perangkat(nama):
-    """sha256 satu berkas, dihitung DI PERANGKAT."""
-    teks = adb("shell", "run-as", PKG, "sha256sum",
-               "%s/%s" % (DIR_HASIL, nama))
-    m = re.match(r"^([0-9a-f]{64})\s", teks.strip())
-    if not m:
-        raise RuntimeError("tidak bisa baca sha256 dari %r: %r"
-                           % (nama, teks.strip()[:120]))
-    return m.group(1)
+def hash_semua_di_perangkat():
+    """Semua sha256 di DI PERANGKAT, satu panggilan adb.
+
+    Bentuk per-berkas tidak bisa dipakai: `files/converted/` memuat
+    `resume_proof_tables (2).md`, dan `adb shell` menyatukan argumen
+    jadi satu baris yang dipecah lagi oleh shell perangkat, sehingga
+    sha256sum menerima beberapa pathname dan gagal.
+
+    Perintah harus sampai sebagai SATU string agar kutipnya tidak
+    hilang di tengah. `sh -c` sebagai argumen terpisah kelihatan
+    bekerja justru karena shell perangkat memecah baris itu: sha256sum
+    lalu membaca stdin dan mengembalikan hash input KOSONG
+    (e3b0c442...), yang bentuknya sahih tapi isinya bohong.
+    """
+    teks = adb("shell", 'run-as %s sh -c "sha256sum %s/*"' % (PKG, DIR_HASIL))
+    hasil = {}
+    for baris in teks.splitlines():
+        m = re.match(r"^([0-9a-f]{64})\s\s(.*\S)\s*$", baris)
+        if not m:
+            continue
+        hasil[m.group(2).split("/")[-1]] = m.group(1)
+    return hasil
 
 
 def sidik_jari_repo():
@@ -129,10 +142,24 @@ def sidik_jari_repo():
 # ------------------------------------------------------------- snapshot
 def ambil_snapshot(label):
     entri = daftar_di_perangkat()
+    peta_hash = hash_semua_di_perangkat()
+
+    # Jumlah HARUS sama. Kalau tidak, ada berkas yang gagal di-hash dan
+    # diam-diam tidak masuk snapshot - dan snapshot yang kurang akan
+    # membuat delta terlihat kosong, yang dilaporkan sebagai GAGAL dengan
+    # alasan yang salah. Lebih baik berhenti di sini.
+    nama_ada = set(nama for nama, _, _ in entri)
+    tak_terhash = sorted(nama_ada - set(peta_hash))
+    if tak_terhash:
+        raise RuntimeError(
+            "%d berkas tidak berhasil di-hash: %s. Snapshot berhenti "
+            "daripada menyimpan data yang tidak lengkap."
+            % (len(tak_terhash), ", ".join(tak_terhash[:4])))
+
     peta = {}
     for nama, ukuran, mtime in entri:
         peta[nama] = {"size": ukuran, "mtime": mtime,
-                     "sha256": hash_di_perangkat(nama)}
+                     "sha256": peta_hash[nama]}
     return {"label": label, "taken_host": None, "dir": DIR_HASIL,
             "files": peta}
 
