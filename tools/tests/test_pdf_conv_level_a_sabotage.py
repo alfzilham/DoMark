@@ -70,8 +70,8 @@ def main():
             tersimpan = fh.read()
         cek_sabotage_ada = "images_detected -= 1" in tersimpan
         print("  sabotage benar-benar ada di berkas:",
-              "YA" if cek_sabotase_ada else "TIDAK")
-        if not cek_sabotase_ada:
+              "YA" if cek_sabotage_ada else "TIDAK")
+        if not cek_sabotage_ada:
             return 2
 
         env = dict(os.environ)
