@@ -2886,6 +2886,94 @@ karena tidak ada yang punya alasan untuk memircinya. Aturan yang
 dihasilkan: setiap klaim "hijau" harus disertai bukti bahwa instrumennya
 bisa merah pada kondisi yang memang harus merah.
 
+#### 6. DUA ATURAN PEMAKAIAN ALAT: suite tidak boleh bisa menyentuh perangkat, dan alat tidak boleh membuang bukti
+
+Dua aturan ini lahir dari bentuk kesalahannya, bukan dari kasus tunggal.
+Keduanya berlaku untuk alat apa pun, termasuk alat yang tidak masuk repo.
+
+**Aturan A - daftar test eksplisit, dan runner wajib berhenti kalau
+kelengkapannya tidak bisa dibuktikan.**
+
+`spike/` bukan folder tes. Isinya bercampur dua jenis yang namanya mirip
+dan sama-sama berakhir `.py`: self-test yang memakai perangkat palsu, dan
+ALAT UKUR yang benar-benar menyentuh perangkat - `kill_watch.py`,
+`banding_d1_d2.py`, `manifest_recorder.py`, dan
+`measure_kill_window.py`. Pola
+penemu seperti `*watch*.py` atau `*.py` karena itu tidak hanya menemukan
+tes: ia sekaligus menjalankan alat ukur. Suite yang bisa menjalankan watcher
+adalah suite yang bisa menyentuh dunia nyata tanpa ada yang menyuruh, dan itu
+sifat polanya, bukan sifat suite.
+
+Dua pengaman, keduanya wajib:
+
+1. **Daftar eksplisit, bukan pola.** Tulis nama berkasnya satu per satu.
+   Pola hanya boleh dipakai untuk MEMVERIFIKASI bahwa daftarnya lengkap,
+   tidak pernah untuk menentukan apa yang dijalankan.
+2. **Daftar hitam alat ukur, diperiksa sebelum satu pun berkas dijalankan.**
+   Ditolak kalau namanya ada di daftar hitam, ATAU isinya memuat token `adb`
+   yang diapit tanda kutip. Nama menang sendiri: ada skrip yang masuk daftar
+   hitam lalu tidak memuat token, dan itu tidak boleh mengubah keputusannya.
+
+Pola saja tidak cukup, dan sekarang hal itu terukur: `kill_watch.py`
+memanggil adb lewat `self.prefix + ["shell", cmd]`, jadi literal `"adb"`
+tidak pernah muncul sebagai argumen langsung, dan pemeriksaan AST
+melewatkannya. Instrumen pemeriksaan yang tidak lengkap lebih berbahaya
+daripada tidak ada, karena ia memberi rasa aman yang salah.
+
+**Kalau kelengkapan daftar hitam tidak bisa dibuktikan, suite tidak boleh
+dijalankan sama sekali** - bukan memperingatkan lalu tetap jalan.
+"Sebagian besar aman" bukan argumen yang cukup untuk menjalankan sesuatu
+yang bisa menyentuh perangkat. Yang harus dibuktikan: setiap berkas di
+`spike/` dan `tools/` yang menyentuh perangkat berada di salah satu dari dua
+daftar. Selama ada satu yang tidak terklasifikasi, jawabannya belum
+diketahui, dan yang belum diketahui tidak dijalankan.
+
+Daftar hitam per 7 Okt 2026: **4 berkas**, hasil pengukuran isi repo.
+
+| berkas | bukti menyentuh perangkat |
+| --- | --- |
+| `spike/kill_watch.py` | memanggil `am force-stop` saat trigger |
+| `spike/banding_d1_d2.py` | memanggil `subprocess` dengan argumen `adb` |
+| `spike/manifest_recorder.py` | memuat pemanggilan force-stop |
+| `spike/measure_kill_window.py` | memuat pemanggilan force-stop |
+
+Dua berkas lain menyebut force-stop tapi tidak pernah memanggilnya ke
+perangkat: `spike/kill_watch_self_test.py` dan
+`tools/tests/test_resume_host_proof.py` memakai perangkat palsu.
+Keduanya tidak masuk daftar hitam.
+
+Kalau ada skrip baru yang menyentuh perangkat, daftar hitamnya harus
+diperbarui lebih dulu. Penambahan apa pun yang tidak diklasifikasi
+berarti suite berhenti - bukan melapor lalu tetap jalan.
+
+**Aturan B - alat yang membuang keluaran ketika gagal menghapus bukti
+justru pada saat bukti itu dibutuhkan.**
+
+Yang hilang bukan keluarannya; itu akibat yang masih bisa diterima. Yang
+menentukan adalah KAPAN. Alat yang menyimpan keluaran pada keadaan berhasil
+tetapi membuangnya ketika proses dibunuh akan menyimpan bukti untuk semua
+keadaan yang berjalan, dan menghapus bukti dari keadaan yang justru paling
+perlu ditelusuri. Alat seperti itu tidak bisa menjawab "apa yang sebenarnya
+terjadi", padahal itu satu-satunya pertanyaan yang penting.
+
+- Setiap alat yang menjalankan proses **wajib menyimpan keluaran parsial dari
+  proses yang dibunuh.** Timeout bukan alasan untuk membuang.
+- "Tidak ada bukti" dan "bukti menunjukkan tidak ada kejadian" adalah dua
+  klaim berbeda, dan yang kedua tidak boleh ditulis kalau yang pertama tidak
+  pernah ada. Kalau sebuah run tidak meninggalkan jejak, laporan harus
+  bilang tidak bisa dibuktikan - bukan aman.
+- Klaim "tidak terjadi apa-apa" hanya sah kalau instrumennya bisa
+  membedakan keadaan itu dari keadaan di mana ia tidak melihat apa pun.
+  Kalau tidak bisa, tulis "tidak bisa dibuktikan", bukan "tidak terjadi".
+- Gejalanya berulang, jadi layak diam-diam diawasi. Tiga yang sudah pernah:
+  `2>/dev/null` yang membuat stderr hilang, `Select-Object -Last` yang
+  mengambil satu baris terakhir, dan `TimeoutExpired` yang diganti dengan
+  teks "TIMEOUT" - ketiganya membuat angka rekap terlihat benar tanpa pernah
+  menghitung apa pun.
+
+Ketiga butir terakhir berlaku sama untuk klaim yang dibuat tentang
+kemampuan alat sendiri, bukan hanya tentang hasil pengukuran.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
