@@ -5077,6 +5077,70 @@ python-docx jadi 50 KB. Butuh noise acak per gambar.
 - Cabang bentrok nama gambar di `images.py` adalah DEAD CODE -
   `next_index` selalu naik per lokasi sehingga nama pokoknya selalu unik.
 
+#### TEMUAN INSTRUMEN 6 Okt 2026: watcher bisa hidup dan tidak bisa bicara
+
+Tiga cacat di `spike/kill_watch.py` ditemukan saat mencoba kill+resume
+PPTX di perangkat. Semuanya berakhir dengan bentuk keluaran yang SAMA -
+"tidak terjadi apa-apa" - sehingga tidak ada yang bisa dibedakan dari
+keadaan biasa. Akar penyebabnya **bukan timing kill**, dan margin kill
+memang sudah cukup (perkiraan commit pertama di perangkat 480-520 ms,
+kill butuh 147 ms). Ketiganya cacat instrumen, dan ketiganya sekarang
+sudah diperbaiki.
+
+| # | Cacat | Gejala yang terlihat | Lokasi SEBELUM | Diperbaiki di |
+|---|---|---|---|---|
+| 1 | Tidak ada `flush` | Percobaan pertama menghasilkan **0 byte selama 120 detik**. Watcher hidup, tapi tidak bisa bicara - tidak bisa dibedakan dari watcher yang menggantung. | metode `log` | `kill_watch.py:115-119` |
+| 2 | `continue` senyap | Folder yang muncul sebelum `manifest.json` punya `committed` dilewati tanpa log dan tanpa ingatan. Laporan tidak bisa membedakan "tidak pernah ada" dari "ada sebentar lalu lenyap". | `kill_watch.py:187` | `:255` MUNCUL, `:265` HILANG, `:277` BELUM SIAP |
+| 3 | stderr dibuang + `2>/dev/null` | `Adb.shell` menyatukan stderr ke stdout, dan perintahnya membuang stderr di sisi perangkat. Kegagalan perangkat tampak sebagai "nol folder" - bentuk paling berbahaya karena terlihat wajar. | `kill_watch.py:74-76`, `:107`, `:117` | `:77` `shell_checked`, `:151` `_periksa` |
+
+Setelah perbaikan, laporan menutup dengan dua hal yang sebelumnya mustahil
+dihasilkan: `terlihat tapi tidak memicu: N -> ...` (`kill_watch.py:334`) dan,
+kalau perintah perangkat gagal, `PERINGATAN` yang menyatakan daftar folder
+**TIDAK boleh dianggap lengkap** (`:341`).
+
+Bentuk kutip `sh -c '...'` sendiri **bukan penyebabnya**: diuji 12 dari 12
+panggilan dengan bentuk yang sama, konsisten 14 folder.
+
+#### Bukti bahwa perbaikannya menguji sesuatu
+
+`spike/kill_watch_self_test.py` naik dari **17 ke 30 pemeriksaan**. Dua kasus
+baru sengaja dirancang untuk GAGAL kalau cacatnya dikembalikan, dan itu
+diuji dengan menyabotase `kill_watch.py` lalu memulihkannya byte-identik
+(sha256 diverifikasi):
+
+| Sabotase | Hasil self-test |
+|---|---|
+| `continue` senyap dikembalikan | `exit 1`, **2 dari 30 merah** |
+| `2>/dev/null` dikembalikan | `exit 1`, **1 dari 30 merah** |
+
+Pelajaran metodologis yang harus dibawa ke instrument lain: **uji sabotase
+pertama TIDAK menangkap `2>/dev/null`**, karena perangkat palsu tidak
+menjalankan shell, jadi teks itu tidak berefek padanya. Yang terbukti waktu
+itu hanya jalur **pelaporan** stderr. Pengekanan stderr pada perintah sendiri
+hanya bisa diperiksa pada string perintahnya
+(`kill_watch_self_test.py:324`). Self-test yang lulus tidak berarti ia
+sedang menguji hal yang ia nyatakan.
+
+#### Status kill+resume PPTX di perangkat, setelah 6 Okt 2026
+
+| Yang diukur | Hasil |
+|---|---|
+| Kill berhasil mendarat? | **TIDAK.** Tidak ada folder checkpoint ke-15 yang terlihat |
+| Kuota | **2 dari 2 terpakai**, 0 tersisa |
+| Jendela kill PPTX di perangkat | **BELUM TERUKUR** - tidak boleh diisi dengan angka tebakan |
+| Jendela kill DOCX di perangkat | **TIDAK BISA DIUKUR** - `docx` tidak ada di `CHECKPOINT_CAPABLE` (`pipeline.py:49`), jadi tidak ada `CheckpointWriter` dan tidak ada jendela untuk ditembak. Ini pekerjaan produksi, bukan pekerjaan pengukuran |
+| `window_ms` PPTX di `spike/out/kill_window.json` | **BUKAN hasil pengukuran perangkat.** Nilainya berasal dari konstanta host + konstanta perangkat. Jangan dibaca sebagai bukti |
+
+Dua hal yang tidak boleh dilupakan saat membaca tabel di atas:
+
+- Konversi yang **selesai** selalu meninggalkan nol folder checkpoint:
+  `api.py:100` memanggil `_discard_checkpoint`, dan `checkpoint.py:605`
+  memanggil `drop_checkpoint`. **Ketiadaan folder BUKAN bukti bahwa tidak
+  ada checkpoint yang ditulis.**
+- `find /sdcard` mengembalikan kosong untuk user shell, jadi tidak bisa
+  menelusuri direktori. Hasil kosong dari `find` bukan bukti apa pun; `ls`
+  pada direktorinya yang dipakai.
+
 ## Open Questions Global (di luar Fase 0)
 
 - **[Engineering]** Endpoint/mekanisme time-server untuk anti-cheat kuota harian — layanan spesifik mana yang dipakai? (`SPEC.md` section 6)

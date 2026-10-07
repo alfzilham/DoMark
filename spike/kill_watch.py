@@ -71,9 +71,21 @@ class Adb(object):
             self.prefix += ["-s", serial]
 
     def shell(self, cmd):
+        out, _err, _rc = self.shell_checked(cmd)
+        return out
+
+    def shell_checked(self, cmd):
+        """Kembalikan (stdout, stderr, exit).
+
+        stderr TIDAK lagi digabung ke stdout. Menggabungkannya membuat
+        pesan error perangkat tidak bisa dibedakan dari isi direktori,
+        dan `2>/dev/null` di perintahnya membuat pesan itu hilang sama
+        sekali. Hasilnya kegagalan perangkat tampak sebagai "nol folder",
+        yang terlihat seperti keadaan biasa.
+        """
         proc = subprocess.run(self.prefix + ["shell", cmd],
                               capture_output=True, text=True)
-        return (proc.stdout or "") + (proc.stderr or "")
+        return (proc.stdout or ""), (proc.stderr or ""), proc.returncode
 
     def force_stop(self, pkg=PKG):
         self.shell("am force-stop %s" % pkg)
@@ -94,7 +106,23 @@ class Watcher(object):
         # how the dedupe bug above got found in the first place.
         self.poll_s = max(float(poll_s), 0.02)
         self.max_kills = max_kills
-        self.log = log
+        # baris_log dihitung supaya "hidup tapi tidak bicara" bisa bisa
+        # dibuktikan dari luar.
+        # Setiap baris log di-flush. Tanpa ini stdout di-buffer saat
+        # bukan TTY, dan watcher bisa hidup dua menit tanpa satu
+        # karakter pun - yang terjadi 6 Okt, dan tidak ada yang bisa
+        # membedakannya dari watcher yang menggantung.
+        self.baris_log = 0
+
+        def _log(teks):
+            self.baris_log += 1
+            log(teks)
+            try:
+                sys.stdout.flush()
+            except Exception:
+                pass
+
+        self.log = _log
         self.report_json = report_json
         self.baseline = set()
         # Folders this watcher has already killed. Kept SEPARATE from
@@ -110,11 +138,43 @@ class Watcher(object):
         # unbounded list filled 45 million rows in minutes during the
         # self-test. Deduped here; the report then stays readable.
         self._skip_seen = set()
+        # Folder yang PERNAH terlihat di luar baseline, beserta waktu
+        # pertama terlihat. Ini yang hilang di run 6 Okt: watcher tidak
+        # bisa membedakan "tidak pernah ada" dari "ada sebentar lalu
+        # lenyap", karena folder yang muncul lalu hilang tidak pernah
+        # dicatat. Tanpa ingatan ini, laporan hanya bisa diam.
+        self.dilihat = {}
+        # Berapa kali perintah perangkat gagal berturut-turut.
+        self.gagal_perintah = 0
 
     # -- device queries -------------------------------------------------
+    def _periksa(self, perintah):
+        """Jalankan perintah perangkat; lapukan kalau gagal.
+
+        Kegagalan dicatat, bukan diteruskan sebagai hasil kosong. Hasil
+        kosong dan perintah yang gagal adalah dua hal berbeda, dan
+        mencampur keduanya membuat instrumen terlihat benar justru saat
+        ia tidak melihat apa pun.
+        """
+        cek = getattr(self.adb, "shell_checked", None)
+        if cek is None:
+            return self.adb.shell(perintah), "", 0
+        out, err, rc = cek(perintah)
+        if rc != 0 or err.strip():
+            self.gagal_perintah += 1
+            if self.gagal_perintah <= 3:
+                self.log("  PERANGKAT GAGAL: rc=%d %s -> %s"
+                         % (rc, perintah[:56], err.strip()[:120]))
+            elif self.gagal_perintah == 4:
+                self.log("  PERANGKAT GAGAL terus; baris berikutnya "
+                         "tidak dicetak.")
+        else:
+            self.gagal_perintah = 0
+        return out, err, rc
+
     def list_checkpoints(self):
-        out = self.adb.shell(
-            "run-as %s sh -c 'ls %s/ 2>/dev/null'" % (PKG, CHECKPOINTS_DIR))
+        out, _err, _rc = self._periksa(
+            "run-as %s sh -c 'ls %s/'" % (PKG, CHECKPOINTS_DIR))
         names = []
         for line in out.splitlines():
             line = line.strip()
@@ -123,8 +183,8 @@ class Watcher(object):
         return set(names)
 
     def read_manifest(self, folder):
-        out = self.adb.shell(
-            "run-as %s sh -c 'cat %s/%s/manifest.json 2>/dev/null'"
+        out, _err, _rc = self._periksa(
+            "run-as %s sh -c 'cat %s/%s/manifest.json'"
             % (PKG, CHECKPOINTS_DIR, folder))
         return out
 
@@ -182,9 +242,45 @@ class Watcher(object):
             if len(self.triggers) >= self.max_kills:
                 self.log("  target %d kill tercapai" % self.max_kills)
                 break
-            for folder in sorted(self.list_checkpoints()):
+            terlihat = self.list_checkpoints()
+
+            # Folder yang terlihat di luar baseline dicatat pada
+            # kemunculan PERTAMA, sebelum klasifikasi. Sebelumnya
+            # folder yang muncul sebelum manifest siap dilewati
+            # `continue` tanpa log dan tanpa ingatan, jadi tidak ada
+            # bedanya dengan folder yang tidak pernah ada.
+            for f in sorted(terlihat):
+                if f not in self.dilihat and f not in self.baseline:
+                    self.dilihat[f] = time.time()
+                    self.log("  MUNCUL %s pada %s"
+                             % (f,
+                                time.strftime("%H:%M:%S",
+                                              time.localtime())))
+
+            # Folder yang pernah terlihat lalu tidak ada lagi. Ini
+            # kasus yang tidak bisa dijelaskan laporan lama.
+            for f in sorted(list(self.dilihat)):
+                if f not in terlihat:
+                    lived = time.time() - self.dilihat.pop(f)
+                    self.log("  HILANG %s - terlihat %.2f detik lalu "
+                             "lenyap" % (f, lived))
+
+            for folder in sorted(terlihat):
                 raw = self.read_manifest(folder)
                 if '"committed"' not in raw:
+                    # BUKAN `continue` senyap. Alasannya dicatat
+                    # sekali per folder, supaya laporan bisa bilang
+                    # "folder ini terlihat tapi manifest belum siap".
+                    key = (folder, "manifest belum punya committed")
+                    if key not in self._skip_seen:
+                        self._skip_seen.add(key)
+                        self.log("  BELUM SIAP %s: manifest belum "
+                                 "punya committed" % folder)
+                        # Masuk `skipped` juga, sama seperti
+                        # penolakan lain. Kalau tidak, folder ini
+                        # terlihat di log tapi hilang dari
+                        # laporan - persis celah yang Run 6 Okt.
+                        self.skipped.append(key)
                     continue
                 ok, job_id, updated, reason = self.classify(folder, raw)
                 if not ok:
@@ -235,6 +331,16 @@ class Watcher(object):
                                                   len(self.skipped)))
         self.log("  baseline (diabaikan, tidak pernah jadi trigger): %d"
                  % len(self.baseline))
+        # Folder yang terlihat tapi tidak memicu. Ini yang membuat
+        # "tidak terjadi apa-apa" bisa dibedakan dari "terjadi tapi
+        # tidak tercatat".
+        self.log("  terlihat tapi tidak memicu: %d -> %s"
+                 % (len(self.dilihat),
+                    ", ".join(sorted(self.dilihat)) or "(tidak ada)"))
+        if self.gagal_perintah:
+            self.log("  PERINGATAN: %d perintah perangkat gagal terakhir."
+                     % self.gagal_perintah)
+            self.log("    Daftar folder di atas TIDAK boleh dianggap lengkap.")
         for f in sorted(self.baseline):
             self.log("   - baseline %s" % f)
         self.log("  sudah di-kill oleh watcher ini: %d" % len(self.killed))
