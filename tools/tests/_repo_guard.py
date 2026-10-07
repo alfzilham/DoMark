@@ -163,6 +163,23 @@ class berkas_terkunci(object):
         """Pulihkan sekarang, di tengah jalan. Tetap wajib terverifikasi."""
         return pulih_terverifikasi(self.path, self.raw, self.h0, self.label)
 
+    def measiki(self):
+        """Baca berkas di tengah blok, saat masih terkunci.
+
+        Kewajiban pemulihan TIDAK hilang karena sedang memeriksa:
+        ini hanya membaca, tidak pernah menulis. Dipanggil di luar
+        blok akan melempar, karena di luar blok berkas sudah
+        dipulihkan - jadi yang diperiksa bukan keadaan yang sedang
+        diuji, dan hasilnya tidak berarti apa-apa.
+        """
+        if self.raw is None:
+            raise PemulihanGagal(
+                "%s: measiki() dipanggil di luar blok with. Berkas "
+                "sudah dipulihkan, jadi yang diperiksa bukan keadaan "
+                "yang sedang diuji."
+                % self.label)
+        return baca_dan_hash(self.path)
+
     def __exit__(self, exc_type, exc, tb):
         # Selalu pulihkan, bahkan kalau badan melempar. Dan verifikasinya
         # tidak pernah dilewati: kalau pemulihan gagal, itu exception

@@ -98,7 +98,13 @@ def main():
     # `with berkas_terkunci` menggantikan try/except yang tidak punya
     # finally. Kalau append gagal setengah jalan, versi ini memulihkan
     # dan membuktikan hash-nya; versi lama hanya melaporkan.
-    with G.berkas_terkunci(victim, "hook-victim"):
+    # PERBAIKAN: verifikasi DAN jalankan hook harus DI DALAM blok.
+    # Di luar blok, guard sudah memulihkan berkas - jadi
+    # verifikasinya membaca berkas bersih, dan hook-nya
+    # mengevaluasi tree yang bersih. Keduanya terlihat benar tanpa
+    # menguji apa pun. measiki() di docstring guard mengizinkan
+    # pemeriksaan di tengah tanpa melepas kewajiban pemulihan.
+    with G.berkas_terkunci(victim, "hook-victim") as kunci:
         try:
             with io.open(victim, "a", encoding="utf-8",
                           newline="") as fh:
@@ -107,22 +113,22 @@ def main():
             cek("korupsi bisa ditulis", False, repr(exc))
             return 2
 
-    # VERIFIKASI Corruption benar-benar ada di berkas. Tanpa baris ini,
-    # seluruh hasil di bawah tidak berarti apa-apa.
-    with io.open(victim, encoding="utf-8", newline="") as fh:
-        isi = fh.read()
-    cek("korupsi benar-benar tersimpan di berkas",
-        _hour in isi, "tidak ditemukan - hasil di bawah tidak berarti")
-    cek("berkas berubah byte", sha256(victim) != sebelum)
-    if _hour not in isi:
-        pulihkan(victim, cadangan, sebelum)
-        return 2
+        # Bukti bahwa korupsinya benar-benar ada. Tanpa baris ini,
+        # seluruh hasil di bawah tidak berarti apa-apa.
+        isi_mentah, _h1 = kunci.measiki()
+        isi = isi_mentah.decode("utf-8")
+        cek("korupsi benar-benar tersimpan di berkas",
+            _hour in isi, "tidak ditemukan - hasil di bawah tidak berarti")
+        cek("berkas berubah byte", sha256(victim) != sebelum)
+        if _hour not in isi:
+            return 2
 
-    try:
+        # Hook harus dievaluasi terhadap berkas yang benar-benar rusak.
         kode, teks = jalankan_hook()
-    finally:
-        pulihkan(victim, cadangan, sebelum)
 
+    # Di titik ini guard sudah memulihkan berkas dan membuktikan
+    # hash-nya. Salinan cadangan tetap dipakai sebagai pengaman kedua.
+    pulihkan(victim, cadangan, sebelum)
     ditolak = kode not in (0, None)
     cek("hook MENOLAK karakter non-Latin", ditolak,
         "kode balik %s - hook tidak memblokir, jadi ini hiasan saja" % kode)
