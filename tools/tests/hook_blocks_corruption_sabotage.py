@@ -132,7 +132,7 @@ def main():
         git("update-index", "--assume-unchanged", REL_HOOK)
         with G.berkas_terkunci(HOOK, "pre-commit") as kunci:
             with io.open(HOOK, "wb") as fh:
-                fh.write(kunci.raw)  # SABOTASE SEMENTARA: no-op
+                fh.write(NEUTRAL.encode("utf-8"))
             kode, out = jalankan_tes()
             # Restore now, while still inside the block: the guard proves
             # the restore by hash, and the obligation stays active.
