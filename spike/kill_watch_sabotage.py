@@ -99,8 +99,14 @@ SABOTASE = [
 
 
 def baca_lf(path):
+    """Return (text normalised to LF, whether the tree has CRLF).
+
+    The normalisation is not optional. Patterns are built with LF, and a
+    pattern that silently fails to match is indistinguishable from a
+    defect that does not exist.
+    """
     raw = io.open(path, "rb").read()
-    return raw.decode("utf-8"), b"\r\n" in raw
+    return raw.decode("utf-8").replace("\r\n", "\n"), b"\r\n" in raw
 
 
 def verdict(kode, out):
