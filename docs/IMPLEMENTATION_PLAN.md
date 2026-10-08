@@ -2974,6 +2974,51 @@ terjadi", padahal itu satu-satunya pertanyaan yang penting.
 Ketiga butir terakhir berlaku sama untuk klaim yang dibuat tentang
 kemampuan alat sendiri, bukan hanya tentang hasil pengukuran.
 
+#### 7. DUA TEMUAN TERBUKA dari Aturan A dan Aturan B
+
+Keduanya bukan instruksi. Keduanya menggambarkan keadaan yang belum
+selesai, supaya tidak hilang bersama sesi yang menyinggungnya.
+
+**TERBUKA 1 - tidak ada yang memberitahu kalau daftar hitam runner
+sudah basi. Prioritas SEDANG.**
+
+Aturan A memakai cek kelengkapan yang menolak suite. Urutannya salah
+untuk mencegah: cek itu baru jalan setelah suite sudah dijalankan, jadi
+ia alarm, bukan pencegahan. Kalau daftar hitamnya basi karena ada skrip
+baru yang menyentuh perangkat, suite tidak berhenti sebelum skrip itu
+jalan - ia berhenti sesudahnya.
+
+Dampaknya baru muncul kalau ada skrip baru yang menyentuh perangkat.
+Itu sebabnya prioritasnya SEDANG, bukan TINGGI: tidak ada skrip seperti
+itu di repo per 8 Okt 2026, dan daftar hitamnya berisi 4 berkas yang
+sudah diverifikasi satu per satu.
+
+Pencegahan tunggal yang nyata adalah pemindaian repo untuk mencari
+`adb`, `force-stop`, dan pemanggilan subprocess yang bisa menyentuh
+perangkat - dijalankan berkala, bukan hanya saat suite mau jalan. Itu
+pekerjaan tersendiri, belum ada, dan belum ada yang owning-nya.
+
+**TERBUKA 2 - alat yang membuang keluaran saat gagal masih jadi temuan
+terbuka, meski sudah jadi Aturan B.**
+
+Runner yang dipakai sekarang sudah menyimpan keluaran parsial dari proses
+yang dibunuh, jadi bagian Aturan B yang paling menyakitkan sudah
+diperbaiki di alat itu. Yang tersisa adalah empat hal ini:
+
+- Bukti run 900 detik itu tidak bisa dipulihkan. Sumbernya sudah
+  dibuang, jadi "tidak ada trigger" dan "tidak ada bukti trigger" akan
+  tetap dua kalimat yang tidak bisa dibedakan.
+- Runner itu alat satu sesi dan tidak masuk repo. Perbaikannya mati
+  bersama sesinya, dan tidak ada yang mewarisi.
+- Tidak ada tes yang membuktikan runner itu menyimpan keluaran. Properti
+  "tidak membuang bukti" belum diuji di mana pun, jadi tidak
+  dipelihara di mana pun.
+- Kelas kesalahan "alat membuang keluaran saat gagal" tidak punya
+  pengaman di tingkat repo. Yang ada cuma satu paragraf di plan, dan
+  paragraf tidak gagal kalau dilanggar.
+
+Perbaikannya harus berupa tes: satu pengaman yang menyuruh alat membuang
+keluaran, lalu bukti bahwa pengaman itu menangkap.
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
