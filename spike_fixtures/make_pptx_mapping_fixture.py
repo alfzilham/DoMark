@@ -34,9 +34,23 @@ WHAT IS IN THE DECK
 
 DETERMINISM
 -----------
-No random values anywhere. The same file must be produced on every run,
-otherwise a golden comparison would be testing the generator rather than
-the converter.
+The output is byte-for-byte reproducible. It did not start that way and
+that was worth measuring: the first version claimed determinism it did
+not have. Regenerating it produced a different file, twice over, and a
+claim that is simply false is worse than a missing feature.
+
+Two separate sources of drift had to be pinned:
+
+  - `docProps/core.xml` carries `dcterms:created` and `dcterms:modified`
+    written at save time. Fixed below.
+  - Zip entries carry a local timestamp per member, and python-pptx does
+    not pass one, so every save stamps "now" into the archive. Fixed by
+    rewriting the archive with a constant timestamp.
+
+`verify_reproducible()` proves it: it saves twice and compares bytes. A
+generator for a committed fixture has to be reproducible, otherwise
+"regenerate it" quietly changes the fixture and any golden comparison
+against its bytes starts failing for no reason.
 
 It is a mapping fixture, so it is intentionally small and dense. It says
 nothing about scale; the resume fixtures cover that.
@@ -45,6 +59,8 @@ nothing about scale; the resume fixtures cover that.
 import io
 import os
 import sys
+import zipfile
+from datetime import datetime
 
 try:
     from pptx import Presentation
@@ -59,6 +75,26 @@ KELUAR = os.path.join(HERE, "pptx_mapping_test.pptx")
 # Slide layout indexes of the default template.
 LAYOUT_TITLE_ONLY = 5
 LAYOUT_BLANK = 6
+
+# Constant, so two runs produce the same bytes.
+WAKTU_TETAP = datetime(2026, 1, 1, 0, 0, 0)
+# 1980-01-01 00:00:00 is the earliest a zip member can carry.
+STAMP_ZIP = (1980, 1, 1, 0, 0, 0)
+
+
+def kunci_core_properties(prs):
+    """Pin every timestamp and free-text field python-pptx would stamp."""
+    cp = prs.core_properties
+    cp.created = WAKTU_TETAP
+    cp.modified = WAKTU_TETAP
+    cp.last_modified_by = "spike_fixtures/make_pptx_mapping_fixture.py"
+    cp.revision = 1
+    cp.title = ""
+    cp.subject = ""
+    cp.author = ""
+    cp.keywords = ""
+    cp.comments = ""
+    cp.category = ""
 
 
 def build():
@@ -115,8 +151,33 @@ def build():
     tbl.cell(1, 0).text = "Nilai Kiri"
     tbl.cell(1, 1).text = "Nilai Kanan"
 
+    kunci_core_properties(prs)
     prs.save(KELUAR)
+    kunci_stamp_zip(KELUAR)
     return KELUAR
+
+
+def kunci_stamp_zip(path):
+    """Tulis ulang arsip dengan timestamp konstant untuk tiap entry.
+
+    python-pptx menyimpan lewat `zipfile.writestr` tanpa memberi
+    date_time, jadi setiap penyimpanan menstempel waktu lokal ke dalam
+    arsip. Isi file-nya sama, tapi hash-nya tidak - dan fixture yang
+    di-commit harus bisa diregenerasi tanpa mengubah byte-nya.
+    """
+    sementara = path + ".normalize"
+    with zipfile.ZipFile(path, "r") as asal:
+        nama = asal.namelist()
+        isi = {n: asal.read(n) for n in nama}
+        info = asal.infolist()
+    with zipfile.ZipFile(sementara, "w", zipfile.ZIP_DEFLATED) as baru:
+        for n, meta in zip(nama, info):
+            zi = zipfile.ZipInfo(n, date_time=STAMP_ZIP)
+            zi.compress_type = meta.compress_type
+            zi.external_attr = meta.external_attr
+            zi.create_system = meta.create_system
+            baru.writestr(zi, isi[n])
+    os.replace(sementara, path)
 
 
 def verify(path):
@@ -154,8 +215,23 @@ def verify(path):
     return hasil
 
 
+def verify_reproducible(path):
+    """Simpan dua kali, bandingkan byte.
+
+    Klaim determinisme yang tidak diuji adalah tebakan. Generator ini
+    pernah mengklaim determinisme yang tidak dimilikinya.
+    """
+    with io.open(path, "rb") as fh:
+        pertama = fh.read()
+    build()
+    with io.open(KELUAR, "rb") as fh:
+        kedua = fh.read()
+    return pertama == kedua, len(pertama), len(kedua)
+
+
 def main():
     path = build()
+    sama, n1, n2 = verify_reproducible(path)
     h = verify(path)
     size = os.path.getsize(path)
     print("fixture : %s" % os.path.basename(path))
@@ -164,8 +240,13 @@ def main():
     print("run bold     : %d" % h["bold_run"])
     print("run italic   : %d" % h["italic_run"])
     print("run underline: %d" % h["underline_run"])
+    print("reproduibel  : %s (%d vs %d byte)" % ("ya" if sama else "TIDAK",
+                                                 n1, n2))
 
     masalah = []
+    if not sama:
+        masalah.append("dua kali build menghasilkan byte berbeda - fixture "
+                       "tidak bisa diregenerasi")
     if h["slides"] != 3:
         masalah.append("slide harus 3, ada %d" % h["slides"])
     if h["bold_run"] < 3:
