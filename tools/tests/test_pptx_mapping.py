@@ -48,6 +48,7 @@ docs/IMPLEMENTATION_PLAN.md section 3 covers tests that modify the repo.
 
 import io
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -88,6 +89,10 @@ N = [0]
 GAGAL = []
 
 
+RE_BI = re.compile(r"\*\*\*(.+?)\*\*\*", re.S)
+RE_B = re.compile(r"\*\*(.+?)\*\*", re.S)
+RE_I = re.compile(r"(?<!\*)\*([^*\n]+?)\*(?!\*)", re.S)
+
 def cek(label, ok, detail=""):
     N[0] += 1
     if ok:
@@ -98,25 +103,51 @@ def cek(label, ok, detail=""):
 
 
 def hitung_run_fixture(path):
-    from pptx import Presentation
-    prs = Presentation(path)
-    bold = italic = under = 0
-    for s in prs.slides:
-        for sh in s.shapes:
-            frames = []
-            if sh.has_text_frame:
-                frames.append(sh.text_frame)
-            if getattr(sh, "has_table", False) and sh.has_table:
-                for row in sh.table.rows:
-                    for cell in row.cells:
-                        frames.append(cell.text_frame)
-            for tf in frames:
-                for p in tf.paragraphs:
-                    for r in p.runs:
-                        bold += 1 if r.font.bold else 0
-                        italic += 1 if r.font.italic else 0
-                        under += 1 if r.font.underline else 0
-    return len(prs.slides._sldIdLst), bold, italic, under
+    """Hitung run bold/italic dari XML slide MENTAH.
+
+    Sengaja TIDAK memakai python-pptx. `pptx_conv._para_md` membaca
+    `run.font.bold` milik python-pptx, jadi menghitung lewat API yang
+    sama hanya menguji konsistensi internal - bukan kebenaran. Aturan
+    yang sama di dua tempat yang sama bukan dua pengukuran.
+
+    Formatnya: bold adalah atribut `b` pada `<a:rPr>`, italic `i`,
+    underline `u`. Semua bisa bernilai "0" atau "1", jadi nilai harus
+    dibaca, bukan hanya keberadaan atributnya - kelas kesalahan yang
+    sama dengan yang membuat DOCX salah, dan alasannya diligent
+    di tempat yang sama.
+    """
+    import zipfile
+    A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    with zipfile.ZipFile(path) as z:
+        slide = sorted(n for n in z.namelist()
+                       if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
+        xml = z.read(slide[0]).decode("utf-8")
+    bold = italic = under = dua = 0
+    # DrawingML menulis underline sebagai u="sng" dan TIDAK ada underline
+    # sebagai u="none" - dan u="none" BUKAN termasuk "0/false/off".
+    #
+    # Penghitung independen versi pertama hanya menolak 0/false/off, jadi
+    # u="none" terhitung nyala dan hasilnya 4, bukan 1. Itu kelas
+    # kesalahan yang sama persis dengan yang test ini menangkap
+    # tangkap di DOCX, ditulis oleh pengukur independen itu sendiri.
+    # Pelajarannya bukan "hati-hati", tapi: siapa pun yang menulis aturan
+    # "nilai ini berarti mati" harus menyebut daftar MATI yang benar
+    # untuk format yang sedang diukur, dan mengujinya dengan satu
+    # contoh yang nilai MATI-nya eksplisit.
+    MATI_U = ("none", "0", "false", "off")
+    for m in re.finditer(r"<a:rPr\b([^>]*)>", xml):
+        attr = m.group(1)
+
+        def nyala(kunci, mati=("0", "false", "off")):
+            mm = re.search(r'[ ,]%s="([^"]*)"' % kunci, attr)
+            return bool(mm) and mm.group(1) not in mati
+
+        bold += 1 if nyala("b") else 0
+        italic += 1 if nyala("i") else 0
+        under += 1 if nyala("u", MATI_U) else 0
+        if nyala("b") and nyala("i"):
+            dua += 1
+    return len(slide), bold, italic, under, dua
 
 
 def main():
@@ -134,7 +165,8 @@ def main():
     # ---- BAGIAN 1: fixture masih punya formatting ------------------
     print("BAGIAN 1 - fixture harus punya formatting, kalau tidak "
           "seluruh\n             tes di bawah jadi tidak menguji apa pun")
-    n_slide, n_bold, n_italic, n_under = hitung_run_fixture(FIXTURE)
+    n_slide, n_bold, n_italic, n_under, n_bi_sumber = \
+        hitung_run_fixture(FIXTURE)
     cek("fixture punya 3 slide", n_slide == 3, "ada %d" % n_slide)
     cek("fixture punya run bold", n_bold >= 3, "ada %d" % n_bold)
     cek("fixture punya run italic", n_italic >= 3, "ada %d" % n_italic)
@@ -153,8 +185,29 @@ def main():
     # ---- BAGIAN 2: setiap jenis formatting benar-benar muncul -------
     print("")
     print("BAGIAN 2 - formatting harus muncul di output")
-    cek("bold jadi **...**", "**Paragraf bold saja**" in md,
-        "tidak ada '**Paragraf bold saja**'")
+    # Perbandingan sumber-ke-output memakai hitungan independen di atas,
+    # yang membaca XML slide mentah. Kalau keduanya memakai API yang
+    # sama dengan yang dipakai konverter, hasil yang cocok hanya berarti
+    # konsistensi internal - bukan kebenaran.
+    n_bi = len(RE_BI.findall(md))
+    sisa = RE_BI.sub("", md)
+    n_b = len(RE_B.findall(sisa))
+    n_i = len(RE_I.findall(RE_BI.sub(lambda m: m.group(1), md)))
+    # Run bold+italic dihitung sebagai bold SEKALIGUS sebagai italic di
+    # sumber, dan di output ia muncul sebagai satu `***...***`. Versi
+    # pertama membandingkan n_b dengan n_bold tanpa memperhitungkan itu,
+    # jadi erwartannya salah dan tesnya merah karena alasan yang keliru.
+    cek("jumlah ** di output + *** = jumlah run bold di sumber",
+        n_b + n_bi == n_bold,
+        "sumber %d, output %d + %d" % (n_bold, n_b, n_bi))
+    cek("jumlah * di output + *** = jumlah run italic di sumber",
+        n_i + n_bi == n_italic,
+        "sumber %d, output %d + %d" % (n_italic, n_i, n_bi))
+    cek("jumlah <u> di output = jumlah run underline di sumber",
+        md.count("<u>") == n_under, "sumber %d, output %d"
+        % (n_under, md.count("<u>")))
+    cek("rentang *** sama dengan jumlah run bold DAN italic di sumber",
+        n_bi == n_bi_sumber, "sumber %d, output %d" % (n_bi_sumber, n_bi))
     cek("italic jadi *...*", "*Paragraf italic saja*" in md,
         "tidak ada '*Paragraf italic saja*'")
     cek("bold+italic satu run jadi ***...***",

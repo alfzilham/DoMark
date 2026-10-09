@@ -16,20 +16,53 @@ HEADING_STYLE_RE = re.compile(r"^heading\s*(\d)$", re.I)
 
 W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
+# Nilai w:val yang berarti "dimatikan" untuk tag toggle. OOXML memakai
+# on/off dan true/false selain 0/1, jadi satu angka saja tidak cukup.
+W_MATI = ("0", "false", "off")
+
 
 def _strip_bold(md):
     """Buang marker bold dari teks yang sudah jadi heading."""
     return re.sub(r"\*\*(.+?)\*\*", r"\1", md)
 
 
+def _tag_nyala(rpr, nama):
+    """Apakah tag toggle (mis. `b`, `i`) benar-benar NYALA untuk run ini.
+
+    Kehadiran tag saja tidak cukup, dan itu bukan detail kecil. Word
+    menulis `<w:b w:val="0"/>` untuk "bold dimatikan", jadi
+    `rpr.find(W_NS + "b") is not None` menghitungnya sama dengan
+    `<w:b/>` yang berarti bold nyala. Akibatnya teks yang secara
+    eksplisit BUKAN bold ikut dipancarkan sebagai bold, dan dokumen
+    dengan formatting bertingkat berubah maknanya.
+
+    Aturannya:
+
+      - tag tidak ada            -> False
+      - ada, tanpa atribut w:val -> True   (bentuk yang paling sering)
+      - ada, w:val 0/false/off   -> False
+      - ada, nilai lain          -> True
+
+    Nilai yang tidak dikenal dianggap True karena tidak membuktikan
+    bold dimatikan. Menebak "False" di sini akan membuat bold hilang
+    dari dokumen yang benar, dan itu kegagalan yang lebih sulit dilihat
+    daripada bold yang muncul lebih banyak.
+    """
+    if rpr is None:
+        return False
+    el = rpr.find(W_NS + nama)
+    if el is None:
+        return False
+    val = el.get(W_NS + "val")
+    if val is None:
+        return True
+    return val.strip().lower() not in W_MATI
+
+
 def _flags(run):
     """(bold, italic) untuk sebuah run."""
     rpr = run._element.rPr
-    if rpr is None:
-        return (False, False)
-    b = rpr.find(W_NS + "b") is not None
-    i = rpr.find(W_NS + "i") is not None
-    return (b, i)
+    return (_tag_nyala(rpr, "b"), _tag_nyala(rpr, "i"))
 
 
 def _merge_runs(runs):

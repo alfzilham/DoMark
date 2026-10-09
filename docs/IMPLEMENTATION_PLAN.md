@@ -3021,8 +3021,22 @@ Perbaikannya harus berupa tes: satu pengaman yang menyuruh alat membuang
 keluaran, lalu bukti bahwa pengaman itu menangkap.
 #### 8. TEMUAN BLOCKER: `docx_conv` menganggap run yang bukan bold sebagai bold
 
-**STATUS: ditemukan 9 Okt 2026, BELUM diperbaiki. Tidak ada perubahan
-kode produksi dibuat untuk ini.**
+**STATUS: ditemukan 9 Okt 2026, DIPERBAIKI 9 Okt 2026.**
+
+Penyebabnya satu baris: `_flags` memakai `rpr.find(W_NS + "b") is
+not None` dan `... + "i"`, yaitu hanya KEHADIRAN tag. Nilai `w:val`
+tidak pernah dibaca. Sekarang dibaca lewat helper `_tag_nyala`, yang
+menganggap MATI hanya `w:val` bernilai `0`, `false`, atau `off`, dan
+NYATA untuk segalanya_else termasuk tag tanpa atribut.
+
+Hasil setelah perbaikan, diukur terhadap definisi independen:
+
+| fixture | grup bold sumber | rentang ** output | rentang *** output |
+| --- | --- | --- | --- |
+| `docx_resume_test.docx` | 240 | 240 | 0 |
+| `docx_killtest.docx` | 12 000 | 12 000 | 0 |
+
+Keduanya nol rentang `***`. `docx_conv` tidak pernah membaca atau memancarkan underline, dan `SPEC.md:52` untuk DOCX juga tidak memintanya, jadi underline tidak termasuk dalam perbaikan ini.
 
 `SPEC.md:52` menyatakan bold dan italic dipertahankan sesuai formatting
 asli. Untuk PPTX itu terbukti benar - sudah diukur dengan fixture
@@ -3070,6 +3084,49 @@ Yang sudah terperiksa dan **benar**: bold, italic, tabel, gambar di
 dalam sel tabel, dan aset gambar semuanya bekerja -
 `tools/tests/test_docx_table_mapping.py` 21/21. Yang rusak hanya
 penentu bold/italic pada run.
+
+#### 9. ATURAN: verifikasi sumber tidak boleh memakai definisi yang sama dengan yang sedang diuji
+
+Ini bukan catatan kasus. Ini berlaku untuk setiap pengukuran yang
+membandingkan sumber dengan hasil, di format mana pun.
+
+**Aturannya satu kalimat:** kalau cara menghitung sumber memakai aturan
+yang sama dengan cara kode yang sedang diuji, hasil yang cocok berarti
+**konsistensi internal, bukan kebenaran**.
+
+Bug DOCX hidup tepat karena itu. Fixture-nya terlihat benar - 240 run
+bold, 240 italic - dan itu dihitung dengan kehadiran tag. Konverter juga
+menghitung dengan kehadiran tag. Jadi sumber dan output cocok, dan
+perbandingan itu melaporkan mapping yang bersih. Kedua angka itu salah
+dengan cara yang identik, dan tidak ada yang bisa melihatnya.
+
+Buktinya rapuh dalam arti yang berguna: begitu definisi sumber diganti
+jadi yang independen, pengukuran yang sama langsung menghasilkan 240
+grup bold dan 240 grup italic, sementara outputnya 240 `***`. Selisihnya
+bukan infinitesimal, dan itu langsung terlihat.
+
+**Aturan turunannya, lebih operasional:**
+
+- Pengukuran sumber di dalam tes harus punya implementasi sendiri.
+  Parser sendiri, iterasi sendiri, penggabungan sendiri. Memanggil fungsi
+  dari modul yang sedang diuji berarti tidak menguji apa pun.
+- Caller yang mengukur sumber harus bisa salah dengan cara yang berbeda
+  dari kode yang diukur. Kalau keduanya bisa gagal bersama, yang kedua
+  tidak menambah bukti apa pun.
+- Daftar nilai "berarti mati" harus benar untuk format yang sedang
+  diukur, dan harus diuji dengan satu contoh yang nilai MATI-nya
+  eksplisit. `docx_conv` salah karena `w:val="0"` tidak dianggap MATI.
+  Pengukuran independen untuk PPTX melakukan kesalahan yang sama dengan
+  lebih dulu: `u="none"` dihitung underline karena daftar MATI-nya hanya
+  `0/false/off`. Dua format, satu kelas kesalahan, dua penulis.
+
+**Dan yang mengikat semuanya:** PPTX sudah benar, DOCX salah, dan tidak
+ada satu pun tes yang mengunci jumlah bold DOCX. Fixture-nya sudah sarat
+formatting dari awal - 240 bold asli dan 240 bold mati - jadi datanya
+cukup. Yang tidak ada adalah perbandingan yang benar. Mengukur resume
+selama empat hari dengan gerbang byte-identik yang kuat tidak menemukan
+apa pun di sini, karena gerbang itu membuktikan D1 == D2, dan soal
+mapping tidak ada D2 yang benar untuk dibandingkan.
 
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
