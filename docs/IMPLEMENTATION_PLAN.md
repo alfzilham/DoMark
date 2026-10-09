@@ -3019,6 +3019,58 @@ diperbaiki di alat itu. Yang tersisa adalah empat hal ini:
 
 Perbaikannya harus berupa tes: satu pengaman yang menyuruh alat membuang
 keluaran, lalu bukti bahwa pengaman itu menangkap.
+#### 8. TEMUAN BLOCKER: `docx_conv` menganggap run yang bukan bold sebagai bold
+
+**STATUS: ditemukan 9 Okt 2026, BELUM diperbaiki. Tidak ada perubahan
+kode produksi dibuat untuk ini.**
+
+`SPEC.md:52` menyatakan bold dan italic dipertahankan sesuai formatting
+asli. Untuk PPTX itu terbukti benar - sudah diukur dengan fixture
+mapping. Untuk DOCX tidak.
+
+**Buktinya, dari XML mentah `word/document.xml`, bukan dari hitungan
+alat mana pun:**
+
+| di `docx_resume_test.docx` | jumlah |
+| --- | --- |
+| `<w:b/>` - bold NYATA | 240 |
+| `<w:b w:val="0"/>` - bold MATI secara eksplisit | 240 |
+| `<w:i/>` - italic NYATA | 240 |
+| `<w:i w:val="0"/>` - italic MATI secara eksplisit | 240 |
+
+Isi kedua kelompok itu `k0` dan `k1`: `" k0"` punya `<w:b/>` +
+`<w:i w:val="0"/>`, jadi **bold saja**; `" k1"` punya
+`<w:b w:val="0"/>` + `<w:i/>`, jadi **italic saja**.
+
+Output yang benar harus `**k0** *k1*`. Output sebenarnya
+`***k0 k1***` - keduanya jadi bold DAN italic. Kilatan yang sama di
+`docx_killtest.docx`: 12 000 `<w:b/>` dan 12 000 `<w:i/>` menjadi
+12 000 `***k0 k1***`.
+
+**Penyebabnya satu baris** (`docx_conv.py:30-32`): `_flags` memakai
+`rpr.find(W_NS + "b") is not None`, yaitu hanya KeBERADAAN tag, jadi
+`<w:b w:val="0"/>` sama dengan `<w:b/>`, padahal artinya berlawanan.
+
+**Kenapa ini tidak pernah ketahuan selama ini.** Tidak ada satu pun tes
+yang mengunci jumlah bold DOCX, dan tidak ada fixture DOCX yang punya
+tabel. Isi fixture-nya justru sudah sarat formatting - 240 bold asli
+dan 240 bold mati - jadi datanya cukup, yang tidak ada adalah
+perbandingan yang benar.
+
+**Pelajaran metodologis yang lebih penting dari bug-nya.** Menghitung
+sumber dengan aturan yang sama seperti yang dipakai konverter akan
+selalu cocok - dan itulah yang terjadi. `docx_killtest.docx` "punya
+24 000 bold" menurut hitungan kehadiran, dan output memang menghasilkan
+24 000 penanda. Keduanya salah dengan cara yang sama, jadi perbandingan
+sumber-ke-output terlihat benar. Hitungan sumber harus memakai definisi
+yang **independen** dari definisi konverter; kalau tidak, yang diuji
+adalah konsistensi internal, bukan kebenaran.
+
+Yang sudah terperiksa dan **benar**: bold, italic, tabel, gambar di
+dalam sel tabel, dan aset gambar semuanya bekerja -
+`tools/tests/test_docx_table_mapping.py` 21/21. Yang rusak hanya
+penentu bold/italic pada run.
+
 ### ANGGARAN OVERHEAD: DARI PERSENTASE KE ABSOLUT
 
 Status: **keputusan arah sudah milik user (persentase dibatalkan). Bentuk
