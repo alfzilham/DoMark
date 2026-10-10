@@ -61,6 +61,81 @@ CHECKPOINTS_DIR = "files/checkpoints"
 _MANIFEST_ID_RE = re.compile(r'"id"\s*:\s*"([^"]+)"')
 _MANIFEST_UPDATED_RE = re.compile(r'"updated_ms"\s*:\s*(\d+)')
 
+# --- Job-id as a clock (PEKERJAAN 67) ----------------------------------
+#
+# Nama folder checkpoint adalah:
+#     'jm' + base36(source_mtime_ms - JANGKA_MS) + '-' + attempt
+#
+# JANGKA_MS diambil dari dua folder yang MASIH ADA di perangkat, bukan
+# dari satu, supaya tidak bergantung pada satu titik:
+#     jmutn3m38-1 -> 67095788948, source_mtime 1791107397000 ms
+#                   -> jangkar 1724011608052
+#     jmuv56t8m-1 -> 67186637446, source_mtime 1791198246000 ms
+#                   -> jangkar 1724011608554
+# Kedua jangkar berbeda 502 ms, jadi rata-ratanya dipakai.
+#
+# PRESISI YANG BENAR, diukur pada seluruh 14 folder di perangkat:
+# galat terbesar 1166 ms. Versi pertama komentar ini menulis
+# "sekitar 300 ms" karena diturunkan dari dua jangkar saja - dan
+# `jmutni9r9-1` ternyata 895 ms, `jmus5tq1m-1` 1166 ms. Dua titik
+# tidak cukup untuk mengukur presisi; harus mengukur semuanya.
+# Sebagian sebaran itu pembulatan, karena `source_mtime` di manifest
+# disimpan per detik. Untuk kegunaan alat ini 1,2 detik tidak
+# masalah - jarak antar folder selalu berjam-jam.
+#
+# KENAPA INI ADITIF. Fungsi di bawah dipakai untuk LOG dan LAPORAN. Ia
+# tidak ikut classify(), tidak memindahkan baseline, tidak mengubah
+# syarat trigger, dan tidak mengubah exit code. Semua jalur yang sudah
+# bekerja tetap mengambil keputusan yang sama seperti sebelumnya.
+#
+# KENAPA DIBUTUHKAN. Sebelumnya watcher hanya bisa bilang folder ADA.
+# Folder yang muncul lalu hilang tidak meninggalkan jejak apa pun, jadi
+# "tidak pernah terjadi" dan "terjadi lalu lenyap" menghasilkan laporan
+# yang persis sama. Dua kalimat itu tidak bisa dibedakan, dan itu yang
+# membuat dua percobaan terakhir tidak bisa dibaca.
+JANGKA_MS = 1724011608300
+_B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+# Batas masuk akal. Tanpa ini, nama acak yang kebetulan tersusun dari
+# huruf base36 akan diterjemahkan jadi tahun 4000-an dan dilaporkan
+# seolah-olah itu jam yang sah.
+_MS_MIN = 1000000000000
+_MS_MAKS = 4000000000000
+
+
+def _b36_ke_angka(teks):
+    n = 0
+    for c in teks:
+        n = n * 36 + _B36.index(c)
+    return n
+
+
+def dekode_jam_ms(folder):
+    """Epoch ms saat folder itu dibuat, dibaca dari namanya saja.
+
+    None kalau namanya bukan pola id, atau kalau hasil terjemahannya di
+    luar rentang masuk akal. None berarti "tidak diketahui", yang
+    berbeda dari "tidak ada".
+    """
+    inti = str(folder).split("-")[0]
+    if not inti.startswith("jm") or len(inti) < 3:
+        return None
+    try:
+        ms = _b36_ke_angka(inti[2:]) + JANGKA_MS
+    except ValueError:
+        return None
+    if not (_MS_MIN <= ms <= _MS_MAKS):
+        return None
+    return ms
+
+
+def jam_terbaca(folder):
+    """Waktu lokal dari id, ditulis apa adanya untuk diletakkan di log."""
+    ms = dekode_jam_ms(folder)
+    if ms is None:
+        return "TIDAK BISA DI-DECODE"
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ms / 1000.0))
+
 
 class Adb(object):
     """Thin wrapper so the watcher logic can be tested without a device."""
@@ -253,9 +328,11 @@ class Watcher(object):
                 if f not in self.dilihat and f not in self.baseline:
                     self.dilihat[f] = time.time()
                     self.log("  MUNCUL %s pada %s"
+                             "  [dibuat %s]"
                              % (f,
                                 time.strftime("%H:%M:%S",
-                                              time.localtime())))
+                                              time.localtime()),
+                                jam_terbaca(f)))
 
             # Folder yang pernah terlihat lalu tidak ada lagi. Ini
             # kasus yang tidak bisa dijelaskan laporan lama.
@@ -337,6 +414,14 @@ class Watcher(object):
         self.log("  terlihat tapi tidak memicu: %d -> %s"
                  % (len(self.dilihat),
                     ", ".join(sorted(self.dilihat)) or "(tidak ada)"))
+        if self.dilihat:
+            # Waktu PEMBUATAN folder, dari id-nya. Berbeda dari jam
+            # saat watcher melihatnya: yang ini sudah benar walau
+            # foldernya muncul sebelum watcher dinyalakan, dan
+            # tetap terbaca walau foldernya lalu hilang.
+            self.log("  waktu pembuatan, dibaca dari id folder:")
+            for f in sorted(self.dilihat):
+                self.log("   - %s  dibuat %s" % (f, jam_terbaca(f)))
         if self.gagal_perintah:
             self.log("  PERINGATAN: %d perintah perangkat gagal terakhir."
                      % self.gagal_perintah)

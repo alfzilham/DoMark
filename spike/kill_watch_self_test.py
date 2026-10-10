@@ -330,6 +330,100 @@ def test_perangkat_gagal_tidak_boleh_terlihat_sebiasa():
           len(adb.perintah) > 0, str(len(adb.perintah)))
 
 
+def test_id_checkpoint_sebagai_jam():
+    """KASUS 7: id checkpoint dibaca sebagai jam.
+
+    PEKERJAAN 67. Kemampuan tambahan, murni untuk log dan laporan -
+    tidak ikut classify(), tidak memindahkan baseline, tidak mengubah
+    syarat trigger dan tidak mengubah exit code. Yang diuji di sini
+    fungsinya sendiri, tanpa perangkat, supaya tidak ada yang bisa
+    membohongi diri sendiri lewat perangkat yang tidak ada.
+    """
+    print("")
+    print("KASUS 7: id checkpoint dibaca sebagai jam")
+
+    # Angka di bawah diambil dari folder yang MASIH ADA di perangkat pada
+    # 9 Okt 2026. `source_mtime` dibaca dari manifest.json masing-masing,
+    # bukan dikarang. Manifest tidak menyimpan waktu lain, jadi ini satu-
+    # satunya acuan yang ada.
+    nyata = [
+        ("jmus5tq1m-1", 1791017915000),
+        ("jmutn3m38-1", 1791107397000),
+        ("jmutplwh4-1", 1791111610000),
+        ("jmutqnl7v-2", 1791113368000),
+        ("jmuv56t8m-1", 1791198246000),
+    ]
+    galat = []
+    for folder, truth_ms in nyata:
+        ms = kill_watch.dekode_jam_ms(folder)
+        d = abs(ms - truth_ms) if ms is not None else None
+        check("decode %s dalam 1200 ms dari source_mtime" % folder,
+              d is not None and d <= 1200,
+              "dapat %r, beda %r ms" % (ms, d))
+        if d is not None:
+            galat.append(d)
+
+    # Ambang 1200 ms, bukan 300. Klaim 300 ms sempat ditulis dari dua
+    # jangkar dan terbukti salah: diukur pada semua folder, galat
+    # terbesar 1166 ms. Tes ini mengunci angka yang sudah diukur, bukan
+    # angka yang terdengar rapi.
+    check("galat terburuk <= 1200 ms", galat and max(galat) <= 1200,
+          "galat %r" % (galat,))
+
+    # Urutan id harus monoton dengan waktu. Ini yang menggantikan
+    #kap yang hilang: dua folder bisa diurutkan tanpa isinya.
+    urut = ["jmutn3m38-1", "jmutplwh4-1", "jmutqnl7v-2", "jmuv56t8m-1"]
+    ms_urut = [kill_watch.dekode_jam_ms(f) for f in urut]
+    check("semua id contoh bisa di-dekode",
+          all(v is not None for v in ms_urut), repr(ms_urut))
+    check("urutan id monoton naik", ms_urut == sorted(ms_urut),
+          repr(ms_urut))
+
+    # Folder yang HILANG dari perangkat harus tetap bisa dihitung
+    # jamnya. Yang hilang di 9 Okt adalah foldernya, bukan jamnya -
+    # itu justru alasan alat ini ditulis.
+    check("id folder yang hilang masih terbaca jamnya",
+          kill_watch.dekode_jam_ms("jmuv5gxjn-1") == 1791198717887,
+          repr(kill_watch.dekode_jam_ms("jmuv5gxjn-1")))
+
+    # Nama yang bukan id harus None, bukan angka karangan. None berarti
+    # "tidak diketahui", yang berbeda dari "tidak ada".
+    for buruk in ("", "assets", "checkpoints", "jm", "jmZ",
+                  "run-as com.domark.domark", "jm!!!-1", "profileInstalled"):
+        check("nama non-id %r ditolak" % (buruk,),
+              kill_watch.dekode_jam_ms(buruk) is None,
+              repr(kill_watch.dekode_jam_ms(buruk)))
+
+    # Gallat di luar rentang harus ditolak, bukan diterjemahkan jadi
+    # tahun 4000-an dan dilaporkan seolah jam yang sah.
+    check("id dengan huruf besar ditolak",
+          kill_watch.dekode_jam_ms("jmZZZZZZ-1") is None,
+          repr(kill_watch.dekode_jam_ms("jmZZZZZZ-1")))
+    check("id pendek tidak crash",
+          kill_watch.dekode_jam_ms("jm-1") is None,
+          repr(kill_watch.dekode_jam_ms("jm-1")))
+
+    # Penjaga RENTANG, bukan penjaga alfabet. Semua input di atas ditolak
+    # oleh alfabet (huruf besar, `!`) atau oleh panjang - jadi tidak
+    # satu pun menyentuh _MS_MAKS. Tanpa kasus ini, penjaga rentang
+    # tidak punya bukti dan terlihat aman padahal belum pernah diuji.
+    check("id base36 valid tapi di luar rentang ditolak",
+          kill_watch.dekode_jam_ms("jmzzzzzzzz") is None,
+          repr(kill_watch.dekode_jam_ms("jmzzzzzzzz")))
+    check("id base36 valid dan di dalam rentang diterima",
+          kill_watch.dekode_jam_ms("jmuzz") is not None,
+          repr(kill_watch.dekode_jam_ms("jmuzz")))
+
+    # Batas bawah tidak bisa-fired dengan jangkar positif sekarang, dan
+    # itu diketahui, bukan tersembunyi: angka hasil decode selalu >= 0
+    # sehingga selalu > _MS_MIN. Tes ini mengunci pengetahuan itu
+    # supaya Bounds bawah tidak dikira sudah teruji.
+    check("batas bawah tidak terjangkau dengan jangkar positif",
+          kill_watch.dekode_jam_ms("jm0") is not None,
+          "kalau ini None, jangkar berubah sifat dan batas bawah "
+          "mulai bisa tersentuh")
+
+
 def main():
     print("Self-test watcher kill")
     print("")
@@ -339,6 +433,7 @@ def main():
     test_baseline_is_captured_before_polling()
     test_folder_terlihat_tapi_manifest_belum_siap()
     test_perangkat_gagal_tidak_boleh_terlihat_sebiasa()
+    test_id_checkpoint_sebagai_jam()
 
     print("")
     print("TOTAL: %d pemeriksaan, %d gagal" % (CHECKS[0], len(FAILURES)))

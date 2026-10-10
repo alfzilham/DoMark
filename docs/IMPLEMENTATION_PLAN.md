@@ -2072,10 +2072,114 @@ belum pernah selesai end-to-end di perangkat. Yang belum:
 
 Yang SUDAH terukur di perangkat, jadi tidak lagi terbuka:
 
-- **kill window untuk deck 150 slide - terukur 5 Okt 2026.** Dua kill
-  berhasil mendarat: `jmuv56t8m-1` 18:04:01 dengan 8
-  commit, dan `jmuv5gxjn-1` 18:11:53 dengan 5 commit.
-  Kuota 0 terpakai.Detail ada di section `PITA MATI PADA N = 200`.
+- **Kill window untuk deck 150 slide - terukur 4 dan 5 Okt 2026.**
+  Dua kill pada **5 Okt**: `jmuv56t8m-1` 18:04:01 dan `jmuv5gxjn-1`
+  18:11:53, keduanya 0 kuota terpakai. Detail ada di section
+  `PITA MATI PADA N = 200`.
+
+  **Koreksi 9 Okt 2026 (PEKERJAAN 67).** Versi lama menulis kedua kill
+  itu sebagai sumber angka `work_ms` di bawah. Itu salah atribusi.
+  Angka 724,6 ms dan 738,4 ms **bukan** dari 5 Okt - keduanya dari
+  **4 Okt**, dan sekarang bisa ditunjuk ke foldernya:
+
+  | `work_ms` | pada slide | folder | `committed` di manifest | kapan |
+  | --- | --- | --- | --- | --- |
+  | 724,6 ms | 16 | `jmutn3m38-1` | 16 | 4 Okt 16:49:57 WIB |
+  | 738,4 ms | 36 | `jmutni9r9-1` | 36 | 4 Okt 17:01:21 WIB |
+  | 2142,7 ms | 8 | `jmutplwh4-1` | 8 | 4 Okt 18:00:10 WIB |
+
+  Ketiganya **masih ada di perangkat** dan bisa diperiksa ulang.
+  Bandingkan: `jmuv56t8m-1` punya `committed` **54**, bukan 16 dan
+  bukan 36. Folder `jmuv5gxjn-1` tidak ada di perangkat, jadi
+  keberadaannya **dihitung dari id-nya**, bukan dibaca dari folder -
+  lihat `ALAT UKUR: ID CHECKPOINT SEBAGAI JAM` dan temuan terbuka
+  di bawah.
+
+  Perhatikan juga bahwa tiga titik di section
+  `KECEPATAN PERANGKAT BERUBAH` adalah 16:49, 17:01, dan 18:00 -
+  semuanya **4 Okt**. Section itu tidak pernah bicara soal 5 Okt, dan
+  sekarang tidak boleh dibaca seolah-olah begitu.
+
+#### TEMUAN TERBUKA: `jmuv5gxjn-1` hilang tanpa output
+
+Ditemukan 9 Okt 2026, saat manifest di perangkat dibaca ulang.
+
+**Yang diketahui:**
+
+- Ia **pernah ada**. Bukti kuat, dan bukanolderscana: id-nya bisa
+  dihitung menjadi **5 Okt 18:11:58 WIB**, dan file impor
+  `1791198718812_pptx_heavy_resume_test.pptx` ada dengan mtime
+  18:11:58. Folder lain di perangkat punya pola yang sama: id dibuat
+  sekitar setengah detik sebelum file impor ditulis.
+- Ia **tidak ada sekarang** di `files/checkpoints/`. Dari 14 folder,
+  hanya satu berawalan `jmuv`, yaitu `jmuv56t8m-1`. Tidak ada kandidat
+  lain dengan nama berbeda.
+- **Tidak ada output yang menjadi miliknya.** `files/converted/`
+  tidak punya berkas antara 4 Okt 18:00:32 dan 6 Okt 14:22:50.
+
+**Tiga hipotesis, belum bisa dipisahkan - jangan pilih salah satu:**
+
+1. Dihapus manual.
+2. Salah ketik di plan: nama folder yang tercatat tidak pernah ada.
+3. Selesai lalu dibersihkan - tapi ini **gugur**, karena konversi yang
+   selesai pasti meninggalkan berkas di `files/converted/`, dan tidak
+   ada satu pun untuk 5 Okt.
+
+Hipotesis 3 gugur, jadi ruangnyatinggal dua. Itu tidak berarti salah
+satu benar: `files/converted/` juga bisa sudah dibersihkan sendiri.
+Status: **TERBUKA**, tidak ada yang boleh menulisnya sebagai fakta
+sampai ada bukti baru.
+
+#### ALAT UKUR: ID CHECKPOINT SEBAGAI JAM
+
+Ini **alat ukur**, bukan catatan. Ditulis supaya dipakai sesi
+berikutnya, karena ia menjawab pertanyaan yang tidak bisa dijawab
+dengan membaca folder.
+
+Nama folder checkpoint adalah:
+
+```
+nama = 'jm' + base36(source_mtime_ms - JANGKA_MS) + '-' + attempt
+JANGKA_MS = 1724011608300
+```
+
+Jangkar diambil dari dua folder yang masih ada, bukan dari satu:
+
+| folder | id base36 | `source_mtime` ms | jangkar hasil |
+| --- | --- | --- | --- |
+| `jmutn3m38-1` | 67095788948 | 1791107397000 | 1724011608052 |
+| `jmuv56t8m-1` | 67186637446 | 1791198246000 | 1724011608554 |
+
+Selisih kedua jangkar 502 ms, jadi rata-ratanya dipakai sebagai
+`JANGKA_MS`.
+
+> **Presisi yang benar: galat terbesar 1166 ms, diukur pada seluruh
+> 14 folder di perangkat.**
+>
+> Versi pertama klaim ini menulis "presisi sekitar 300 ms" dan
+> "galat mana pun 254 ms", diturunkan dari dua jangkar saja. Itu
+> keliru - `jmutni9r9-1` ternyata 895 ms, dan `jmus5tq1m-1` 1166 ms.
+> Dua jangkar tidak  mengukur presisi; harus mengukur semuanya.
+>
+> Sebagian sebaran itu memang pembulatan: `source_mtime` di
+> `manifest.json` disimpan **per detik**, jadi ia sendiri punya
+> galat pembulatan 500 ms. Sisanya jarak nyata antara folder dibuat
+> dan berkas impor selesai ditulis.
+>
+> Untuk kegunaan alat ini, 1,2 detik tidak masalah: jarak antar
+> folder selalu berjam-jam atau berhari-hari, jadi **urutan dan
+> tanggalnya tetap benar**. Yang tidak boleh diklaim adalah presisi
+> milidetik.
+**Kegunaannya, dan kenapa ia baru ditulis sekarang:**
+
+- Menjawab **kapan** folder dibuat, bukan hanya apakah ada.
+- Menjawab **folder mana yang berpasangan**, dari urutan id.
+- Menjawab **pernah ada lalu hilang atau tidak** - itu mustahil dari
+  isi folder, karena isinya tidak menyimpan waktu sama sekali.
+
+`spike/kill_watch.py` memakai ini untuk memberi tahu waktu pembuatan
+folder, sehingga "tidak pernah ada" dan "ada lalu hilang" berhenti
+menjadi dua kalimat yang tidak bisa dibedakan.
 
 Rekomendasi urutan ini **sudah dijalankan**: kill window terukur lebih
 dulu pada 5 Okt 2026, lalu langkah 4 dikerjakan. Alasannya tunggal
@@ -2083,18 +2187,39 @@ dulu masih berlaku - kill window adalah satu-satunya hal yang belum
 diketahui, dan mengaktifkan fitur sebelum jendela kill-nya diketahui
 berarti membakar kuota untuk sesuatu yang belum siap.
 
-### CAP PPTX: DITURUNKAN KE `total // 16`, PDF TETAP `// 8`
+### CAP PPTX: `// 8` KEDUA FORMAT - `// 16` PERNAH DICOBA DAN DIKEMBALIKAN
+
+**Status saat ini: `// 8` untuk PPTX dan PDF.** `// 16` bukan kondisi
+sekarang. Judul bagian ini sebelumnya berbunyi
+`CAP PPTX: DITURUNKAN KE total // 16`, dan itu sudah usang - judul itu
+dibetulkan 9 Okt 2026 (PEKERJAAN 67).
+
+Rujukan yang bisa diperiksa siapa saja:
+
+| apa | tempat |
+| --- | --- |
+| nilai di kode | `android/app/src/main/python/domark/checkpoint.py:191` - `"pptx": 8` |
+| kunci tes | `tools/tests/checkpoint_interval_cap.py:102` - gagal kalau bukan 8 |
+| commit revert | `e367b2e` (4 Okt 2026 18:49 +0700) |
+| commit yang memasang `// 16` | `fe56ca7` (4 Okt 2026 17:18 +0700) |
+
+Sub-bagian 1 sampai 5 di bawah semuanya ditulis saat `// 16` masih
+kandidat. Semuanya **tetap berlaku sebagai analisis**, dan tidak ada
+yang perlu dibatalkan - tetapi tidak satu pun boleh dibaca sebagai
+keadaan `// 16` yang sedang berjalan. Sub-bagian 3 adalah yang
+mencatat keputusannya, dan keputusannya `// 8`.
 
 Angka-angka di bawah bukan hasil catatan; semuanya diukur.
 
 #### 1. Dua titik perangkat memisahkan biaya tetap dari biaya per-slide
 
-Dari dua kill yang mendarat pada deck 150 slide:
+Dari dua titik perangkat pada deck 150 slide - keduanya **4 Okt 2026**,
+bukan 5 Okt:
 
-| percobaan | slide | `work_ms` |
-| --- | --- | --- |
-| 1 | 16 | 724,6 ms |
-| 2 | 36 | 738,4 ms |
+| percobaan | slide | `work_ms` | folder | `committed` |
+| --- | --- | --- | --- | --- |
+| 1 | 16 | 724,6 ms | `jmutn3m38-1` | 16 |
+| 2 | 36 | 738,4 ms | `jmutni9r9-1` | 36 |
 
 ```
 per-slide : 0,690 ms
@@ -2104,7 +2229,32 @@ cek titik 2 : 738,4 ms  (713,6 + 0,690 x 36)
 
 Biaya **membuka file** adalah 713,6 ms. Pemrosesan slide hanya 0,690 ms
 per slide. Ini mengukur temuan "biaya reopen" di perangkat, bukan
-menyimpulkannya dari host.
+simpulkannya dari host.
+
+> ### TANPA ARTEFAK - tidak bisa diaudit ulang
+>
+> Keempat angka di blok ini - **724,6 ms**, **738,4 ms**, **713,6 ms**,
+> dan **0,690 ms per slide** - berasal dari catatan 4 Okt 2026 dan
+> **tidak punya artefak pendukung di repo**.
+>
+> Yang sudah diperiksa dan tidak ada: field waktu di `manifest.json`
+> (kuncinya hanya `version`, `id`, `format`, `element_unit`,
+> `source_path`, `source_name`, `source_size`, `source_mtime`,
+> `element_total`, `committed`, `segments`, `collector`); isi segmen
+> `seg-*.jsonl` (kuncinya hanya `p`, `blocks`, `page_info`, `images`,
+> `payload`); dan seluruh `spike/out/*.json`.
+>
+> **Yang bisa diaudit ulang hanya jumlah slide**, lewat `committed`
+> di manifest, dan itu cocok. **Waktu operasi hilang permanen.**
+>
+> Angka-angka ini **tidak dihapus**. Ia pernah jadi dasar keputusan cap
+> PPTX; menghapus berarti keputusan itu kehilangan dasar tanpa jejak.
+> Yang ditambahkan hanya statusnya.
+>
+> Keputusan yang diturunkan darinya - `// 8` untuk PPTX - **tetap
+> berlaku dan sudah dikunci** di `checkpoint.py:191` dan
+> `checkpoint_interval_cap.py:102`. Yang belum terbukti ada adalah
+> **dasar angkanya**, bukan keputusannya.
 
 Konsekuensi: Runnable penuh 150 slide hanya sekitar **817 ms** kerja,
 bukan 6.793 ms. Eksktrapolasi satu-titik yang linier dari nol salah
@@ -2176,10 +2326,22 @@ negatif yang membuktikan kunci itu benar-benar menangkap:
 | PDF ikut diubah ke `// 16` | ya, 6 titik |
 | default diubah ke `// 4` | ya |
 
-Nilai yang dikunci: `pdf` `// 8` **tidak diubah**, `pptx` `// 16`,
-default `// 8` untuk format yang tidak ada di tabel.
+Nilai yang dikunci **saat ini**: `pdf` `// 8`, `pptx` `// 8`, default
+`// 8` untuk format yang tidak ada di tabel.
 
-Belum diukur: `// 16` di perangkat. Semua angka `// 16` di atas
+> **Koreksi 9 Okt 2026 (PEKERJAAN 67).** Baris ini sebelumnya
+> menulis `pptx` `// 16`, dan itu bertabrakan langsung dengan baris
+> 2371 di section yang sama, yang sudah benar sejak `e367b2e`.
+> Tabel sabotage di atas ikut memakai `// 16` sebagai nilai pembanding
+> - itu **masih sah sebagai tes kontrol negatif**: tesnya tetap
+> menangkap `pptx` yang diubah ke `// 16`, hanya bukan lagi nilai
+> yang sedang berlaku.
+>
+> Verifikasi: `checkpoint.py:191` -> `"pptx": 8`.
+> `checkpoint_interval_cap.py:102` -> gagal kalau bukan 8.
+> Commit revert: `e367b2e`.
+
+Belum diukur: `// 16` di perangkat. Semua angka `// 16` di bagian ini
 adalah host.
 
 ### SENSITIVITAS NOISE: `// 16` LEBIH TAHAN DARI `// 8`, AKARNANYA TERBALIK
@@ -2264,11 +2426,24 @@ bisa membentuk cara temuan ini dibaca.
 
 `work_ms` di perangkat, deck 150 slide, APK yang sama persis:
 
-| jam | `work_ms` | pada slide |
-| --- | --- | --- |
-| 16:49 | 724,6 ms | 16 |
-| 17:01 | 738,4 ms | 36 |
-| **18:00** | **2142,7 ms** | **8** |
+**Semuanya 4 Okt 2026, zona waktu perangkat WIB (UTC+7).**
+
+| jam | `work_ms` | pada slide | folder | `committed` |
+| --- | --- | --- | --- | --- |
+| 16:49 | 724,6 ms | 16 | `jmutn3m38-1` | 16 |
+| 17:01 | 738,4 ms | 36 | `jmutni9r9-1` | 36 |
+| **18:00** | **2142,7 ms** | **8** | `jmutplwh4-1` | 8 |
+
+> **TANPA ARTEFAK.** Ketiga angka `work_ms` di tabel ini berasal dari
+> catatan 4 Okt dan tidak punya artefak pendukung di repo - tidak ada
+> field waktu di `manifest.json`, tidak ada di `seg-*.jsonl`, tidak ada
+> di `spike/out/`. **Tidak bisa diaudit ulang.** Yang bisa diaudit
+> ulang hanya kolom `committed`, karena itu memang tersimpan di
+> manifest, dan ketiganya cocok.
+>
+> Ketiga folder masih ada di perangkat dan bisa dibaca ulang.
+> Folder yang **tidak** bisa dibaca ulang adalah `jmuv5gxjn-1` - lihat
+> temuan terbuka di bagian `Yang SUDAH terukur di perangkat`.
 
 **Delapan slide hari ini lebih lambat daripada enam belas slide dua
 jam sebelumnya.** Faktor sekitar 3.
@@ -2524,6 +2699,38 @@ C-1 commit.
 | 16 | 16 | 46,04 | 4 | **138,12** | 69% | **DALAM PITA MATI** |
 | 18 | 18 | 98,75 | 6 | **213,96** | 107% | di atas high water |
 | 18 | 54 | 122,98 | 7 | **210,82** | 105% | di atas high water |
+
+#### ATURAN: angka tanpa artefak tidak boleh jadi dasar keputusan tanpa label
+
+Ditambahkan 9 Okt 2026 setelah kasus di atas. Berlaku ke depan.
+
+**Angka yang tidak punya artefak di repo tidak boleh dipakai sebagai
+dasar keputusan tanpa catatan itu tertulis di dekat angkanya.**
+
+Jalurnya nyata dan bukan rekaan: artefak hilang karena folder
+checkpoint dihapus, dan tidak ada yang ingat. Diperiksa langsung pada
+9 Okt 2026 - `manifest.json` memang tidak menyimpan waktu, dan
+`seg-*.jsonl` juga tidak. Jadi begitu foldernya hilang, angkanya
+ikut hilang sementara angkanya sendiri masih tertulis di dokumen.
+
+Yang wajib ditulis saat angka seperti itu dipakai:
+
+- tanggal catatannya;
+- file yang sudah diperiksa dan tidak memuatnya;
+- bagian mana yang **masih** bisa diaudit ulang, dan bagian mana
+  yang hilang permanen.
+
+Label `TANPA ARTEFAK` di atas adalah contohnya. Menhapusnya akan lebih
+jahat daripada menyisakannya, karena angka itu pernah dipakai untuk
+memutuskan cap PPTX - dan tanpa labelnya, keputusan itu kehilangan
+dasar tanpa siapa pun yang mengetahuinya.
+
+Pelajaran kedua dari kasus yang sama: **sebelum memakai angka,
+periksa dari folder mana asalnya.** Tiga angka di sini cocok dengan
+tiga folder yang masih ada, tapi atribusinya di section lain
+menunjuk ke folder yang berbeda. Nomor yang cocok bukan bukti asal -
+`committed=54` juga cocok dengan pola, hanya bukan dengan yang
+diniatkan.
 
 #### 3. Menaikkan N tidak menghapus pita mati, ia MEMINDAHKANNYA
 
