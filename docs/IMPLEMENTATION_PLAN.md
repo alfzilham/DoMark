@@ -2150,9 +2150,21 @@ dengan membaca folder.
 Nama folder checkpoint adalah:
 
 ```
-nama = 'jm' + base36(source_mtime_ms - JANGKA_MS) + '-' + attempt
+nama = 'jm' + base36(waktu_pembuatan_job_ms - JANGKA_MS) + '-' + attempt
 JANGKA_MS = 1724011608300
 ```
+
+> **Koreksi 10 Okt 2026.** Versi pertama menulis `source_mtime_ms` di
+> situ. Itu **keliru**, dan ketahuan pada percobaan 10 Okt: konversi itu
+> memakai impor yang sudah ada dari 6 Okt - tidak ada impor baru sama
+> sekali - tapi id-nya tetap decode ke hari itu, 13:28:56. Kalau id itu
+> `source_mtime`, ia harusnya decode ke 6 Okt.
+>
+> Jadi yang dienkode adalah **waktu pembuatan job**. Pada 14 folder
+> lama keduanya kebetulan berdekatan karena setiap job punya impor
+> baru di detik yang sama, jadiselisih kecil dan kelirunya terlewat.
+>struments yang mengukur `source_mtime` masih sah untuk membandingkan
+> folder lama satu sama lain - hanya bukan untuk menamai id itu.
 
 Jangkar diambil dari dua folder yang masih ada, bukan dari satu:
 
@@ -2273,6 +2285,115 @@ karena konvensi itu **tidak ada di repo** - sudah diperiksa pada
 9 Okt 2026 dan tidak ditemukan, di plan maupun di `spike/`. Dipakai
 heading `####` seperti bahan ukur lain di sekitarnya, supaya alur
 fase tidak rusak.
+
+#### KILL MELESET PADA 10 OKT 2026 - LOGNYA SEKARANG BISA MENJAWAB
+
+Percobaan 10 Okt 2026, 13:21:36 WIB. Kill **meleset**. Ini hasil pertama
+yang bisa dibaca, karena log watcher sekarang mencatat folder yang
+muncul lalu hilang - dan dua percobaan sebelumnya tidak bisa
+membedakannya sama sekali.
+
+**Yang tercatat di log, apa adanya:**
+
+| yang | jumlah |
+| --- | --- |
+| `MUNCUL` | **1** - `jmv20k7lg-1` |
+| `HILANG` | **1** - `jmv20k7lg-1`, terlihat 1,49 detik lalu lenyap |
+| `PERANGKAT GAGAL` | **1** |
+| `TRIGGER` | **0** |
+| `FORCE-STOP` | **0** |
+| `terlihat tapi tidak memicu` | **0** |
+
+```
+MUNCUL jmv20k7lg-1 pada 13:28:43  [dibuat 2026-10-10 13:28:56]
+PERANGKAT GAGAL: rc=1 ... cat: files/checkpoints/jmv20k7lg-1/manifest.json:
+    No such file or directory
+BELUM SIAP jmv20k7lg-1: manifest belum punya committed
+HILANG jmv20k7lg-1 - terlihat 1.49 detik lalu lenyap
+```
+
+**Jadi polanya adalah (b), bukan (a).** Folder checkpoint **muncul lalu
+hilang**. Ada jendela. Ini yang tidak pernah bisa dijawab sebelumnya.
+
+**Selisih jam host dan perangkat: +14,775 detik**, diukur back-to-back
+pada 13:33. Watcher mencatat pakai jam **host**; mtime berkas dan decode
+id pakai jam **perangkat**. Tanpa selisih ini, `MUNCUL 13:28:43` terlihat
+bertentangan dengan `[dibuat 13:28:56]`. Setelah diseimbangkan:
+
+```
+13:28:56  folder dibuat          (decode id, jam perangkat)
+13:28:57  watcher melihatnya      (jam perangkat; 13:28:43 jam host)
+13:28:59  watcher tidak melihatnya
+13:28:59  output (4).zip ditulis
+```
+
+Jendelanya **sekitar 3 detik**, dan watcher melihatnya selama 1,49
+detik. Kill meleset bukan karena watcher buta - ia melihatnya.
+
+**Kenapa tidak memicu: manifest belum pernah ada.** `begin()`
+(`checkpoint.py:486`) hanya `os.makedirs`; `manifest.json` ditulis
+hanya di dalam `_commit_inner` (`checkpoint.py:668`). Maka log
+`No such file or directory` bukan gangguan - itu bukti bahwa saat
+folder itu terlihat, **belum ada satu pun commit**. Dan `BELUM SIAP`
+berarti isi manifest, kalau ada, belum punya `committed`.
+
+Konversi selesai 1,5 detik. Jendela 3 detik. Kill butuh manifest yang
+sudah punya `committed`, dan manifest itu belum pernah ada di dalam
+jendela itu.
+
+**Kesalahan pembacaan yang harus dihindari:** "kill meleset karena
+jendelanya terlalu sempit". Yang terukur justru sebaliknya - ada
+jendelanya, dan watcher melihatnya. Yang belum ada adalah commit.
+
+#### SELISIH JAM HOST vs PERANGKAT
+
+**+14,775 detik**, perangkat lebih maju. Diukur 10 Okt 2026 dengan
+`adb shell date +%s` dan `time.time()` back-to-back.
+
+Log watcher memakai jam host. Semua mtime berkas, semua decode id, dan
+semua catatan "terukur di perangkat" memakai jam perangkat. Membandingkan
+keduanya tanpa memperhitungkan selisih ini menghasilkan kesimpulan yang
+salah - termasuk yang hampir saya tulis di sini.
+
+#### POLL WATCHER BUKAN 50 MS
+
+`--poll 50ms` mengatur **jarak minimum**, bukan interval sebenarnya. Setiap
+iterasi memanggil `list_checkpoints()` lalu `read_manifest()` untuk
+**setiap folder yang terlihat** - 14 folder baseline plus yang baru.
+Itu 15+ perintah `adb shell` per iterasi, dan tiap panggilan balik memakan waktu.
+
+Dari bukti: dalam 1,49 detik hanya **satu** `PERANGKAT GAGAL` yang
+tercatat. Kalau poll benar-benar 50 ms, `cat` yang gagal akan diulang
+dan tercatat sampai tiga kali - `_periksa` sengaja mencatat tiga
+pertama. Satu saja berarti hanya **satu** iterasi yang sempat berjalan.
+
+Jadi iterasi efektifnya sekitar **1 sampai 1,5 detik**, bukan 20 per
+detik. Untuk job 1,5 detik, itu satu atau dua iterasi saja.
+
+Ini **tidak diperbaiki di sini** - berkasnya sudah dipakai, dan
+mengubahnya berarti instrument baru tanpa pengukuran ulang. Dicatat
+sebagai temuan, bukan sebagai perbaikan.
+
+#### EMPAT BERKAS pptx: SEMUA IDENTIK
+
+| berkas | sha256 | tanggal |
+| --- | --- | --- |
+| `pptx_heavy_resume_test.zip` | `640258f9c792409b...` | 4 Okt 18:00:32 |
+| `pptx_heavy_resume_test (2).zip` | `640258f9c792409b...` | 6 Okt 14:22:50 |
+| `pptx_heavy_resume_test (3).zip` | `640258f9c792409b...` | 6 Okt 14:33:41 |
+| `pptx_heavy_resume_test (4).zip` | `640258f9c792409b...` | **10 Okt 13:28:59** |
+
+Empat berkas, satu nilai hash. Dihitung dengan `exec-out tar`, tanpa
+kutip dan tanpa glob, dan tidak ada satu pun yang cocok dengan sha256
+byte kosong.
+
+Ini bukti determinisme lintas waktu yang kuat. **Tapi ini BUKAN gerbang
+4549 lulus.** Tiga yang lama adalah full convert, dan `zip` yang
+4 Oktpun full convert yang selesai dalam 22 detik. Tidak ada satu pun
+di antaranya yang keluar dari **resume setelah kill yang terukur**,
+karena belum pernah ada kill yang mendarat dan diukur ulang.
+
+Gerbang itu tetap **BELUM TERUKUR**.
 
 Rekomendasi urutan ini **sudah dijalankan**: kill window terukur lebih
 dulu pada **4 dan 5 Okt 2026** - angka `work_ms` dari 4 Okt, dua kill
