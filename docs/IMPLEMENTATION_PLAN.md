@@ -2106,7 +2106,7 @@ Ditemukan 9 Okt 2026, saat manifest di perangkat dibaca ulang.
 
 **Yang diketahui:**
 
-- Ia **pernah ada**. Bukti kuat, dan bukanolderscana: id-nya bisa
+- Ia **pernah ada**. Bukti kuat, dan bukan hasil pembacaan file: id-nya bisa
   dihitung menjadi **5 Okt 18:11:58 WIB**, dan file impor
   `1791198718812_pptx_heavy_resume_test.pptx` ada dengan mtime
   18:11:58. Folder lain di perangkat punya pola yang sama: id dibuat
@@ -2117,18 +2117,29 @@ Ditemukan 9 Okt 2026, saat manifest di perangkat dibaca ulang.
 - **Tidak ada output yang menjadi miliknya.** `files/converted/`
   tidak punya berkas antara 4 Okt 18:00:32 dan 6 Okt 14:22:50.
 
-**Tiga hipotesis, belum bisa dipisahkan - jangan pilih salah satu:**
+**Tiga hipotesis. **Satu sudah gugur, dua masih belum bisa dipisahkan.**
 
-1. Dihapus manual.
-2. Salah ketik di plan: nama folder yang tercatat tidak pernah ada.
-3. Selesai lalu dibersihkan - tapi ini **gugur**, karena konversi yang
-   selesai pasti meninggalkan berkas di `files/converted/`, dan tidak
-   ada satu pun untuk 5 Okt.
+1. **GUGUR - selesai lalu dibersihkan.** Alasannya bisa diperiksa:
+   `pipeline.convert` membuang checkpoint *setelah* berkas output
+   ditulis, jadi konversi yang benar-benar selesai **pasti**
+   meninggalkan berkas di `files/converted/`. Dan tidak ada satu pun
+   berkas untuk 5 Okt - celahnya 4 Okt 18:00:32 sampai 6 Okt
+   14:22:50. Kalau hipotesis ini benar, harus ada output-nya. Tidak
+   ada.
+2. **TERBUKA - dihapus manual.**
+3. **TERBUKA - salah ketik di plan:** nama folder yang tercatat tidak
+   pernah ada, dan yang benar punya nama lain.
 
-Hipotesis 3 gugur, jadi ruangnyatinggal dua. Itu tidak berarti salah
-satu benar: `files/converted/` juga bisa sudah dibersihkan sendiri.
-Status: **TERBUKA**, tidak ada yang boleh menulisnya sebagai fakta
-sampai ada bukti baru.
+Dua yang tersisa tidak bisa dipisahkan: tidak ada jejak yang membuat
+mereka berbeda. `files/converted/` juga mungkin sudah dikosongkan
+sendiri, sehingga ketiadaan output bukan bukti kuat untuk membela
+hipotesis 1 ataupun menyanggah 2 dan 3.
+
+Status: **TERBUKA**. Ditambahkan 9 Okt 2026 - temuan ini **tidak
+ditutup**. Menutupnya butuh bukti baru: log `rm` atau `adb shell` dari
+5 Okt, atau folder berawalan `jmuv` lain yang waktunya berdekatan.
+**Interpretasi baru atas bukti lama tidak memenuhi syarat itu**,
+sekecil apa pun.
 
 #### ALAT UKUR: ID CHECKPOINT SEBAGAI JAM
 
@@ -2159,7 +2170,8 @@ Selisih kedua jangkar 502 ms, jadi rata-ratanya dipakai sebagai
 > Versi pertama klaim ini menulis "presisi sekitar 300 ms" dan
 > "galat mana pun 254 ms", diturunkan dari dua jangkar saja. Itu
 > keliru - `jmutni9r9-1` ternyata 895 ms, dan `jmus5tq1m-1` 1166 ms.
-> Dua jangkar tidak  mengukur presisi; harus mengukur semuanya.
+> Dua jangkar tidak cukup untuk mengukur presisi; harus mengukur
+> semuanya.
 >
 > Sebagian sebaran itu memang pembulatan: `source_mtime` di
 > `manifest.json` disimpan **per detik**, jadi ia sendiri punya
@@ -2170,6 +2182,7 @@ Selisih kedua jangkar 502 ms, jadi rata-ratanya dipakai sebagai
 > folder selalu berjam-jam atau berhari-hari, jadi **urutan dan
 > tanggalnya tetap benar**. Yang tidak boleh diklaim adalah presisi
 > milidetik.
+
 **Kegunaannya, dan kenapa ia baru ditulis sekarang:**
 
 - Menjawab **kapan** folder dibuat, bukan hanya apakah ada.
@@ -2181,11 +2194,92 @@ Selisih kedua jangkar 502 ms, jadi rata-ratanya dipakai sebagai
 folder, sehingga "tidak pernah ada" dan "ada lalu hilang" berhenti
 menjadi dua kalimat yang tidak bisa dibedakan.
 
+**Keputusan 9 Okt 2026: kemampuan decode TETAP INLINE di
+`kill_watch.py`, bukan modul terpisah.** Tiga alasan, semuanya praktis:
+perubahannya terbukti aditif murni - tidak ada satu pun baris
+`classify()`, baseline, `force_stop()`, syarat trigger, atau exit code
+yang tersentuh; berkasnya sudah dipakai untuk percobaan yang berhasil,
+dan aturan yang berlaku adalah jangan diubah yang sudah bekerja; dan
+memecah kode yang terbukti benar menambah beban verifikasi tanpa
+menangani masalah baru.
+
+#### URUTAN KILL TEST
+
+Tujuh langkah, berurutan, dan **berhenti** di langkah yang gagal.
+
+**1. Verifikasi APK yang terpasang.** `lastUpdateTime` **DAN** isi
+bytecode yang relevan - bukan hanya timestamp. Ini sudah diwajibkan di
+baris 2644 area ini, dan sudah ada buktinya: pernah ditemukan APK
+yang terbaca masih versi pra-build karena `lastUpdateTime` tidak
+berubah. Timestamp saja tidak cukup.
+
+**2. Aplikasi TUTUP** sebelum watcher dinyalakan. Watcher boleh dipicu
+dengan aplikasi yang sedang jalan; ia hanya melihat folder baru.
+
+**3. Baseline watcher, lalu bandingkan.** Baseline diambil watcher
+sebelum polling pertama. Lalu baca `files/checkpoints/` dengan
+**instrumen independen** dan bandingkan jumlah serta nama. **Kalau
+tidak cocok, BERHENTI** - jangan lanjut dan jangan menebak mana yang
+benar. Baseline yang salah membuat watcher menembak folder basi, dan
+itu persis cacat yang sudah pernah membebankan kuota.
+
+**4. Lima baris bukti wajib ada di log:**
+
+| baris | bentuk |
+| --- | --- |
+| 1 | `WATCHER mulai, HH:MM:SS` |
+| 2 | `epoch ... -> updated_ms ...` |
+| 3 | `max_kills=... timeout=...s poll=...ms` |
+| 4 | `baseline: N folder yang sudah ada -> ...` |
+| 5 (baru) | `MUNCUL <folder> pada HH:MM:SS  [dibuat YYYY-MM-DD HH:MM:SS]` |
+
+Baris kelima diisi decode id. Gunanya: jam pembuatan folder terbaca
+tanpa perlu bertanya ke perangkat, jadi kalau folder muncul lalu
+hilang, sudah diketahui bahwa ia pernah ada dan kapan.
+
+Baris 1 sampai 4 harus dicek **di giliran yang sama** dengan permintaan
+ke user untuk menekan. Nanti tidak berlaku.
+
+**5. BARU SETELAH langkah 4, user menekan Convert.** Konversi baru dari
+nol, **bukan** "Lanjutkan" - "Lanjutkan" memakai kuota dan tidak
+menguji apa pun.
+
+**6. Format kill harus punya checkpoint.** Hanya format di
+`pipeline.CHECKPOINT_CAPABLE` = `frozenset({"pdf", "pptx"})`
+(`pipeline.py:49`) yang menulis checkpoint. Format di luar itu tidak
+bisa di-resume, jadi kill-nya tidak bisa diuji sama sekali.
+
+**7. Sesudah kill, kartu "Lanjutkan" di Home harus MUNCUL.** Ini harus
+**diamati**, bukan diasumsikan. Syarat tampilnya ada di baris 1641;
+kartu belum tampil berarti checkpoint tidak terbaca di proses baru,
+dan kill-nya belum menghasilkan apa yang bisa diuji. Tidak ada yang
+mengamati kartunya di dua percobaan terakhir.
+
+#### KALAU KILL MELESET: JANGAN ULANG
+
+Tidak ada retry. Laporkan, lalu baca log watcher - dan sekarang log itu
+mampu membedakan dua kalimat yang dulu tidak bisa dibedakan:
+
+- `MUNCUL` tidak pernah tercetak -> folder **tidak pernah ada**.
+- `MUNCUL` tercetak lalu `HILANG` -> folder **ada lalu hilang**, dan
+  `[dibuat ...]` memberi jamnya.
+
+Pada dua percobaan terakhir keduanya tidak tercetak, sehingga laporan
+tidak bisa memastikan yang mana. Kegagalan berikutnya akan punya
+penjelasan, karena setidaknya akan tercatat.
+
+Catatan tempat: bagian ini tidak memakai konvensi `DAYS_GERBANG`,
+karena konvensi itu **tidak ada di repo** - sudah diperiksa pada
+9 Okt 2026 dan tidak ditemukan, di plan maupun di `spike/`. Dipakai
+heading `####` seperti bahan ukur lain di sekitarnya, supaya alur
+fase tidak rusak.
+
 Rekomendasi urutan ini **sudah dijalankan**: kill window terukur lebih
-dulu pada 5 Okt 2026, lalu langkah 4 dikerjakan. Alasannya tunggal
-dulu masih berlaku - kill window adalah satu-satunya hal yang belum
-diketahui, dan mengaktifkan fitur sebelum jendela kill-nya diketahui
-berarti membakar kuota untuk sesuatu yang belum siap.
+dulu pada **4 dan 5 Okt 2026** - angka `work_ms` dari 4 Okt, dua kill
+dari 5 Okt - lalu langkah 4 dikerjakan. Alasannya tunggal dulu masih
+berlaku - kill window adalah satu-satunya hal yang belum diketahui, dan
+mengaktifkan fitur sebelum jendela kill-nya diketahui berarti membakar
+kuota untuk sesuatu yang belum siap.
 
 ### CAP PPTX: `// 8` KEDUA FORMAT - `// 16` PERNAH DICOBA DAN DIKEMBALIKAN
 
@@ -2647,7 +2741,7 @@ Tidak boleh diacak:
 ```
 
 Langkah 3 tidak boleh dilewati. Percobaan sebelumnya sudah pernah
-Langkah 3 tidak boleh dilewati. Percobaan sebelumnya sudah pernah menemukan APK yang terbaca masih versi pra-build, karena `lastUpdateTime` tidak berubah.
+menemukan APK yang terbaca masih versi pra-build, karena
 `lastUpdateTime` tidak berubah.
 
 **Tidak ada install, tidak ada watcher, tidak ada Convert yang
