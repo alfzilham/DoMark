@@ -2402,15 +2402,31 @@ karena belum pernah ada kill yang mendarat dan diukur ulang.
 
 Gerbang itu tetap **BELUM TERUKUR**.
 
-#### TEMUAN PRIORITAS TINGGI: CHECKPOINT TIDAK PERNAH TERTULIS DI PERANGKAT
+#### TEMUAN PRIORITAS TINGGI: CHECKPOINT TERBUKTI BEKERJA DI PERANGKAT
 
-Ditemukan 11 Okt 2026. Prioritas tinggi, dan ini yang mengubah urutan
-pekerjaan: **kill test bukan lagi jalan menuju gerbang 4549 - ia sudah
-berfungsi sebagai tes diagnostik yang menemukan bug-nya.**
+Ditemukan 11 Okt 2026, lalu **dikoreksi di hari yang sama**.
 
-**Faktanya, dari log 10 Okt:** folder checkpoint `jmv20k7lg-1` muncul
-dan hilang, dan selama rentang itu `manifest.json` **tidak pernah ada**.
-Nol commit dalam jendela sekitar 3 detik.
+**Koreksi ini penting, karena versi pertama bagian ini menulis "checkpoint
+tidak pernah tertulis di perangkat". Itu terlalu jauh dan salah.**
+
+Buktinya: 14 folder di `files/checkpoints/` di perangkat, **semuanya
+punya `manifest.json`, `seg-000001.jsonl`, dan aset**; `committed` ranging
+dari 4 sampai 100; `work_ms` 439,5 sampai 2142,7 ms. Folder `jmuv56t8m-1`
+dibuat 5 Okt 18:04 dengan `committed` 54, dan APK terpasang saat itu
+`lastUpdateTime` 5 Okt 17:13:44. **Jadi APK yang aktif sekarang menulis
+checkpoint dengan baik.**
+
+Yang benar adalah yang lebih sempit: **pada satu run 10 Okt, watcher
+tidak pernah melihat `manifest.json`, padahal foldernya terlihat.** Itu
+cacat pengamatan, bukan cacat penulisan - dan belum diketahui kenapa.
+
+Kill test tetap berguna: ia membuktikan checkpoint bekerja, dan
+sekaligus bahwa **instrumen pengamatannya terlalu lambat untuk
+membuktikan apa pun.**
+
+(Bukti di atas diverifikasi ulang oleh user pada 11 Okt 2026 dan dicatat
+apa adanya; sesi itu tidak-performing pembacaan ulang karena akses ke
+perangkat tidak diizinkan.)
 
 **Apakah capability-nya ada? Ada, dan sudah dibuktikan dari bytecode
 APK.** `CHECKPOINT_CAPABLE` berisi `{'pdf', 'pptx'}`, `cap pptx` = 8,
@@ -2425,8 +2441,10 @@ jalan**.
 `pptx_conv.py` juga memanggil jalurnya: `:177` `checkpoint.due(i)`,
 `:186` `checkpoint.commit(...)`.
 
-**Jadi capability ada, jalur jalan, dan foldernya muncul. Commitnya
-saja yang tidak pernah terjadi.**
+**Capability ada, jalur jalan, folder muncul, dan checkpoint terbukti
+bekerja di perangkat.** Yang tidak teramati pada run 10 Okt hanya
+`manifest.json`-nya - dan itu bisa berarti empat hal berbeda, termasuk
+satu yang sama sekali bukan bug.
 
 **Berapa commit pertama di host?** Diukur 11 Okt 2026 pada
 `spike/fixtures/pptx_heavy_resume_test.pptx` (192 871 byte), proses
@@ -2460,10 +2478,42 @@ terjadi hampir tanpa syarat.
 
 **Maka di perangkat, elemen 1 hampir pasti tercapai** - output-nya
 ditulis, jadi deck-nya selesai dikonversi - dan `due()` mestinya
-mengembalikan True. Satu-satunya penjelasan yang tersisa:
-**`commit()` melempar exception, dan exception itu ditelan.**
+mengembalikan True. **Tapi "commit melempar" BUKAN satu-satunya
+penjelasan, dan versi pertama bagian ini keliru menulis begitu.
+Turunkan ke MAYBE.**
 
-**Dan itulah bug-nya. Bug produksi, bukan cacat instrumen:**
+Yang sebenarnya terjadi bisa jauh lebih sepele.
+
+**Hipotesis 4 - paling mungkin, dan tidak ada dalam daftar versi
+pertama.** `work_ms` di perangkat antara **439,5 dan 2142,7 ms**.
+Manifest hidup selama beberapa ratus milidetik, sementara watcher
+efektif polling **sekitar 1,5 detik** (lihat `POLL WATCHER BUKAN
+50 MS`). Manifest berumur lebih pendek daripada sela polling, jadi
+watcher **bisa saja sama sekali tidak pernah memanggnya** - bukan
+karena tidak ada, tapi karena tidak sempat.
+
+Yang tercatat di log justru cocok dengan ini:
+`PERANGKAT GAGAL: cat ... manifest.json: No such file or directory` -
+`ls` masih mengembalikan folder, tapi saat `cat` dijalankan foldernya
+sudah hilang. Itu balapan antara satu pengamatan dan satu penghapusan,
+bukan bukti bahwa manifest tidak pernah ditulis.
+
+Dan `jmv20k7lg-1` **tidak ada di perangkat sekarang** karena
+konversinya selesai, lalu checkpoint dibuang. Itu perilaku yang benar,
+bukan kegagalan.
+
+**Empat hipotesis, belum dipisahkan:**
+
+1. **Watcher terlalu lambat** untuk melihat manifest berumur ratus-an
+   milidetik. Paling mungkin, dan **bukan bug produksi**.
+2. **`commit()` melempar** di perangkat. MAYBE, bukan pasti.
+3. Jalur checkpoint tidak tereksekusi sampai `due()` pada run itu.
+4. Filesystem perangkat menolak `os.fsync` atau `os.replace`.
+
+Yang **tidak** boleh dilakukan:-MayatEtapkan nomor satu sebelum nomor
+satu disingkirkan.
+
+**Bug yang TERBUKTI ada, dan tetap harus diperbaiki:**
 
 ```
 checkpoint.py:564   except Exception as exc:
@@ -2476,10 +2526,12 @@ tidak di Python, tidak di Dart, tidak di UI. Dicari seluruh
 yang gagal menulis **tidak terlihat dari mana pun**, dan produk
 melanjutkan dengan diam seolah-olah fiturnya bekerja.
 
-**Akibatnya:** kill yang sudah mendarat pun tidak akan berguna,
-karena tidak ada yang bisa di-resume. Gerbang 4549 - dan gerbang resume
-lainnya - **tidak akan tertutup dengan deck 150 slide selama ini tidak
-diperbaiki.**
+**Gerbang 4549 belum tertutup** - tapi **bukan** karena checkpoint
+rusak, karena checkpointnya terbukti bekerja. Belum ada satu pun
+kill yang mendarat dan diukur ulang, jadi belum ada yang bisa
+dibandingkan. Jalur penyebabnya sekarang jauh lebih sempit, dan
+mempertahankan klaim "checkpoint tidak pernah menulis" akan
+mengarahkan perbaikan ke tempat yang salah.
 
 **Pertanyaan yang harus dijawab lebih dulu, sebelum gerbang apa pun:**
 
@@ -2562,11 +2614,33 @@ Biaya **membuka file** adalah 713,6 ms. Pemrosesan slide hanya 0,690 ms
 per slide. Ini mengukur temuan "biaya reopen" di perangkat, bukan
 simpulkannya dari host.
 
-> ### TANPA ARTEFAK - tidak bisa diaudit ulang
+> ### ARTEFAK DITEMUKAN - label "TANPA ARTEFAK" DIBATALKAN
 >
-> Keempat angka di blok ini - **724,6 ms**, **738,4 ms**, **713,6 ms**,
-> dan **0,690 ms per slide** - berasal dari catatan 4 Okt 2026 dan
-> **tidak punya artefak pendukung di repo**.
+> **11 Okt 2026: label di bawah dicabut.** Dulu keempat angka ini
+> diklaim "tidak punya artefak pendukung di repo". Itu **salah**.
+>
+> Sumber artefaknya sudah ditemukan: **field `work_ms` di
+> `manifest.json`**, yang ditulis `checkpoint.py:664`. Manifest juga
+> punya `write_ms` (`:665`), `interval` (`:663`), dan `updated_ms`
+> (`:666`).
+>
+> | angka | artefak |
+> | --- | --- |
+> | 724,6 ms | `work_ms` di `jmutn3m38-1/manifest.json` |
+> | 738,4 ms | `work_ms` di `jmutni9r9-1/manifest.json` |
+> | 2142,7 ms | `work_ms` di `jmutplwh4-1/manifest.json` |
+>
+> Kesalahannya sudah diketahui dan tercatat: isi manifest dipotong
+> di 1200 byte pertama, jadi field yang ada di **akhir** objek tidak
+> pernah terlihat. Label "tidak ada field waktu" lahir dari pemotongan
+> itu, bukan dari pembacaan.
+>
+> **Yang berubah status:** 713,6 ms dan 0,690 ms per slide adalah
+> **turunan**, bukan hasil ukur - 0,690 ms = (738,4 - 724,6) /
+> (36 - 16), dan 713,6 ms adalah interceptnya. Jadi keduanya bisa
+> dihitung ulang begitu dua `work_ms` di atas dibaca. Statusnya bukan
+> lagi "tidak bisa diaudit ulang", melainkan **turunan dari dua
+> angka yang sekarang punya sumber**.
 >
 > Yang sudah diperiksa dan tidak ada: field waktu di `manifest.json`
 > (kuncinya hanya `version`, `id`, `format`, `element_unit`,
@@ -2765,12 +2839,12 @@ bisa membentuk cara temuan ini dibaca.
 | 17:01 | 738,4 ms | 36 | `jmutni9r9-1` | 36 |
 | **18:00** | **2142,7 ms** | **8** | `jmutplwh4-1` | 8 |
 
-> **TANPA ARTEFAK.** Ketiga angka `work_ms` di tabel ini berasal dari
-> catatan 4 Okt dan tidak punya artefak pendukung di repo - tidak ada
-> field waktu di `manifest.json`, tidak ada di `seg-*.jsonl`, tidak ada
-> di `spike/out/`. **Tidak bisa diaudit ulang.** Yang bisa diaudit
-> ulang hanya kolom `committed`, karena itu memang tersimpan di
-> manifest, dan ketiganya cocok.
+> **ARTEFAK DITEMUKAN.** Ketiga angka `work_ms` di tabel ini **ada
+> di `manifest.json` masing-masing folder**, di field `work_ms`
+> (`checkpoint.py:664`). Label lama "TANPA ARTEFAK" dibatalkan
+> pada 11 Okt 2026:label itu lahir karena isi manifest dipotong di
+> 1200 byte pertama, sehingga field di ujung objek tidak terlihat.
+> Yang bisa diaudit ulang bukan hanya `committed` - `work_ms` pun.
 >
 > Ketiga folder masih ada di perangkat dan bisa dibaca ulang.
 > Folder yang **tidak** bisa dibaca ulang adalah `jmuv5gxjn-1` - lihat
@@ -3051,10 +3125,27 @@ Yang wajib ditulis saat angka seperti itu dipakai:
 - bagian mana yang **masih** bisa diaudit ulang, dan bagian mana
   yang hilang permanen.
 
-Label `TANPA ARTEFAK` di atas adalah contohnya. Menhapusnya akan lebih
-jahat daripada menyisakannya, karena angka itu pernah dipakai untuk
-memutuskan cap PPTX - dan tanpa labelnya, keputusan itu kehilangan
-dasar tanpa siapa pun yang mengetahuinya.
+Contohnya ada di bagian `ARTEFAK DITEMUKAN`. Label itu **tidak**
+menghapus angkanya - angka itu pernah dipakai untuk memutuskan cap
+PPTX, dan menghapusnya membuat keputusan itu kehilangan dasar tanpa
+jejak.
+
+**Koreksi 11 Okt 2026 pada aturan ini, dan itu penting.** Label
+`TANPA ARTEFAK` di sana **salah**, karena artefaknya ada: `work_ms` di
+`manifest.json`. Kesalahannya bukan mekanismenya - mekanismenya benar -
+tapi **carifact-nya tidak diperiksa sampai tuntas.** Isi manifest
+dipotong di 1200 byte pertama, jadi field di ujung objek tidak pernah
+terlihat, lalu ketiadaan yang tidak terlihat disimpulkan sebagai
+ketiadaan.
+
+Jadi aturannya dapat dua syarat tambahan:
+
+- **Baca sampai tuntas, atau baca Structure-nya lebih dulu.** Objek
+  JSON bisa punya field di mana saja; memotong lalu menyimpulkan
+  "tidak ada" adalah membuat bukti negatif.
+- **Periksa ulang setiap label "tidak ada artefak" yang pernah ditulis.**
+  Label itu murah dan terlihat seperti bukti, sehingga ia mudah
+  bertahan lebih lama daripada dokumen yang menyatakannya.
 
 Pelajaran kedua dari kasus yang sama: **sebelum memakai angka,
 periksa dari folder mana asalnya.** Tiga angka di sini cocok dengan
