@@ -2371,8 +2371,15 @@ Jadi iterasi efektifnya sekitar **1 sampai 1,5 detik**, bukan 20 per
 detik. Untuk job 1,5 detik, itu satu atau dua iterasi saja.
 
 Ini **tidak diperbaiki di sini** - berkasnya sudah dipakai, dan
-mengubahnya berarti instrument baru tanpa pengukuran ulang. Dicatat
-sebagai temuan, bukan sebagai perbaikan.
+mengubahnya berarti instrument baru tanpa pengukuran ulang.
+
+> **Keputusan 11 Okt 2026: `--poll` AKAN diperbaiki, tapi bukan sekarang.**
+> Ini keputusan terpisah dengan pengujiannya sendiri. Mengubah
+> instrumen sebelum akar masalah checkpoint diketahui berarti mengukur
+> dengan alat yang belum diuji - dan kalau ternyata kill meleset karena
+> commit, bukan karena polling, maka perbaikan polling hanya menambah
+> satu variabel yang tidak perlu. Urutannya: perbaiki bug checkpoint
+> dulu, ukur ulang, baru putuskan apakah `--poll` masih perlu diubah.
 
 #### EMPAT BERKAS pptx: SEMUA IDENTIK
 
@@ -2394,6 +2401,115 @@ di antaranya yang keluar dari **resume setelah kill yang terukur**,
 karena belum pernah ada kill yang mendarat dan diukur ulang.
 
 Gerbang itu tetap **BELUM TERUKUR**.
+
+#### TEMUAN PRIORITAS TINGGI: CHECKPOINT TIDAK PERNAH TERTULIS DI PERANGKAT
+
+Ditemukan 11 Okt 2026. Prioritas tinggi, dan ini yang mengubah urutan
+pekerjaan: **kill test bukan lagi jalan menuju gerbang 4549 - ia sudah
+berfungsi sebagai tes diagnostik yang menemukan bug-nya.**
+
+**Faktanya, dari log 10 Okt:** folder checkpoint `jmv20k7lg-1` muncul
+dan hilang, dan selama rentang itu `manifest.json` **tidak pernah ada**.
+Nol commit dalam jendela sekitar 3 detik.
+
+**Apakah capability-nya ada? Ada, dan sudah dibuktikan dari bytecode
+APK.** `CHECKPOINT_CAPABLE` berisi `{'pdf', 'pptx'}`, `cap pptx` = 8,
+`DEFAULT_MAX_WRITE_MS` = 200,0. Jalurnya juga tersambung penuh:
+`MainActivity.kt:158` membaca `checkpointId`, `:172` meneruskannya ke
+`api.convert_document`, lalu `api.py:93` -> `_convert_common:187` ->
+`pipeline.convert(checkpoint_id=...)` -> `writer.begin()`. Dan folder
+benar-benar muncul di perangkat - sedangkan `begin()` satu-satunya yang
+memanggil `os.makedirs`, jadi writer itu **pasti ada dan `begin()` pasti
+jalan**.
+
+`pptx_conv.py` juga memanggil jalurnya: `:177` `checkpoint.due(i)`,
+`:186` `checkpoint.commit(...)`.
+
+**Jadi capability ada, jalur jalan, dan foldernya muncul. Commitnya
+saja yang tidak pernah terjadi.**
+
+**Berapa commit pertama di host?** Diukur 11 Okt 2026 pada
+`spike/fixtures/pptx_heavy_resume_test.pptx` (192 871 byte), proses
+hangat, `commit()` dibungkus di dalam skrip pengukuran - **kode
+produksi tidak disentuh**, `git status` kosong sebelum dan sesudah.
+
+| run | commit | pertama | elemen | error |
+| --- | --- | --- | --- | --- |
+| A1 | 13 | **158,77 ms** | **1** | 0 |
+| A2 | 10 | **152,37 ms** | **1** | 0 |
+| A3 | 11 | **172,49 ms** | **1** | 0 |
+
+Jumlah commit bervariasi karena `max_write_ms = 200` membatasi, dan
+seberapa cepat `fsync` di mesin itu. **Yang stabil adalah: commit
+pertama selalu di elemen 1, dan `last_error` selalu kosong.**
+
+> **Peringatan metode.** Versi pertama pengukuran ini memberi **679 ms**
+> dan menyimpulkan `min_work_ms` tetap menahan. Itu **salah** - run
+> pertama membayar impor `pptx` sekitar 600 ms, dan biaya impor itu
+> disalin ke "commit pertama". Setelah warm-up, angkanya 152-172 ms dan
+> cocok dengan 179 ms yang pernah tercatat. Tanpa warm-up, biaya impor
+> ikut terukur sebagai kerja.
+
+**Apakah `min_work_ms = 50,0` yang menahan?** Tidak. Dipaksa ke 0 lewat
+parameter, commit pertama hanya bergerak ke **132-136 ms** - tetap di
+elemen 1. Alasannya ada di kode: `begin()` (`:501`) menyalakan
+`_loop_started` **sebelum** `Presentation(path)` membuka berkas, jadi
+ketika loop menyentuh elemen 1, waktu yang sudah lewat sudah ~130 ms,
+**melebihi 50 ms tanpa bantuan syarat itu pun**. Commit di elemen 1
+terjadi hampir tanpa syarat.
+
+**Maka di perangkat, elemen 1 hampir pasti tercapai** - output-nya
+ditulis, jadi deck-nya selesai dikonversi - dan `due()` mestinya
+mengembalikan True. Satu-satunya penjelasan yang tersisa:
+**`commit()` melempar exception, dan exception itu ditelan.**
+
+**Dan itulah bug-nya. Bug produksi, bukan cacat instrumen:**
+
+```
+checkpoint.py:564   except Exception as exc:
+checkpoint.py:568       self.last_error = "%s: %s" % (...)
+```
+
+`last_error` diisi di lima tempat, dan **tidak pernah dibaca siapa pun** -
+tidak di Python, tidak di Dart, tidak di UI. Dicari seluruh
+`android/**/*.kt` dan `lib/**/*.dart`: nol penyebutan. Jadi checkpoint
+yang gagal menulis **tidak terlihat dari mana pun**, dan produk
+melanjutkan dengan diam seolah-olah fiturnya bekerja.
+
+**Akibatnya:** kill yang sudah mendarat pun tidak akan berguna,
+karena tidak ada yang bisa di-resume. Gerbang 4549 - dan gerbang resume
+lainnya - **tidak akan tertutup dengan deck 150 slide selama ini tidak
+diperbaiki.**
+
+**Pertanyaan yang harus dijawab lebih dulu, sebelum gerbang apa pun:**
+
+> Kenapa commit pertama terjadi di host pada 152-172 ms, tapi **nol
+> commit dalam 3 detik** di perangkat?
+
+Kemungkinan yang tersisa, belum dipisahkan: (1) `commit()` melempar di
+perangkat - paling mungkin, karena galat tidak pernah dibaca; (2) jalur
+checkpoint tidak tereksekusi sampai `due()` pada run itu, walau foldernya
+ada; (3) filesystem perangkat menolak `os.fsync` atau `os.replace`.
+Memilih di antara ketiganya butuh satu pembacaan `last_error` - dan itu
+**butuh akses ke perangkat, yang tidak diizinkan pada sesi ini**.
+
+#### KOREKSI PADA ARTEFAK YANG PERNAH KUTYAKAN "TANPA ARTEFAK"
+
+**`manifest.json` MEMANG PUNYA FIELD WAKTU.** `checkpoint.py:664-665`
+menulis `work_ms` dan `write_ms`, `:663` menulis `interval`, `:666`
+menulis `updated_ms`.
+
+Pada 10 Okt isi manifest dipotong di 1200 byte pertama, disimpulkan
+tidak ada field waktu, lalu 724,6 ms, 738,4 ms, 2142,7 ms, 713,6 ms, dan
+0,690 ms dilabeli **TANPA ARTEFAK**. Kesimpulan itu salah dan labelnya
+harus dicabut setelah diverifikasi.
+
+Empat folder checkpoint PPTX masih ada di perangkat - `jmutn3m38-1`,
+`jmutni9r9-1`, `jmutplwh4-1`, `jmuv56t8m-1` - dan masing-masing punya
+field yang tidak pernah dibaca. **Angka 724,6 ms dan 738,4 ms mungkin
+sembunyi di sana.** Verifikasi butuh akses ke perangkat; sampai itu
+dilakukan statusnya **TIDAK DIJUKTIKAN TIDAK ADA ARTEFAK** - bukan
+"TIDAK BISA DIAUDIT ULANG" seperti tertulis sekarang.
 
 Rekomendasi urutan ini **sudah dijalankan**: kill window terukur lebih
 dulu pada **4 dan 5 Okt 2026** - angka `work_ms` dari 4 Okt, dua kill
