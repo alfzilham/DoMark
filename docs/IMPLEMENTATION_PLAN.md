@@ -2563,6 +2563,64 @@ sembunyi di sana.** Verifikasi butuh akses ke perangkat; sampai itu
 dilakukan statusnya **TIDAK DIJUKTIKAN TIDAK ADA ARTEFAK** - bukan
 "TIDAK BISA DIAUDIT ULANG" seperti tertulis sekarang.
 
+#### HASIL B2: DOCX PROVEN BENAR DI PERANGKAT - 11 Okt 2026
+
+Gerbang yang ditutup: output konversi DOCX di perangkat **identik byte
+per byte** dengan output host. Bug `_flags` yang bertahan sejak 9 Okt
+sudah terperbaiki di perangkat, dan itu dibuktikan dari isi APK dan dari
+hasil konversi - bukan dari satu timestamp.
+
+| | nilai |
+| --- | --- |
+| perangkat | Galaxy A07 5G, Android 16, `R9RYC0839YH` |
+| dokumen | `docx_killtest.docx`, 1.091.300 byte |
+| sha256 dokumen | `4e1557f9...` - host = perangkat |
+| waktu | **245,5 detik** |
+| hasil | `docx_killtest.md`, 9.483.334 byte, 0 gambar |
+| sha256 device | `7f64b35cb7fe09a99df94eb2ab35dde0f5970acb2e7c36c82b5d593dc9b5c46f` |
+| sha256 host | `7f64b35cb7fe09a99df94eb2ab35dde0f5970acb2e7c36c82b5d593dc9b5c46f` |
+| marker | **12.000 `**`** · **12.000 `*`** · **0 `***`** |
+| sumber | 12.000 run bold-saja · 12.000 run italic-saja · 0 bold+italic |
+
+Penghitungan marker memakai skrip yang **sama** untuk device dan host,
+dan definisi hitungan sumber dihitung ulang dengan ElementTree - parser
+terpisah dari `docx_conv`. Kalau sumber dan output memakai aturan yang
+sama, yang diuji adalah konsistensi internal, bukan kebenaran.
+
+**Rantai buktinya berurutan dan tanpa celah:**
+
+```
+a373dcc  commit perbaikan _flags
+  -> 02d649a  plan, lalu APK 5222160a... dibangun dan terpasang
+  -> _tag_nyala TERBUKTI ADA di bytecode docx_conv APK terpasang,
+     dan operasi presence-only IS_OP di _flags = 0
+  -> output perangkat = output host, byte per byte
+```
+
+Memverifikasi **isi** APK, bukan `lastUpdateTime`, adalah langkah yang
+tidak bisa dilewati. Membuktikan Timestamp tidak pernah bergerak ketika
+build gagal diam-diam, dan itulah kegagalan yang sebelumnya costing
+empat hari.
+
+#### TEMUAN PRODUK PRIORITAS TINGGI: KONVERSI DOCX 4 MENIT TANPA PROGRESS
+
+Terukur pada run yang sama: **36.000 run, 12.000 paragraf, 1,04 MB,
+245,5 detik.** Tiga hal bertemu dan semuanya yang dialami user:
+
+1. **DOCX belum punya checkpoint.** `CHECKPOINT_CAPABLE` hanya
+   `{'pdf', 'pptx'}`. Untuk DOCX tidak ada titik lanjut sama sekali.
+2. **Tidak ada indikator progres** yang berarti untuk pekerjaan
+   sebesar ini.
+3. Akibatnya, **konversi 4 menit tanpa progres dan tanpa titik
+   lanjut** berarti user kehilangan seluruh kerja kalau proses terputus -
+   dan **tetap dibebani kuota**. Yang dibayar user bukan hanya file,
+   tapi juga satu dari dua jatah hari itu.
+
+Ini gap UX dan gap ketahanan, bukan catatan. Statusnya sekarang:
+**terukur, belum diperbaiki.** PEKERJAAN 77 (PEKERJAAN 77): mengukur
+berapa host dulu, memprofilkan bagian yang lambat, lalu memutuskan
+apakah DOCX masuk `CHECKPOINT_CAPABLE`.
+
 Rekomendasi urutan ini **sudah dijalankan**: kill window terukur lebih
 dulu pada **4 dan 5 Okt 2026** - angka `work_ms` dari 4 Okt, dua kill
 dari 5 Okt - lalu langkah 4 dikerjakan. Alasannya tunggal dulu masih
