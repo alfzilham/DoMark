@@ -2614,15 +2614,13 @@ Biaya **membuka file** adalah 713,6 ms. Pemrosesan slide hanya 0,690 ms
 per slide. Ini mengukur temuan "biaya reopen" di perangkat, bukan
 simpulkannya dari host.
 
-> ### ARTEFAK DITEMUKAN - label "TANPA ARTEFAK" DIBATALKAN
+> ### ARTEFAK DITEMUKAN, DAN MODEL REBUTED
 >
-> **11 Okt 2026: label di bawah dicabut.** Dulu keempat angka ini
-> diklaim "tidak punya artefak pendukung di repo". Itu **salah**.
+> **11 Okt 2026.** Dua koreksi sekaligus: label "TANPA ARTEFAK" dicabut,
+> dan model dua-titik yang diturunkan dari angka itu ikut gugur.
 >
-> Sumber artefaknya sudah ditemukan: **field `work_ms` di
-> `manifest.json`**, yang ditulis `checkpoint.py:664`. Manifest juga
-> punya `write_ms` (`:665`), `interval` (`:663`), dan `updated_ms`
-> (`:666`).
+> **Artefaknya ditemukan.** Ketiga angka ukur ada di field `work_ms`
+> pada `manifest.json` masing-masing:
 >
 > | angka | artefak |
 > | --- | --- |
@@ -2630,40 +2628,61 @@ simpulkannya dari host.
 > | 738,4 ms | `work_ms` di `jmutni9r9-1/manifest.json` |
 > | 2142,7 ms | `work_ms` di `jmutplwh4-1/manifest.json` |
 >
-> Kesalahannya sudah diketahui dan tercatat: isi manifest dipotong
-> di 1200 byte pertama, jadi field yang ada di **akhir** objek tidak
-> pernah terlihat. Label "tidak ada field waktu" lahir dari pemotongan
-> itu, bukan dari pembacaan.
+> Kesalahannya sudah diketahui: isi manifest dipotong di 1200 byte
+> pertama, jadi field di **akhir** objek tidak pernah terlihat, lalu
+> ketiadaan yang tidak terlihat disimpulkan sebagai ketiadaan.
 >
-> **Yang berubah status:** 713,6 ms dan 0,690 ms per slide adalah
-> **turunan**, bukan hasil ukur - 0,690 ms = (738,4 - 724,6) /
-> (36 - 16), dan 713,6 ms adalah interceptnya. Jadi keduanya bisa
-> dihitung ulang begitu dua `work_ms` di atas dibaca. Statusnya bukan
-> lagi "tidak bisa diaudit ulang", melainkan **turunan dari dua
-> angka yang sekarang punya sumber**.
+> **Kunci `manifest.json`totalnya 18, bukan 12.** Yang tercatat saat salah
+> klaim hanya yang dua belas pertama:
+> `version`, `id`, `format`, `element_unit`, `source_path`,
+> `source_name`, `source_size`, `source_mtime`, `element_total`,
+> `committed`, `segments`, `collector` - **lengkap seharusnya dengan**
+> `images_detected`, `outline_used`, `interval`, `work_ms`, `write_ms`,
+> `updated_ms`. Enam field terakhir itulah yang mengikutsertakan model
+> yang sekarang gugur.
 >
-> Yang sudah diperiksa dan tidak ada: field waktu di `manifest.json`
-> (kuncinya hanya `version`, `id`, `format`, `element_unit`,
-> `source_path`, `source_name`, `source_size`, `source_mtime`,
-> `element_total`, `committed`, `segments`, `collector`); isi segmen
-> `seg-*.jsonl` (kuncinya hanya `p`, `blocks`, `page_info`, `images`,
-> `payload`); dan seluruh `spike/out/*.json`.
+> #### 713,6 ms dan 0,690 ms per slide: REBUTED
 >
-> **Yang bisa diaudit ulang hanya jumlah slide**, lewat `committed`
-> di manifest, dan itu cocok. **Waktu operasi hilang permanen.**
+> Keduanya **bukan sekadar turunan - keduanya salah.** Diterbangkan
+> oleh kontrol yang membandingkan variabel sama dengan nilai berbeda:
 >
-> Angka-angka ini **tidak dihapus**. Ia pernah jadi dasar keputusan cap
-> PPTX; menghapus berarti keputusan itu kehilangan dasar tanpa jejak.
-> Yang ditambahkan hanya statusnya.
+> | folder | `committed` | `work_ms` |
+> | --- | --- | --- |
+> | `jmutni9r9-1` | 36 | 738,4 ms |
+> | `jmutqnl7v-2` | **36** | **439,5 ms** |
 >
-> Keputusan yang diturunkan darinya - `// 8` untuk PPTX - **tetap
-> berlaku dan sudah dikunci** di `checkpoint.py:191` dan
-> `checkpoint_interval_cap.py:102`. Yang belum terbukti ada adalah
-> **dasar angkanya**, bukan keputusannya.
+> Deck sama, posisi sama, selisih **298,9 ms**. Kalau biayanya
+> "membuka file + 0,690 ms per slide", dua folder pada posisi yang sama
+> tidak mungkin berbeda sebesar itu. Berikutnya, `jmutplwh4-1`
+> (`committed` 8, `work_ms` 2142,7 ms) meleset sekitar tiga kali dari
+> prediksi model.
+>
+> **Yang sebenarnya terukur: biaya startup di perangkatnya 439 sampai
+> 2143 ms, dan nilai itu tidak stabil** - bukan konstanta yang bisa
+> dikurangi dengan menambah commit.
+>
+> #### Tiga kesimpulan yangikut berputar
+>
+> 1. ~~"Reopen mendominasi; menambah commit tidak menambah waktu
+>    berarti."~~ **Tidak lagi didukung.** Yang mendominasi adalah biaya
+>    startup yang **tidak stabil**, dan itu tidak bisa dihilangkan
+>    dengan memperkecil cap.
+> 2. **"Runnable penuh 150 slide hanya sekitar 817 ms" - DICORET.**
+>    Angka itu hasil model yang sudah gugur.
+> 3. **Keputusan `// 8` TETAP** - tapi **alasannya ditulis ulang**:
+>    cap kecil dipilih karena biaya startup di perangkat mahal **dan**
+>    tidak stabil, sehingga jumlah commit yang banyak tidak dapat
+>    diandalkan untuk menekan total. Bukan karena reopen mendominasi
+>    secara konstan.
+>
+> Yang sudah terkunci: `// 8` di `checkpoint.py:191` dan
+> `checkpoint_interval_cap.py:102`. Yang berubah: **alasannya**, dan
+> alasan baru lebih lemah - ia Berdasarkan dua titik yang bertentangan
+> satu sama lain, bukan dua titik yang membentuk garis lurus.
 
-Konsekuensi: Runnable penuh 150 slide hanya sekitar **817 ms** kerja,
-bukan 6.793 ms. Eksktrapolasi satu-titik yang linier dari nol salah
-sekitar delapan kali, dan sudah dicoret.
+~~Konsekuensi: Runnable penuh 150 slide hanya sekitar **817 ms** kerja,
+bukan 6.793 ms.~~ **DICORET 11 Okt 2026** - hasil model yang sudah
+rebut, bukan hasil ukur. Lihat `ARTEFAK DITEMUKAN, DAN MODEL REBUTED`.
 
 #### 2. Clamp cap TERAMATI langsung di perangkat
 
