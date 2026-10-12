@@ -74,25 +74,29 @@ pids/
 crashlytics-build.properties
 
 # --- Sabotage test: berkas yang muncul-hilang saat suite jalan -----------
-# Dua lokasi di dalam repo yang dibuat dan dihapus di dalam `finally`.
-# Berkas repo-nya dipulihkan, tapi selama tes berjalan lokasinya ADA,
-# jadi sesi lain yang mengintip `git status` akan melihatnya sebagai
-# perubahan. Aturan sesinya ada di AGENTS.md bagian "Satu sesi pada satu
-# working tree".
+# Pola di bawah ini adalah sisa desain lama. Statusnya per 12 Oktober 2026,
+# sudah dicek ke kode:
 #
-#   .sabotase_cadangan/          tools/tests/branding_icon_sabotage.py:145
-#   tools/tests/_guard_probe*.tmp tools/tests/test_repo_pulih_sabotage.py
-#   *.sabotase.*                  tools/tests/test_pdf_conv_level_a_sabotage.py:21
+#   .sabotase_cadangan/   TIDAK LAGI dibuat kode mana pun. Cadangan branding
+#                         sekarang di tempfile.mkdtemp, yaitu di luar repo.
+#                         Dicadangkan sebagai pagar kalau suatu saat tes baru
+#                         memakainya lagi.
+#   *.sabotase.*         TIDAK LAGI dibuat. test_pdf_conv_level_a memakai
+#                         _repo_guard, bukan cadangan berkas. Dicadangkan
+#                         sebagai pagar, sama seperti di atas.
+#   _guard_probe*.tmp    INI masih aktif, dan sengaja. test_repo_pulih_
+#                         sabotage.py membuatnya sebagai fixture untuk menguji
+#                         bahwa pemulihan tetap jalan meski ada yang gagal.
+#                         Bukan kebocoran.
 #
-# Polanya ditulis `*.sabotase.*`, bukan `*.sabotase.bak`, karena akan
-# ada varian berikutnya - dan pola yang harus ditambah setiap kali
-# ada tes baru adalah pola yang bocor. Orang yang menambah aturan di
-# sini harus tetap menyebut lokasi BARU yang ditutupnya, supaya
-# menambahnya tidak diam-diam.
+# PERINGATAN: komentar versi lama di sini mengutip nomor baris yang sudah
+# basi (branding_icon_sabotage.py:145 dan test_pdf_conv_level_a_sabotage.py:21
+# keduanya salah), dan tiga klaim basi itu sempat disalin ke AGENTS.md.
+# Komentar di sini sudah dibetulkan. Jangan menambahkan nomor baris tanpa
+# membacanya lebih dulu - lihat aturan A5 di AGENTS.md.
 #
-# `_guard_probe*` ditulis dengan prefiks, bukan `*.tmp` polos, supaya
-# ignore ini tidak ikut menutupi berkas sementara lain yang mungkin
-# nanti memang perlu terlihat.
+# Kalau menambah aturan baru, sebut lokasi BARU yang ditutupnya supaya
+# penambahannya tidak diam-diam.
 .sabotase_cadangan/
 tools/tests/_guard_probe*.tmp
 *.sabotase.*

@@ -364,17 +364,33 @@ Karena sekarang hanya ada satu sesi, tidak ada lagi sesi lain yang bisa
 tersesat oleh damage yang sudah dipulihkan. Yang tersisa adalah risiko
 meninggalkan repo dalam keadaan rusak.
 
-**Berkas yang benar-benar dirusak, sudah dibaca dari kodenya:**
+**Hasil audit 12 Oktober 2026, dibaca dari kode, bukan dari catatan:**
 
-- `tools/tests/branding_icon_sabotage.py` menulis ulang empat berkas asli
-  di dalam repo: `android/app/src/main/res/mipmap-mdpi/ic_launcher.png`,
-  `ic_launcher_foreground.png`, `mipmap-anydpi-v26/ic_launcher.xml`, dan
-  `mipmap-anydpi-v33/ic_launcher.xml`. Cadangannya sekarang di
-  `tempfile.mkdtemp`, yaitu **di luar repo**, dan isi asli disimpan di
-  memori supaya pemulihan tidak bergantung file apa pun.
-- `tools/tests/test_pdf_conv_level_a_sabotage.py:34` menulis ulang
-  `android/app/src/main/python/domark/pdf_conv.py`, yaitu **kode produksi**.
-  Pemulihannya memakai `_repo_guard`.
+Ada 15 file sabotage. Enam di antaranya menulis berkas di dalam repo:
+
+| File | Yang ditulis | Guard |
+| --- | --- | --- |
+| `branding_icon_sabotage.py` | 4 berkas ikon di `android/app/src/main/res/` | ya |
+| `branding_identity_sabotage.py` | `AndroidManifest.xml`, `settings_page.dart` | ya |
+| `hook_blocks_corruption_sabotage.py` | `.githooks/pre-commit` | ya |
+| `test_pdf_conv_level_a_sabotage.py` | `domark/pdf_conv.py` | ya |
+| `test_retune_guard_sabotage.py` | kode python produksi | ya |
+| `test_text_encoding_audit_sabotage.py` | `tools/check_text_encoding.py` | **tidak** |
+
+Sembilan lainnya tidak menulis apa pun ke dalam repo. `cek_pola_sabotage.py`
+awalnya saya kira menulis `spike/kill_watch.py`, tapi docstring baris 82
+nya bilang "Berkas ditulis ke temp, bukan ke repo". Saya salah, dan ini
+alasan kenapa audit harus baca kode, bukan berhenti di nama variabel.
+
+**Satu kondisi yang belum ideal.** `test_text_encoding_audit_sabotage.py`
+menulis `tools/check_text_encoding.py` tanpa `_repo_guard`. Pemulihannya
+memakai `shutil.copyfile` dari cadangan di `tempfile`, di dalam `finally`,
+lalu memverifikasi byte pulih. Itu pola lama, bukan pola `_repo_guard`.
+Belum diperbaiki, dan sebaiknya jadi pekerjaan tersendiri.
+
+**Bug yang sudah diperbaiki.** `check_text_gate_sabotage.py:29` punya
+`REPO = r"D:\2026\..."`, path absolut yang ditulis tangan. Satu-satunya
+file sabotage yang begitu. Sekarang diturunkan dari `__file__`.
 
 **Aturan menjalankan suite:**
 
@@ -385,24 +401,21 @@ meninggalkan repo dalam keadaan rusak.
    diam-diam, dan jangan dianggap selesai
 4. Kalau suite mati di tengah jalan, periksa sebelum melapor selesai:
    - `tools/tests/_guard_probe*.tmp` - sengaja dibuat oleh
-     `test_repo_pulih_sabotage.py` sebagai fixture. Ini bukan kebocoran,
-     tapi kalau jumlahnya bertambah, suite mungkin berhenti di tengah jalan
-   - damage pada empat berkas ikon dan pada `pdf_conv.py` di atas
+     `test_repo_pulih_sabotage.py` sebagai fixture. Ini bukan kebocoran.
+     Kalau jumlahnya bertambah setelah suite selesai, itu baru kebocoran
+   - enam berkas pada tabel di atas, plus `.githooks/pre-commit`
    - isi folder `tempfile` berawalan `icon_backup_` milik proses yang
-     tidak selesai. Ini di luar repo, jadi tidak merusak apa pun
+     tidak selesai. Di luar repo, jadi tidak merusak apa pun
 
-**Catatan yang perlu diketahui, sudah diverifikasi 12 Oktober 2026:**
+**Tiga pola di `.gitignore` sudah tidak mencerminkan kenyataan.** Dua di
+antaranya, `.sabotase_cadangan/` dan `*.sabotase.*`, tidak lagi dibuat
+kode mana pun; keduanya dipertahankan sebagai pagar. Yang ketiga,
+`_guard_probe*.tmp`, masih aktif dan memang disengaja. Komentar di
+`.gitignore` sudah diperbaiki pada 12 Oktober 2026, termasuk peringatan
+bahwa nomor baris di komentar lama semuanya basi.
 
-`.gitignore` baris 96 sampai 98 masih memuat tiga pola: `.sabotase_cadangan/`,
-`tools/tests/_guard_probe*.tmp`, dan `*.sabotase.*`. Dua pola pertama tidak
-lagi cocok dengan apa pun yang ditulis suite ke dalam repo, dan pola kedua
-sengaja dibuat sebagai fixture. Ketiganya sisa dari desain lama. Pola itu
-tidak merugikan, tapi jangan dipakai sebagai bukti bahwa ada kebocoran
-sedang berlangsung.
-
-Berkas mana yang memakai `_repo_guard` dan mana yang tidak, di antara 15
-file sabotage, belum dicek satu per satu. Jangan umumkan "semua tes sudah
-aman" tanpa membacanya.
+Jangan pakai tiga pola itu sebagai bukti sedang ada kebocoran. Dan jangan
+tambah nomor baris baru di komentar mana pun tanpa membacanya dulu.
 
 Karena risiko sisa masih ada, **jangan menjalankan suite dari tengah
 pekerjaan**. Jalankan hanya di awal sesi atau di milestone penutup, saat

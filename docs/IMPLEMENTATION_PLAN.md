@@ -3567,6 +3567,67 @@ Bagian 6 lalu menjalankan 12 sabotage test dan membuktikan working tree
 byte-identik sebelum dan sesudah - itulah yang akan menangkap kejadian
 seperti yang terjadi.
 
+#### 4b. AUDIT KEPATUHAN - 12 Oktober 2026, HASILNYA TIDAK BERSIH
+
+Konvensi di bagian 3 mengikat. Tapi kepatuhannya adalah klaim,
+jadi diaudit satu per satu ke kodenya.
+
+Ada 15 file sabotage. Yang MEMANG menulis berkas di dalam repo cuma enam:
+
+| file | yang ditulis | `_repo_guard` |
+| --- | --- | --- |
+| `branding_icon_sabotage.py` | 4 icon di `android/app/src/main/res/` | ya |
+| `branding_identity_sabotage.py` | `AndroidManifest.xml`, `settings_page.dart` | ya |
+| `hook_blocks_corruption_sabotage.py` | `.githooks/pre-commit` | ya |
+| `test_pdf_conv_level_a_sabotage.py` | `domark/pdf_conv.py` | ya |
+| `test_retune_guard_sabotage.py` | kode python produksi | ya |
+| `test_text_encoding_audit_sabotage.py` | `tools/check_text_encoding.py` | **tidak** |
+
+Sembilan lainnya tidak menulis apa pun ke repo.
+
+**Pelanggaran yang ditemukan.**
+
+`test_text_encoding_audit_sabotage.py` melanggar bagian 3 dengan cara
+persis yang bagian 3 larang: ia menulis `tools/check_text_encoding.py`
+dan memulihkannya dengan `try/finally` biasa plus `shutil.copyfile`
+dari cadangan di `tempfile`, bukan `berkas_terkunci`. Itu persis
+pola yang bagian 3 sebut "paling sulit terlihat": kalau proses mati
+sebelum `finally`, `check_text_encoding.py` tinggal dalam keadaan
+setengah tertulis, dan tes berikutnya masih jalan tanpa ada yang gagal.
+
+Dia memang memverifikasi byte pulih sesudahnya, jadi lebih baik dari
+yang tidak memverifikasi sama sekali. Tapi memverifikasi SESUDAH
+pemulihan tidak mencegah apa pun. Statusnya: **ditemukan, belum diperbaiki.**
+Severity: Major, karena targetnya adalah alat gerbang yang melindungi
+seluruh repo.
+
+**Bug kedua yang ditemukan sekalian.** `check_text_gate_sabotage.py:29`
+punya `REPO = r"D:\2026\Workspace\..."`, path absolut yang ditulis
+tangan. Satu-satunya file sabotage yang begitu, dan akibatnya tes gagal
+di mesin mana saja selain mesin ini, tanpa pesan error yang berguna.
+Sudah diperbaiki pada 12 Oktober 2026: sekarang diturunkan dari
+`__file__`.
+
+**Dua klaim yang ternyata salah, dan asalnya.**
+
+Tiga lokasi di `.gitignore` - `.sabotase_cadangan/`,
+`tools/tests/_guard_probe*.tmp`, dan `*.sabotase.*` - sempat
+dijelaskan di `AGENTS.md` dengan komentar yang mengutip nomor baris.
+Semua nomor itu basi. Asalnya: komentar `.gitignore` itu sendiri
+sudah lama tidak disentuh dan menyalin nomor baris dari versi lama
+desain. `.sabotase_cadangan/` sekarang tidak dibuat kode mana pun
+(cadangan branding sudah pindah ke `tempfile.mkdtemp`),
+`*.sabotase.*` juga tidak (pemulihannya `_repo_guard`), dan
+`_guard_probe*.tmp` memang sengaja dibuat sebagai fixture.
+
+Komentar `.gitignore` sudah diperbaiki. Dua pola yang tidak aktif
+dibiarkan sebagai pagar, dan statusnya ditulis eksplisit supaya tidak
+dipakai lagi sebagai bukti kebocoran yang sedang berjalan.
+
+Pelajaran: satu kalimat basi di `.gitignore` bisa merambat tiga lapis
+ke `.md` lain tanpa pernah diuji. Dokumentasi yang menyebut nomor
+baris punya umur, dan tidak ada yang mengaturnya.
+
 #### 5. PRINSIP YANG LEBIH LUAS
 
 Ini pola keempat di sesi ini, jadi ditulis sebagai prinsip dan bukan

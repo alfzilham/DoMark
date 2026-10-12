@@ -81,10 +81,10 @@ DOCX ternyata salah bold dan italic sejak awal.
 ## 3. STATE REPO (diverifikasi 12 Okt 2026)
 
 ```
-HEAD              : a062c83
-origin/main       : a373c9
-selisih           : 8 commit di depan remote, BELUM di-push
-working tree      : BERSIH, kecuali berkas ini yang belum di-commit
+HEAD              : 2905e1b
+origin/main       : 2905e1b  (setelah push 12 Okt, sudah sinkron)
+selisih           : 0
+gerbang teks      : hijau
 gerbang encoding  : hijau
 suite             : 41/41 (dilaporkan KILANG, belum dijalankan ulang
                     oleh sesi audit)
@@ -409,11 +409,13 @@ DONE    PDF mapping terukur dan benar
 DONE    DOCX benar di perangkat, byte-identik dengan host
 DONE    Checkpoint terbukti bekerja di perangkat (klaim lama dicabut)
 DONE    PPTX mapping dan resume terverifikasi
+DONE    Audit 15 file sabotage            (12 Okt, hasil di bagian 12)
+DONE    Push 9 commit ke origin/main      (12 Okt, remote di 2905e1b)
 OPEN    _level_for dua bug float           (78, host, 0 kuota)
 OPEN    DOCX checkpoint dan progres         (77, device, 1 kuota)
 OPEN    last_error tidak pernah dibaca      (kuburan, Major)
-OPEN    8 commit belum di-push             (push tetap milik user)
 OPEN    4 issue terbuka, #1 sebenarnya sudah beres
+OPEN    test_text_encoding_audit tanpa guard (baru, bagian 12)
 
 NEXT    78 -> 77 -> 79
 ```
@@ -482,3 +484,65 @@ Ketiganya sudah dikoreksi di `AGENTS.md` bagian 9.
 Pelajarannya bukan "hati-hati". Pelajarannya: teks dokumentasi bisa
 warisi klaim yang sudah basi, dan gate yang memeriksa karakter tidak
 pernah memeriksa apakah prosa-nya masih benar.
+
+---
+
+## 12. AUDIT SUITE SABOTAGE - 12 Oktober 2026
+
+Kerjakan setelah push pertama, agar repo remote dan lokal sinkron.
+
+Empat belas file sabotage dibaca satu per satu. Hasilnya:
+
+**Yang menulis berkas di dalam repo: enam dari lima belas.**
+
+| file | yang ditulis | `_repo_guard` |
+| --- | --- | --- |
+| `branding_icon_sabotage.py` | 4 icon di `android/app/src/main/res/` | ya |
+| `branding_identity_sabotage.py` | `AndroidManifest.xml`, `settings_page.dart` | ya |
+| `hook_blocks_corruption_sabotage.py` | `.githooks/pre-commit` | ya |
+| `test_pdf_conv_level_a_sabotage.py` | `domark/pdf_conv.py` | ya |
+| `test_retune_guard_sabotage.py` | kode python produksi | ya |
+| `test_text_encoding_audit_sabotage.py` | `tools/check_text_encoding.py` | **tidak** |
+
+Sembilan lainnya tidak menulis apa pun ke repo. `cek_pola_sabotage.py`
+awalnya saya kira menulis `spike/kill_watch.py` karena punya variabel
+`TARGET`, tapi docstring baris 82-nya bilang "Berkas ditulis ke temp,
+bukan ke repo". Saya salah. Nama variabel bukan bukti.
+
+### Dua temuan
+
+**1. Pelanggaran konvensi `_repo_guard`.**
+
+`test_text_encoding_audit_sabotage.py` menulis `tools/check_text_encoding.py`
+lalu memulihkannya dengan `try/finally` biasa plus `shutil.copyfile`
+dari `tempfile`, bukan `berkas_terkunci`. Persis pola yang konvensi di
+`docs/IMPLEMENTATION_PLAN.md` bagian 3 larang.
+
+Status: **ditemukan, belum diperbaiki.** Severity Major, karena targetnya
+alat gerbang yang melindungi seluruh repo. Perbaikannya kecil: ganti
+`try/finally` dengan `G.berkas_terkunci(TOOL, ...)`.
+
+**2. Path absolut hardcoded.**
+
+`check_text_gate_sabotage.py:29` punya
+`REPO = r"D:\2026\Workspace\..."`. Satu-satunya file sabotage yang
+begitu. Sudah diperbaiki, sekarang diturunkan dari `__file__`.
+
+### Dua koreksi dokumentasi
+
+Komentar `.gitignore` baris 83 sampai 85 mengutip nomor baris yang
+semuanya basi, dan tiga klaim dari situ sempat merambat ke `AGENTS.md`.
+Komentar itu sudah diperbaiki dan sekarang menyatakan status ketiga
+pola secara eksplisit.
+
+`AGENTS.md` bagian 9 diganti dengan tabel di atas.
+
+### Yang masih terbuka
+
+Empat file sabotage di tabel memakai `_repo_guard`, tapi **belum diaudit
+apakah tulisan dan pemulihannya benar-benar berada di dalam daerah yang
+diawasi**. `_repo_guard` bisa di-import tanpa dipakai. Audit ini
+membuktikan file itu meng-import, bukan bahwa pemakaiannya benar.
+
+Kalau ini mau dilanjutkan, declare di plan lalu kerjakan sebagai
+pekerjaan tersendiri. Jangan dianggap selesai hanya karena meng-import.

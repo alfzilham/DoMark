@@ -26,7 +26,11 @@ import subprocess
 import sys
 import tempfile
 
-REPO = r"D:\2026\Workspace\PersonalApps\.MobileAppProjects\DoMark"
+# DULU: path absolut yang ditulis tangan. Satu-satunya file sabotage yang
+# begitu, dan akibatnya tes ini gagal di mesin lain tanpa pesan error sama
+# sekali. Sekarang diturunkan dari lokasi berkas, seperti file lain.
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
 GATE = os.path.join(REPO, "tools", "check_text_gate.py")
 
 FAILS = []
