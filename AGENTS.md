@@ -111,7 +111,7 @@ DOCX ternyata salah bold dan italic sejak awal, tanpa siapa pun tahu.
 
 ## 4. DISIPLIN VERIFIKASI
 
-Bagian ini menggantikan fungsi GERBANG. Lima aturan, semuanya wajib.
+Bagian ini menggantikan fungsi GERBANG. Enam aturan, semuanya wajib.
 
 ### A1. Angka tanpa perintah bukan bukti
 
@@ -168,6 +168,27 @@ Sebelum menulis laporan, tanyakan:
   - apakah ada yang saya nyatakan tanpa menguji?
 ```
 
+### A6. Jangan pakai kalimat pembuka sebagai bukti
+
+Tempat paling berbahaya untuk klaim tanpa bukti adalah **kalimat pembuka
+sebuah dokumen**, karena ia dibaca sekali lalu dipercaya dan tidak
+dipertanyakan lagi.
+
+`docs/CHECKPOINT.md` pernah membuka dengan kalimat "Yang tertulis di
+bawah sudah diverifikasi ulang". Kalimat itu sendiri adalah klaim tanpa
+perintah, dan audit 12 Oktober 2026 membukanya: sepuluh dari lima belas
+pertanyaan di berkas itu tidak bisa diuji ulang karena berkas atau
+perangkatnya sudah tidak ada. Satu di antaranya justru salah.
+
+Yang membuat kalimat itu berbahaya: ia menutupi kondisi yang tidak
+terbuka, dan efek penutupannya justru membuat semua isinya
+terlihat sudah terperiksa.
+
+Aturan praktis: kalimat pembuka yang menyangkut status isi dokumen
+seorang hanya boleh berupa perintah yang bisa diulang, misalnya
+"bagian 0a mencatat mana yang sudah diukur dan mana yang belum".
+Kalau tidak bisa, tulis apa adanya: "sebagian isi belum diuji ulang".
+
 ---
 
 ## 5. Alur Kerja Satu Sesi
@@ -183,7 +204,7 @@ Sebelum menyentuh kode apa pun:
 3. Cek perangkat: `adb devices`
 4. Kalau perangkat dibutuhkan: catat `lastUpdateTime` APK dan kuota
    tersisa
-5. Baca `docs/CHECKPOINT.md` bagian 7, pekerjaan yang tertinggal
+5. Baca `docs/CHECKPOINT.md` bagian 7, lalu bagian 0a
 
 Syarat berhenti: kalau ada fakta di CHECKPOINT.md yang ternyata tidak cocok
 dengan kenyataan, **perbarui CHECKPOINT.md dulu** sebelum lanjut.
@@ -215,6 +236,9 @@ byte-identik di host SEBELUM menyentuh perangkat.
 Pelajaran dari B2: konversi di perangkat butuh 245 detik dan memakai satu
 kuota tanpa ada retry. Kalau hasil perangkat tidak bisa dibandingkan
 byte-per-byte dengan host, konversinya sia-sia dan kuotanya hangus.
+
+Angka 245 detik berasal dari laporan sesi sebelumnya dan belum diukur
+ulang. Kalau dipakai sebagai acuan, ukur ulang dulu dan perbarui di sini.
 
 Gerbang: checkpoint dan resume byte-identik, di host dulu baru perangkat.
 
@@ -447,7 +471,7 @@ ini ada di root project supaya terbaca otomatis oleh keduanya.
 ## 12. Ringkasan Satu Baris untuk Sesi Baru
 
 ```
-Baca CHECKPOINT.md, verifikasi 5 fakta di milestone 0, kerjakan 78 lalu
-77 lalu 79, tutup dengan gate lalu push. Setiap angka wajib disertai
-perintah penghasilnya.
+Baca CHECKPOINT.md bagian 0a lebih dulu, kerjakan 78 lalu 77, tutup
+dengan gate lalu push. Angka tanpa perintah bukan bukti.
 ```
+

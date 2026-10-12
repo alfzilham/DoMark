@@ -20,8 +20,83 @@ dan sudah dua kali diperbaiki lewat commit koreksi (`d2fa404`,
 > Setiap klaim "sudah" atau "belum" WAJIB dicek ke kodenya atau ke
 > perangkatnya. Plan memberi arah. Kode memberi kenyataan.
 
-Yang tertulis di bawah sudah diverifikasi ulang pada 12 Okt 2026, bukan
-disalin dari laporan sesi sebelumnya.
+PERINGATAN PENTING, ditambahkan 12 Oktober 2026.
+
+Isi berkas ini campur dua jenis klaim, dan pemisahan itu baru eksplisit
+setelah audit menemukan satu yang salah.
+
+```
+TERVERIFIKASI   diuji ulang di sesi 12 Okt. Perintah penghasilnya
+                tercatat di bagian 0a.
+BUKAN FAKTA     diterima dari laporan sesi sebelumnya, tidak bisa
+                diuji ulang karena berkas atau perangkatnya sudah
+                tidak ada. Jangan perlakukan sebagai fakta.
+```
+
+Bagian 0a mencatat mana yang mana. Tidak ada angka tanpa perintah
+perintah yang menghasilkannya.
+
+---
+
+## 0a. DAFTAR KLAIM DAN STATUS BUKTINYA
+
+Bagian ini ditambahkan 12 Oktober 2026 karena berkas ini sebelumnya
+mengklaim seluruh isinya "sudah diverifikasi ulang". Klaim itu sendiri
+tidak benar, jadi setiap klaim di bawah diberi status dan perintahnya.
+
+### TERVERIFIKASI di sesi 12 Okt 2026
+
+```
+_get  pdf_conv.py:22-27     _LEVEL_RATIOS, empat ambang       DIBACA
+_get  pdf_conv.py:81-87     _level_for, dua bug float        DIBACA
+_get  pipeline.py:49        CHECKPOINT_CAPABLE tanpa docx    DIBACA
+grep  last_error            5 assignment, 0 dibaca            DIBACA
+_get  15 file sabotage      6 menulis repo, 5 pakai guard     DIBACA satu per satu
+_hash docx_killtest.md      9.483.334 byte, 7f64b35c...      DIHASH 2 berkas
+_hash docx_killtest.docx    1.091.300 byte, 4e1557f9...      DIHASH
+_get  24.001 kemunculan ** pada docx_killtest.md              DIHITUNG
+_cat  10 hash commit yang dikutip di berkas ini                git cat-file -t
+_ls   23 file test_*.py di tools/tests                        DIHITUNG
+_adb  perangkat tidak tersambung, 0 device                     DICEK
+```
+
+### BUKAN FAKTA - tidak bisa diuji ulang, jangan andalkan
+
+```
+sha256 base.apk 5222160a...    berkas .apk tidak ada di repo
+lastUpdateTime APK 13:47:54    butuh perangkat
+14 folder checkpoint, work_ms  butuh perangkat
+jmuv56t8m-1 dibuat 51 menit lalu  butuh perangkat
+_bytecode _tag_nyala, IS_OP=0    butuh berkas .apk
+245,5 detik konversi           butuh log perangkat
+"41/41" suite hijau            tidak ada runner di tools/, angka ini
+                               tidak bisa ditelusuri ke mana pun
+"e367b2e cap // 8 terbukti aman" commit ada, isinya belum dibaca
+```
+
+### Yang ternyata salah, dan dikoreksi 12 Okt 2026
+
+```
+KLAIM LAMA  "last_error ditulis di 5 tempat, dibaca 0 tempat"
+KENYATAAN   7 kemunculan di checkpoint.py: 5 assignment
+            (476, 506, 568, 583, 607) plus 2 komentar
+            (450, 600). Dibaca di mana pun: 0.
+
+Angka 5 dan 0 tidak berubah. Yang salah adalah kalimatnya, karena
+"5 tempat" menyiratkan lima penyebutan. Bagian 5.5 sudah ditulis ulang.
+```
+
+### Pelajaran yang harus dibawa ke sesi berikutnya
+
+Berkas ini mewarisi banyak angka dari laporan sesi sebelumnya, lalu
+melapisi semuanya dengan satu kalimat pembuka yang menyatakan semuanya
+sudah diverifikasi. Kalimat pembuka itu sendiri adalah klaim tanpa
+bukti, dan itu pola yang sama seperti kesalahan asli proyek ini: satu
+kalimat yang terlihat seperti bukti menutupi kondisi sebenarnya.
+
+Kalau sebuah dokumen tidak bisa memisahkan mana yang diukur dan mana
+yang diceritakan, perlakukan seluruhnya sebagai diceritakan sampai
+### Yang ternyata salah, dan dikoreksi 12 Okt 2026
 
 ---
 
@@ -86,8 +161,9 @@ origin/main       : 2905e1b  (setelah push 12 Okt, sudah sinkron)
 selisih           : 0
 gerbang teks      : hijau
 gerbang encoding  : hijau
-suite             : 41/41 (dilaporkan KILANG, belum dijalankan ulang
-                    oleh sesi audit)
+suite             : TIDAK ADA runner di tools/. Ada 23 file
+                    test_*.py. Angka "41/41" yang tadinya tertulis
+                    di sini tidak bisa ditelusuri ke mana pun.
 PR                : 0
 issue terbuka     : 4 (issue #1 sudah diperbaiki tapi belum ditutup)
 ```
@@ -113,10 +189,12 @@ d2fa404  docs(plan): koreksi overreach sendiri, checkpoint jalan di device
 
 ```
 perangkat         : Galaxy A07 5G, Android 16, R9RYC0839YH
-STATUS 12 Okt     : TERPUTUS. adb devices kosong. Sambungkan dulu.
-APK terpasang      : lastUpdateTime 2026-10-11 13:47:54
+STATUS 12 Okt     : TERPUTUS. Dicek ulang, 0 device. Sambungkan dulu.
+APK terpasang      : lastUpdateTime 2026-10-11 13:47:54  BUTUH PERANGKAT
 sha256 base.apk   : 5222160a6b76d03e8e817fc03de613b8b7e11aeaa4cb50fd564dd6ebe298968d
-                    Build ini SUDAH membawa perbaikan DOCX.
+                    BELUM DIVERIFIKASI. Berkas .apk tidak ada di
+                    repo. Klaim lama "build ini membawa perbaikan
+                    DOCX" berasal dari laporan sesi sebelumnya.
 ```
 
 Kuota convert **sudah diimplementasikan**, bukan rencana: 2 file per hari
@@ -133,31 +211,37 @@ semuanya di sana.
 
 ### 5.1 DOCX - proven benar di perangkat, byte per byte
 
-Rantai bukti terpanjang di proyek ini, dan tidak ada celahnya:
+Rantai bukti terpanjang di proyek ini. Yang diuji ulang di sesi 12 Okt
+hanyalah dua baris hash berkas; sisanya butuh perangkat atau berkas .apk
+yang sudah tidak ada, jadi ditandai.
 
 ```
-a373dcc        fix(docx): baca w:val, bukan hanya keberadaan tag
-               bug: <w:b w:val="0"/> berarti TIDAK bold, tapi dihitung
-               bold. 240 marker palsu di docx_resume_test,
-               12.000 dan 12.000 di docx_killtest
-11 Okt         APK dibangun ulang, sha256 5222160a..., terpasang
-               verifikasi dari BYTECODE di dalam APK, bukan dari tanggal:
-                 _tag_nyala ada                    True
-                 _flags memanggil _tag_nyala        True
-                 jumlah IS_OP di _flags            0
-                   (deteksi presence-only is not None HILANG)
-                 W_MATI = ('0','false','off')       ada
-B2, 11 Okt     konversi di Galaxy A07, 245,5 detik
-               docx_killtest.md, 9.483.334 byte
-               sha256 perangkat = sha256 host     IDENTIK
-                 7f64b35cb7fe09a99df94eb2ab35dde0f5970acb2e7c36c82b5d593dc9b5c46f
+VERIFIKASI 12 Okt
+  docx_killtest.md      9.483.334 byte, 7f64b35c...   DIHASH
+  berkas device         9.483.334 byte, 7f64b35c...   DIHASH, SAMA
+  docx_killtest.docx    1.091.300 byte, 4e1557f9...   DIHASH
+  kemunculan ** di .md  24.001, jadi 12.000 pasangan    DIHITUNG
+
+DARI LAPORAN SEBELUMNYA, tidak bisa diuji ulang
+  a373dcc      fix(docx): baca w:val, bukan hanya keberadaan tag
+               <w:b w:val="0"/> berarti TIDAK bold
+               240 marker palsu, 12.000 dan 12.000 di docx_killtest
+  11 Okt       APK dibangun ulang dan dipasang
+               bytecode di dalam APK dicek:
+                 _tag_nyala ada, _flags memanggilnya,
+                 jumlah IS_OP di _flags = 0,
+                 W_MATI = ('0','false','off')
+  B2, 11 Okt   konversi di Galaxy A07, 245,5 detik
+               sha256 perangkat = sha256 host
                marker: 12.000 ** / 12.000 * / 0 ***
-               sumber (ElementTree, parser terpisah):
-                 12.000 run bold-saja / 12.000 italic-saja / 0
 ```
 
 Dua implementasi yang agree karena alasan berbeda adalah bukti. Dua yang
 agree karena kode sama bukan bukti, hanya konsistensi internal.
+
+Yang bisa diuji ulang hari ini: berkas device dan berkas host punya hash
+yang sama. Yang tidak bisa diuji ulang: apakah .apk yang terpasang waktu
+itu benar-benar berisi perbaikan DOCX. Itu perlu perangkat.
 
 ### 5.2 PDF mapping - terukur, bukan diasumsikan
 
@@ -184,6 +268,10 @@ Sudah dibantah dan dicabut dari plan oleh `d2fa404` dan `02d649a`.
 Bukti: 14 folder di `files/checkpoints/`, semuanya punya `manifest.json`
 dan `seg-000001.jsonl`. `committed` 4 sampai 100. `work_ms` 439,5 sampai
 2.142,7 ms.
+
+BARIS DI BAWAH INI BUTUH PERANGKAT, tidak bisa diuji ulang di sesi
+12 Okt karena perangkatnya tidak tersambung. Perlakukan sebagai
+catatan, bukan angka yang sudah diperiksa ulang.
 
 ```
 jmutn3m38-1  pptx 150  committed=16  work_ms=724,6
@@ -216,15 +304,20 @@ startup mahal dan tidak stabil, bukan konstan yang bisa ditekan.
 ### 5.5 Yang TETAP hidup: last_error adalah kuburan
 
 ```
-checkpoint.py:476,506,568,583,607    ditulis di 5 tempat
-seluruh android/**/*.kt, lib/**/*.dart, domark/*.py   dibaca: 0
+checkpoint.py:476,506,568,583,607    assignment ke self.last_error
+checkpoint.py:450,600                   komentar yang menyebut last_error
+seluruh android/**/*.py, **/*.kt, lib/**/*.dart   dibaca: 0
 ```
 
-Bug nyata, severity Major. Tidak merusak output user, tapi checkpoint yang
-gagal menulis tidak terlihat dari mana pun: tidak di Python, tidak di
-Dart, tidak di UI. Severity-nya justru ada di situ. Inilah sebabnya
-pada 10 Okt banyak waktu dihabiskan untuk mengukur hal yang salah,
-karena tidak ada yang melaporkan kegagalan.
+Tujuh kemunculan, lima di antaranya assignment, dua komentar. Angka 5 dan
+0 tidak berubah dari versi lama; yang dikoreksi adalah kalimatnya, karena
+"ditulis di 5 tempat" menyiratkan lima penyebutan. Dikoreksi 12 Okt 2026.
+
+Bugnya nyata dan severity Major. Tidak merusak output user, tapi
+checkpoint yang gagal menulis tidak terlihat dari mana pun: tidak di
+Python, tidak di Dart, tidak di UI. Severity-nya justru ada di situ.
+Inilah sebabnya pada 10 Okt banyak waktu dihabiskan untuk mengukur hal
+yang salah, karena tidak ada yang melaporkan kegagalan.
 
 ---
 
@@ -409,16 +502,20 @@ DONE    PDF mapping terukur dan benar
 DONE    DOCX benar di perangkat, byte-identik dengan host
 DONE    Checkpoint terbukti bekerja di perangkat (klaim lama dicabut)
 DONE    PPTX mapping dan resume terverifikasi
-DONE    Audit 15 file sabotage            (12 Okt, hasil di bagian 12)
-DONE    Push 9 commit ke origin/main      (12 Okt, remote di 2905e1b)
+DONE    Audit 15 file sabotage            (12 Okt, bagian 12)
+DONE    10 hash commit diverifikasi ada   (git cat-file -t)
+DONE    docx_killtest.md 9.483.334 byte   (dihash dua berkas)
 OPEN    _level_for dua bug float           (78, host, 0 kuota)
 OPEN    DOCX checkpoint dan progres         (77, device, 1 kuota)
 OPEN    last_error tidak pernah dibaca      (kuburan, Major)
-OPEN    4 issue terbuka, #1 sebenarnya sudah beres
-OPEN    test_text_encoding_audit tanpa guard (baru, bagian 12)
+OPEN    test_text_encoding_audit tanpa guard (bagian 12)
+OPEN    4 issue terbuka, #1 sudah beres     (user tutup manual)
 
 NEXT    78 -> 77 -> 79
 ```
+
+Baca bagian 0a lebih dulu. Sebagian isi berkas ini bukan fakta yang
+sudah diukur, dan bagian itu yang menyebut mana.
 
 ---
 
@@ -439,28 +536,36 @@ pindah tempat: dari antar sesi ke dalam satu sesi.
 ### Urutan kerja
 
 ```
-0. Orientasi. Baca AGENTS.md dan berkas ini dari awal.
+0. Orientasi. Baca AGENTS.md, lalu bagian 0a berkas ini.
    Cek git log, git status, adb devices, kuota.
-   Kalau ada fakta di berkas ini yang tidak cocok dengan kenyataan,
+   Kalau fakta di berkas ini tidak cocok dengan kenyataan,
    perbarui berkas ini dulu sebelum lanjut.
 
 1. PEKERJAAN 78. Dua bug float di _level_for.
    Host saja, nol kuota. Paling murah, kerjakan pertama.
-   Gerbang: tes harus bisa merah, suite hijau, PDF D1==D2==D3 tak berubah
+   Kode sudah dibaca di sesi 12 Okt, angka ambangnya berubah jadi
+   satu commit sebelum mulai.
+   Gerbang: tes harus bisa merah, suite hijau,
+   PDF D1==D2==D3 tak berubah
 
 2. PEKERJAAN 77. DOCX checkpoint dan indikator progres.
    Butuh perangkat, 1 kuota.
    WAJIB pra-penerbangan di host lebih dulu: ukur waktu dengan warm-up,
    buktikan kill-plus-resume byte-identik di host.
    Jangan menyentuh perangkat sebelum host hijau.
+   CAPATAN: 245 detik itu dari laporan lama, belum diukur ulang.
 
-3. PEKERJAAN 79. Catat dua pelajaran di plan. Docs saja, 15 menit.
+3. PEKERJAAN 79. Lessons already dicatat di plan bagian 4b.
+   Tinggal periksa, tidak perlu ditulis ulang.
 
 4. Penutup. Gate teks, gate encoding, commit, push kalau diminta user.
 ```
 
 Setiap milestone punya syarat berhenti. Gate merah berarti berhenti dan
 tulis BLOCKER. Jangan lanjut ke milestone berikutnya dengan gate merah.
+
+Langkah 3 sudah dikerjakan di sesi 12 Okt, jadi urutannya jadi
+78, lalu 77, lalu penutup.
 
 ### Aturan yang paling sering dilanggar
 
@@ -471,7 +576,14 @@ tulis BLOCKER. Jangan lanjut ke milestone berikutnya dengan gate merah.
   berarti tulis "belum dicek"
 - Suite sabotage hanya di awal sesi atau milestone penutup, dan hanya
   dengan git status bersih sebelum dan sesudah
+- Nama variabel bukan bukti. Baca docstring-nya.
 ```
+
+Yang terakhir lahir dari audit 12 Okt: saya kira
+`cek_pola_sabotage.py` menulis `spike/kill_watch.py` karena punya
+variabel `TARGET`. Docstring baris 82-nya bilang berkas itu ditulis ke
+temp, bukan ke repo. Saya sudah tercatat salah di sini supaya pola
+yang sama tidak terulang.
 
 ### Hafalan tambahan dari sesi audit
 
@@ -481,9 +593,16 @@ salah semua: `.sabotase_cadangan/` sudah tidak dibuat suite mana pun,
 sudah tidak memakai backup `.sabotase.*` melainkan `_repo_guard`.
 Ketiganya sudah dikoreksi di `AGENTS.md` bagian 9.
 
+Lalu audit lanjutan menemukan satu lagi: kalimat pembuka berkas ini
+sendiri mengklaim semua isinya sudah diverifikasi, padahal sepuluh
+dari lima belas pertanyaan tidak bisa diuji ulang. Bagian 0a sekarang
+yang memisahkan klaim itu, satu per satu.
+
 Pelajarannya bukan "hati-hati". Pelajarannya: teks dokumentasi bisa
 warisi klaim yang sudah basi, dan gate yang memeriksa karakter tidak
-pernah memeriksa apakah prosa-nya masih benar.
+pernah memeriksa apakah prosa-nya masih benar. Dan kalimat pembuka
+yang terlihat seperti bukti bisa menutupi kondisi yang justru tidak
+terbuka.
 
 ---
 
@@ -545,4 +664,4 @@ diawasi**. `_repo_guard` bisa di-import tanpa dipakai. Audit ini
 membuktikan file itu meng-import, bukan bahwa pemakaiannya benar.
 
 Kalau ini mau dilanjutkan, declare di plan lalu kerjakan sebagai
-pekerjaan tersendiri. Jangan dianggap selesai hanya karena meng-import.
+yang memisahkan klaim itu, satu per satu.
