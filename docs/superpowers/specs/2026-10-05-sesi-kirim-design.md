@@ -1,8 +1,17 @@
 # Spec: Sesi KIRIM
 
-**Status:** Draft for review
+**Status:** SUPERSEDED per 12 Oktober 2026
 **Tanggal:** 2026-10-05
 **Untuk:** sesi ketiga, KIRIM
+**Digantikan oleh:** satu sesi di `AGENTS.md` bagian 0 dan bagian 5
+
+Proyek tidak lagi memakai tiga sesi. Tidak ada lagi sesi terpisah yang
+menangani branch, push, PR, dan issue; kewajiban itu pindah ke milestone
+penutup di `AGENTS.md` bagian 5.
+
+Spec ini **tidak dihapus** karena `docs/IMPLEMENTATION_PLAN.md` masih
+merujukinya di beberapa tempat. Jangan dipakai sebagai panduan kerja
+aktif. Baca `AGENTS.md` untuk aturan yang berlaku sekarang.
 
 Batas wewenang lengkap ada di bagian 2.
 
