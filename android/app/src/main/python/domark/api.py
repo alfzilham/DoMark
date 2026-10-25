@@ -17,12 +17,13 @@ import re
 import shutil
 import tempfile
 import zipfile
+import zlib
 import time
 import traceback
 
 from . import checkpoint
 from . import pipeline
-from .common import unique_output_path
+from .common import escape_md, unique_output_path
 from .images import MODE_OBSIDIAN
 from .progress import ProgressReporter
 
@@ -695,7 +696,7 @@ def merge_result_markdown(paths, source_names, title, include_toc):
                         asset_entries.append((name, basename))
         except UnicodeDecodeError:
             return _dump({"ok": False, "error_code": "INVALID_MARKDOWN"})
-        except zipfile.BadZipFile:
+        except (zipfile.BadZipFile, zlib.error, RuntimeError):
             return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
         except OSError:
             return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
@@ -726,7 +727,9 @@ def merge_result_markdown(paths, source_names, title, include_toc):
     toc = []
     used_slugs = set()
     for index, source in enumerate(sources, start=1):
-        source_title = os.path.splitext(source["name"])[0].strip() or "Dokumen %d" % index
+        source_title = re.sub(
+            r"\s+", " ", os.path.splitext(source["name"])[0]
+        ).strip() or "Dokumen %d" % index
         slug_base = re.sub(r"[^\w -]", "", source_title.lower(), flags=re.UNICODE)
         slug_base = re.sub(r"\s+", "-", slug_base).strip("-") or "dokumen-%d" % index
         slug = slug_base
@@ -735,10 +738,12 @@ def merge_result_markdown(paths, source_names, title, include_toc):
             slug = "%s-%d" % (slug_base, suffix)
             suffix += 1
         used_slugs.add(slug)
-        toc.append("- [%s](#%s)" % (source_title, slug))
-        sections.append("## %s\n\n%s" % (source_title, source["markdown"].strip()))
+        toc.append("- [%s](#%s)" % (escape_md(source_title), slug))
+        sections.append(
+            "## %s\n\n%s" % (escape_md(source_title), source["markdown"].strip())
+        )
 
-    parts = ["# %s" % safe_title]
+    parts = ["# %s" % escape_md(safe_title)]
     if include_toc:
         parts.extend(["", "## Daftar Isi", "", *toc])
     parts.extend(["", "---", "", ("\n\n---\n\n".join(sections))])
@@ -792,7 +797,7 @@ def merge_result_markdown(paths, source_names, title, include_toc):
             "asset_count": total_assets,
             "source_count": len(sources),
         })
-    except (OSError, zipfile.BadZipFile):
+    except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError):
         return _dump({"ok": False, "error_code": "WRITE_FAILED"})
     finally:
         if temp_path and os.path.exists(temp_path):
