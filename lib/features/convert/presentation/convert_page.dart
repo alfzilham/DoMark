@@ -26,6 +26,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../convert/application/checkpoint_service.dart';
 import '../../convert/application/convert_flow_controller.dart';
+import '../../subscription/application/premium_access_provider.dart';
 import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_entry_line.dart';
 import '../../onboarding/domain/user_role.dart';
@@ -63,6 +64,14 @@ class ConvertPage extends ConsumerWidget {
                 size: AppButtonSize.large,
                 onPressed: () => _startFlow(context, ref),
               ),
+              if (ref.watch(premiumAccessProvider)) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppButton(
+                  label: 'Konversi beberapa file',
+                  variant: AppButtonVariant.premium,
+                  onPressed: () => _startBatchFlow(context, ref),
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Pilih format .docx, .pptx, .xlsx, atau .pdf. Semua diproses '
@@ -112,7 +121,6 @@ class ConvertPage extends ConsumerWidget {
     );
   }
 
-
   /// Buka picker, lalu navigasi ke halaman konfirmasi.
   ///
   /// Navigasi dilakukan SETELAH picker selesai, bukan sebelum. Kalau
@@ -152,6 +160,20 @@ class ConvertPage extends ConsumerWidget {
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
     );
+  }
+
+  Future<void> _startBatchFlow(BuildContext context, WidgetRef ref) async {
+    if (!ref.read(premiumAccessProvider)) return;
+    if (!await NotificationChannel.canNotify()) {
+      await NotificationChannel.requestPermission();
+    }
+    await ref.read(convertFlowProvider.notifier).pickBatch();
+    if (!context.mounted) return;
+    final flow = ref.read(convertFlowProvider);
+    if (flow.stage != FlowStage.confirming) return;
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()));
   }
 
   /// Label role untuk sapaan di Home.
@@ -202,9 +224,9 @@ void _listenForHomeResumeResult(BuildContext context, WidgetRef ref) {
     // kembali ke Home dan menemukan kartu yang menunjuk ke payload yang
     // sudah dibuang - persis kondisi yatim yang ditemukan di device.
     ref.invalidate(resumableJobsProvider);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()));
   });
 }
 
@@ -271,12 +293,13 @@ class _HomeHeader extends StatelessWidget {
 class _FormatGrid extends StatelessWidget {
   const _FormatGrid();
 
-  static const List<(String, String, String)> _items = <(String, String, String)>[
-    ('DOCX', 'Dokumen kata', 'Heading, bold, tabel, gambar'),
-    ('PPTX', 'Presentasi', 'Per slide, plus gambar'),
-    ('XLSX', 'Spreadsheet', 'Tabel per sheet'),
-    ('PDF', 'Dokumen PDF', 'Outline atau heuristik font'),
-  ];
+  static const List<(String, String, String)> _items =
+      <(String, String, String)>[
+        ('DOCX', 'Dokumen kata', 'Heading, bold, tabel, gambar'),
+        ('PPTX', 'Presentasi', 'Per slide, plus gambar'),
+        ('XLSX', 'Spreadsheet', 'Tabel per sheet'),
+        ('PDF', 'Dokumen PDF', 'Outline atau heuristik font'),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -351,8 +374,7 @@ class _RecentHistorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(recentHistoryPreviewProvider);
-    final entries =
-        async.asData?.value ?? const <ConversionHistoryEntry>[];
+    final entries = async.asData?.value ?? const <ConversionHistoryEntry>[];
     if (entries.isEmpty) return const SizedBox.shrink();
 
     return Column(

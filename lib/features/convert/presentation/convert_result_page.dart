@@ -40,6 +40,11 @@ class ConvertResultPage extends ConsumerWidget {
     final state = conversion?.asData?.value;
     final colors = context.colors;
 
+    if (flow.isBatch &&
+        (flow.stage == FlowStage.done || flow.stage == FlowStage.failed)) {
+      return _BatchResultPage(results: flow.batchResults);
+    }
+
     // Dua kondisi berbeda harus dibedakan, dan hanya satu yang punya
     // penjelasan:
     //
@@ -117,6 +122,73 @@ class ConvertResultPage extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BatchResultPage extends StatelessWidget {
+  const _BatchResultPage({required this.results});
+
+  final List<BatchDocumentResult> results;
+
+  @override
+  Widget build(BuildContext context) {
+    final succeeded = results.where((item) => item.success).length;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Hasil konversi batch')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Text('$succeeded dari ${results.length} file berhasil dikonversi.'),
+            const SizedBox(height: AppSpacing.md),
+            for (final item in results) ...[
+              AppCard(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      item.success ? LucideIcons.circleCheck : LucideIcons.circleAlert,
+                      color: item.success
+                          ? context.colors.primary
+                          : context.colors.error,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.document.displayName),
+                          Text(
+                            item.success
+                                ? 'Konversi berhasil'
+                                : item.message ?? 'Konversi gagal',
+                            style: AppTypography.caption.copyWith(
+                              color: item.success
+                                  ? context.colors.textSecondary
+                                  : context.colors.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.all(AppSpacing.md),
+        child: AppButton(
+          label: 'Selesai',
+          onPressed: () {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          },
         ),
       ),
     );

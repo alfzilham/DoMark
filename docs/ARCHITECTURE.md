@@ -66,6 +66,12 @@ Flutter (Dart)  →  MethodChannel  →  Native Host (Kotlin)  →  Chaquopy  �
 
 > **Catatan untuk baris "File dokumen" di atas:** path yang dikirim ke Python **WAJIB** berada di storage yang dimiliki app (internal storage via `getFilesDir()` / `os.environ["HOME"]`), bukan path shared storage bebas. Android 11+ scoped storage memblokir app membaca direktori `Android/data/<pkg>` milik proses lain — termasuk hasil `adb push` yang berjalan sebagai user `shell` — dan `content://` URI dari Storage Access Framework **tidak bisa dibaca langsung oleh Python**, sehingga harus di-*copy* ke internal storage app terlebih dulu via Kotlin (`ContentResolver.openInputStream()` → tulis ke `getFilesDir()`).
 
+Pemilihan beberapa dokumen memakai `ClipData` dari Storage Access Framework.
+Setiap URI disalin sebagai file tersendiri ke internal storage sebelum
+diproses. Konversi batch tetap berurutan melalui alur validasi yang sama;
+hasil tiap file dicatat sendiri dan kegagalan satu file tidak menghentikan
+file berikutnya.
+
 ### 3.3 Struktur JSON Hasil Parsing (prinsip, detail schema di implementation plan)
 Hasil dari Python **tidak boleh berupa string Markdown mentah saja** — harus menyertakan metadata terstruktur yang cukup untuk memungkinkan validasi di sisi Dart (section 4), misalnya: daftar referensi gambar yang diekstrak, jumlah heading terdeteksi per level, dan status per-elemen (berhasil/gagal sebagian).
 
