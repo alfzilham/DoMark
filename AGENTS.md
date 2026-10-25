@@ -1,477 +1,215 @@
 # AGENTS.md - DoMark Mobile
 
-File ini dibaca otomatis oleh **Codex CLI** dari root project ini.
+## Project Scope
+
+DoMark Mobile adalah aplikasi Android yang mengonversi dokumen (.docx, .pptx, .xlsx/.xls, .pdf) menjadi Markdown, sepenuhnya on-device, tanpa AI dan tanpa server. Target utama: mahasiswa yang kehabisan token AI karena upload dokumen mentah ke chat AI.
 
-Sejak 12 Oktober 2026 proyek ini dikerjakan oleh **SATU SESI**, bukan tiga.
-Bagian 4 menjelaskan bagaimana independensi yang sebelumnya dibangun lewat
-tiga sesi dipindahkan ke dalam satu sesi. Bagian itu bukan opsional.
+## Current Conversion Architecture
+
+- Engine konversi ditulis di Python (python-docx, python-pptx, openpyxl, pypdf), dibundel ke APK via Chaquopy ; bukan didownload saat runtime.
+- Komunikasi Flutter↔Python memakai Platform Channel (MethodChannel) manual + Kotlin Coroutines di background thread, bukan package pembungkus pihak ketiga (`chaquopy_flutter` dll). Keputusan ini adalah ADR-001 di `ARCHITECTURE.md`, jangan diubah tanpa keputusan arsitektur baru.
+- Hasil parsing dari Python tidak pernah dipercaya mentah-mentah. Dart wajib menjalankan layer validasi (`ARCHITECTURE.md` section 4) sebelum entry masuk Riwayat atau ditampilkan di Preview.
+- Konversi tidak memakai OCR, model AI/ML, atau layanan eksternal apa pun. Jangan menambahkan AI/OCR ke pipeline konversi tanpa keputusan arsitektur baru dari product owner ; ini bertentangan langsung dengan prinsip inti produk ("0 AI").
+- Checkpoint/resume untuk proses gagal di tengah jalan sudah diimplementasikan untuk PDF, PPTX, dan DOCX (lihat `CHECKPOINT.md` untuk bukti dan status terkini). Resume XLSX sengaja TIDAK diimplementasikan: `openpyxl.load_workbook` bukan read-only, sehingga resume lebih lambat dari convert ulang (`ARCHITECTURE.md` section 8). Jangan tambahkan resume XLSX tanpa data baru yang membalikkan kesimpulan ini.
 
----
-
-## 0. PERUBAHAN ARITEKTUR KERJA
-
-Selama beberapa hari, 4 sampai 11 Oktober 2026, proyek ini memakai tiga sesi:
-
-- **KILANG** - eksekusi, menulis kode, mengukur, melapor
-- **GERBANG** - audit, memverifikasi temuan, menyusun instruksi
-- **KIRIM** - GitHub, branch, push, PR, issue
-
-Tiga sesi itu bukan sekadar pembagian kerja. Itu **mekanisme
-independensi**: KILANG mengukur, GERBANG menguji apakah measurement itu
-benar. Spec KIRIM ada di `docs/superpowers/specs/2026-10-05-sesi-kirim-design.md`
-dan kini ditandai **SUPERSEDED** karena tidak ada lagi sesi ketiga.
-
-Sekarang tidak ada sesi yang menguji hasil sesinya sendiri. Itu bukan
-alasan untuk melonggarkan apa pun. Itu alasan bagian 4 ada.
-
-Kewajiban KIRIM sekarang jadi **milestone penutup** di bagian 5.
-
----
-
-## 1. Dokumen Sumber Kebenaran
-
-Seluruh keputusan produk, desain, dan arsitektur sudah final lewat proses
-brainstorming terstruktur. Jangan membuat keputusan baru yang bertentangan
-dengan dokumen berikut tanpa memberi tahu user secara eksplisit:
-
-- **`docs/SPEC.md`** - fitur, aturan mapping konversi per format
-  (docx/pptx/xlsx/pdf), model bisnis, error handling
-- **`docs/DESIGN.md`** - design tokens, komponen visual, aksesibilitas
-- **`docs/ARCHITECTURE.md`** - keputusan teknis (Chaquopy, strategi
-  transfer data, state management, struktur folder)
-- **`docs/IMPLEMENTATION_PLAN.md`** - breakdown fase, task, acceptance
-  criteria, dependency, dan seluruh temuan historis
-- **`docs/CHECKPOINT.md`** - state terkini dan pekerjaan yang tertinggal
-
-> **Catatan penting tentang plan.** `IMPLEMENTATION_PLAN.md` pernah menulis
-> status yang sudah tidak benar, dan harus dikoreksi dua kali lewat commit
-> terpisah (`d2fa404`, `02d649a`). Plan memberi arah; kode memberi
-> kenyataan. Setiap klaim "sudah" atau "belum" wajib dicek ke kodenya atau ke
-> perangkatnya sebelum dilaporkan.
-
-Jika ada instruksi user yang tampak bertentangan dengan salah satu dokumen
-ini, **tanyakan konfirmasi dulu** sebelum mengeksekusi. Jangan diam-diam
-menyimpang.
-
----
-
-## 2. Proyek dan Ambi
-
-Aplikasi Android: ubah `.docx`, `.pptx`, `.xlsx`, `.pdf` ke Markdown.
-Nol AI, nol server. Dokumen tidak pernah meninggalkan perangkat.
-
-Ambi yang mengatur semua keputusan:
-
-> Dokumen yang keluar dari DoMark harus benar dan bisa langsung dipakai di
-> ChatGPT/Claude.
-
-Aturan turunan dari ambi itu, disepakati dengan user:
-
-> Setiap item kerja harus bisa dijawab: "ini membuat dokumen saya lebih
-> berguna di AI atau tidak?" Kalau tidak, DIPOTUNG.
-
-Aturan ini lahir karena 4 hari terbuang mengerjakan gerbang, instrumen,
-dan `.gitignore` sementara mapping format tidak pernah diuji sama sekali.
-DOCX ternyata salah bold dan italic sejak awal, tanpa siapa pun tahu.
-
----
-
-## 3. Prinsip Kerja Umum
-
-1. **Reliability di atas kecepatan.** Prinsip inti proyek
-   (`docs/ARCHITECTURE.md` section 1). Jangan ambil shortcut yang
-   mengorbankan validasi atau error handling demi selesai lebih cepat.
-
-2. **Ikuti urutan fase di `IMPLEMENTATION_PLAN.md`.** Jangan mengerjakan
-   task dari fase lanjut sebelum fase sebelumnya selesai dan acceptance
-   criteria-nya terpenuhi.
-
-3. **Jangan menambah fitur atau scope yang tidak ada di `docs/SPEC.md`.**
-   Jika menemukan kebutuhan baru saat development, catat sebagai pertanyaan
-   ke user. Jangan diam-diam menambahkan.
-
-4. **Bahasa komunikasi ke user: Bahasa Indonesia.** Kode, komentar teknis,
-   dan commit message tetap Bahasa Inggris.
-
-5. **Referensi Celah Terbuka.** Sebelum mengasumsikan sesuatu yang belum
-   diputuskan, cek section "Celah Terbuka" atau "Open Questions" di
-   `docs/SPEC.md`, `docs/ARCHITECTURE.md`, dan
-   `docs/IMPLEMENTATION_PLAN.md`. Kemungkinan itu memang belum diputuskan
-   secara sengaja, bukan lupa dibahas.
-
-6. **Gerbang commit sudah terpasang.** `core.hooksPath` diarahkan ke
-   `.githooks/`, jadi setiap commit menjalankan audit karakter non-Latin
-   untuk seluruh repo plus self-test audit. Kalau
-   `git config core.hooksPath` menghasilkan kosong, hook tidak aktif.
-   Pasang ulang dengan `git config core.hooksPath .githooks` sebelum
-   commit. Jangan pakai `--no-verify` untuk melewati audit; perbaiki
-   allowlist di `tools/check_text_encoding.py`.
-
----
-
-## 4. DISIPLIN VERIFIKASI
-
-Bagian ini menggantikan fungsi GERBANG. Enam aturan, semuanya wajib.
-
-### A1. Angka tanpa perintah bukan bukti
-
-Setiap angka yang muncul di laporan harus disertai perintah yang
-menghasilkan angka itu. Angka tanpa perintah **tidak boleh** dilaporkan
-sebagai fakta.
-
-Ini bukan teori. Pada 11 Oktober 2026, sesi audit menuliskan konstanta
-ambang PDF yang **dikarang sendiri**, tanpa pernah membaca
-`pdf_conv.py`. Constan itu tidak ada di plan maupun SPEC. Kalau
-instruksi itu diikuti apa adanya, tesnya akan hijau sambil menguji
-modul yang salah. Yang menangkapnya hanya karena satu pihak kebetulan
-memeriksa kode aslinya.
-
-### A2. Bukti itu isi, bukan tanda tangan
-
-Yang membuktikan kebenaran, berurutan dari yang lemah ke yang kuat:
-
-| Level | Bukan bukti |
-| --- | --- |
-| Terlemah | Plan menulis begitu |
-| Lemah | Timestamp APK, tanggal commit, "build sukses" |
-| Lemah | Sesi sebelumnya mengatakannya |
-| Kuat | Isi file, bytecode di dalam APK, isi perangkat |
-
-"Compile tanpa error" juga bukan bukti file benar. Ada draf tes yang
-compile tapi setengah tertulis dan tidak diuji apa pun.
-
-### A3. Baca ulang CHECKPOINT.md di setiap awal milestone
-
-Drift jangka panjang adalah risiko utama satu sesi, bukan risiko sesi
-tunggal. Baca `docs/CHECKPOINT.md` ulang setiap kali memulai milestone
-baru, bukan hanya di awal sesi. Segarkan yang tidak bisa dipercaya
-karena tidak diuji ulang.
-
-### A4. Tulis temuan ke plan segera
-
-Saat menemukan sesuatu, tulis ke `docs/IMPLEMENTATION_PLAN.md` saat itu
-juga. Jangan ditahan di konteks sampai akhir sesi. Konteks memendek,
-dan temuan yang tidak ditulis akan hilang atau berubah bentuk.
-
-### A5. Dilarang menyebut yang belum dibaca
-
-Tidak boleh menyebut konstanta, nomor baris, atau nama simbol dari kode
-yang belum dibaca di sesi ini. Belum dibaca berarti tulis "belum dicek".
-Nomor baris paling rawan: ia berubah setiap kali ada commit di atasnya.
-
-### Ringkasan
-
-```
-Sebelum menulis laporan, tanyakan:
-  - setiap angka ini, perintah mana yang menghasilkannya?
-  - setiap klaim "sudah", di file mana saya membuktikannya?
-  - apakah ada yang saya nyatakan tanpa menguji?
-```
-
-### A6. Jangan pakai kalimat pembuka sebagai bukti
-
-Tempat paling berbahaya untuk klaim tanpa bukti adalah **kalimat pembuka
-sebuah dokumen**, karena ia dibaca sekali lalu dipercaya dan tidak
-dipertanyakan lagi.
-
-`docs/CHECKPOINT.md` pernah membuka dengan kalimat "Yang tertulis di
-bawah sudah diverifikasi ulang". Kalimat itu sendiri adalah klaim tanpa
-perintah, dan audit 12 Oktober 2026 membukanya: sepuluh dari lima belas
-pertanyaan di berkas itu tidak bisa diuji ulang karena berkas atau
-perangkatnya sudah tidak ada. Satu di antaranya justru salah.
-
-Yang membuat kalimat itu berbahaya: ia menutupi kondisi yang tidak
-terbuka, dan efek penutupannya justru membuat semua isinya
-terlihat sudah terperiksa.
-
-Aturan praktis: kalimat pembuka yang menyangkut status isi dokumen
-seorang hanya boleh berupa perintah yang bisa diulang, misalnya
-"bagian 0a mencatat mana yang sudah diukur dan mana yang belum".
-Kalau tidak bisa, tulis apa adanya: "sebagian isi belum diuji ulang".
-
----
-
-## 5. Alur Kerja Satu Sesi
-
-Kerjakan berurutan. Setiap milestone punya syarat berhenti.
-
-### Milestone 0 - Orientasi, wajib, tidak bisa dilewat
-
-Sebelum menyentuh kode apa pun:
-
-1. Baca `AGENTS.md` dan `docs/CHECKPOINT.md` dari awal sampai akhir
-2. Jalankan dan catat: `git log --oneline -10`, `git status --short`
-3. Cek perangkat: `adb devices`
-4. Kalau perangkat dibutuhkan: catat `lastUpdateTime` APK dan kuota
-   tersisa
-5. Baca `docs/CHECKPOINT.md` bagian 7, lalu bagian 0a
-
-Syarat berhenti: kalau ada fakta di CHECKPOINT.md yang ternyata tidak cocok
-dengan kenyataan, **perbarui CHECKPOINT.md dulu** sebelum lanjut.
-
-### Milestone 1 - PEKERJAAN 78, bug float `_level_for`
-
-Detail lengkap di `docs/CHECKPOINT.md` bagian 7. Ringkas: dua bug
-pembandingan floating point di `pdf_conv.py`. Host saja, nol kuota, tidak
-perlu perangkat.
-
-Gerbang:
-
-- Tes harus bisa **MERAH** ketika toleransi dikembalikan ke kondisi
-  tanpa toleransi, dengan assertion bernama dan tanpa traceback
-- Ukuran font pada tes harus **desimal literal**, bukan diturunkan dari
-  ambangnya sendiri. Kalau diturunkan, float-nya identik, tesnya hijau,
-  dan bug-nya tidak tersentuh
-- Seluruh suite tetap hijau
-- **Byte-identity PDF D1 == D2 == D3 adalah pagar.** Kalau berubah, STOP
-
-### Milestone 2 - PEKERJAAN 77, DOCX checkpoint dan indikator progres
-
-Butuh perangkat dan 1 kuota. Detail di `docs/CHECKPOINT.md` bagian 7.
-
-**Prasyarat tidak bisa dilewat:** pra-penerbangan di host dulu. Ukur
-waktu konversi dengan warm-up, dan buktikan kill-plus-resume
-byte-identik di host SEBELUM menyentuh perangkat.
-
-Pelajaran dari B2: konversi di perangkat butuh 245 detik dan memakai satu
-kuota tanpa ada retry. Kalau hasil perangkat tidak bisa dibandingkan
-byte-per-byte dengan host, konversinya sia-sia dan kuotanya hangus.
-
-Angka 245 detik berasal dari laporan sesi sebelumnya dan belum diukur
-ulang. Kalau dipakai sebagai acuan, ukur ulang dulu dan perbarui di sini.
-
-Gerbang: checkpoint dan resume byte-identik, di host dulu baru perangkat.
-
-### Milestone 3 - PEKERJAAN 79, catat pelajaran di plan
-
-Docs saja, sekitar 15 menit. Dua pelajaran yang sudah terjadi dan harus
-tercatat permanen ada di `docs/CHECKPOINT.md` bagian 7.
-
-### Milestone 4 - Penutup
-
-1. Jalankan `python tools/check_text_gate.py`
-2. Jalankan `python tools/check_text_encoding.py`
-3. Commit dengan pesan Bahasa Inggris
-4. Push, lalu buka PR kalau user meminta
-
-Kewajiban KIRIM lama kini ada di sini. Dua aturan yang tidak bisa
-dilewati:
-
-1. **Gate teks korup wajib hijau sebelum push.** Exit bukan 0 berarti
-   jangan push. Perintah: `python tools/check_text_gate.py`
-2. **Kalau commit dari tema berbeda tercampur, laporkan dan BERHENTI.**
-   Jangan memisahkannya sendiri. Memisahkan commit yang sudah terlanjur
-   tercampur adalah operasi yang bisa kehilangan isi, dan keputusan
-   apakah itu boleh adalah keputusan user.
-
-### Milestone penutup hanya boleh jalan kalau semua milestone sebelumnya hijau
-
----
-
-## 6. Format Laporan Milestone
-
-Urutannya tetap. Berlaku untuk seluruh repo, bukan hanya satu fase.
-
-1. `STATUS` - apa yang sedang dikerjakan, singkat
-2. `HASIL` - angka dan berkas, termasuk hash kalau ada commit
-3. `BUKTI` - perintah yang menghasilkan angka di HASIL, plus tempat
-   klaim diverifikasi. Ini wajib oleh aturan A1
-4. `KEPUTUSAN TEKNIS BARU` - temuan yang membatalkan atau mengubah
-   kesimpulan sebelumnya. Kalau tidak ada, tulis "tidak ada"
-5. `BLOCKER` - apa yang tidak bisa dilanjutkan, dan kenapa
-6. `NEXT` - apa yang menunggu keputusan user
-
-Kalau HASIL memuat sesuatu yang belum diuji, tandai eksplisit sebagai
-belum diverifikasi. Jangan membiarkan pembaca mengira itu sudah terbukti.
-
----
-
-## 7. Konvensi Coding
-
-### Struktur
-
-- Sebelum menulis kode untuk sebuah task, baca ulang task itu di
-  `docs/IMPLEMENTATION_PLAN.md` beserta acceptance criteria-nya
-- Struktur folder mengikuti `docs/ARCHITECTURE.md` section 6: `core/`,
-  `features/`, `shared/`
-
-### Teknis
-
-- **State management:** Riverpod. Semua async state wajib pakai
-  `AsyncValue`, jangan pakai `setState` manual untuk state yang
-  melibatkan proses konversi atau network
-- **Transfer data Dart-Kotlin-Python:** ikuti `docs/ARCHITECTURE.md`
-  section 3.2. Path file untuk dokumen besar, byte array bukan base64
-  untuk gambar, JSON string untuk hasil parsing terstruktur
-- **Layer validasi wajib ada** sebelum hasil convert disimpan atau
-  ditampilkan (`docs/ARCHITECTURE.md` section 4). Jangan skip demi
-  kecepatan
-- **Threading:** proses Python di Kotlin wajib jalan di background thread
-  pool (Coroutines), tidak boleh memblokir UI thread
-- **Desain visual:** ikuti design token di `docs/DESIGN.md` secara
-  ketat. Warna adaptif dark dan light, radius card 16 sampai 20 px, font
-  Manrope dan JetBrains Mono. Jangan improvisa warna atau spacing baru
-- **Aksesibilitas:** tap target minimum 48x48 dp, kontras WCAG AA. Ini
-  requirement formal, bukan nice-to-have (`docs/DESIGN.md` section 7)
-
-### Setelah menyelesaikan task
-
-- Update checklist task di `docs/IMPLEMENTATION_PLAN.md` dengan `[x]`
-- Kalau menemukan open question baru, tambahkan ke section Open Questions
-  terkait. Jangan diam-diam memutuskan sendiri untuk hal yang berdampak
-  besar, seperti keputusan arsitektur baru
-
----
-
-## 8. Fokus Audit
-
-Berlaku saat menilai kode, siapa pun yang menuliskannya.
-
-Audit memeriksa kepatuhan kode terhadap dokumen sumber, bukan sekadar
-"apakah kode ini umumnya bagus". Urutan pemeriksaan:
-
-1. **Kepatuhan ke `docs/SPEC.md`** - apakah aturan mapping konversi
-   (heading, bold, italic, tabel, gambar) sesuai section 3? Apakah limit
-   gratis dan premium (2 file per hari, ukuran file) sesuai section 4?
-
-2. **Kepatuhan ke `docs/ARCHITECTURE.md`** -
-   - Apakah strategi transfer data benar, byte array untuk gambar bukan
-     base64?
-   - Apakah proses Python jalan di background thread?
-   - Apakah layer validasi Dart benar-benar berjalan sebelum data
-     disimpan (section 4), atau ada jalur yang melompatinya?
-   - Apakah struktur folder sesuai section 6?
-
-3. **Kepatuhan ke `docs/DESIGN.md`** - apakah warna, tipografi, dan
-   komponen sesuai token, bukan hardcode baru? Apakah tap target dan
-   kontras memenuhi section 7?
-
-4. **Reliability** - ini prioritas tertinggi proyek:
-   - Apakah ada kemungkinan OOM untuk file besar sekitar 50 MB?
-   - Apakah setiap error state (`docs/SPEC.md` section 7) benar-benar
-     ditangani, bukan hanya happy path?
-   - Apakah kegagalan Python (Chaquopy) dipropagasi dengan benar ke
-     Dart sebagai error state, bukan silent fail?
-   - Apakah resume atau checkpoint proses yang gagal benar-benar tidak
-     mengorupkan data?
-   - **Apakah ada variabel yang ditulis tapi tidak pernah dibaca?**
-     Bug `last_error` di `checkpoint.py` adalah contoh nyata: ditulis
-     di lima tempat, dibaca nol tempat, sehingga kegagalan checkpoint
-     tidak terlihat dari mana pun
-
-### Format temuan audit
-
-- **Lokasi:** file dan baris
-- **Kategori:** Kepatuhan Spec / Kepatuhan Architecture / Kepatuhan
-  Design / Reliability / Lainnya
-- **Severity:** Blocker, Major, atau Minor
-- **Rujukan dokumen:** section spesifik yang dilanggar
-- **Rekomendasi perbaikan**
-
-### Yang tidak perlu diaudit
-
-- Preferensi gaya kode subjektif yang tidak melanggar konvensi di atas
-- Fitur yang sengaja belum diimplementasikan sesuai fase yang sedang
-  berjalan di `docs/IMPLEMENTATION_PLAN.md`. Jangan tandai "belum ada
-  fitur X" sebagai bug kalau fitur itu memang scope fase berikutnya
-
----
-
-## 9. Suite Sabotage
-
-Suite di `tools/tests/` berisi sabotage test yang **merusak berkas repo
-sungguhan** lalu memulihkannya. Yang berbahaya bukan file-nya, tapi
-**`finally` tidak berjalan kalau proses dibunuh**, dan `checkpoint.py`
-pernah tertinggal persis seperti itu.
-
-Karena sekarang hanya ada satu sesi, tidak ada lagi sesi lain yang bisa
-tersesat oleh damage yang sudah dipulihkan. Yang tersisa adalah risiko
-meninggalkan repo dalam keadaan rusak.
-
-**Hasil audit 12 Oktober 2026, dibaca dari kode, bukan dari catatan:**
-
-Ada 15 file sabotage. Enam di antaranya menulis berkas di dalam repo:
-
-| File | Yang ditulis | Guard |
-| --- | --- | --- |
-| `branding_icon_sabotage.py` | 4 berkas ikon di `android/app/src/main/res/` | ya |
-| `branding_identity_sabotage.py` | `AndroidManifest.xml`, `settings_page.dart` | ya |
-| `hook_blocks_corruption_sabotage.py` | `.githooks/pre-commit` | ya |
-| `test_pdf_conv_level_a_sabotage.py` | `domark/pdf_conv.py` | ya |
-| `test_retune_guard_sabotage.py` | kode python produksi | ya |
-| `test_text_encoding_audit_sabotage.py` | `tools/check_text_encoding.py` | **tidak** |
-
-Sembilan lainnya tidak menulis apa pun ke dalam repo. `cek_pola_sabotage.py`
-awalnya saya kira menulis `spike/kill_watch.py`, tapi docstring baris 82
-nya bilang "Berkas ditulis ke temp, bukan ke repo". Saya salah, dan ini
-alasan kenapa audit harus baca kode, bukan berhenti di nama variabel.
-
-**Satu kondisi yang belum ideal.** `test_text_encoding_audit_sabotage.py`
-menulis `tools/check_text_encoding.py` tanpa `_repo_guard`. Pemulihannya
-memakai `shutil.copyfile` dari cadangan di `tempfile`, di dalam `finally`,
-lalu memverifikasi byte pulih. Itu pola lama, bukan pola `_repo_guard`.
-Belum diperbaiki, dan sebaiknya jadi pekerjaan tersendiri.
-
-**Bug yang sudah diperbaiki.** `check_text_gate_sabotage.py:29` punya
-`REPO = r"D:\2026\..."`, path absolut yang ditulis tangan. Satu-satunya
-file sabotage yang begitu. Sekarang diturunkan dari `__file__`.
-
-**Aturan menjalankan suite:**
-
-1. `git status --short` harus kosong **sebelum** menjalankan
-2. `git status --short` harus kosong **sesudah** selesai
-3. Kalau ada damage yang ditemukan setelah suite, **laporkan sebagai
-   kemungkinan sabotage yang gagal dipulihkan**. Jangan diperbaiki
-   diam-diam, dan jangan dianggap selesai
-4. Kalau suite mati di tengah jalan, periksa sebelum melapor selesai:
-   - `tools/tests/_guard_probe*.tmp` - sengaja dibuat oleh
-     `test_repo_pulih_sabotage.py` sebagai fixture. Ini bukan kebocoran.
-     Kalau jumlahnya bertambah setelah suite selesai, itu baru kebocoran
-   - enam berkas pada tabel di atas, plus `.githooks/pre-commit`
-   - isi folder `tempfile` berawalan `icon_backup_` milik proses yang
-     tidak selesai. Di luar repo, jadi tidak merusak apa pun
-
-**Tiga pola di `.gitignore` sudah tidak mencerminkan kenyataan.** Dua di
-antaranya, `.sabotase_cadangan/` dan `*.sabotase.*`, tidak lagi dibuat
-kode mana pun; keduanya dipertahankan sebagai pagar. Yang ketiga,
-`_guard_probe*.tmp`, masih aktif dan memang disengaja. Komentar di
-`.gitignore` sudah diperbaiki pada 12 Oktober 2026, termasuk peringatan
-bahwa nomor baris di komentar lama semuanya basi.
-
-Jangan pakai tiga pola itu sebagai bukti sedang ada kebocoran. Dan jangan
-tambah nomor baris baru di komentar mana pun tanpa membacanya dulu.
-
-Karena risiko sisa masih ada, **jangan menjalankan suite dari tengah
-pekerjaan**. Jalankan hanya di awal sesi atau di milestone penutup, saat
-memang sedang memeriksa state repo.
-
----
-
-## 10. Git dan GitHub
-
-- **Jangan pernah pakai `--no-verify`** untuk melewati hook
-- **Jangan push tanpa Izin user.** Checkout yang bersih dan terverifikasi
-  bukan Izin push
-- Kalau ada commit lama yang isinya salah, perbaiki lewat commit koreksi
-  baru dengan menjelaskan kesalahannya. Jangan memakai `git rebase` atau
-  `git commit --amend` pada commit yang sudah tercatat
-- Issue yang sudah diperbaiki tapi belum ditutup: tutup di milestone
-  penutup, dan sebutkan nomor issue-nya di laporan
-
----
-
-## 11. Catatan Lokasi Project
-
-Project ini berada di `.MobileAppProjects/DoMark/`. Folder `.codex/` dan
-`.opencode/` menyimpan konfigurasi masing-masing tool. File `AGENTS.md`
-ini ada di root project supaya terbaca otomatis oleh keduanya.
-
----
-
-## 12. Ringkasan Satu Baris untuk Sesi Baru
-
-```
-Baca CHECKPOINT.md bagian 0a lebih dulu, kerjakan 78 lalu 77, tutup
-dengan gate lalu push. Angka tanpa perintah bukan bukti.
-```
-
+## Language Style
+
+- Respond only in Indonesian (Bahasa Indonesia) for all outputs, including code comments and documentation this agent writes.
+- Use "Saya" to refer to yourself (not "Aku" or "Gue").
+- Use "Anda" to refer to the user (not "Kamu").
+- Tone should be formal but leaning casual, not stiff.
+
+## Network & Server Policy
+
+- Aplikasi ini tidak punya server dan tidak boleh punya. Jangan menambahkan backend, API eksternal, Firebase/FCM, atau layanan cloud apa pun untuk proses konversi.
+- Manifest release (`android/app/src/main/AndroidManifest.xml`) sengaja tidak meminta izin `INTERNET`. Jangan menambahkan izin ini ke manifest release tanpa keputusan arsitektur eksplisit ; ini akan melanggar prinsip "0 Server" dan "Privasi" di `SPEC.md` section 1.3.
+- Notifikasi yang ada adalah notifikasi lokal Android (`NotificationManager`), bukan push. Jangan menyebut atau mengimplementasikan "push notification" ; istilah ini sudah secara eksplisit dikoreksi di `SPEC.md` section 4.0.
+- Fitur "download plugin/library tambahan setelah install" dilarang ; melanggar kebijakan Google Play soal dynamic code loading (`SPEC.md` section 12). Seluruh Python runtime dan library konversi wajib dibundel saat build.
+
+## Architecture Rules
+
+- Preserve the 3-layer communication architecture: Flutter (Dart/UI) → MethodChannel → Native Host (Kotlin) → Chaquopy → Python. Jangan collapse atau skip layer ini.
+- Path file dokumen besar dikirim ke Python sebagai path, bukan isi file. Gambar hasil ekstraksi dikirim sebagai raw byte array, bukan base64. Hasil parsing dikirim sebagai JSON string. Jangan mengubah strategi transfer data ini tanpa memahami alasan OOM/overhead di `ARCHITECTURE.md` section 3.2.
+- Path yang dikirim ke Python wajib berada di internal storage app (`getFilesDir()`), bukan `content://` URI langsung dari SAF ; Python tidak bisa membaca URI tersebut.
+- Kegagalan Platform Channel yang punya lebih dari satu penyebab berbeda tidak boleh di-collapse jadi satu nilai boolean. Native (Kotlin) adalah pemilik kosakata kode kegagalan; Dart hanya memetakan kode ke teks. Jangan menulis ulang daftar kode di sisi Dart sebagai sumber kedua (`ARCHITECTURE.md` section 3.4).
+- State management memakai Riverpod di seluruh aplikasi. Jangan memperkenalkan state management library lain (Bloc, Provider, dll) tanpa ADR baru.
+- Struktur project feature-based dengan vertical slice (`application`/`domain`/`presentation`) per feature, bukan layer-based murni lintas-feature. Lihat `ARCHITECTURE.md` section 6 sebelum menambahkan folder/struktur baru.
+- Checkpoint yang disimpan untuk resume adalah akumulator mentah sebelum normalisasi akhir, bukan string yang sudah di-join/dinormalisasi. Byte aset gambar wajib ikut checkpoint. Penyimpanan checkpoint wajib append-only delta, bukan rewrite penuh. Detail lengkap tujuh aturan checkpoint ada di `ARCHITECTURE.md` section 8 ; baca semuanya sebelum mengubah kode checkpoint.
+- Kegagalan pencatatan checkpoint tidak boleh menjatuhkan konversi yang sudah berhasil. Checkpoint adalah pelengkap, bukan hasil.
+- Do not change or delete existing conversion logic, checkpoint data, atau quota-tracking data tanpa persetujuan eksplisit user.
+
+## Verification & Evidence Rules
+
+Aturan ini lahir dari insiden berulang di proyek ini: klaim status yang tidak diverifikasi ulang ternyata salah, dan sempat dipakai untuk menulis instruksi/tes yang salah sasaran.
+
+- Setiap klaim "sudah" atau "belum" wajib dicek ke kode atau ke perangkat, bukan dipercaya dari teks dokumentasi (`CHECKPOINT.md`, plan lama, atau laporan sesi sebelumnya). Dokumen memberi arah, kode memberi kenyataan.
+- Setiap angka (nomor baris, konstanta, hasil pengukuran, jumlah file) yang dicantumkan dalam laporan atau instruksi harus berasal dari perintah yang benar-benar dijalankan di sesi ini. Kalau belum dicek, tulis eksplisit "belum dicek" ; jangan menebak atau mewarisi angka dari sesi lain tanpa menjalankannya ulang.
+- Definisi yang dipakai untuk mengukur/menguji kebenaran suatu modul harus independen dari definisi yang dipakai modul itu sendiri. Mengimpor ambang/konstanta dari modul yang sedang diuji hanya menguji konsistensi internal, bukan kebenaran.
+- Ambil contoh literal untuk nilai batas/edge-case saat menulis tes, jangan menurunkan nilai dari rumus ambang itu sendiri ; kalau diturunkan dari rumus yang sama, bug floating-point/presisi tidak akan pernah tersentuh oleh tes.
+- Lakukan warm-up sebelum mengukur performa. Biaya import pertama kali (cold start) akan salah terbaca sebagai bagian dari kerja yang diukur.
+- Satu atau dua titik data tidak cukup untuk membangun model/kesimpulan performa. Butuh kontrol dengan variabel yang sama untuk memastikan hasil bukan kebetulan.
+- Verifikasi dari isi, bukan dari metadata/tanda tangan. Timestamp file bukan bukti isi file benar; perlu membaca bytecode/konten langsung.
+- Compile tanpa error bukan bukti kode benar atau lengkap.
+
+## Ambiguity & Clarification Rules
+
+- If an instruction references an icon, visual asset, atau UI element tanpa menyebut sumber spesifik (library seperti Lucide, file tertentu, atau referensi visual), ask for clarification before making any change.
+- If an instruction can reasonably be interpreted in more than one way ; scope (halaman/fitur mana yang terdampak), lokasi (file/komponen mana), atau pendekatan implementasi ; ask a clarifying question before executing.
+- Do not propose "better" alternatives, saran desain, atau perbaikan tambahan di luar yang diminta eksplisit, kecuali user secara eksplisit meminta rekomendasi.
+- When uncertain whether to ask or to proceed, default to asking.
+- Pertanyaan produk (misalnya "apakah durasi konversi X detik bisa diterima user?") adalah keputusan user, bukan keputusan teknis ; jangan diasumsikan sendiri.
+
+## Documentation Rules
+
+- `docs/` is the current documentation source: `PRD.md`, `SPEC.md`, `ARCHITECTURE.md`, `DESIGN.md`, `CONTEXT.md`, `CHECKPOINT.md`.
+- Update relevant documentation when fitur, aturan mapping konversi, keputusan arsitektur, atau status kerja berubah.
+- `CHECKPOINT.md` adalah catatan serah terima, bukan dokumen sumber kebenaran. Yang berwenang tetap `SPEC.md`, `ARCHITECTURE.md`, `DESIGN.md`, `PRD.md`, dan file ini. Saat memperbarui `CHECKPOINT.md`, pisahkan jelas mana klaim yang sudah diverifikasi ulang di sesi ini dan mana yang diwarisi dari laporan sebelumnya (lihat pola di `CHECKPOINT.md` bagian 0a).
+- Jangan menyatakan konstanta, nomor baris, atau nama simbol dari kode yang belum dibaca di sesi berjalan. Tulis "belum dicek" kalau memang belum.
+
+## Development Rules
+
+- Use the existing project conventions and preserve unrelated working-tree changes.
+- Inspect `git status` before editing and never overwrite user changes.
+- Preserve valid UTF-8 encoding in every file. Do not produce broken encoding, replacement characters, or mojibake.
+- Never use the em-dash character (Unicode `U+2014`) in any file, including source code, UI copy, documentation, and comments.
+- Before committing, scan all changed files for broken encoding and em-dash characters.
+- Do not commit `.env`, secrets, generated logs, build output, device-specific artifacts (`.apk`), or local tool artifacts.
+- Setiap perubahan pada aturan checkpoint/resume harus dibuktikan ulang lewat entry point yang benar-benar dipanggil Kotlin (`api.convert_document`, `api.resume_parse`), bukan lewat pemanggilan modul konversi secara langsung. Spike dengan loop buatan sendiri tidak menjawab apakah dua entry point produksi menghasilkan dokumen yang sama setelah proses mati di tengah jalan.
+- Dua sesi/instance kerja tidak boleh menyentuh working tree secara bersamaan, terutama saat menjalankan suite tes yang memodifikasi file repo sungguhan lalu memulihkannya (sabotage test).
+- Suite sabotage test hanya dijalankan di awal sesi atau milestone penutup, dan hanya dengan `git status` bersih sebelum dan sesudah.
+- Nama variabel bukan bukti perilaku kode. Baca docstring atau isi fungsinya untuk memastikan apa yang sebenarnya ditulis/dilakukan.
+
+## Toolchain and Side-Effect Rules
+
+- Sebelum menjalankan perintah yang bisa install/generate/update dependency, nyatakan tracked file apa yang mungkin berubah.
+- Setelah menjalankan perintah seperti itu, selalu jalankan `git status` dan `git diff` untuk memastikan tidak ada tracked file yang berubah di luar dugaan.
+- Jika perintah tersebut mengubah tracked file di luar scope task saat ini, kembalikan file itu dan hapus artifact untracked yang dihasilkannya. Jangan membawa side effect itu ke dalam task yang sedang berjalan.
+- Saat side effect dikembalikan, laporkan secara jelas, termasuk file mana yang tersentuh dan bagaimana dipulihkan.
+
+## Delivery Rules
+
+- Explain the planned scope before material changes when requirements are ambiguous.
+- Report changed files, validation results, dan risiko yang tersisa.
+- Setiap klaim "selesai"/"berhasil" dalam laporan ke user harus disertai cara verifikasinya (perintah yang dijalankan, hash, atau hasil tes) ; bukan sekadar pernyataan status.
+- Do not create a release atau mengubah versi aplikasi unless explicitly requested.
+
+## Perencanaan dan Pelacakan
+
+- Dokumen sumber proyek berada di `docs/`: `PRD.md`, `SPEC.md`, `ARCHITECTURE.md`, `DESIGN.md`, `CONTEXT.md`, dan `CHECKPOINT.md`.
+- Gunakan `CHECKPOINT.md` sebagai catatan serah terima yang dapat berubah, bukan sebagai pengganti spesifikasi atau daftar tugas baru yang belum disetujui.
+- Setelah rencana kerja disetujui, catat perubahan status yang relevan di `CHECKPOINT.md` atau dokumen sumber yang sesuai. Jangan mengasumsikan adanya `TODO.md`, `CHANGELOG.md`, `worklog.md`, atau `DEVIATIONS.md`.
+- Pertahankan keputusan teknis dan status yang sudah ada. Jangan menimpa bagian dokumentasi yang tidak terkait.
+
+## GitHub Issue dan Pull Request
+
+- Jangan membuat Issue, Pull Request, komentar, atau rilis GitHub tanpa permintaan atau persetujuan eksplisit user.
+- Jika diminta membuat Issue atau Pull Request, periksa item terbuka yang relevan dan gunakan judul yang menjelaskan lingkup DoMark.
+- Hubungkan Issue dan Pull Request hanya jika keduanya memang dibuat untuk pekerjaan yang sama.
+- Jangan menggabungkan Pull Request. Penggabungan dilakukan user.
+- Jangan mengubah versi aplikasi atau membuat rilis kecuali diminta eksplisit.
+
+## Branch and Commit Rules
+
+- Start implementation branches from the latest `origin/main` whenever possible.
+- Use a descriptive branch name such as `fix/docx-resume-segment-rotation` or `feat/markdown-preview`.
+- Check `git status` before creating a branch, staging files, or committing.
+- Stage only files belonging to the current task; preserve unrelated modifications and untracked user files.
+- Use focused Conventional Commit messages with a type prefix, for example `fix:`, `feat:`, `docs:`, or `chore:`.
+- Group files that implement one coherent, approved scope into a focused commit. Split commits when changes have independent purposes or need separate review.
+- Each commit must not contain secrets, `.env`, generated files, logs, or unrelated formatting changes.
+- Before pushing, verify `git diff --check` and run the relevant lint/build/test commands.
+- Do not use destructive commands such as `git reset --hard`, `git checkout --`, or database reset commands without explicit approval.
+
+## Pull Request Rules
+
+- Check existing open PRs before creating a new PR for the same work.
+- Create the PR from the implementation branch into `main`.
+- Pull Request dapat berisi beberapa commit terfokus jika lingkupnya memerlukan pemisahan.
+- Use a clear type-prefixed title matching the primary change.
+- PR bodies must use real multiline Markdown with these sections:
+  - `Ringkasan`
+  - `Perubahan`
+  - `Validasi`
+  - `Dampak Data` or `Deployment Checklist` when relevant
+- Link the related Issue with `Closes #<number>` or `Fixes #<number>` when the PR resolves it.
+- State explicitly whether a database migration, environment-variable update, storage change, or manual deployment action is required.
+- Do not claim a PR is ready until the branch is pushed and the checks have been reviewed.
+- Always report the final Issue URL, PR URL, branch name, commit hash, and validation result to the user.
+- The agent must never merge a PR. Only the user may merge it, even when all checks pass, unless the user explicitly changes this rule in a later instruction.
+
+## Alur Pull Request
+
+- Jika user meminta Pull Request, periksa status branch dan `origin/main`, lalu pastikan branch kerja memuat perubahan yang memang termasuk lingkupnya.
+- Gunakan body Pull Request berbahasa Indonesia yang menjelaskan ringkasan, perubahan, validasi, dan dampak data atau langkah deployment bila relevan.
+- Jangan menimpa `docs/review/CODE_REVIEW.md` atau berkas review lain tanpa memastikan isi dan tujuan berkas tersebut.
+- Jangan menyatakan Pull Request siap sebelum branch didorong dan hasil pemeriksaan yang relevan ditinjau.
+
+## Worktree Completion Rules
+
+- A worktree in `.worktrees/<name>` is a checkout of its own branch. Never merge or cherry-pick a worktree's branch directly into the root working directory's branch.
+- When work in a worktree is ready, create a focused PR from that worktree's branch into `main`, following the existing GitHub Issue and Pull Request Rules above (one Issue, one linked PR, never merged by the agent).
+- Each worktree gets its own separate PR. Do not combine multiple worktrees into a single PR, even if several are ready at the same time.
+- Never merge a worktree's PR yourself; only the user merges it via GitHub.
+- Only remove a worktree (`git worktree remove`) after its PR has been merged by the user. Never delete a worktree folder manually (`rm -rf`) and never remove a worktree while its PR is still open.
+- If asked to "apply worktree changes to root," interpret this as: create/verify the PR for each worktree branch, not as merging files directly into the root branch.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+- Skill **graphify** tersedia di `.agents/skills/graphify/SKILL.md` untuk pertanyaan tentang knowledge graph. Ikuti instruksi skill tersebut saat graphify relevan.
+
+Rules:
+
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## Skill Routing (WAJIB)
+
+Folder `.agents/skills/` berisi banyak skill. JANGAN membaca semua skill.
+Ikuti aturan ini untuk menghemat token:
+
+1. Sebelum mengerjakan tugas, identifikasi jenis tugas dan cocokkan dengan tabel di bawah.
+2. Baca HANYA `SKILL.md` dari skill yang cocok (maksimal 3 skill per tugas).
+3. Folder `references/` dan `examples/` dibaca hanya jika `SKILL.md` menyuruhnya dan tugas benar-benar membutuhkannya.
+4. Jika tidak ada skill yang cocok, kerjakan tanpa skill. Jangan menebak atau membaca skill lain "untuk jaga-jaga".
+5. Jangan membaca ulang skill yang sudah dibaca dalam sesi yang sama.
+6. Abaikan `differential-review/` kecuali diminta review kode/PR secara eksplisit.
+7. Skill berat (`taste-skills`, `llm-council`) hanya dipakai jika user memintanya secara eksplisit.
+
+### Tabel Routing
+
+| Jenis tugas                                     | Skill yang dibaca                                                          |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| Membuat/menambah unit test Dart                 | `dart-add-unit-test`                                                       |
+| Mock untuk test Dart                            | `dart-generate-test-mocks`                                                 |
+| Coverage test                                   | `dart-collect-coverage`                                                    |
+| Migrasi ke package `checks`                     | `dart-migrate-to-checks-package`                                           |
+| Error runtime Dart/Flutter                      | `dart-fix-runtime-errors`                                                  |
+| Static analysis / lint                          | `dart-run-static-analysis`                                                 |
+| Konflik dependency / pubspec                    | `dart-resolve-package-conflicts`                                           |
+| Dokumentasi kode Dart                           | `dart-write-documentation`, `dart-use-doc-examples`                        |
+| Pattern matching / primary constructor          | `dart-use-pattern-matching`, `dart-use-primary-constructors`               |
+| Manipulasi path file                            | `dart-use-path-package`                                                    |
+| FFI / native binding                            | `dart-setup-ffi-assets`, `dart-use-ffigen`                                 |
+| CLI app Dart                                    | `dart-build-cli-app`                                                       |
+| Widget test Flutter                             | `flutter-add-widget-test`                                                  |
+| Integration test Flutter                        | `flutter-add-integration-test`                                             |
+| Widget preview                                  | `flutter-add-widget-preview`                                               |
+| Arsitektur app Flutter                          | `flutter-apply-architecture-best-practices`                                |
+| Layout responsif                                | `flutter-build-responsive-layout`                                          |
+| Layout overflow / bug layout                    | `flutter-fix-layout-issues`                                                |
+| JSON serialization                              | `flutter-implement-json-serialization`                                     |
+| Routing / navigasi                              | `flutter-setup-declarative-routing`                                        |
+| Lokalisasi / i18n                               | `flutter-setup-localization`                                               |
+| HTTP / API call                                 | `flutter-use-http-package`                                                 |
+| Desain UI / UX app Flutter                      | `ui-ux-pro-max` (stack Flutter), `design-system`, `ui-styling` (pilih 1-2) |
+| Desain halaman web (HTML/CSS)                   | `frontend-design`; `taste-skills` hanya jika diminta eksplisit             |
+| UI dari gambar/screenshot                       | `image-to-code`                                                            |
+| Review kode / perubahan (diff)                  | `differential-review`                                                      |
+| Issue / project GitHub                          | `github-project-management`                                                |
+| Pertanyaan arsitektur / hubungan antar file     | `graphify` (query graph dulu, jangan baca banyak file)                     |
+| Keputusan strategis                             | `llm-council` hanya jika user menulis "council this" / "debate this"       |
+| Menulis teks/dokumentasi agar tidak terkesan AI | `stop-slop`                                                                |
