@@ -208,13 +208,12 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     try {
       final docs = imported =
           await DocumentImporterChannel.pickAndCopyMultiple();
-      if (docs.length < 2) {
-        state = const ConvertFlowState(
-          message: 'Pilih minimal dua file untuk konversi batch.',
+      if (docs.length == 1) {
+        state = ConvertFlowState(
+          stage: FlowStage.confirming,
+          document: docs.single,
         );
-        for (final doc in docs) {
-          await _dropImportCopy(doc.path);
-        }
+        await revalidate();
         return;
       }
       final db = await ref.read(databaseProvider.future);
