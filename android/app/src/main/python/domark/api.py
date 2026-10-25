@@ -733,7 +733,7 @@ def merge_result_markdown(paths, source_names, title, include_toc):
         slug_base = re.sub(r"[^\w -]", "", source_title.lower(), flags=re.UNICODE)
         slug_base = re.sub(r"\s+", "-", slug_base).strip("-") or "dokumen-%d" % index
         slug = slug_base
-        suffix = 2
+        suffix = 1
         while slug in used_slugs:
             slug = "%s-%d" % (slug_base, suffix)
             suffix += 1
