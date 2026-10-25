@@ -83,7 +83,7 @@ class HistoryMergeController {
     try {
       final database = await _ref.read(databaseProvider.future);
       final id = await database.addConversion(
-        sourceFileName: '${title.trim()}.md',
+        sourceFileName: title.trim(),
         sourceFormat: 'merge',
         outputPath: merged.path,
         outputType: merged.outputType,
