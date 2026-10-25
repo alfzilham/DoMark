@@ -138,6 +138,19 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    "saveResultMarkdown" -> {
+                        val markdown = call.argument<String>("markdown") ?: ""
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload: String = api.callAttr(
+                            "save_result_markdown",
+                            require(path),
+                            markdown,
+                        ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
                     "readResultAsset" -> {
                         val assetName = call.argument<String>("assetName") ?: ""
                         val api = Python.getInstance().getModule("domark.api")

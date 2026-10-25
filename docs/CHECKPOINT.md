@@ -458,9 +458,9 @@ diterima user?** Itu keputusan user, bukan keputusan teknis.
 
 ```
 Prioritas sedang  Fase 4 Batch 5: error handling dan notifikasi
-                  Fase 5: Preview renderer dan jalur aset sudah disiapkan;
+                  Fase 5: fondasi Preview dan Editor sudah disiapkan;
                          akses premium menunggu Google Play Billing.
-                         Editor, Gabung File, multi-file masih terbuka
+                         Gabung File dan multi-file masih terbuka
                   Fase 6 (0 dari 8): polish, QA, 10 dokumen nyata,
                                       aksesibilitas
 

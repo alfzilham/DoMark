@@ -10,8 +10,11 @@ menunjuk internal storage app - sesuai ARCHITECTURE.md section 3.2, isi
 dokumen besar tidak pernah menyeberang lewat JNI boundary.
 """
 
+import copy
 import json
 import os
+import shutil
+import tempfile
 import zipfile
 import time
 import traceback
@@ -411,6 +414,77 @@ def read_result_asset(path, asset_name):
         return None, "CORRUPT_OUTPUT"
     except OSError:
         return None, "FILE_NOT_FOUND"
+
+
+def save_result_markdown(path, markdown):
+    """Simpan Markdown ke hasil internal, dengan penggantian file atomik."""
+    if not path or not os.path.isfile(path):
+        return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
+
+    home = os.path.realpath(_home())
+    try:
+        target = os.path.realpath(path)
+    except OSError:
+        return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
+    if target != home and not target.startswith(home + os.sep):
+        return _dump({"ok": False, "error_code": "OUTSIDE_STORAGE"})
+    if not isinstance(markdown, str):
+        return _dump({"ok": False, "error_code": "INVALID_MARKDOWN"})
+
+    encoded = markdown.encode("utf-8")
+    if len(encoded) > _MARKDOWN_READ_LIMIT:
+        return _dump({"ok": False, "error_code": "MARKDOWN_TOO_LARGE"})
+
+    ext = os.path.splitext(target)[1].lower()
+    if ext not in (".md", ".zip"):
+        return _dump({"ok": False, "error_code": "UNSUPPORTED_OUTPUT"})
+
+    temp_path = None
+    try:
+        fd, temp_path = tempfile.mkstemp(
+            prefix=".domark-edit-", suffix=ext, dir=os.path.dirname(target)
+        )
+        os.close(fd)
+        if ext == ".md":
+            with open(temp_path, "wb") as output:
+                output.write(encoded)
+                output.flush()
+                os.fsync(output.fileno())
+        else:
+            with zipfile.ZipFile(target, "r") as source:
+                markdown_names = sorted(
+                    name for name in source.namelist()
+                    if name.lower().endswith(".md")
+                )
+                if not markdown_names:
+                    return _dump({"ok": False, "error_code": "MARKDOWN_NOT_FOUND"})
+                markdown_name = markdown_names[0]
+                with zipfile.ZipFile(temp_path, "w") as output:
+                    output.comment = source.comment
+                    for info in source.infolist():
+                        if info.filename == markdown_name:
+                            output.writestr(info, encoded)
+                        else:
+                            output_info = copy.copy(info)
+                            with source.open(info, "r") as entry_in:
+                                with output.open(output_info, "w") as entry_out:
+                                    shutil.copyfileobj(entry_in, entry_out)
+            with open(temp_path, "rb") as output:
+                os.fsync(output.fileno())
+
+        os.replace(temp_path, target)
+        temp_path = None
+        return _dump({"ok": True})
+    except zipfile.BadZipFile:
+        return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
+    except OSError:
+        return _dump({"ok": False, "error_code": "SAVE_FAILED"})
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
 
 
 def _read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):

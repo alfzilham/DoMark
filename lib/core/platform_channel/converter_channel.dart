@@ -50,6 +50,7 @@ class ConverterChannel {
   static const String mExtractImage = 'spikeExtractImage';
   static const String mConvert = 'convertDocument';
   static const String mReadResultMarkdown = 'readResultMarkdown';
+  static const String mSaveResultMarkdown = 'saveResultMarkdown';
   static const String mReadResultAsset = 'readResultAsset';
   static const String mResumeParse = 'resumeParse';
   static const String mListCheckpoints = 'listCheckpoints';
@@ -205,6 +206,38 @@ class ConverterChannel {
       return const ResultAssetChannelBroken('method tidak terdaftar');
     } on PlatformException catch (e) {
       return ResultAssetChannelBroken('PlatformException: ${e.code}');
+    }
+  }
+
+  /// Simpan perubahan Markdown ke file hasil yang sama secara native.
+  static Future<SaveMarkdownResult> saveResultMarkdown(
+    String path,
+    String markdown,
+  ) async {
+    try {
+      final payload = await _channel.invokeMethod<String>(
+        mSaveResultMarkdown,
+        {'path': path, 'markdown': markdown},
+      );
+      if (payload == null || payload.isEmpty) {
+        return const SaveMarkdownChannelBroken('payload kosong dari native');
+      }
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) {
+        return SaveMarkdownChannelBroken(
+          'bentuk JSON tidak dikenal: ${decoded.runtimeType}',
+        );
+      }
+      if (decoded['ok'] == true) return const SaveMarkdownSaved();
+      return SaveMarkdownUnavailable(
+        decoded['error_code']?.toString() ?? 'UNKNOWN',
+      );
+    } on MissingPluginException {
+      return const SaveMarkdownChannelBroken('method tidak terdaftar');
+    } on PlatformException catch (e) {
+      return SaveMarkdownChannelBroken('PlatformException: ${e.code}');
+    } on FormatException catch (e) {
+      return SaveMarkdownChannelBroken('balas native bukan JSON: ${e.message}');
     }
   }
 
@@ -375,6 +408,38 @@ class ConverterChannel {
 
 sealed class ResultAssetLoad {
   const ResultAssetLoad();
+}
+
+sealed class SaveMarkdownResult {
+  const SaveMarkdownResult();
+}
+
+final class SaveMarkdownSaved extends SaveMarkdownResult {
+  const SaveMarkdownSaved();
+}
+
+final class SaveMarkdownUnavailable extends SaveMarkdownResult {
+  const SaveMarkdownUnavailable(this.code);
+
+  final String code;
+
+  String get message => switch (code) {
+    'FILE_NOT_FOUND' => 'File hasil sudah tidak ada di perangkat.',
+    'OUTSIDE_STORAGE' => 'File hasil berada di luar penyimpanan aplikasi.',
+    'UNSUPPORTED_OUTPUT' => 'Format file hasil ini belum didukung editor.',
+    'MARKDOWN_NOT_FOUND' => 'Arsip hasil tidak berisi file Markdown.',
+    'MARKDOWN_TOO_LARGE' => 'Markdown terlalu besar untuk disimpan.',
+    'CORRUPT_OUTPUT' => 'Arsip hasil rusak dan tidak dapat diperbarui.',
+    _ => 'Perubahan belum berhasil disimpan. Coba lagi.',
+  };
+}
+
+final class SaveMarkdownChannelBroken extends SaveMarkdownResult {
+  const SaveMarkdownChannelBroken(this.detail);
+
+  final String detail;
+
+  String get message => 'Penyimpanan belum siap. Coba lagi sebentar.';
 }
 
 final class ResultAssetLoaded extends ResultAssetLoad {

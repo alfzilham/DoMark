@@ -559,6 +559,13 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
+  /// Sinkronkan jumlah karakter riwayat setelah Markdown diedit user.
+  Future<int> updateEditedCharacterCount(String outputPath, int count) {
+    return (update(conversionHistory)
+          ..where((t) => t.outputPath.equals(outputPath)))
+        .write(ConversionHistoryCompanion(characterCount: Value(count)));
+  }
+
   Future<int> deleteConversion(int id) {
     return (delete(conversionHistory)..where((t) => t.id.equals(id))).go();
   }

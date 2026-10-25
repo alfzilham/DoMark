@@ -13,6 +13,7 @@ import '../../../features/subscription/application/premium_access_provider.dart'
 import '../../../features/subscription/presentation/subscription_page.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../editor/presentation/markdown_editor_page.dart';
 
 enum _PreviewMode { rendered, raw }
 
@@ -58,11 +59,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
             message = load.message;
             canRetry = load.canRetry;
           }
-          return _unavailablePage(
-            context,
-            message,
-            canRetry,
-          );
+          return _unavailablePage(context, message, canRetry);
         }
         if (load.isEmpty) {
           return _unavailablePage(
@@ -94,9 +91,9 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
             onPressed: () => _share(context),
           ),
           IconButton(
-            tooltip: 'Editor akan tersedia pada langkah berikutnya',
+            tooltip: 'Edit Markdown',
             icon: const Icon(LucideIcons.pencilLine),
-            onPressed: null,
+            onPressed: () => _edit(context),
           ),
         ],
       ),
@@ -156,7 +153,11 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.lockKeyhole, color: colors.premium, size: 32),
+                  Icon(
+                    LucideIcons.lockKeyhole,
+                    color: colors.premium,
+                    size: 32,
+                  ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     'Preview tersedia di paket Premium.',
@@ -212,9 +213,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   message,
-                  style: AppTypography.body.copyWith(
-                    color: colors.textPrimary,
-                  ),
+                  style: AppTypography.body.copyWith(color: colors.textPrimary),
                 ),
                 if (canRetry) ...[
                   const SizedBox(height: AppSpacing.md),
@@ -246,7 +245,21 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
     final messenger = ScaffoldMessenger.of(context);
     final result = await OutputStoreChannel.shareFile(widget.outputPath);
     final message = result.message;
-    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (message != null)
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _edit(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => MarkdownEditorPage(outputPath: widget.outputPath),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _markdown = _load();
+      _assetLoads.clear();
+    });
   }
 }
 
