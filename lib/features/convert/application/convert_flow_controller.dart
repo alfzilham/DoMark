@@ -35,6 +35,7 @@ import '../../../core/providers.dart';
 import 'checkpoint_service.dart';
 import 'conversion_controller.dart';
 import 'quota_guard.dart';
+import '../../subscription/application/premium_access_provider.dart';
 
 /// Tahap alur yang dilihat UI.
 enum FlowStage {
@@ -78,6 +79,9 @@ class ConvertFlowState {
     this.conversion,
     this.message,
     this.historyId,
+    this.documents = const [],
+    this.batchResults = const [],
+    this.batchIndex,
   });
 
   final FlowStage stage;
@@ -97,6 +101,17 @@ class ConvertFlowState {
   /// Id entry Riwayat, kalau sudah tersimpan.
   final int? historyId;
 
+  /// Dokumen terpilih untuk proses batch Premium.
+  final List<ImportedDocument> documents;
+
+  /// Hasil setiap dokumen setelah proses batch selesai.
+  final List<BatchDocumentResult> batchResults;
+
+  /// Indeks dokumen yang sedang diproses.
+  final int? batchIndex;
+
+  bool get isBatch => documents.length > 1;
+
   bool get isBusy =>
       stage == FlowStage.validating || stage == FlowStage.converting;
 
@@ -106,8 +121,11 @@ class ConvertFlowState {
   /// tombol yang terlihat grey beserta alasannya.
   bool get canConvert =>
       stage == FlowStage.confirming &&
-      document != null &&
-      quota?.allowed == true;
+      (isBatch
+          ? documents.isNotEmpty &&
+                batchResults.length == documents.length &&
+                batchResults.any((item) => item.message == null)
+          : document != null && quota?.allowed == true);
 
   ConvertFlowState copyWith({
     FlowStage? stage,
@@ -116,6 +134,9 @@ class ConvertFlowState {
     AsyncValue<ConversionState>? conversion,
     String? message,
     int? historyId,
+    List<ImportedDocument>? documents,
+    List<BatchDocumentResult>? batchResults,
+    int? batchIndex,
     bool clearMessage = false,
   }) {
     return ConvertFlowState(
@@ -125,14 +146,31 @@ class ConvertFlowState {
       conversion: conversion ?? this.conversion,
       message: clearMessage ? null : (message ?? this.message),
       historyId: historyId ?? this.historyId,
+      documents: documents ?? this.documents,
+      batchResults: batchResults ?? this.batchResults,
+      batchIndex: batchIndex ?? this.batchIndex,
     );
   }
 }
 
+class BatchDocumentResult {
+  const BatchDocumentResult({
+    required this.document,
+    required this.success,
+    this.message,
+    this.outputPath,
+  });
+
+  final ImportedDocument document;
+  final bool success;
+  final String? message;
+  final String? outputPath;
+}
+
 final convertFlowProvider =
     NotifierProvider<ConvertFlowController, ConvertFlowState>(
-  ConvertFlowController.new,
-);
+      ConvertFlowController.new,
+    );
 
 class ConvertFlowController extends Notifier<ConvertFlowState> {
   @override
@@ -146,10 +184,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     state = const ConvertFlowState();
     try {
       final doc = await DocumentImporterChannel.pickAndCopy();
-      state = ConvertFlowState(
-        stage: FlowStage.confirming,
-        document: doc,
-      );
+      state = ConvertFlowState(stage: FlowStage.confirming, document: doc);
       await revalidate();
     } on ImportFailure catch (e) {
       if (e.isCancellation) {
@@ -157,6 +192,64 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         return;
       }
       state = ConvertFlowState(message: e.userMessage);
+    }
+  }
+
+  /// Impor batch hanya setelah memeriksa entitlement Premium.
+  Future<void> pickBatch() async {
+    state = const ConvertFlowState();
+    if (!ref.read(premiumAccessProvider)) {
+      state = const ConvertFlowState(
+        message: 'Konversi beberapa file tersedia di paket Premium.',
+      );
+      return;
+    }
+    var imported = <ImportedDocument>[];
+    try {
+      final docs = imported =
+          await DocumentImporterChannel.pickAndCopyMultiple();
+      if (docs.length < 2) {
+        state = const ConvertFlowState(
+          message: 'Pilih minimal dua file untuk konversi batch.',
+        );
+        for (final doc in docs) {
+          await _dropImportCopy(doc.path);
+        }
+        return;
+      }
+      final db = await ref.read(databaseProvider.future);
+      final guard = QuotaGuard(db);
+      final results = <BatchDocumentResult>[];
+      for (final doc in docs) {
+        final check = await guard.check(
+          fileSizeBytes: doc.copiedBytes,
+          format: doc.format,
+          premium: true,
+          multipleFiles: true,
+        );
+        results.add(
+          BatchDocumentResult(
+            document: doc,
+            success: false,
+            message: check.allowed ? null : check.message,
+          ),
+        );
+      }
+      state = ConvertFlowState(
+        stage: FlowStage.confirming,
+        document: docs.first,
+        documents: docs,
+        batchResults: results,
+      );
+    } on ImportFailure catch (e) {
+      if (!e.isCancellation) {
+        state = ConvertFlowState(message: e.userMessage);
+      }
+    } catch (e) {
+      for (final doc in imported) {
+        await _dropImportCopy(doc.path);
+      }
+      state = ConvertFlowState(message: 'Tidak bisa memeriksa file: $e');
     }
   }
 
@@ -235,8 +328,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
 
     final controller = ref.read(conversionControllerProvider.notifier);
-    await controller.resume(path, checkpointId,
-        displayName: displayName ?? '');
+    await controller.resume(path, checkpointId, displayName: displayName ?? '');
 
     final result = ref.read(conversionControllerProvider);
     if (result.hasError) {
@@ -284,8 +376,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     final historyId = await _saveHistory(
       synthetic,
       converted,
-      fallbackSourceSize:
-          sourceSize > 0 ? sourceSize : _fileSizeOf(path),
+      fallbackSourceSize: sourceSize > 0 ? sourceSize : _fileSizeOf(path),
     );
     state = state.copyWith(
       stage: FlowStage.done,
@@ -318,14 +409,12 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
   }
 
   Future<bool> convert() async {
+    if (state.isBatch) return convertBatch();
     final doc = state.document;
     if (doc == null || !state.canConvert) return false;
 
     final controller = ref.read(conversionControllerProvider.notifier);
-    state = state.copyWith(
-      stage: FlowStage.converting,
-      clearMessage: true,
-    );
+    state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
 
     await controller.start(doc.path, displayName: doc.displayName);
 
@@ -409,6 +498,80 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     await _dropImportCopy(doc.path);
 
     return true;
+  }
+
+  /// Konversi batch secara berurutan dan simpan hasil tiap dokumen sendiri.
+  Future<bool> convertBatch() async {
+    if (!state.isBatch || !state.canConvert) return false;
+    if (!ref.read(premiumAccessProvider)) {
+      state = state.copyWith(
+        stage: FlowStage.failed,
+        message: 'Akses Premium tidak tersedia untuk proses ini.',
+      );
+      return false;
+    }
+
+    var results = List<BatchDocumentResult>.of(state.batchResults);
+    state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
+    final controller = ref.read(conversionControllerProvider.notifier);
+    var succeeded = 0;
+
+    for (var index = 0; index < state.documents.length; index++) {
+      final item = results[index];
+      if (item.message != null) continue;
+      final doc = item.document;
+      state = state.copyWith(batchIndex: index, document: doc);
+
+      await controller.start(doc.path, displayName: doc.displayName);
+      final result = ref.read(conversionControllerProvider);
+      if (result.hasError) {
+        results[index] = BatchDocumentResult(
+          document: doc,
+          success: false,
+          message: result.userMessage ?? 'Konversi gagal.',
+        );
+        state = state.copyWith(conversion: result, batchResults: results);
+        continue;
+      }
+
+      final converted = result.asData?.value;
+      if (converted == null || converted.markdown == null) {
+        results[index] = BatchDocumentResult(
+          document: doc,
+          success: false,
+          message: 'Hasil konversi tidak terbaca.',
+        );
+        state = state.copyWith(conversion: result, batchResults: results);
+        continue;
+      }
+
+      await _dropCheckpoint();
+      final historyId = await _saveHistory(doc, converted);
+      results[index] = BatchDocumentResult(
+        document: doc,
+        success: true,
+        message: historyId == null
+            ? 'Hasil siap, tetapi gagal masuk Riwayat.'
+            : null,
+        outputPath: converted.outputPath,
+      );
+      succeeded++;
+      state = state.copyWith(
+        conversion: result,
+        batchResults: results,
+        historyId: historyId,
+      );
+      unawaited(_notifyFinished(doc));
+      await _dropImportCopy(doc.path);
+    }
+
+    final completed = results.where((item) => item.success).length;
+    state = state.copyWith(
+      stage: completed > 0 ? FlowStage.done : FlowStage.failed,
+      batchResults: results,
+      message: '$completed dari ${results.length} file berhasil dikonversi.',
+    );
+    return succeeded > 0;
   }
 
   /// Kirim notifikasi lokal "konversi selesai".
@@ -505,7 +668,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
 /// Sengaja TIDAK di-cache di Dart: `DocumentImporter` sudah cache di Kotlin
 /// dengan key yang invalidated saat file berubah. Cache kedua hanya
 /// menambah tempat yang bisa tidak sinkron.
-final documentThumbnailProvider =
-    FutureProvider.autoDispose.family<DocumentThumbnail, String>(
-  (ref, path) => DocumentImporterChannel.firstPageThumbnail(path),
-);
+final documentThumbnailProvider = FutureProvider.autoDispose
+    .family<DocumentThumbnail, String>(
+      (ref, path) => DocumentImporterChannel.firstPageThumbnail(path),
+    );
