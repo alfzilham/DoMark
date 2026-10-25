@@ -725,22 +725,14 @@ def merge_result_markdown(paths, source_names, title, include_toc):
 
     sections = []
     toc = []
-    used_slugs = set()
     for index, source in enumerate(sources, start=1):
         source_title = re.sub(
             r"\s+", " ", os.path.splitext(source["name"])[0]
         ).strip() or "Dokumen %d" % index
-        slug_base = re.sub(r"[^\w -]", "", source_title.lower(), flags=re.UNICODE)
-        slug_base = re.sub(r"\s+", "-", slug_base).strip("-") or "dokumen-%d" % index
-        slug = slug_base
-        suffix = 1
-        while slug in used_slugs:
-            slug = "%s-%d" % (slug_base, suffix)
-            suffix += 1
-        used_slugs.add(slug)
-        toc.append("- [%s](#%s)" % (escape_md(source_title), slug))
+        toc.append("- [%s](#dokumen-%d)" % (escape_md(source_title), index))
         sections.append(
-            "## %s\n\n%s" % (escape_md(source_title), source["markdown"].strip())
+            "## Dokumen %d\n\n**Sumber: %s**\n\n%s"
+            % (index, escape_md(source_title), source["markdown"].strip())
         )
 
     parts = ["# %s" % escape_md(safe_title)]
