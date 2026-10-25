@@ -7,7 +7,7 @@ menjadi Markdown **sepenuhnya di perangkat**. Tidak ada server, tidak ada
 upload, tidak ada token AI yang terpakai untuk memproses dokumen.
 
 Kalau kamu pernah mengetik ulang isi makalah atau laporan ke ChatGPT hanya
-supaya bisa di-paste sebagai Markdown, DoMark melakukan langkah itu untukmu —
+supaya bisa di-paste sebagai Markdown, DoMark melakukan langkah itu untukmu,
 dari HP, secara offline.
 
 ---
@@ -20,12 +20,16 @@ dari HP, secara offline.
 | 1    | Fondasi project: tema, database terenkripsi, komponen dasar | ✅ Selesai                                     |
 | 2    | Engine konversi 4 format + layer validasi                   | ✅ Selesai                                     |
 | 3    | UI Onboarding & Navigasi Dasar                              | 🔄 Code selesai, verifikasi on-device berjalan |
-| 4    | Fitur Home/Convert, Preview, Riwayat (Free Tier)            | ⏳ Belum mulai                                 |
-| 5    | Premium: Play Billing, Editor, Gabung File                  | ⏳ Belum mulai                                 |
-| 6    | Aksesibilitas, QA akhir, rilis                              | ⏳ Belum mulai                                 |
+| 4    | Home/Convert, Preview, dan Riwayat                          | ✅ Implementasi selesai; akses Premium terkunci |
+| 5    | Billing dan fitur Premium                                   | 🔄 Gabung File diimplementasikan; Billing ditunda |
+| 6    | Aksesibilitas dan QA akhir                                  | ⏳ Belum dimulai                               |
+
+Google Play Billing ditunda sampai akun Play Console dan biaya pendaftaran
+tersedia. Selama itu, akses Premium tetap terkunci. Fase 5 masih mencakup
+multi-file convert dan penyelesaian fitur premium lainnya.
 
 Sumber kebenaran untuk status ini adalah
-[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) — checklist di
+[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): checklist di
 sana yang menentukan apa yang benar-benar selesai.
 
 ---
