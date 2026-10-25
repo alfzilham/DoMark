@@ -15,7 +15,7 @@ class HistoryMergeController {
   HistoryMergeController(this._ref);
 
   final Ref _ref;
-  const _validator = ConversionValidator();
+  final ConversionValidator _validator = const ConversionValidator();
 
   Future<HistoryMergeOutcome> merge({
     required List<ConversionHistoryEntry> entries,
