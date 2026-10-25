@@ -141,10 +141,9 @@ class ConverterChannel {
       return const MarkdownUnavailable(MarkdownReasons.fileNotFound);
     }
     try {
-      final payload = await _channel.invokeMethod<String>(
-        mReadResultMarkdown,
-        {'path': path},
-      );
+      final payload = await _channel.invokeMethod<String>(mReadResultMarkdown, {
+        'path': path,
+      });
       if (payload == null || payload.isEmpty) {
         // Native menjawab tanpa isi. Ini bukan "file kosong" - ini native
         // yang tidak menjawab, dan layak dilaporkan sebagai channel
@@ -153,8 +152,10 @@ class ConverterChannel {
       }
       final Object? decoded = jsonDecode(payload);
       if (decoded is! Map) {
-        return MarkdownChannelBroken('bentuk JSON tidak dikenal: '
-            '${decoded.runtimeType}');
+        return MarkdownChannelBroken(
+          'bentuk JSON tidak dikenal: '
+          '${decoded.runtimeType}',
+        );
       }
       if (decoded['ok'] != true) {
         final reason = decoded['error_code']?.toString() ?? '';
@@ -164,9 +165,8 @@ class ConverterChannel {
       }
       return MarkdownLoaded(
         markdown: decoded['markdown']?.toString() ?? '',
-        assets: (decoded['assets'] as List?)
-                ?.map((e) => e.toString())
-                .toList() ??
+        assets:
+            (decoded['assets'] as List?)?.map((e) => e.toString()).toList() ??
             const <String>[],
       );
     } on MissingPluginException {
@@ -215,10 +215,10 @@ class ConverterChannel {
     String markdown,
   ) async {
     try {
-      final payload = await _channel.invokeMethod<String>(
-        mSaveResultMarkdown,
-        {'path': path, 'markdown': markdown},
-      );
+      final payload = await _channel.invokeMethod<String>(mSaveResultMarkdown, {
+        'path': path,
+        'markdown': markdown,
+      });
       if (payload == null || payload.isEmpty) {
         return const SaveMarkdownChannelBroken('payload kosong dari native');
       }
@@ -311,7 +311,8 @@ class ConverterChannel {
       if (json == null || json.isEmpty) return const ResumeSupport.unknown();
       final decoded = jsonDecode(json);
       if (decoded is! Map) return const ResumeSupport.unknown();
-      final formats = (decoded['formats'] as List?)
+      final formats =
+          (decoded['formats'] as List?)
               ?.map((e) => e.toString().toLowerCase())
               .toSet() ??
           const <String>{};
@@ -424,12 +425,12 @@ final class SaveMarkdownUnavailable extends SaveMarkdownResult {
   final String code;
 
   String get message => switch (code) {
-    'FILE_NOT_FOUND' => 'File hasil sudah tidak ada di perangkat.',
-    'OUTSIDE_STORAGE' => 'File hasil berada di luar penyimpanan aplikasi.',
-    'UNSUPPORTED_OUTPUT' => 'Format file hasil ini belum didukung editor.',
-    'MARKDOWN_NOT_FOUND' => 'Arsip hasil tidak berisi file Markdown.',
-    'MARKDOWN_TOO_LARGE' => 'Markdown terlalu besar untuk disimpan.',
-    'CORRUPT_OUTPUT' => 'Arsip hasil rusak dan tidak dapat diperbarui.',
+    'file_missing' => 'File hasil sudah tidak ada di perangkat.',
+    'outside_files_dir' => 'File hasil berada di luar penyimpanan aplikasi.',
+    'unsupported_output' => 'Format file hasil ini belum didukung editor.',
+    'markdown_not_found' => 'Arsip hasil tidak berisi file Markdown.',
+    'markdown_too_large' => 'Markdown terlalu besar untuk disimpan.',
+    'corrupt_output' => 'Arsip hasil rusak dan tidak dapat diperbarui.',
     _ => 'Perubahan belum berhasil disimpan. Coba lagi.',
   };
 }
@@ -515,34 +516,35 @@ final class MarkdownUnavailable extends MarkdownLoad {
   /// dicoba ulang, sedangkan arsip rusak mungkin terbaca di percobaan
   /// berikutnya.
   String get message => switch (reason) {
-        MarkdownReasons.fileNotFound =>
-          'File hasilnya sudah tidak ada di HP ini. '
-              'Coba convert ulang dokumennya.',
-        MarkdownReasons.outsideStorage =>
-          'File hasil ini berada di luar penyimpanan aplikasi, jadi '
-              'aplikasi tidak bisa membacanya. Coba convert ulang '
-              'dokumennya.',
-        MarkdownReasons.markdownTooLarge =>
-          'Isi markdown-nya terlalu besar untuk ditampilkan di sini. '
-              'Bagikan file .zip-nya sebagai gantinya.',
-        MarkdownReasons.unsupportedOutput =>
-          'Jenis file hasil ini belum bisa dibaca di aplikasi. '
-              'Bagikan file-nya langsung sebagai gantinya.',
-        MarkdownReasons.markdownNotFound =>
-          'Arsip hasilnya tidak berisi file Markdown, jadi tidak ada teks '
-              'yang bisa disalin. Bagikan file .zip-nya sebagai gantinya.',
-        MarkdownReasons.corruptOutput =>
-          'Arsip hasilnya rusak atau tidak terbaca. '
-              'Coba convert ulang dokumennya.',
-        MarkdownReasons.noPath =>
-          'Lokasi file hasilnya tidak diketahui, jadi isinya tidak '
-              'bisa dibuka. Coba convert ulang dokumennya.',
-        MarkdownReasons.unknown =>
-          'File hasilnya bermasalah dan penyebabnya belum dikenali. '
-              'Coba muat ulang, atau bagikan file-nya sebagai gantinya.',
-        _ => 'File hasilnya bermasalah. Bagikan file-nya sebagai '
-            'gantinya.',
-      };
+    MarkdownReasons.fileNotFound =>
+      'File hasilnya sudah tidak ada di HP ini. '
+          'Coba convert ulang dokumennya.',
+    MarkdownReasons.outsideStorage =>
+      'File hasil ini berada di luar penyimpanan aplikasi, jadi '
+          'aplikasi tidak bisa membacanya. Coba convert ulang '
+          'dokumennya.',
+    MarkdownReasons.markdownTooLarge =>
+      'Isi markdown-nya terlalu besar untuk ditampilkan di sini. '
+          'Bagikan file .zip-nya sebagai gantinya.',
+    MarkdownReasons.unsupportedOutput =>
+      'Jenis file hasil ini belum bisa dibaca di aplikasi. '
+          'Bagikan file-nya langsung sebagai gantinya.',
+    MarkdownReasons.markdownNotFound =>
+      'Arsip hasilnya tidak berisi file Markdown, jadi tidak ada teks '
+          'yang bisa disalin. Bagikan file .zip-nya sebagai gantinya.',
+    MarkdownReasons.corruptOutput =>
+      'Arsip hasilnya rusak atau tidak terbaca. '
+          'Coba convert ulang dokumennya.',
+    MarkdownReasons.noPath =>
+      'Lokasi file hasilnya tidak diketahui, jadi isinya tidak '
+          'bisa dibuka. Coba convert ulang dokumennya.',
+    MarkdownReasons.unknown =>
+      'File hasilnya bermasalah dan penyebabnya belum dikenali. '
+          'Coba muat ulang, atau bagikan file-nya sebagai gantinya.',
+    _ =>
+      'File hasilnya bermasalah. Bagikan file-nya sebagai '
+          'gantinya.',
+  };
 
   /// Apakah mencoba lagi masuk akal.
   ///
@@ -624,12 +626,8 @@ abstract final class MarkdownReasons {
   /// Semua kode nyata yang dipahami Dart: yang bisa diucapkan native
   /// ditambah [noPath] yang Dicek Dart sendiri. [unknown] sengaja TIDAK
   /// ada - dia sentinel, bukan kode.
-  static const List<String> all = [
-    ...nativeOwned,
-    noPath,
-  ];
+  static const List<String> all = [...nativeOwned, noPath];
 }
-
 
 // ============================================================ tipe resume
 
@@ -646,9 +644,9 @@ class ResumeSupport {
   });
 
   const ResumeSupport.unknown()
-      : formats = const <String>{},
-        minWorkMs = 0,
-        unknown = true;
+    : formats = const <String>{},
+      minWorkMs = 0,
+      unknown = true;
 
   /// Format lowercase, misal `{'pdf'}`.
   final Set<String> formats;

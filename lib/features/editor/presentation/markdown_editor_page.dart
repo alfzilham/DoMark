@@ -72,6 +72,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     _observedText = _controller.text;
     setState(() {
       _dirty = true;
+      _allowPopAfterSave = false;
       _saveMessage = 'Perubahan belum disimpan';
     });
     _saveTimer?.cancel();
@@ -138,14 +139,14 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     if (_saveAgain) {
       _saveAgain = false;
       if (saved) {
-        _saveNow(showFeedback: showFeedback);
+        return _saveNow(showFeedback: showFeedback);
       } else {
         _saveTimer = Timer(const Duration(seconds: 2), () {
           _saveNow(showFeedback: false);
         });
       }
     }
-    return saved;
+    return saved && !_dirty;
   }
 
   Future<void> _handleBack(bool didPop) async {
@@ -175,16 +176,44 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     final replacement = '$before$content$after';
     _controller.value = TextEditingValue(
       text: text.replaceRange(start, end, replacement),
-      selection: TextSelection.collapsed(
-        offset: start + before.length + content.length,
+      selection: selected.isEmpty
+          ? TextSelection(
+              baseOffset: start + before.length,
+              extentOffset: start + before.length + content.length,
+            )
+          : TextSelection.collapsed(offset: start + replacement.length),
+    );
+  }
+
+  void _insertLink() {
+    final selection = _controller.selection;
+    final text = _controller.text;
+    final start = selection.isValid ? selection.start : text.length;
+    final end = selection.isValid ? selection.end : text.length;
+    final selected = text.substring(start, end);
+    if (selected.isEmpty) {
+      const label = 'teks tautan';
+      final replacement = '[$label](url)';
+      _controller.value = TextEditingValue(
+        text: text.replaceRange(start, end, replacement),
+        selection: TextSelection(
+          baseOffset: start + 1,
+          extentOffset: start + 1 + label.length,
+        ),
+      );
+      return;
+    }
+
+    const suffix = '](url)';
+    final replacement = '[$selected$suffix';
+    final urlStart = start + selected.length + 3;
+    _controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, replacement),
+      selection: TextSelection(
+        baseOffset: urlStart,
+        extentOffset: urlStart + 3,
       ),
     );
-    if (selected.isEmpty) {
-      _controller.selection = TextSelection(
-        baseOffset: start + before.length,
-        extentOffset: start + before.length + content.length,
-      );
-    }
   }
 
   void _insertHeading() {
@@ -299,7 +328,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
                   onItalic: () => _wrapSelection('*', '*', 'miring'),
                   onHeading: _insertHeading,
                   onTable: _insertTable,
-                  onLink: () => _wrapSelection('[', '](url)', 'teks tautan'),
+                  onLink: _insertLink,
                 ),
               ),
             ],
