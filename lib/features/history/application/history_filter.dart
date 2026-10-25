@@ -32,7 +32,8 @@ enum HistoryFormat {
   docx('docx', 'DOCX'),
   pptx('pptx', 'PPTX'),
   xlsx('xlsx', 'XLSX'),
-  pdf('pdf', 'PDF');
+  pdf('pdf', 'PDF'),
+  merge('merge', 'Gabungan');
 
   const HistoryFormat(this.storageValue, this.label);
 
@@ -45,7 +46,7 @@ enum HistoryFormat {
   /// Cocokkan nilai dari database dengan aman terhadap huruf besar/kecil.
   ///
   /// Database menyimpan nilai yang ditulis importer, dan penulisan itu
-    /// bisa saja berubah format someday. Perbandingan dilakukan longgar
+  /// bisa saja berubah format someday. Perbandingan dilakukan longgar
   /// tidak ikut gagal kalau sisi penulisan berubah - filter yang diam-diam
   /// tidak punya hasil lebih buruk daripada tidak ada.
   static HistoryFormat? fromStorage(String value) {
@@ -133,11 +134,7 @@ class HistoryFilter {
     if (!isActive) return entries;
 
     final nowLocal = (now ?? DateTime.now()).toLocal();
-    final todayStart = DateTime(
-      nowLocal.year,
-      nowLocal.month,
-      nowLocal.day,
-    );
+    final todayStart = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
     final needle = query.trim().toLowerCase();
 
     DateTime? floor;
@@ -155,20 +152,22 @@ class HistoryFilter {
         floor = todayStart.subtract(const Duration(days: 30 - 1));
     }
 
-    return entries.where((e) {
-      if (needle.isNotEmpty &&
-          !e.sourceFileName.toLowerCase().contains(needle)) {
-        return false;
-      }
-      if (format != null &&
-          HistoryFormat.fromStorage(e.sourceFormat) != format) {
-        return false;
-      }
-      if (floor != null && e.createdAt.toLocal().isBefore(floor)) {
-        return false;
-      }
-      return true;
-    }).toList(growable: false);
+    return entries
+        .where((e) {
+          if (needle.isNotEmpty &&
+              !e.sourceFileName.toLowerCase().contains(needle)) {
+            return false;
+          }
+          if (format != null &&
+              HistoryFormat.fromStorage(e.sourceFormat) != format) {
+            return false;
+          }
+          if (floor != null && e.createdAt.toLocal().isBefore(floor)) {
+            return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
   }
 
   @override
