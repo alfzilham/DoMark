@@ -121,7 +121,6 @@ class ConvertPage extends ConsumerWidget {
     );
   }
 
-
   /// Buka picker, lalu navigasi ke halaman konfirmasi.
   ///
   /// Navigasi dilakukan SETELAH picker selesai, bukan sebelum. Kalau
@@ -171,10 +170,10 @@ class ConvertPage extends ConsumerWidget {
     await ref.read(convertFlowProvider.notifier).pickBatch();
     if (!context.mounted) return;
     final flow = ref.read(convertFlowProvider);
-    if (!flow.isBatch || flow.stage != FlowStage.confirming) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
-    );
+    if (flow.stage != FlowStage.confirming) return;
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()));
   }
 
   /// Label role untuk sapaan di Home.
@@ -225,9 +224,9 @@ void _listenForHomeResumeResult(BuildContext context, WidgetRef ref) {
     // kembali ke Home dan menemukan kartu yang menunjuk ke payload yang
     // sudah dibuang - persis kondisi yatim yang ditemukan di device.
     ref.invalidate(resumableJobsProvider);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()));
   });
 }
 
@@ -294,12 +293,13 @@ class _HomeHeader extends StatelessWidget {
 class _FormatGrid extends StatelessWidget {
   const _FormatGrid();
 
-  static const List<(String, String, String)> _items = <(String, String, String)>[
-    ('DOCX', 'Dokumen kata', 'Heading, bold, tabel, gambar'),
-    ('PPTX', 'Presentasi', 'Per slide, plus gambar'),
-    ('XLSX', 'Spreadsheet', 'Tabel per sheet'),
-    ('PDF', 'Dokumen PDF', 'Outline atau heuristik font'),
-  ];
+  static const List<(String, String, String)> _items =
+      <(String, String, String)>[
+        ('DOCX', 'Dokumen kata', 'Heading, bold, tabel, gambar'),
+        ('PPTX', 'Presentasi', 'Per slide, plus gambar'),
+        ('XLSX', 'Spreadsheet', 'Tabel per sheet'),
+        ('PDF', 'Dokumen PDF', 'Outline atau heuristik font'),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -374,8 +374,7 @@ class _RecentHistorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(recentHistoryPreviewProvider);
-    final entries =
-        async.asData?.value ?? const <ConversionHistoryEntry>[];
+    final entries = async.asData?.value ?? const <ConversionHistoryEntry>[];
     if (entries.isEmpty) return const SizedBox.shrink();
 
     return Column(
