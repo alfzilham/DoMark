@@ -139,6 +139,9 @@ class QuotaCheck {
       'file_too_large' =>
         'File terlalu besar untuk paket gratis. Ukuran maksimum satu file '
             'adalah ${kFreeMaxFileBytes ~/ (1024 * 1024)} MB.',
+      'premium_file_too_large' =>
+        'File terlalu besar untuk paket Premium. Ukuran maksimum satu file '
+            'adalah ${kPremiumMaxFileBytes ~/ (1024 * 1024)} MB.',
       'unsupported_format' =>
         'Format file ini belum didukung. Paket gratis mendukung .docx, '
             '.pptx, .xlsx, dan .pdf.',
@@ -166,6 +169,9 @@ const int kFreeDailyLimit = 2;
 
 /// Maksimal ukuran file untuk paket gratis, dari SPEC.md section 4.
 const int kFreeMaxFileBytes = 10 * 1024 * 1024;
+
+/// Maksimal ukuran file paket Premium, dari SPEC.md section 4.
+const int kPremiumMaxFileBytes = 50 * 1024 * 1024;
 
 /// Format yang didukung, untuk pesan penolakan.
 const Set<String> kSupportedFormats = {'docx', 'pptx', 'xlsx', 'pdf'};
@@ -271,6 +277,15 @@ class QuotaGuard {
           anomaly: anomaly,
         );
       }
+    } else if (fileSizeBytes > kPremiumMaxFileBytes) {
+      return QuotaCheck(
+        allowed: false,
+        usedToday: 0,
+        dailyLimit: kFreeDailyLimit,
+        premium: premium,
+        reason: 'premium_file_too_large',
+        anomaly: anomaly,
+      );
     }
 
     final now = clock.now().toUtc();
