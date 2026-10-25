@@ -111,6 +111,7 @@ class DocumentImporterChannel {
   static const MethodChannel _channel = MethodChannel(channelName);
 
   static const String mPickAndCopy = 'pickAndCopy';
+  static const String mPickAndCopyMultiple = 'pickAndCopyMultiple';
   static const String mFirstPageThumbnail = 'firstPageThumbnail';
 
   /// Buka picker sistem dan salin file yang dipilih ke internal storage.
@@ -135,6 +136,30 @@ class DocumentImporterChannel {
       throw const ImportFailure('EMPTY_REPLY', 'Native tidak mengirim hasil.');
     }
     return _parse(raw);
+  }
+
+  /// Buka picker multi-pilih dan salin semua dokumen ke internal storage.
+  static Future<List<ImportedDocument>> pickAndCopyMultiple() async {
+    final List<Object?>? raw;
+    try {
+      raw = await _channel.invokeListMethod<Object?>(mPickAndCopyMultiple);
+    } on PlatformException catch (e) {
+      throw ImportFailure(e.code, e.message ?? 'Gagal membuka file picker.');
+    } on MissingPluginException {
+      throw const ImportFailure(
+        'NO_PLUGIN',
+        'Channel impor file belum terdaftar di sisi native.',
+      );
+    }
+    if (raw == null || raw.isEmpty) {
+      throw const ImportFailure('EMPTY_REPLY', 'Native tidak mengirim hasil.');
+    }
+    return raw.map((item) {
+      if (item is! Map) {
+        throw const ImportFailure('INVALID_REPLY', 'Data impor tidak valid.');
+      }
+      return _parse(item.cast<Object?, Object?>());
+    }).toList(growable: false);
   }
 
   static ImportedDocument _parse(Map<Object?, Object?> raw) {
