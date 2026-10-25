@@ -366,6 +366,53 @@ def read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
     return _dump(_read_result_markdown(path, max_bytes))
 
 
+def read_result_asset(path, asset_name):
+    """Baca satu gambar lokal dari ZIP hasil tanpa mengubahnya ke base64.
+
+    Hasil berupa tuple `(bytes_or_none, error_code)`. Kotlin meneruskan byte
+    mentah melalui MethodChannel agar aset tidak membengkak akibat encoding
+    teks.
+    """
+    if not path or not os.path.isfile(path):
+        return None, "FILE_NOT_FOUND"
+
+    home = os.path.realpath(_home())
+    try:
+        target = os.path.realpath(path)
+    except OSError:
+        return None, "FILE_NOT_FOUND"
+    if target != home and not target.startswith(home + os.sep):
+        return None, "OUTSIDE_STORAGE"
+    if os.path.splitext(target)[1].lower() != ".zip":
+        return None, "UNSUPPORTED_OUTPUT"
+
+    if not isinstance(asset_name, str) or not asset_name:
+        return None, "INVALID_ASSET_PATH"
+    normalized = asset_name.replace("\\", "/")
+    parts = normalized.split("/")
+    if normalized.startswith("/") or any(part in (".", "..") for part in parts):
+        return None, "INVALID_ASSET_PATH"
+    basename = parts[-1]
+    if not basename:
+        return None, "INVALID_ASSET_PATH"
+
+    try:
+        with zipfile.ZipFile(target) as zf:
+            matches = [
+                name for name in zf.namelist()
+                if name.replace("\\", "/").rsplit("/", 1)[-1] == basename
+                and ("/assets/" in name.replace("\\", "/")
+                     or name.replace("\\", "/").startswith("assets/"))
+            ]
+            if len(matches) != 1:
+                return None, "ASSET_NOT_FOUND"
+            return zf.read(matches[0]), ""
+    except zipfile.BadZipFile:
+        return None, "CORRUPT_OUTPUT"
+    except OSError:
+        return None, "FILE_NOT_FOUND"
+
+
 def _read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
     """
     Logika membaca markdown. Mengembalikan dict, BUKAN JSON string:

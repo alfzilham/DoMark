@@ -30,6 +30,9 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/format_badge.dart';
+import '../../preview/presentation/preview_page.dart';
+import '../../subscription/application/premium_access_provider.dart';
+import '../../subscription/presentation/subscription_page.dart';
 import 'history_format.dart';
 
 class HistoryDetailPage extends ConsumerStatefulWidget {
@@ -91,6 +94,7 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
                 copied: _copied,
                 onCopy: (m) => _copy(m),
                 onShare: path.isEmpty ? null : () => _share(path),
+                onPreview: path.isEmpty ? null : () => _openPreview(path),
                 onRetryLoad: _load,
               ),
             ),
@@ -121,6 +125,17 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }
+  }
+
+  void _openPreview(String path) {
+    final hasPremiumAccess = ref.read(premiumAccessProvider);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => hasPremiumAccess
+            ? PreviewPage(outputPath: path)
+            : const SubscriptionPage(),
+      ),
+    );
   }
 }
 
@@ -256,6 +271,7 @@ class _Actions extends StatelessWidget {
     required this.copied,
     required this.onCopy,
     required this.onShare,
+    required this.onPreview,
     required this.onRetryLoad,
   });
 
@@ -266,6 +282,7 @@ class _Actions extends StatelessWidget {
   final bool copied;
   final void Function(String markdown) onCopy;
   final VoidCallback? onShare;
+  final VoidCallback? onPreview;
   final VoidCallback onRetryLoad;
 
   @override
@@ -332,6 +349,14 @@ class _Actions extends StatelessWidget {
               variant: AppButtonVariant.secondary,
               expand: true,
               onPressed: onShare,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: 'Buka Preview Premium',
+              icon: LucideIcons.eye,
+              variant: AppButtonVariant.premium,
+              expand: true,
+              onPressed: onPreview,
             ),
           ],
         ],

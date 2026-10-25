@@ -26,6 +26,9 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../convert/application/convert_flow_controller.dart';
 import '../../convert/application/conversion_controller.dart';
+import '../../preview/presentation/preview_page.dart';
+import '../../subscription/application/premium_access_provider.dart';
+import '../../subscription/presentation/subscription_page.dart';
 
 class ConvertResultPage extends ConsumerWidget {
   const ConvertResultPage({super.key});
@@ -336,6 +339,23 @@ class _Actions extends ConsumerWidget {
             variant: AppButtonVariant.secondary,
             expand: true,
             onPressed: () => _share(context, path),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: 'Buka Preview Premium',
+            icon: LucideIcons.eye,
+            variant: AppButtonVariant.premium,
+            expand: true,
+            onPressed: () {
+              final hasPremiumAccess = ref.read(premiumAccessProvider);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => hasPremiumAccess
+                      ? PreviewPage(outputPath: path)
+                      : const SubscriptionPage(),
+                ),
+              );
+            },
           ),
         ],
       ),

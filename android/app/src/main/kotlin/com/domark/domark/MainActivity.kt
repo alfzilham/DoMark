@@ -138,6 +138,29 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    "readResultAsset" -> {
+                        val assetName = call.argument<String>("assetName") ?: ""
+                        val api = Python.getInstance().getModule("domark.api")
+                        val values = api.callAttr(
+                            "read_result_asset",
+                            require(path),
+                            assetName,
+                        ).asList()
+                        val errorCode = values[1].toString()
+                        val bytes = values[0]
+                        val payload = if (bytes == null) {
+                            mapOf("bytes" to null, "errorCode" to errorCode)
+                        } else {
+                            mapOf(
+                                "bytes" to bytes.toJava(ByteArray::class.java),
+                                "errorCode" to errorCode,
+                            )
+                        }
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
                     "convertDocument" -> {
                         val imageMode = call.argument<String>("imageMode") ?: "obsidian"
                         val writeOutput = call.argument<Boolean>("writeOutput") ?: false

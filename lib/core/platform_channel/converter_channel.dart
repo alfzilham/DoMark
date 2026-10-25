@@ -50,6 +50,7 @@ class ConverterChannel {
   static const String mExtractImage = 'spikeExtractImage';
   static const String mConvert = 'convertDocument';
   static const String mReadResultMarkdown = 'readResultMarkdown';
+  static const String mReadResultAsset = 'readResultAsset';
   static const String mResumeParse = 'resumeParse';
   static const String mListCheckpoints = 'listCheckpoints';
   static const String mDropCheckpoint = 'dropCheckpoint';
@@ -177,6 +178,33 @@ class ConverterChannel {
       // JSON. Sekarang sudah diperbaiki, tapi jalur ini tetap dijaga karena
       // bentuknya persis seperti kegagalan diam-diam yang paling berbahaya.
       return MarkdownChannelBroken('balas native bukan JSON: ${e.message}');
+    }
+  }
+
+  /// Baca satu gambar lokal dari arsip hasil sebagai byte mentah.
+  ///
+  /// Nama aset hanya diterima dari daftar aset di [MarkdownLoaded]. Python
+  /// tetap memeriksa ulang path arsip dan nama entry sebelum membacanya.
+  static Future<ResultAssetLoad> readResultAsset(
+    String path,
+    String assetName,
+  ) async {
+    try {
+      final payload = await _channel.invokeMapMethod<String, Object?>(
+        mReadResultAsset,
+        {'path': path, 'assetName': assetName},
+      );
+      if (payload == null) {
+        return const ResultAssetChannelBroken('payload kosong dari native');
+      }
+      final bytes = payload['bytes'];
+      final errorCode = payload['errorCode']?.toString() ?? 'UNKNOWN';
+      if (bytes is Uint8List) return ResultAssetLoaded(bytes);
+      return ResultAssetUnavailable(errorCode);
+    } on MissingPluginException {
+      return const ResultAssetChannelBroken('method tidak terdaftar');
+    } on PlatformException catch (e) {
+      return ResultAssetChannelBroken('PlatformException: ${e.code}');
     }
   }
 
@@ -343,6 +371,28 @@ class ConverterChannel {
       'checkpointId': checkpointId,
     });
   }
+}
+
+sealed class ResultAssetLoad {
+  const ResultAssetLoad();
+}
+
+final class ResultAssetLoaded extends ResultAssetLoad {
+  const ResultAssetLoaded(this.bytes);
+
+  final Uint8List bytes;
+}
+
+final class ResultAssetUnavailable extends ResultAssetLoad {
+  const ResultAssetUnavailable(this.errorCode);
+
+  final String errorCode;
+}
+
+final class ResultAssetChannelBroken extends ResultAssetLoad {
+  const ResultAssetChannelBroken(this.detail);
+
+  final String detail;
 }
 
 /// Hasil satu percobaan membaca teks markdown dari file hasil konversi.
