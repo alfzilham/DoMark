@@ -754,7 +754,7 @@ def merge_result_markdown(paths, source_names, title, include_toc):
 
     output_type = "zip" if total_assets else "md"
     extension = ".zip" if total_assets else ".md"
-    filename = safe_title
+    filename = re.sub(r"\.(?:md|zip)$", "", safe_title, flags=re.IGNORECASE)
     filename = re.sub(r"[^A-Za-z0-9._ -]", "_", filename).strip(" .") or "gabungan"
     filename = filename[:80].rstrip(" .") or "gabungan"
     filename += extension
