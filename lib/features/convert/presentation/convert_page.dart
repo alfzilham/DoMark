@@ -26,6 +26,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../convert/application/checkpoint_service.dart';
 import '../../convert/application/convert_flow_controller.dart';
+import '../../subscription/application/premium_access_provider.dart';
 import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_entry_line.dart';
 import '../../onboarding/domain/user_role.dart';
@@ -63,6 +64,14 @@ class ConvertPage extends ConsumerWidget {
                 size: AppButtonSize.large,
                 onPressed: () => _startFlow(context, ref),
               ),
+              if (ref.watch(premiumAccessProvider)) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppButton(
+                  label: 'Konversi beberapa file',
+                  variant: AppButtonVariant.premium,
+                  onPressed: () => _startBatchFlow(context, ref),
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Pilih format .docx, .pptx, .xlsx, atau .pdf. Semua diproses '
@@ -150,6 +159,20 @@ class ConvertPage extends ConsumerWidget {
     if (ref.read(convertFlowProvider).stage == FlowStage.picking) return;
 
     await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
+    );
+  }
+
+  Future<void> _startBatchFlow(BuildContext context, WidgetRef ref) async {
+    if (!ref.read(premiumAccessProvider)) return;
+    if (!await NotificationChannel.canNotify()) {
+      await NotificationChannel.requestPermission();
+    }
+    await ref.read(convertFlowProvider.notifier).pickBatch();
+    if (!context.mounted) return;
+    final flow = ref.read(convertFlowProvider);
+    if (!flow.isBatch || flow.stage != FlowStage.confirming) return;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
     );
   }
