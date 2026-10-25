@@ -89,6 +89,11 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 | Resume proses gagal di tengah jalan | ✅ | ✅ |
 | Notifikasi lokal saat convert selesai | ✅ | ✅ |
 
+Untuk konversi multi-file Premium, setiap dokumen dikonversi berurutan dan
+menjadi entry Riwayat tersendiri. Kegagalan satu dokumen dicatat pada hasil
+file tersebut dan tidak menghentikan dokumen berikutnya. Batas 50 MB berlaku
+untuk setiap file yang dipilih.
+
 #### 4.0 Catatan istilah: "push" menjadi notifikasi lokal
 
 Baris tabel di atas semula berbunyi "Notifikasi **push** saat convert selesai".
