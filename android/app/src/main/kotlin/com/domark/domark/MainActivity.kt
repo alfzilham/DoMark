@@ -11,6 +11,7 @@ package com.domark.domark
 
 import android.content.Intent
 import android.util.Log
+import org.json.JSONObject
 import androidx.annotation.NonNull
 import com.chaquo.python.PyObject
 import com.chaquo.python.Python
@@ -30,6 +31,17 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CHANNEL = "com.domark/converter"
         const val TAG = "DoMarkSpike"
+
+        fun saveFailureCode(internalCode: String): String = when (internalCode) {
+            "FILE_NOT_FOUND" -> "file_missing"
+            "OUTSIDE_STORAGE" -> "outside_files_dir"
+            "INVALID_MARKDOWN" -> "invalid_markdown"
+            "MARKDOWN_TOO_LARGE" -> "markdown_too_large"
+            "UNSUPPORTED_OUTPUT" -> "unsupported_output"
+            "MARKDOWN_NOT_FOUND" -> "markdown_not_found"
+            "CORRUPT_OUTPUT" -> "corrupt_output"
+            else -> "save_failed"
+        }
     }
 
     // Background pool for Python work. ARCHITECTURE.md section 3.1.
@@ -133,6 +145,52 @@ class MainActivity : FlutterActivity() {
                             "read_result_markdown",
                             require(path),
                         ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    "saveResultMarkdown" -> {
+                        val markdown = call.argument<String>("markdown") ?: ""
+                        val api = Python.getInstance().getModule("domark.api")
+                        val pythonPayload = JSONObject(api.callAttr(
+                            "save_result_markdown",
+                            require(path),
+                            markdown,
+                        ).toString())
+                        val ok = pythonPayload.optBoolean("ok")
+                        val payload = JSONObject().put("ok", ok)
+                        if (!ok) {
+                            payload.put(
+                                "error_code",
+                                saveFailureCode(
+                                    pythonPayload.optString("error_code"),
+                                ),
+                            )
+                        }
+                        withContext(Dispatchers.Main) {
+                            result.success(payload.toString())
+                        }
+                    }
+
+                    "readResultAsset" -> {
+                        val assetName = call.argument<String>("assetName") ?: ""
+                        val api = Python.getInstance().getModule("domark.api")
+                        val values = api.callAttr(
+                            "read_result_asset",
+                            require(path),
+                            assetName,
+                        ).asList()
+                        val errorCode = values[1].toString()
+                        val bytes = values[0]
+                        val payload = if (bytes == null) {
+                            mapOf("bytes" to null, "errorCode" to errorCode)
+                        } else {
+                            mapOf(
+                                "bytes" to bytes.toJava(ByteArray::class.java),
+                                "errorCode" to errorCode,
+                            )
+                        }
                         withContext(Dispatchers.Main) {
                             result.success(payload)
                         }

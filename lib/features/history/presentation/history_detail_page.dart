@@ -30,6 +30,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/format_badge.dart';
+import '../../editor/presentation/markdown_editor_page.dart';
+import '../../preview/presentation/preview_page.dart';
+import '../../subscription/application/premium_access_provider.dart';
+import '../../subscription/presentation/subscription_page.dart';
 import 'history_format.dart';
 
 class HistoryDetailPage extends ConsumerStatefulWidget {
@@ -56,9 +60,7 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
     // Path kosong Dicek di sini, sebelum channel dipanggil, jadi native
     // tidak pernah ikut bicara. `NO_PATH` karena itu bukan kode native.
     _markdown = path.isEmpty
-        ? Future.value(
-            const MarkdownUnavailable(MarkdownReasons.noPath),
-          )
+        ? Future.value(const MarkdownUnavailable(MarkdownReasons.noPath))
         : ConverterChannel.readResultMarkdown(path);
   }
 
@@ -91,6 +93,8 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
                 copied: _copied,
                 onCopy: (m) => _copy(m),
                 onShare: path.isEmpty ? null : () => _share(path),
+                onPreview: path.isEmpty ? null : () => _openPreview(path),
+                onEdit: path.isEmpty ? null : () => _openEditor(path),
                 onRetryLoad: _load,
               ),
             ),
@@ -121,6 +125,32 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }
+  }
+
+  void _openPreview(String path) {
+    final hasPremiumAccess = ref.read(premiumAccessProvider);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => hasPremiumAccess
+            ? PreviewPage(outputPath: path)
+            : const SubscriptionPage(),
+      ),
+    );
+  }
+
+  void _openEditor(String path) {
+    final hasPremiumAccess = ref.read(premiumAccessProvider);
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => hasPremiumAccess
+                ? MarkdownEditorPage(outputPath: path)
+                : const SubscriptionPage(),
+          ),
+        )
+        .then((_) {
+          if (mounted) setState(_load);
+        });
   }
 }
 
@@ -256,6 +286,8 @@ class _Actions extends StatelessWidget {
     required this.copied,
     required this.onCopy,
     required this.onShare,
+    required this.onPreview,
+    required this.onEdit,
     required this.onRetryLoad,
   });
 
@@ -266,6 +298,8 @@ class _Actions extends StatelessWidget {
   final bool copied;
   final void Function(String markdown) onCopy;
   final VoidCallback? onShare;
+  final VoidCallback? onPreview;
+  final VoidCallback? onEdit;
   final VoidCallback onRetryLoad;
 
   @override
@@ -288,7 +322,8 @@ class _Actions extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           if (noPath)
             _UnreadableNote(
-              message: 'Entry ini tetap ada, tapi lokasi file hasilnya '
+              message:
+                  'Entry ini tetap ada, tapi lokasi file hasilnya '
                   'tidak diketahui. Coba convert ulang dokumennya.',
               canRetry: false,
               onRetryLoad: onRetryLoad,
@@ -311,7 +346,8 @@ class _Actions extends StatelessWidget {
             )
           else if (load is MarkdownLoaded && (load! as MarkdownLoaded).isEmpty)
             const _UnreadableNote(
-              message: 'File hasilnya terbaca tapi isinya kosong, jadi '
+              message:
+                  'File hasilnya terbaca tapi isinya kosong, jadi '
                   'tidak ada teks yang bisa disalin.',
               canRetry: false,
             )
@@ -320,9 +356,7 @@ class _Actions extends StatelessWidget {
               label: copied ? 'Tersalin' : 'Copy teks Markdown',
               icon: copied ? LucideIcons.check : LucideIcons.copy,
               expand: true,
-              onPressed: () => onCopy(
-                (load! as MarkdownLoaded).markdown,
-              ),
+              onPressed: () => onCopy((load! as MarkdownLoaded).markdown),
             ),
           if (!noPath) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -332,6 +366,22 @@ class _Actions extends StatelessWidget {
               variant: AppButtonVariant.secondary,
               expand: true,
               onPressed: onShare,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: 'Buka Preview Premium',
+              icon: LucideIcons.eye,
+              variant: AppButtonVariant.premium,
+              expand: true,
+              onPressed: onPreview,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: 'Edit Markdown Premium',
+              icon: LucideIcons.pencilLine,
+              variant: AppButtonVariant.premium,
+              expand: true,
+              onPressed: onEdit,
             ),
           ],
         ],
@@ -428,7 +478,9 @@ class _PremiumNote extends StatelessWidget {
             child: Text(
               'Preview mode tersedia di paket premium. Di paket gratis kamu '
               'tetap bisa menyalin, membagikan, dan menyimpan hasilnya.',
-              style: AppTypography.caption.copyWith(color: colors.textSecondary),
+              style: AppTypography.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ),
         ],

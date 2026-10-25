@@ -1,0 +1,538 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../core/providers.dart';
+import '../../../core/platform_channel/converter_channel.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../subscription/application/premium_access_provider.dart';
+import '../../subscription/presentation/subscription_page.dart';
+
+class MarkdownEditorPage extends ConsumerStatefulWidget {
+  const MarkdownEditorPage({super.key, required this.outputPath});
+
+  final String outputPath;
+
+  @override
+  ConsumerState<MarkdownEditorPage> createState() => _MarkdownEditorPageState();
+}
+
+class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
+  final _controller = _MarkdownEditingController();
+  Timer? _saveTimer;
+  bool _loading = true;
+  bool _saving = false;
+  bool _dirty = false;
+  bool _saveAgain = false;
+  bool _allowPopAfterSave = false;
+  String? _observedText;
+  String? _saveMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final result = await ConverterChannel.readResultMarkdown(widget.outputPath);
+    if (!mounted) return;
+    if (result is MarkdownLoaded) {
+      _controller.text = result.markdown;
+      _observedText = result.markdown;
+      _controller.addListener(_onTextChanged);
+      setState(() => _loading = false);
+      return;
+    }
+    final message = result is MarkdownUnavailable
+        ? result.message
+        : result is MarkdownChannelBroken
+        ? result.message
+        : 'Isi dokumen belum bisa dimuat.';
+    setState(() {
+      _loading = false;
+      _saveMessage = message;
+    });
+  }
+
+  void _onTextChanged() {
+    if (_loading || _controller.text == _observedText) return;
+    _observedText = _controller.text;
+    setState(() {
+      _dirty = true;
+      _allowPopAfterSave = false;
+      _saveMessage = 'Perubahan belum disimpan';
+    });
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 800), () {
+      _saveNow(showFeedback: false);
+    });
+  }
+
+  Future<bool> _saveNow({bool showFeedback = true}) async {
+    if (!_dirty) return true;
+    if (_saving) {
+      _saveAgain = true;
+      return false;
+    }
+    _saveTimer?.cancel();
+    final value = _controller.text;
+    setState(() {
+      _saving = true;
+      _saveMessage = 'Menyimpan perubahan';
+    });
+    final result = await ConverterChannel.saveResultMarkdown(
+      widget.outputPath,
+      value,
+    );
+    var historySynced = true;
+    if (result is SaveMarkdownSaved && mounted) {
+      try {
+        final database = await ref.read(databaseProvider.future);
+        await database.updateEditedCharacterCount(
+          widget.outputPath,
+          value.length,
+        );
+      } catch (_) {
+        historySynced = false;
+      }
+    }
+    if (!mounted) return result is SaveMarkdownSaved;
+    final saved = result is SaveMarkdownSaved;
+    setState(() {
+      _saving = false;
+      if (saved && _controller.text == value) {
+        _dirty = false;
+        _observedText = value;
+        _saveMessage = historySynced
+            ? 'Semua perubahan tersimpan'
+            : 'Tersimpan, tetapi ringkasan Riwayat belum diperbarui';
+      } else if (!saved) {
+        _saveMessage = result is SaveMarkdownUnavailable
+            ? result.message
+            : result is SaveMarkdownChannelBroken
+            ? result.message
+            : 'Perubahan belum berhasil disimpan';
+      }
+      if (_controller.text != value) _saveAgain = true;
+    });
+    if (!saved && showFeedback) {
+      final message = result is SaveMarkdownUnavailable
+          ? result.message
+          : result is SaveMarkdownChannelBroken
+          ? result.message
+          : 'Perubahan belum berhasil disimpan.';
+      _showMessage(message);
+    }
+    if (_saveAgain) {
+      _saveAgain = false;
+      if (saved) {
+        return _saveNow(showFeedback: showFeedback);
+      } else {
+        _saveTimer = Timer(const Duration(seconds: 2), () {
+          _saveNow(showFeedback: false);
+        });
+      }
+    }
+    return saved && !_dirty;
+  }
+
+  Future<void> _handleBack(bool didPop) async {
+    if (didPop || !_dirty || _saving) return;
+    final saved = await _saveNow();
+    if (saved && mounted) {
+      setState(() => _allowPopAfterSave = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _wrapSelection(String before, String after, String placeholder) {
+    final selection = _controller.selection;
+    final text = _controller.text;
+    final start = selection.isValid ? selection.start : text.length;
+    final end = selection.isValid ? selection.end : text.length;
+    final selected = text.substring(start, end);
+    final content = selected.isEmpty ? placeholder : selected;
+    final replacement = '$before$content$after';
+    _controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, replacement),
+      selection: selected.isEmpty
+          ? TextSelection(
+              baseOffset: start + before.length,
+              extentOffset: start + before.length + content.length,
+            )
+          : TextSelection.collapsed(offset: start + replacement.length),
+    );
+  }
+
+  void _insertLink() {
+    final selection = _controller.selection;
+    final text = _controller.text;
+    final start = selection.isValid ? selection.start : text.length;
+    final end = selection.isValid ? selection.end : text.length;
+    final selected = text.substring(start, end);
+    if (selected.isEmpty) {
+      const label = 'teks tautan';
+      final replacement = '[$label](url)';
+      _controller.value = TextEditingValue(
+        text: text.replaceRange(start, end, replacement),
+        selection: TextSelection(
+          baseOffset: start + 1,
+          extentOffset: start + 1 + label.length,
+        ),
+      );
+      return;
+    }
+
+    const suffix = '](url)';
+    final replacement = '[$selected$suffix';
+    final urlStart = start + selected.length + 3;
+    _controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, replacement),
+      selection: TextSelection(
+        baseOffset: urlStart,
+        extentOffset: urlStart + 3,
+      ),
+    );
+  }
+
+  void _insertHeading() {
+    final text = _controller.text;
+    final selection = _controller.selection;
+    final cursor = selection.isValid ? selection.start : text.length;
+    final lineStart = text.lastIndexOf('\n', cursor - 1) + 1;
+    _controller.value = TextEditingValue(
+      text: text.replaceRange(lineStart, lineStart, '## '),
+      selection: TextSelection.collapsed(offset: cursor + 3),
+    );
+  }
+
+  void _insertTable() => _insertAtSelection(
+    '\n| Kolom 1 | Kolom 2 |\n| --- | --- |\n| Isi | Isi |\n',
+  );
+
+  void _insertAtSelection(String value) {
+    final selection = _controller.selection;
+    final text = _controller.text;
+    final start = selection.isValid ? selection.start : text.length;
+    final end = selection.isValid ? selection.end : text.length;
+    final updated = text.replaceRange(start, end, value);
+    _controller.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: start + value.length),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ref.watch(premiumAccessProvider)) return _lockedPage(context);
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: Text('Editor Markdown')),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_saveMessage != null && _controller.text.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Editor Markdown')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Text(
+              _saveMessage!,
+              textAlign: TextAlign.center,
+              style: AppTypography.body.copyWith(
+                color: context.colors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return PopScope<Object?>(
+      canPop: _allowPopAfterSave || (!_dirty && !_saving),
+      onPopInvokedWithResult: (didPop, _) => _handleBack(didPop),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(p.basenameWithoutExtension(widget.outputPath)),
+          actions: [
+            _SaveStatus(message: _saveMessage, saving: _saving),
+            IconButton(
+              tooltip: 'Simpan sekarang',
+              onPressed: _dirty && !_saving ? () => _saveNow() : null,
+              icon: const Icon(LucideIcons.save),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: TextField(
+                  controller: _controller,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  textAlignVertical: TextAlignVertical.top,
+                  expands: true,
+                  maxLines: null,
+                  minLines: null,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  cursorColor: context.colors.primary,
+                  style: AppTypography.rawMarkdown.copyWith(
+                    color: context.colors.textPrimary,
+                    height: 1.55,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Tulis Markdown di sini',
+                    hintStyle: AppTypography.body.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
+                    contentPadding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      96,
+                    ),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: AppSpacing.sm,
+                child: _FormattingPill(
+                  onBold: () => _wrapSelection('**', '**', 'tebal'),
+                  onItalic: () => _wrapSelection('*', '*', 'miring'),
+                  onHeading: _insertHeading,
+                  onTable: _insertTable,
+                  onLink: _insertLink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _lockedPage(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Editor Markdown')),
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.lockKeyhole, color: context.colors.premium),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Editor tersedia di paket Premium.',
+              textAlign: TextAlign.center,
+              style: AppTypography.h2.copyWith(
+                color: context.colors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SubscriptionPage(),
+                ),
+              ),
+              icon: const Icon(LucideIcons.crown),
+              label: const Text('Lihat paket Premium'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _SaveStatus extends StatelessWidget {
+  const _SaveStatus({required this.message, required this.saving});
+
+  final String? message;
+  final bool saving;
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = message == null || message == 'Semua perubahan tersimpan';
+    final label = saving
+        ? 'Menyimpan'
+        : saved
+        ? 'Tersimpan'
+        : message!;
+    final color = saving || saved
+        ? context.colors.textSecondary
+        : context.colors.error;
+    return Semantics(
+      liveRegion: true,
+      label: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: saving
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(
+                saved ? LucideIcons.circleCheck : LucideIcons.circleAlert,
+                size: 18,
+                color: color,
+              ),
+      ),
+    );
+  }
+}
+
+class _FormattingPill extends StatelessWidget {
+  const _FormattingPill({
+    required this.onBold,
+    required this.onItalic,
+    required this.onHeading,
+    required this.onTable,
+    required this.onLink,
+  });
+
+  final VoidCallback onBold;
+  final VoidCallback onItalic;
+  final VoidCallback onHeading;
+  final VoidCallback onTable;
+  final VoidCallback onLink;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: context.colors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _ToolButton(label: 'Bold', icon: LucideIcons.bold, onTap: onBold),
+            _ToolButton(
+              label: 'Italic',
+              icon: LucideIcons.italic,
+              onTap: onItalic,
+            ),
+            _ToolButton(
+              label: 'Heading',
+              icon: LucideIcons.heading2,
+              onTap: onHeading,
+            ),
+            _ToolButton(
+              label: 'Tabel',
+              icon: LucideIcons.table,
+              onTap: onTable,
+            ),
+            _ToolButton(label: 'Tautan', icon: LucideIcons.link, onTap: onLink),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    onPressed: onTap,
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    icon: Icon(icon, size: 20),
+  );
+}
+
+class _MarkdownEditingController extends TextEditingController {
+  static final _tokens = RegExp(
+    r'(^#{1,6}\s.*$)|(\*\*[^*\n]+\*\*)|(?<!\*)\*[^*\n]+\*(?!\*)|`[^`\n]+`|!?\[[^\]\n]+\]\([^\)\n]+\)',
+    multiLine: true,
+  );
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final composing = value.composing;
+    if (withComposing && composing.isValid && !composing.isCollapsed) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final match in _tokens.allMatches(text)) {
+      if (match.start > cursor) {
+        spans.add(TextSpan(text: text.substring(cursor, match.start)));
+      }
+      final token = match[0]!;
+      final tokenColor = token.startsWith('#')
+          ? scheme.primary
+          : token.startsWith('`')
+          ? scheme.tertiary
+          : scheme.secondary;
+      spans.add(
+        TextSpan(
+          text: token,
+          style: TextStyle(color: tokenColor, fontWeight: FontWeight.w600),
+        ),
+      );
+      cursor = match.end;
+    }
+    if (cursor < text.length) spans.add(TextSpan(text: text.substring(cursor)));
+    return TextSpan(style: style, children: spans);
+  }
+}
