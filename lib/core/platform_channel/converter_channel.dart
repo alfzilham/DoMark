@@ -51,6 +51,7 @@ class ConverterChannel {
   static const String mConvert = 'convertDocument';
   static const String mReadResultMarkdown = 'readResultMarkdown';
   static const String mSaveResultMarkdown = 'saveResultMarkdown';
+  static const String mMergeResultMarkdown = 'mergeResultMarkdown';
   static const String mReadResultAsset = 'readResultAsset';
   static const String mResumeParse = 'resumeParse';
   static const String mListCheckpoints = 'listCheckpoints';
@@ -241,6 +242,63 @@ class ConverterChannel {
     }
   }
 
+  /// Gabungkan output hasil konversi yang seluruh path-nya berada di
+  /// internal storage aplikasi. Python menangani `.md`, `.zip`, dan aset;
+  /// Kotlin hanya memetakan kode kegagalan native ke kontrak kanal.
+  static Future<MergeMarkdownResult> mergeResultMarkdown({
+    required List<String> paths,
+    required List<String> sourceNames,
+    required String title,
+    required bool includeToc,
+  }) async {
+    try {
+      final payload = await _channel.invokeMethod<String>(
+        mMergeResultMarkdown,
+        {
+          'paths': paths,
+          'sourceNames': sourceNames,
+          'title': title,
+          'includeToc': includeToc,
+        },
+      );
+      if (payload == null || payload.isEmpty) {
+        return const MergeMarkdownChannelBroken('payload kosong dari native');
+      }
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) {
+        return MergeMarkdownChannelBroken(
+          'bentuk JSON tidak dikenal: ${decoded.runtimeType}',
+        );
+      }
+      if (decoded['ok'] != true) {
+        return MergeMarkdownUnavailable(
+          decoded['error_code']?.toString() ?? 'merge_failed',
+        );
+      }
+      final path = decoded['output_path']?.toString() ?? '';
+      final outputType = decoded['output_type']?.toString() ?? '';
+      if (path.isEmpty || !const {'md', 'zip'}.contains(outputType)) {
+        return const MergeMarkdownChannelBroken(
+          'metadata hasil merge tidak lengkap',
+        );
+      }
+      return MergeMarkdownSaved(
+        path: path,
+        outputType: outputType,
+        assetCount: (decoded['asset_count'] as num?)?.toInt() ?? 0,
+        sourceCount: (decoded['source_count'] as num?)?.toInt() ?? 0,
+      );
+    } on MissingPluginException {
+      return const MergeMarkdownChannelBroken('method tidak terdaftar');
+    } on PlatformException catch (e) {
+      return MergeMarkdownChannelBroken('PlatformException: ${e.code}');
+    } on FormatException catch (e) {
+      return MergeMarkdownChannelBroken(
+        'balas native bukan JSON: ${e.message}',
+      );
+    }
+  }
+
   /// Returns a raw byte array plus JSON metadata.
   ///
   /// Deliberately [Uint8List], not base64: see ARCHITECTURE.md section 3.2.
@@ -413,6 +471,57 @@ sealed class ResultAssetLoad {
 
 sealed class SaveMarkdownResult {
   const SaveMarkdownResult();
+}
+
+sealed class MergeMarkdownResult {
+  const MergeMarkdownResult();
+}
+
+final class MergeMarkdownSaved extends MergeMarkdownResult {
+  const MergeMarkdownSaved({
+    required this.path,
+    required this.outputType,
+    required this.assetCount,
+    required this.sourceCount,
+  });
+
+  final String path;
+  final String outputType;
+  final int assetCount;
+  final int sourceCount;
+}
+
+final class MergeMarkdownUnavailable extends MergeMarkdownResult {
+  const MergeMarkdownUnavailable(this.code);
+
+  final String code;
+
+  String get message => switch (code) {
+    'invalid_selection' => 'Pilih setidaknya dua hasil yang masih tersedia.',
+    'invalid_title' => 'Judul gabungan belum diisi.',
+    'file_missing' => 'Salah satu file hasil sudah tidak ada di perangkat.',
+    'outside_files_dir' => 'File hasil berada di luar penyimpanan aplikasi.',
+    'duplicate_source' =>
+      'Pilihan berisi file hasil yang sama lebih dari sekali.',
+    'unsupported_output' =>
+      'Salah satu format hasil belum didukung untuk digabung.',
+    'markdown_not_found' => 'Salah satu arsip tidak berisi file Markdown.',
+    'markdown_too_large' => 'Hasil gabungan terlalu besar untuk divalidasi.',
+    'invalid_markdown' =>
+      'Salah satu hasil berisi Markdown yang tidak dapat dibaca.',
+    'corrupt_output' =>
+      'Salah satu arsip hasil rusak atau memiliki aset ambigu.',
+    'write_failed' => 'File gabungan belum berhasil disimpan. Coba lagi.',
+    _ => 'Hasil belum berhasil digabung. Coba lagi.',
+  };
+}
+
+final class MergeMarkdownChannelBroken extends MergeMarkdownResult {
+  const MergeMarkdownChannelBroken(this.detail);
+
+  final String detail;
+
+  String get message => 'Fitur gabung file belum siap. Coba lagi sebentar.';
 }
 
 final class SaveMarkdownSaved extends SaveMarkdownResult {

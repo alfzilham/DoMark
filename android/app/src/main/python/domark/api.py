@@ -13,15 +13,17 @@ dokumen besar tidak pernah menyeberang lewat JNI boundary.
 import copy
 import json
 import os
+import re
 import shutil
 import tempfile
 import zipfile
+import zlib
 import time
 import traceback
 
 from . import checkpoint
 from . import pipeline
-from .common import unique_output_path
+from .common import escape_md, unique_output_path
 from .images import MODE_OBSIDIAN
 from .progress import ProgressReporter
 
@@ -607,3 +609,217 @@ def _read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
             "error_code": "FILE_NOT_FOUND",
             "error": "File hasil tidak bisa dibaca: %s" % e,
         }
+
+
+def merge_result_markdown(paths, source_names, title, include_toc):
+    """Gabungkan beberapa output lokal menjadi satu hasil `.md` atau `.zip`."""
+    if not isinstance(paths, list) or len(paths) < 2:
+        return _dump({"ok": False, "error_code": "INVALID_SELECTION"})
+    if not isinstance(source_names, list) or len(source_names) != len(paths):
+        return _dump({"ok": False, "error_code": "INVALID_SELECTION"})
+    if not isinstance(title, str) or not title.strip():
+        return _dump({"ok": False, "error_code": "INVALID_TITLE"})
+    if not isinstance(include_toc, bool):
+        return _dump({"ok": False, "error_code": "INVALID_REQUEST"})
+
+    safe_title = title.strip().replace("\r", " ").replace("\n", " ")
+    safe_title = re.sub(r"\s+", " ", safe_title)[:160].strip()
+    if not safe_title:
+        return _dump({"ok": False, "error_code": "INVALID_TITLE"})
+
+    home = os.path.realpath(_home())
+    sources = []
+    seen_paths = set()
+    total_assets = 0
+
+    for index, (path, source_name) in enumerate(zip(paths, source_names)):
+        if not isinstance(path, str) or not path:
+            return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
+        if not isinstance(source_name, str) or not source_name.strip():
+            return _dump({"ok": False, "error_code": "INVALID_SELECTION"})
+        try:
+            target = os.path.realpath(path)
+        except OSError:
+            return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
+        if target != home and not target.startswith(home + os.sep):
+            return _dump({"ok": False, "error_code": "OUTSIDE_STORAGE"})
+        if not os.path.isfile(target):
+            return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
+        if target in seen_paths:
+            return _dump({"ok": False, "error_code": "DUPLICATE_SOURCE"})
+        seen_paths.add(target)
+
+        ext = os.path.splitext(target)[1].lower()
+        if ext not in (".md", ".zip"):
+            return _dump({"ok": False, "error_code": "UNSUPPORTED_OUTPUT"})
+
+        markdown = ""
+        asset_entries = []
+        try:
+            if ext == ".md":
+                if os.path.getsize(target) > _MARKDOWN_READ_LIMIT:
+                    return _dump({"ok": False, "error_code": "MARKDOWN_TOO_LARGE"})
+                with open(target, "rb") as source:
+                    markdown = source.read(_MARKDOWN_READ_LIMIT + 1).decode("utf-8")
+            else:
+                with zipfile.ZipFile(target, "r") as archive:
+                    markdown_entries = sorted(
+                        name for name in archive.namelist()
+                        if name.lower().endswith(".md")
+                    )
+                    if not markdown_entries:
+                        return _dump({"ok": False, "error_code": "MARKDOWN_NOT_FOUND"})
+                    if len(markdown_entries) != 1:
+                        return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
+                    markdown_info = archive.getinfo(markdown_entries[0])
+                    if markdown_info.file_size > _MARKDOWN_READ_LIMIT:
+                        return _dump({"ok": False, "error_code": "MARKDOWN_TOO_LARGE"})
+                    with archive.open(markdown_info, "r") as source:
+                        markdown = source.read(_MARKDOWN_READ_LIMIT + 1).decode("utf-8")
+
+                    basenames = set()
+                    for name in archive.namelist():
+                        normalized = name.replace("\\", "/")
+                        parts = normalized.split("/")
+                        if not ("/assets/" in normalized or normalized.startswith("assets/")):
+                            continue
+                        if normalized.endswith("/"):
+                            continue
+                        if normalized.startswith("/") or any(
+                            part in ("", ".", "..") for part in parts
+                        ):
+                            return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
+                        basename = parts[-1]
+                        if basename in basenames:
+                            return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
+                        basenames.add(basename)
+                        asset_entries.append((name, basename))
+        except UnicodeDecodeError:
+            return _dump({"ok": False, "error_code": "INVALID_MARKDOWN"})
+        except (zipfile.BadZipFile, zlib.error, RuntimeError):
+            return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
+        except OSError:
+            return _dump({"ok": False, "error_code": "FILE_NOT_FOUND"})
+
+        if len(markdown.encode("utf-8")) > _MARKDOWN_READ_LIMIT:
+            return _dump({"ok": False, "error_code": "MARKDOWN_TOO_LARGE"})
+        if not markdown.strip():
+            return _dump({"ok": False, "error_code": "INVALID_MARKDOWN"})
+
+        asset_map = {}
+        for asset_index, (entry_name, basename) in enumerate(asset_entries, start=1):
+            clean_name = re.sub(r"[^A-Za-z0-9._-]", "_", basename)
+            if clean_name in ("", ".", ".."):
+                return _dump({"ok": False, "error_code": "CORRUPT_OUTPUT"})
+            merged_name = "%02d-%02d-%s" % (index + 1, asset_index, clean_name)
+            asset_map[basename] = merged_name
+        markdown = _rewrite_merged_asset_links(markdown, asset_map)
+        total_assets += len(asset_entries)
+        sources.append({
+            "path": target,
+            "name": os.path.basename(source_name.strip()),
+            "markdown": markdown,
+            "assets": asset_entries,
+            "asset_map": asset_map,
+        })
+
+    sections = []
+    toc = []
+    for index, source in enumerate(sources, start=1):
+        source_title = re.sub(
+            r"\s+", " ", os.path.splitext(source["name"])[0]
+        ).strip() or "Dokumen %d" % index
+        toc.append("- [%s](#dokumen-%d)" % (escape_md(source_title), index))
+        sections.append(
+            "## Dokumen %d\n\n**Sumber: %s**\n\n%s"
+            % (index, escape_md(source_title), source["markdown"].strip())
+        )
+
+    parts = ["# %s" % escape_md(safe_title)]
+    if include_toc:
+        parts.extend(["", "## Daftar Isi", "", *toc])
+    parts.extend(["", "---", "", ("\n\n---\n\n".join(sections))])
+    markdown = "\n".join(parts).strip() + "\n"
+    encoded = markdown.encode("utf-8")
+    if len(encoded) > _MARKDOWN_READ_LIMIT:
+        return _dump({"ok": False, "error_code": "MARKDOWN_TOO_LARGE"})
+
+    output_type = "zip" if total_assets else "md"
+    extension = ".zip" if total_assets else ".md"
+    filename = re.sub(r"\.(?:md|zip)$", "", safe_title, flags=re.IGNORECASE)
+    filename = re.sub(r"[^A-Za-z0-9._ -]", "_", filename).strip(" .") or "gabungan"
+    filename = filename[:80].rstrip(" .") or "gabungan"
+    filename += extension
+    destination = os.path.join(home, "converted")
+    os.makedirs(destination, exist_ok=True)
+    final_path = unique_output_path(destination, filename)
+    temp_path = None
+    try:
+        fd, temp_path = tempfile.mkstemp(
+            prefix=".domark-merge-", suffix=extension, dir=destination
+        )
+        os.close(fd)
+        if output_type == "md":
+            with open(temp_path, "wb") as output:
+                output.write(encoded)
+                output.flush()
+                os.fsync(output.fileno())
+        else:
+            folder = os.path.splitext(os.path.basename(final_path))[0]
+            with zipfile.ZipFile(temp_path, "w", compression=zipfile.ZIP_DEFLATED) as output:
+                output.writestr("%s/%s.md" % (folder, folder), encoded)
+                for source in sources:
+                    if not source["assets"]:
+                        continue
+                    with zipfile.ZipFile(source["path"], "r") as archive:
+                        for entry_name, basename in source["assets"]:
+                            merged_name = source["asset_map"][basename]
+                            output_name = "%s/assets/%s" % (folder, merged_name)
+                            with archive.open(entry_name, "r") as source_asset:
+                                with output.open(output_name, "w") as output_asset:
+                                    shutil.copyfileobj(source_asset, output_asset)
+            with open(temp_path, "rb") as output:
+                os.fsync(output.fileno())
+        os.replace(temp_path, final_path)
+        temp_path = None
+        return _dump({
+            "ok": True,
+            "output_path": final_path,
+            "output_type": output_type,
+            "asset_count": total_assets,
+            "source_count": len(sources),
+        })
+    except (OSError, zipfile.BadZipFile, zlib.error, RuntimeError):
+        return _dump({"ok": False, "error_code": "WRITE_FAILED"})
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+
+
+def _rewrite_merged_asset_links(markdown, asset_map):
+    """Ganti basename aset pada dua bentuk wikilink yang didukung SPEC."""
+    if not asset_map:
+        return markdown
+
+    def replace_obsidian(match):
+        target = match.group(1).strip()
+        basename = target.replace("\\", "/").rsplit("/", 1)[-1]
+        replacement = asset_map.get(basename)
+        if replacement is None:
+            return match.group(0)
+        suffix = match.group(2) or ""
+        return "![[%s%s]]" % (replacement, suffix)
+
+    def replace_markdown(match):
+        target = match.group(2).strip()
+        basename = target.replace("\\", "/").rsplit("/", 1)[-1]
+        replacement = asset_map.get(basename)
+        if replacement is None:
+            return match.group(0)
+        return "%sassets/%s%s" % (match.group(1), replacement, match.group(3))
+
+    markdown = re.sub(r"!\[\[([^\]|]+)(\|[^\]]*)?\]\]", replace_obsidian, markdown)
+    return re.sub(r"(!\[[^\]]*\]\()([^\s)]+)([^)]*\))", replace_markdown, markdown)

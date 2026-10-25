@@ -26,10 +26,13 @@ import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../application/history_filter.dart';
+import '../../subscription/application/premium_access_provider.dart';
+import '../../subscription/presentation/subscription_page.dart';
 import 'history_detail_page.dart';
 import 'history_entry_line.dart';
+import 'history_merge_page.dart';
 
-class HistoryPage extends ConsumerWidget {
+class HistoryPage extends ConsumerStatefulWidget {
   const HistoryPage({super.key, this.tourAnchorKey});
 
   /// Ditandai app shell supaya tab Riwayat bisa disorot App Tour.
@@ -38,12 +41,22 @@ class HistoryPage extends ConsumerWidget {
   final GlobalKey? tourAnchorKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends ConsumerState<HistoryPage> {
+  final Map<int, ConversionHistoryEntry> _selected = {};
+  bool _selectionMode = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
     final async = ref.watch(recentConversionsProvider);
     final filter = ref.watch(historyFilterProvider);
+    final hasPremiumAccess = ref.watch(premiumAccessProvider);
 
     return Column(
-      key: tourAnchorKey,
+      key: widget.tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const AppPageHeader(title: 'Riwayat', menuIcon: LucideIcons.history),
@@ -52,57 +65,97 @@ class HistoryPage extends ConsumerWidget {
         // empty state, user yang sedang menyaring tidak punya cara
         // membatalkanfilter selain menutup dan membuka tab lagi.
         const _HistoryFilterPanel(),
-        const _GabungkanPremiumBar(),
+        _GabungkanPremiumBar(
+          selectionMode: _selectionMode,
+          selectedCount: _selected.length,
+          onPressed: () => _onMergePressed(hasPremiumAccess),
+          onCancel: _selectionMode ? _cancelSelection : null,
+          onMerge: _selected.length >= 2 ? _openMergePage : null,
+        ),
         Expanded(
           child: switch (async) {
             // Loading: shimmer (DESIGN.md section 4.5).
-            AsyncData(:final value) when value.isEmpty =>
-              AppEmptyState(
-                title: 'Belum ada riwayat konversi',
-                tip: 'Convert dokumenmu dan hemat token AI',
-                ctaLabel: 'Convert File Sekarang',
-                onCtaPressed: () =>
-                    AppShellState.goToTab(context, AppTab.convert),
-              ),
+            AsyncData(:final value) when value.isEmpty => AppEmptyState(
+              title: 'Belum ada riwayat konversi',
+              tip: 'Convert dokumenmu dan hemat token AI',
+              ctaLabel: 'Convert File Sekarang',
+              onCtaPressed: () =>
+                  AppShellState.goToTab(context, AppTab.convert),
+            ),
             AsyncData(:final value) => _HistoryList(
-                entries: filter.apply(value),
-                totalCount: value.length,
-                filter: filter,
-              ),
+              entries: filter.apply(value),
+              totalCount: value.length,
+              filter: filter,
+              selectionMode: _selectionMode,
+              selectedIds: _selected.keys.toSet(),
+              onToggleSelection: _toggleSelection,
+            ),
             AsyncError(:final error) => _ErrorState(error: error),
             _ => const Padding(
-                padding: EdgeInsets.all(20),
-                child: AppSkeletonList(),
-              ),
+              padding: EdgeInsets.all(20),
+              child: AppSkeletonList(),
+            ),
           },
         ),
       ],
     );
   }
+
+  void _onMergePressed(bool hasPremiumAccess) {
+    if (!hasPremiumAccess) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const SubscriptionPage()));
+      return;
+    }
+    setState(() {
+      _selectionMode = true;
+      _selected.clear();
+    });
+  }
+
+  void _toggleSelection(ConversionHistoryEntry entry) {
+    setState(() {
+      if (_selected.containsKey(entry.id)) {
+        _selected.remove(entry.id);
+      } else {
+        _selected[entry.id] = entry;
+      }
+    });
+  }
+
+  void _cancelSelection() {
+    setState(() {
+      _selectionMode = false;
+      _selected.clear();
+    });
+  }
+
+  Future<void> _openMergePage() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => HistoryMergePage(entries: _selected.values.toList()),
+      ),
+    );
+    if (created == true && mounted) _cancelSelection();
+  }
 }
 
-/// Placeholder "Gabung file" (SPEC.md section 10.3, fitur Premium).
-///
-/// KENAPA TIDAK BERSYARAT MULTI-SELECT
-/// ----------------------------------
-/// Permintaan asli adalah tombol Gabungkan yang muncul "saat multi-select
-/// aktif". Riwayat TIDAK punya mode multi-select sama sekali - tidak ada
-/// checkbox per baris, tidak ada state selection. Jadi ada dua pilihan:
-/// (a) tidak menampilkan apa pun sampai multi-select dibangun,
-/// lalu tombolnya tetap tidak terlihat untuk user yang tidak tahu fitur itu
-/// ada; (b) menampilkannya sebagai afuransial premium yang jujur nonaktif.
-///
-/// Yang dipilih: (b). Tombolnya terlihat, badge Premium-nya terlihat, dan
-/// teksnya menjelaskan apa yang belum ada. Menampilkannya sebagai
-/// "fitur coming soon" yang bisa ditekan tapi tidak terjadi apa-apa adalah
-/// pola yang dipakai tombol Convert nonaktif di Fase 3, jadi konsisten.
-///
-/// KETIKA MULTI-SELECT BENAR-BENAR DIBANGUN: baris ini jadi Conditional
-/// dan tombolnya berubah dari `onPressed: null` jadi aksi merge sungguhan.
-/// Sampai saat itu, `onPressed` sengaja null - bukan `() {}`, karena itu
-/// akan menjadi tombol yang bisa ditekan dan tidak melakukan apa pun.
+/// Kontrol pemilihan dan tindakan Gabung File (SPEC.md section 10.3).
 class _GabungkanPremiumBar extends StatelessWidget {
-  const _GabungkanPremiumBar();
+  const _GabungkanPremiumBar({
+    required this.selectionMode,
+    required this.selectedCount,
+    required this.onPressed,
+    required this.onCancel,
+    required this.onMerge,
+  });
+
+  final bool selectionMode;
+  final int selectedCount;
+  final VoidCallback onPressed;
+  final VoidCallback? onCancel;
+  final VoidCallback? onMerge;
 
   @override
   Widget build(BuildContext context) {
@@ -117,11 +170,7 @@ class _GabungkanPremiumBar extends StatelessWidget {
       child: AppCard(
         child: Row(
           children: [
-            Icon(
-              LucideIcons.merge,
-              size: 18,
-              color: colors.premium,
-            ),
+            Icon(LucideIcons.merge, size: 18, color: colors.premium),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -131,7 +180,9 @@ class _GabungkanPremiumBar extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          'Gabungkan file',
+                          selectionMode
+                              ? 'Pilih file untuk digabung'
+                              : 'Gabungkan file',
                           style: AppTypography.body.copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w600,
@@ -144,8 +195,9 @@ class _GabungkanPremiumBar extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Fitur Premium. Pilih beberapa file dulu, lalu gabung '
-                    'jadi satu Markdown.',
+                    selectionMode
+                        ? '$selectedCount dipilih. Pilih minimal 2 hasil.'
+                        : 'Gabungkan beberapa hasil Markdown menjadi satu.',
                     style: AppTypography.caption.copyWith(
                       color: colors.textSecondary,
                     ),
@@ -153,6 +205,24 @@ class _GabungkanPremiumBar extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: AppSpacing.sm),
+            if (selectionMode) ...[
+              IconButton(
+                tooltip: 'Batal memilih',
+                onPressed: onCancel,
+                icon: const Icon(Icons.close),
+              ),
+              IconButton(
+                tooltip: 'Lanjutkan',
+                onPressed: onMerge,
+                icon: const Icon(Icons.arrow_forward),
+              ),
+            ] else
+              IconButton(
+                tooltip: 'Pilih file',
+                onPressed: onPressed,
+                icon: const Icon(Icons.library_add_check),
+              ),
           ],
         ),
       ),
@@ -211,18 +281,18 @@ class _HistoryFilterPanel extends ConsumerWidget {
             // berpindah tab dan kembali - IndexedStack di shell mempertahankan
             // halaman, tapi `TextField` tanpa controller akan membangun ulang
             // isi dari nilai awal provider saat subtree di-rebuild.
-            controller: TextEditingController(text: filter.query)
-              ..selection = TextSelection.collapsed(
-                offset: filter.query.length,
-              ),
+            controller: TextEditingController(
+              text: filter.query,
+            )..selection = TextSelection.collapsed(offset: filter.query.length),
             onChanged: notifier.setQuery,
             textInputAction: TextInputAction.search,
             style: AppTypography.body.copyWith(color: colors.textPrimary),
             cursorColor: colors.primary,
             decoration: InputDecoration(
               hintText: 'Cari nama file',
-              hintStyle: AppTypography.body
-                  .copyWith(color: colors.textSecondary),
+              hintStyle: AppTypography.body.copyWith(
+                color: colors.textSecondary,
+              ),
               prefixIcon: Icon(
                 LucideIcons.search,
                 size: 20,
@@ -272,9 +342,8 @@ class _HistoryFilterPanel extends ConsumerWidget {
                   key: ValueKey('chip-format-${f.storageValue}'),
                   label: f.label,
                   selected: filter.format == f,
-                  onTap: () => notifier.setFormat(
-                    filter.format == f ? null : f,
-                  ),
+                  onTap: () =>
+                      notifier.setFormat(filter.format == f ? null : f),
                 ),
                 const SizedBox(width: AppSpacing.xs),
               ],
@@ -359,6 +428,9 @@ class _HistoryList extends ConsumerWidget {
     required this.entries,
     required this.totalCount,
     required this.filter,
+    required this.selectionMode,
+    required this.selectedIds,
+    required this.onToggleSelection,
   });
 
   /// Hasil setelah filter diterapkan.
@@ -368,6 +440,9 @@ class _HistoryList extends ConsumerWidget {
   /// sama sekali" dari "riwayat ada tapi tidak cocok dengan filter".
   final int totalCount;
   final HistoryFilter filter;
+  final bool selectionMode;
+  final Set<int> selectedIds;
+  final ValueChanged<ConversionHistoryEntry> onToggleSelection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -388,7 +463,12 @@ class _HistoryList extends ConsumerWidget {
       ),
       itemCount: entries.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (context, i) => _HistoryRow(entry: entries[i]),
+      itemBuilder: (context, i) => _HistoryRow(
+        entry: entries[i],
+        selectionMode: selectionMode,
+        selected: selectedIds.contains(entries[i].id),
+        onToggleSelection: () => onToggleSelection(entries[i]),
+      ),
     );
   }
 }
@@ -410,11 +490,7 @@ class _NoFilterMatch extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              LucideIcons.searchX,
-              size: 44,
-              color: colors.textSecondary,
-            ),
+            Icon(LucideIcons.searchX, size: 44, color: colors.textSecondary),
             const SizedBox(height: AppSpacing.md),
             Text(
               'Tidak ada yang cocok',
@@ -424,12 +500,11 @@ class _NoFilterMatch extends ConsumerWidget {
             Text(
               filter.activeCount == 1
                   ? 'Riwayatmu ada, tapi tidak ada entri yang cocok dengan '
-                      'filter ini.'
+                        'filter ini.'
                   : 'Riwayatmu ada, tapi tidak ada entri yang cocok dengan '
-                      'filter yang aktif.',
+                        'filter yang aktif.',
               textAlign: TextAlign.center,
-              style: AppTypography.body
-                  .copyWith(color: colors.textSecondary),
+              style: AppTypography.body.copyWith(color: colors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppButton(
@@ -447,9 +522,17 @@ class _NoFilterMatch extends ConsumerWidget {
 }
 
 class _HistoryRow extends ConsumerStatefulWidget {
-  const _HistoryRow({required this.entry});
+  const _HistoryRow({
+    required this.entry,
+    required this.selectionMode,
+    required this.selected,
+    required this.onToggleSelection,
+  });
 
   final ConversionHistoryEntry entry;
+  final bool selectionMode;
+  final bool selected;
+  final VoidCallback onToggleSelection;
 
   @override
   ConsumerState<_HistoryRow> createState() => _HistoryRowState();
@@ -468,6 +551,8 @@ class _HistoryRowState extends ConsumerState<_HistoryRow> {
       // salah mencocokkan baris saat daftar berubah.
       key: ValueKey('hist-${e.id}'),
       direction: _busy
+          ? DismissDirection.none
+          : widget.selectionMode
           ? DismissDirection.none
           : DismissDirection.endToStart,
       background: const SizedBox.shrink(),
@@ -501,17 +586,30 @@ class _HistoryRowState extends ConsumerState<_HistoryRow> {
             borderRadius: BorderRadius.circular(AppRadii.card),
             onTap: _busy
                 ? null
+                : widget.selectionMode
+                ? widget.onToggleSelection
                 : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => HistoryDetailPage(entry: e),
-                      ),
+                    MaterialPageRoute<void>(
+                      builder: (_) => HistoryDetailPage(entry: e),
                     ),
+                  ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
               // Isi baris dipindah ke `HistoryEntryLine` supaya Home
               // dan tab Riwayat tidak punya dua versi dari badge, nama,
               // tanggal, dan ikon gambar yang bisa melenceng.
-              child: HistoryEntryLine(entry: e),
+              child: Row(
+                children: [
+                  if (widget.selectionMode)
+                    Checkbox(
+                      value: widget.selected,
+                      onChanged: _busy
+                          ? null
+                          : (_) => widget.onToggleSelection(),
+                    ),
+                  Expanded(child: HistoryEntryLine(entry: e)),
+                ],
+              ),
             ),
           ),
         ),

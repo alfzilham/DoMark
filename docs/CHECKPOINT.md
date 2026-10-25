@@ -666,3 +666,40 @@ membuktikan file itu meng-import, bukan bahwa pemakaiannya benar.
 
 Kalau ini mau dilanjutkan, declare di plan lalu kerjakan sebagai
 yang memisahkan klaim itu, satu per satu.
+
+---
+
+## 13. STATUS IMPLEMENTASI TERBARU - 25 OKTOBER 2026
+
+Catatan ini memisahkan pemeriksaan sesi ini dari isi historis di atas.
+
+### Diverifikasi dari kode pada sesi ini
+
+- `premiumAccessProvider` masih menghasilkan `false`; akses Preview,
+  Editor, dan Gabung File tetap terkunci sampai entitlement nyata tersedia.
+- Halaman Subscription sudah ada. Google Play Billing belum diintegrasikan
+  karena pendaftaran Play Console ditunda oleh pemilik produk.
+- Gabung File sudah diimplementasikan di branch `feat/history-merge`, dari
+  `origin/main` setelah PR #6. Issue pelacakan adalah #7.
+- Implementasi menambah pemilihan dan pengurutan
+  hasil Riwayat, judul gabungan, daftar isi opsional, penanganan aset ZIP,
+  validasi Dart sebelum penyimpanan Riwayat, serta pembersihan hasil bila
+  validasi atau pencatatan gagal.
+- Build `flutter build apk --debug --no-pub` berhasil. Analisis statis
+  `flutter analyze --no-pub` tidak melaporkan error di file Gabung File;
+  exit code tetap 1 karena tujuh lint/peringatan baseline di file lain.
+- Pemeriksaan perangkat untuk alur Premium belum dilakukan.
+- `graphify update .` selesai dan memperbarui graph lokal di
+  `graphify-out/`. Direktori itu diabaikan Git.
+
+### Status pekerjaan yang masih terbuka
+
+- Validasi perangkat Android untuk Gabung File, termasuk hasil tanpa aset
+  dan dengan aset gambar.
+- Integrasi Billing dan pembukaan entitlement tetap ditunda sampai akun
+  Play Console, biaya pendaftaran, serta ID subscription/base plan tersedia.
+- Multi-file convert, audit badge Premium, dan pekerjaan Fase 6 tetap
+  belum dikerjakan.
+
+Status ini ditulis dari pembacaan kode dan keluaran perintah sesi ini.
+Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.

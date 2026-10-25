@@ -1217,7 +1217,7 @@ ada keputusan produk yang dibuat diam-diam di sesi ini.
 | Notifikasi lokal saat konversi selesai | CLOSED, dialog permission dibuktikan |
 | Kontras primary di light mode (2.54:1 menjadi 5.08:1) | selesai |
 | Bug 1-30 di tabel bug | selesai |
-| Placeholder "Gabung file" (Premium) di Riwayat | UI placeholder, Batch 5 |
+| Gabung file (Premium) di Riwayat | UI pemilihan dan alur gabung dilaksanakan di Fase 5 |
 | Halaman Subscription (tabel perbandingan, SPEC 10.7) | Subscribe nonaktif, Batch 5 |
 | Spike resume Opsi A (pdf/pptx/docx) | selesai sebagai spike |
 
@@ -1226,10 +1226,10 @@ ada keputusan produk yang dibuat diam-diam di sesi ini.
 | Item | Alasan | Tujuan |
 |---|---|---|
 | Resume produksi - 8 item | Spike membuktikan kelayakan, tapi belum ada satu baris kode produksi | unit kerja sendiri |
-| Merge file jadi satu (SPEC 10.3) | Backend-nya belum ada. Batch 5 hanya menambah baris info Premium yang jujur | setelah billing |
+| Merge file jadi satu (SPEC 10.3) | Dikerjakan terpisah di Fase 5; tetap terkunci selama akses Premium belum aktif | Fase 5 |
 | Google Play Billing / Subscribe aktif | Fase 5. Tombolnya nonaktif dengan alasan tertulis | Fase 5 |
-| Editor hasil Markdown | Tab-nya ada, belum fungsional | Fase 6 |
-| Preview mode (PDF) | Fitur premium, butuh payment aktif dulu | Fase 5 |
+| Editor hasil Markdown | Editor dengan auto-save dan format dasar tersedia; syntax highlighting, toolbar lengkap, dan akses Premium masih terbuka | Fase 5 |
+| Preview mode (PDF) | Renderer tersedia; akses Premium tetap terkunci sampai entitlement Billing aktif | Fase 5 |
 | Limit ukuran APK final | Masih menunggu semua library Python final | Fase 6 |
 | Anti-cheat time-server | Sudah diputuskan DITUNDA ke v2 | v2 |
 | Graph view ala Obsidian | Sudah tercantum di `SPEC.md` section 4.1 sebagai v2 | v2 |
@@ -5642,18 +5642,25 @@ langsung di diff.
 
 **Tujuan:** Monetisasi dan fitur eksklusif premium.
 
+**Status pekerjaan (25 Oktober 2026):** UI Subscription dan Preview sudah
+tersedia, sementara akses Premium tetap terkunci karena Billing belum
+terhubung. Gabung File sedang diimplementasikan dari Riwayat. Multi-file
+convert, audit badge Premium, dan integrasi Billing masih terbuka. Billing
+ditunda sampai biaya pendaftaran Play Console tersedia; jangan mengaktifkan
+akses Premium tanpa verifikasi entitlement yang nyata.
+
 ### Task
 - [ ] Integrasi Google Play Billing (subscription, introductory price Rp6.500/3 bulan → Rp12.500 reguler)
-- [ ] Halaman Subscription custom (perbandingan Gratis vs Premium)
+- [x] Halaman Subscription custom (perbandingan Gratis vs Premium)
 - [ ] Unlock Preview mode penuh untuk user premium
 - [ ] Unlock Editor mode (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5)
-- [ ] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents)
+- [x] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents): implementasi selesai dan build debug berhasil; validasi perangkat masih terbuka
 - [ ] Multi-file convert untuk premium (vs 1 file untuk gratis)
 - [ ] Badge "Pro" dengan warna gold/amber di seluruh elemen premium (`DESIGN.md` section 2, 8)
 
 ### Acceptance Criteria
 - [ ] Given user berhasil subscribe, when membuka Preview/Editor, then fitur tidak lagi terkunci
-- [ ] Given user memilih 3 riwayat untuk digabung, when melakukan drag-reorder lalu tap "Gabungkan", then hasil masuk sebagai entry baru di Riwayat dengan divider `---` antar file asal
+- [ ] Given user memilih minimal 2 riwayat untuk digabung, when melakukan drag-reorder lalu tap "Gabungkan", then hasil Markdown tervalidasi masuk sebagai entry baru di Riwayat dengan divider `---` antar file asal dan seluruh aset gambar tetap tersedia
 
 **Dependency:** Fase 4 (free tier flow harus solid dulu)
 
