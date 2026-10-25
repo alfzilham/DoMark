@@ -55,6 +55,8 @@ object DocumentImporter {
     /// app - sekarang satu-satunya, tapi dicek di [onActivityResult] supaya
     /// jawaban yang bukan untuk kita tidak pernah tertelan diam-diam.
     private const val REQ_PICK = 4412
+    private var pendingMultiple = false
+    private var copying = false
 
     /// MIME type yang benar-benar didukung (SPEC.md section 4). Drives
     /// `EXTRA_MIME_TYPES` yang dikirim ke DocumentsUI.
@@ -89,7 +91,8 @@ object DocumentImporter {
         activity = act
         MethodChannel(m, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "pickAndCopy" -> pick(result)
+                "pickAndCopy" -> pick(result, false)
+                "pickAndCopyMultiple" -> pick(result, true)
                 "firstPageThumbnail" -> {
                     try {
                         result.success(
@@ -121,28 +124,55 @@ object DocumentImporter {
         if (requestCode != REQ_PICK) return false
         val res = pending ?: return true
         pending = null
-        val uri = data?.data
-        if (resultCode != Activity.RESULT_OK || uri == null) {
+        val uris = selectedUris(data)
+        if (resultCode != Activity.RESULT_OK || uris.isEmpty()) {
             res.error("PICK_CANCELLED", "Pemilihan file dibatalkan.", null)
             return true
         }
-        try {
-            res.success(copyToInternal(uri))
-        } catch (t: Throwable) {
-            Log.e(TAG, "copy failed", t)
-            res.error(
-                "COPY_FAILED",
-                "File tidak bisa dibaca: ${t.message}",
-                "${t::class.java.simpleName}: ${t.message}",
-            )
-        }
+        val multiple = pendingMultiple
+        copying = true
+        Thread({
+            try {
+                val copied = mutableListOf<Map<String, Any?>>()
+                try {
+                    uris.forEach { copied.add(copyToInternal(it)) }
+                } catch (t: Throwable) {
+                    copied.forEach { item ->
+                        (item["path"] as? String)?.let { File(it).delete() }
+                    }
+                    throw t
+                }
+                activity?.runOnUiThread {
+                    copying = false
+                    res.success(if (multiple) copied else copied.single())
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "copy failed", t)
+                activity?.runOnUiThread {
+                    copying = false
+                    res.error(
+                        "COPY_FAILED",
+                        "File tidak bisa dibaca: ${t.message}",
+                        "${t::class.java.simpleName}: ${t.message}",
+                    )
+                }
+            }
+        }, "DoMarkDocumentCopy").start()
         return true
     }
 
-    private fun pick(result: MethodChannel.Result) {
+    private fun selectedUris(data: Intent?): List<Uri> {
+        val clip = data?.clipData
+        if (clip != null && clip.itemCount > 0) {
+            return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.distinct()
+        }
+        return listOfNotNull(data?.data)
+    }
+
+    private fun pick(result: MethodChannel.Result, multiple: Boolean) {
         // Dua picker sekaligus akan menimpa `pending` sehingga hasil yang
         // pertama hilang tanpa jejak. Lebih baik menolak yang kedua.
-        if (pending != null) {
+        if (pending != null || copying) {
             result.error("PICKER_BUSY", "sudah ada picker yang jalan", null)
             return
         }
@@ -151,6 +181,7 @@ object DocumentImporter {
             return
         }
         pending = result
+        pendingMultiple = multiple
 
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -159,6 +190,7 @@ object DocumentImporter {
             // `EXTRA_MIME_TYPES`, jadi keduanya harus dikirim.
             type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, MIME_TYPES)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         try {
