@@ -238,20 +238,25 @@ object DocumentImporter {
 
         val started = System.currentTimeMillis()
         val digest = MessageDigest.getInstance("SHA-256")
-        val bytesCopied = resolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "openInputStream null untuk $uri" }
-            dest.outputStream().use { out ->
-                val buf = ByteArray(256 * 1024)
-                var total = 0L
-                while (true) {
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    digest.update(buf, 0, n)
-                    out.write(buf, 0, n)
-                    total += n
+        val bytesCopied = try {
+            resolver.openInputStream(uri).use { input ->
+                requireNotNull(input) { "openInputStream null untuk $uri" }
+                dest.outputStream().use { out ->
+                    val buf = ByteArray(256 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        digest.update(buf, 0, n)
+                        out.write(buf, 0, n)
+                        total += n
+                    }
+                    total
                 }
-                total
             }
+        } catch (t: Throwable) {
+            dest.delete()
+            throw t
         }
         val millis = System.currentTimeMillis() - started
 
