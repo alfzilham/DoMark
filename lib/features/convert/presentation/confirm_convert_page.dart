@@ -68,9 +68,15 @@ class ConfirmConvertPage extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  _FileCard(doc: doc),
+                  if (flow.isBatch)
+                    _BatchFileCard(flow: flow)
+                  else
+                    _FileCard(doc: doc),
                   const SizedBox(height: AppSpacing.md),
-                  _QuotaCard(quota: flow.quota),
+                  if (flow.isBatch)
+                    _BatchCheckCard(flow: flow)
+                  else
+                    _QuotaCard(quota: flow.quota),
                   if (flow.message != null) ...[
                     const SizedBox(height: AppSpacing.md),
                     _MessageCard(message: flow.message!),
@@ -159,6 +165,84 @@ class _FileCard extends ConsumerWidget {
             _PdfThumbnail(path: doc.path),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _BatchFileCard extends StatelessWidget {
+  const _BatchFileCard({required this.flow});
+
+  final ConvertFlowState flow;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${flow.documents.length} file dipilih',
+            style: AppTypography.body.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (var index = 0; index < flow.documents.length; index++) ...[
+            if (index > 0) Divider(color: colors.border),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    flow.documents[index].displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(
+                  _sizeLabel(flow.documents[index].copiedBytes),
+                  style: AppTypography.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            if (flow.batchResults[index].message case final message?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  message,
+                  style: AppTypography.caption.copyWith(color: colors.error),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BatchCheckCard extends StatelessWidget {
+  const _BatchCheckCard({required this.flow});
+
+  final ConvertFlowState flow;
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = flow.batchResults.where((item) => item.message == null).length;
+    return AppCard(
+      child: Text(
+        '$ready dari ${flow.documents.length} file siap diproses. '
+        'File akan dikonversi satu per satu; file yang gagal tidak '
+        'menghentikan file berikutnya.',
+        style: AppTypography.caption.copyWith(
+          color: context.colors.textSecondary,
+        ),
       ),
     );
   }
@@ -406,7 +490,13 @@ class _ActionBar extends ConsumerWidget {
         border: Border(top: BorderSide(color: context.colors.border)),
       ),
       child: AppButton(
-        label: flow.isBusy ? 'Mengonversi...' : 'Convert',
+        label: flow.isBusy
+            ? (flow.isBatch
+                ? 'Memproses ${((flow.batchIndex ?? 0) + 1)} dari ${flow.documents.length}...'
+                : 'Mengonversi...')
+            : (flow.isBatch
+                ? 'Konversi ${flow.documents.length} file'
+                : 'Convert'),
         icon: LucideIcons.wand,
         size: AppButtonSize.large,
         expand: true,
