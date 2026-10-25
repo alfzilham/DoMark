@@ -42,6 +42,22 @@ class MainActivity : FlutterActivity() {
             "CORRUPT_OUTPUT" -> "corrupt_output"
             else -> "save_failed"
         }
+
+        fun mergeFailureCode(internalCode: String): String = when (internalCode) {
+            "INVALID_SELECTION" -> "invalid_selection"
+            "INVALID_TITLE" -> "invalid_title"
+            "INVALID_REQUEST" -> "invalid_request"
+            "FILE_NOT_FOUND" -> "file_missing"
+            "OUTSIDE_STORAGE" -> "outside_files_dir"
+            "DUPLICATE_SOURCE" -> "duplicate_source"
+            "UNSUPPORTED_OUTPUT" -> "unsupported_output"
+            "MARKDOWN_NOT_FOUND" -> "markdown_not_found"
+            "MARKDOWN_TOO_LARGE" -> "markdown_too_large"
+            "INVALID_MARKDOWN" -> "invalid_markdown"
+            "CORRUPT_OUTPUT" -> "corrupt_output"
+            "WRITE_FAILED" -> "write_failed"
+            else -> "merge_failed"
+        }
     }
 
     // Background pool for Python work. ARCHITECTURE.md section 3.1.
@@ -166,6 +182,38 @@ class MainActivity : FlutterActivity() {
                                 saveFailureCode(
                                     pythonPayload.optString("error_code"),
                                 ),
+                            )
+                        }
+                        withContext(Dispatchers.Main) {
+                            result.success(payload.toString())
+                        }
+                    }
+
+                    "mergeResultMarkdown" -> {
+                        val paths = call.argument<List<String>>("paths") ?: emptyList()
+                        val sourceNames =
+                            call.argument<List<String>>("sourceNames") ?: emptyList()
+                        val title = call.argument<String>("title") ?: ""
+                        val includeToc = call.argument<Boolean>("includeToc") ?: false
+                        val api = Python.getInstance().getModule("domark.api")
+                        val pythonPayload = JSONObject(api.callAttr(
+                            "merge_result_markdown",
+                            paths,
+                            sourceNames,
+                            title,
+                            includeToc,
+                        ).toString())
+                        val ok = pythonPayload.optBoolean("ok")
+                        val payload = JSONObject().put("ok", ok)
+                        if (ok) {
+                            payload.put("output_path", pythonPayload.optString("output_path"))
+                            payload.put("output_type", pythonPayload.optString("output_type"))
+                            payload.put("asset_count", pythonPayload.optInt("asset_count"))
+                            payload.put("source_count", pythonPayload.optInt("source_count"))
+                        } else {
+                            payload.put(
+                                "error_code",
+                                mergeFailureCode(pythonPayload.optString("error_code")),
                             )
                         }
                         withContext(Dispatchers.Main) {
