@@ -11,7 +11,7 @@
 
 PR menambahkan pemilihan beberapa hasil dari Riwayat, pengubahan urutan, judul custom, daftar isi opsional, penggabungan Markdown lokal, pemetaan aset gambar, validasi Dart sebelum pencatatan Riwayat, dan pembaruan status fase proyek. Google Play Billing dan multi-file convert tidak termasuk lingkup.
 
-Perubahan mencakup 10 file dengan 969 penambahan dan 106 penghapusan dalam 16 commit. Setiap commit hanya mengubah satu file.
+Implementasi dan pembaruan status yang ditinjau mencakup 10 file dengan 969 penambahan dan 106 penghapusan dalam 16 commit. Dokumen review ini merupakan artefak terpisah yang ditambahkan setelah analisis sebagai satu file. Setiap commit hanya mengubah satu file.
 
 ## Temuan
 
