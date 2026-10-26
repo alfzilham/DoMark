@@ -146,3 +146,71 @@ Masalah reproduksi sudah diperbaiki dan merge dua dokumen tanpa aset berhasil di
 **Cakupan:** Semua berkas diff dibaca; versi basis, `git blame`, pemanggil produksi, validasi Python, build, hook encoding, hasil perangkat, dan status checks diperiksa.
 **Batas:** Tidak menjalankan tes otomatis, tidak menguji aset gambar, dan tidak ada GitHub checks pada branch.
 **Keyakinan:** Tinggi bahwa perubahan mengatasi penolakan `INVALID_SELECTION` pada alur perangkat yang diuji; sedang untuk cakupan format hasil beraset dan perangkat Android lain.
+
+---
+
+# Code Review Konsolidasi PR #16
+
+- **Issue:** #15
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/16
+- **Branch:** `test/validate-docx-merge-images`
+- **Basis review:** `origin/main..bcca5eed4262a51a77107c38d017a434e6e082a4`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah. PR hanya menambah catatan validasi pada `docs/CHECKPOINT.md`; tidak mengubah kode atau data aplikasi.
+- **Rekomendasi:** Tidak ada temuan terbuka. Pertahankan PR sebagai draft sampai laporan ini didorong dan status checks terakhir ditinjau.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan keamanan atau data |
+| Tinggi | 0 | Tidak ada |
+| Sedang | 0 | Batas validasi satu perangkat dicatat |
+| Rendah | 0 | Tidak ada |
+
+## Perubahan yang Ditinjau
+
+Satu commit menambahkan bagian 16 pada `docs/CHECKPOINT.md`. Bagian itu mencatat fixture sintetis, build APK validasi terisolasi, hasil konversi dan merge, isi arsip, pembersihan, serta keterbatasan uji. Tidak ada perubahan sumber aplikasi, dependency, manifest, konfigurasi rilis, database, quota, atau checkpoint runtime.
+
+## Temuan
+
+Tidak ada temuan terbuka.
+
+### Pemeriksaan bukti
+
+- Catatan perangkat menyebut dua DOCX sintetis dan masing-masing satu gambar. UI hasil merge melaporkan dua gambar dan 393 karakter.
+- Arsip yang diekstrak berisi satu Markdown dan dua PNG dengan nama berbeda. Kedua byte PNG memiliki hash berbeda.
+- Markdown memuat teks dari kedua fixture serta referensi `![[01-01-doc-image-1.png]]` dan `![[02-01-doc-image-1.png]]` yang cocok dengan nama aset.
+- Akses Premium dan suffix package hanya diubah untuk APK debug yang terpisah. Keduanya dipulihkan sebelum commit; diff PR tidak memuat perubahan tersebut.
+- Paket validasi dan folder fixture perangkat sudah dihapus. Paket utama masih terpasang. Salinan sementara dari item Recent yang tidak terkait tidak dikonversi dan ikut terhapus saat paket validasi dihapus.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Tidak ada perubahan pada alur Flutter, MethodChannel, Kotlin, Chaquopy, atau Python.
+- Tidak ada perubahan izin, jaringan, server, penyimpanan produksi, database, atau quota.
+- Data uji dibuat secara sintetis. Satu perangkat Android diuji; hasil ini tidak membuktikan kompatibilitas pada model perangkat lain.
+
+## Cakupan Tes dan Validasi
+
+- `flutter pub get --offline`: berhasil. `pubspec.yaml` dan `pubspec.lock` tidak berubah.
+- `flutter build apk --debug --no-pub --verbose`: berhasil; APK validasi diinstal dengan package ID terpisah dan kemudian dihapus.
+- Uji UI pada SM-A075F mengonversi dua fixture, menggabungkan hasilnya, dan menampilkan dua aset di Riwayat.
+- Isi arsip ZIP diperiksa langsung, termasuk nama aset, hash byte gambar, teks Markdown, serta referensi gambar.
+- `git diff --check origin/main...HEAD`: bersih untuk perubahan checkpoint sebelum laporan ini.
+- Hook commit untuk catatan checkpoint menjalankan 139 pemeriksaan dengan 0 gagal.
+- Tes otomatis tidak dijalankan. Preview visual Markdown dan gambar tidak diuji.
+- `gh pr checks 16` melaporkan tidak ada checks yang dikonfigurasi. Ini bukan hasil lulus.
+
+## Kesimpulan
+
+Catatan checkpoint sesuai dengan bukti perangkat dan arsip yang diperiksa. Perubahan hanya dokumentasi dan tidak membawa perubahan debug ke produk. Tidak ada temuan terbuka. Batas utamanya adalah cakupan satu model perangkat dan tidak adanya tes otomatis atau pemeriksaan preview visual.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review terfokus untuk diff dokumentasi satu berkas.
+
+**Cakupan:** Seluruh diff checkpoint dibaca; hasil UI, arsip ZIP, referensi Markdown, status paket perangkat, status PR, dan status checks diperiksa.
+
+**Batas:** Tidak mengaudit ulang implementasi merger karena tidak ada perubahan kode pada PR ini. Tidak menjalankan test suite atau preview visual.
+
+**Keyakinan:** Tinggi bahwa catatan mendeskripsikan hasil validasi yang diamati; sedang untuk generalisasi ke perangkat lain.
