@@ -343,7 +343,9 @@ class _QuotaCard extends StatelessWidget {
               children: [
                 Text(
                   ok
-                      ? '${q.remaining} dari ${q.dailyLimit} kuota tersisa'
+                      ? q.premium
+                          ? 'Kuota harian tidak dibatasi untuk Premium'
+                          : '${q.remaining} dari ${q.dailyLimit} kuota tersisa'
                       : 'Tidak bisa dikonversi',
                   style: AppTypography.body.copyWith(
                     color: ok ? colors.textPrimary : colors.error,
