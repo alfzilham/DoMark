@@ -342,3 +342,71 @@ Changelog merepresentasikan tujuh PR merged yang ditinjau, tanpa mengklaim relea
 **Batas:** Tidak mengulang pengujian fitur yang dicakup PR terdahulu. Tidak menilai kesiapan binary aplikasi untuk distribusi atau menerbitkan release.
 
 **Keyakinan:** Tinggi bahwa ringkasan konsisten dengan body PR yang diperiksa; keputusan editorial dan kelayakan publikasi tetap milik pemilik proyek.
+
+---
+
+# Code Review Konsolidasi PR #22
+
+- **Issue:** #21
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/22
+- **Branch:** `test/validate-premium-access`
+- **Basis review:** `origin/main..b424deb`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah untuk perubahan dokumentasi. Validasi perangkat mencakup satu model dan menemukan satu masalah presentasi kuota yang perlu lingkup terpisah.
+- **Rekomendasi:** Catatan Fase 5 sesuai dengan kode dan bukti yang dikumpulkan. Perbaiki label kuota Premium melalui Issue/PR terpisah setelah ruang lingkup disetujui.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan kode aplikasi atau penyimpanan produksi |
+| Tinggi | 0 | Tidak ada perubahan entitlement atau Billing |
+| Sedang | 0 | Batas Premium 50 MB dan autosave penuh belum diuji |
+| Rendah | 1 | Kartu konfirmasi menampilkan kuota harian untuk status Premium |
+
+## Perubahan yang Ditinjau
+
+PR menambahkan bagian 18 ke `docs/CHECKPOINT.md` dan menyelaraskan status Fase 5 di `docs/IMPLEMENTATION_PLAN.md`. Tidak ada perubahan kode aplikasi. Catatan membedakan alur yang lulus uji perangkat dari batas yang belum diuji.
+
+## Temuan
+
+### Rendah, belum diperbaiki: ringkasan kuota harian tampil untuk Premium
+
+**Lokasi:** `lib/features/convert/presentation/confirm_convert_page.dart` pada `_QuotaCard`, memakai `QuotaCheck.remaining` dan `QuotaCheck.dailyLimit` tanpa membedakan Premium.
+
+**Status:** Perlu Issue dan PR terpisah; tidak diubah dalam PR dokumentasi ini.
+
+**Bukti:** `premiumAccessProvider` aktif. Konfirmasi DOCX 11 MiB menampilkan `2 dari 2 kuota tersisa` dengan tombol Convert aktif. Setelah beberapa alur konversi, konfirmasi PDF menampilkan `1 dari 2 kuota tersisa`, tetap dengan tombol aktif. Kedua konversi berhasil. Implementasi `QuotaGuard` memang melewati batas harian untuk Premium, tetapi nilai `dailyLimit` konteks masih 2 dan UI menyajikannya seolah sisa kuota.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Provider tetap memberi grant sementara; tidak ada entitlement pembelian yang diuji atau diklaim.
+- Konversi menggunakan alur yang ada melalui `QuotaGuard`, MethodChannel, Kotlin, Chaquopy, dan Python.
+- Paket validasi memakai ID `com.domark.domark.validation`. Paket tersebut dan folder fixture unik diunduh ke perangkat lalu dihapus setelah pengujian.
+- Package utama `com.domark.domark` tetap terpasang. Tidak ada perubahan quota-tracking pada aplikasi utama.
+- Tidak ada perubahan database, permission, jaringan, server, dependency, manifest, atau versi aplikasi.
+
+## Validasi dan Cakupan Tes
+
+- `flutter pub get --offline`: berhasil; `pubspec.yaml` dan `pubspec.lock` tidak berubah.
+- `flutter build apk --debug --no-pub`: berhasil.
+- Pada SM-A075F, DOCX sintetis 11 MiB berhasil dikonversi; batch dua DOCX melaporkan dua sukses; PDF sintetis berhasil dikonversi.
+- Preview Markdown terbuka untuk hasil DOCX dan PDF. Editor terbuka dari detail Riwayat dan memuat Markdown; perubahan teks serta autosave tidak diuji.
+- Layar konfirmasi tetap mengaktifkan konversi pada alur Premium. Batas maksimum 50 MB belum diuji.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal. `git diff --check origin/main...HEAD` bersih.
+- Tes otomatis tidak dijalankan karena tidak ada perubahan kode aplikasi.
+- `gh pr checks 22`: tidak ada checks yang dikonfigurasi. Ini bukan hasil lulus.
+
+## Kesimpulan
+
+Bukti perangkat mendukung bahwa grant sementara membuka Preview, Editor, batch dua file, dan konversi single-file di atas batas Free 10 MiB. Tidak ada perubahan kode dalam PR ini. Satu temuan rendah pada label kuota dicatat, dengan implementasi perbaikannya tetap di luar lingkup Issue #21.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review dokumentasi dan validasi manual pada satu perangkat.
+
+**Cakupan:** Kedua berkas dokumentasi, status provider dan alur kuota yang mendasari temuan, APK validasi, empat alur konversi/akses, dan pembersihan paket serta fixture.
+
+**Batas:** Tidak menguji 50 MB, tidak mengubah teks untuk menguji autosave, tidak menjalankan tes otomatis, dan tidak memiliki checks CI.
+
+**Keyakinan:** Tinggi untuk hasil alur yang diamati pada SM-A075F; terbatas untuk perangkat lain, batas maksimum, dan autosave setelah edit.
