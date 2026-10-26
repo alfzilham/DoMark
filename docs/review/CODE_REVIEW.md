@@ -282,3 +282,63 @@ Implementasi sesuai lingkup yang disetujui: membuka Premium sementara dan memast
 **Batas:** UI fitur belum dicapai pada perangkat; tidak menjalankan tes otomatis; tidak ada CI checks yang dikonfigurasi.
 
 **Keyakinan:** Tinggi untuk hubungan provider ke pemeriksaan kuota dan diff kode; terbatas untuk perilaku UI perangkat.
+
+---
+
+# Code Review Konsolidasi PR #20
+
+- **Issue:** #19
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/20
+- **Branch:** `docs/changelog-merged-prs-6-18`
+- **Basis review:** `origin/main..f592ca8`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah. Perubahan hanya menambah changelog; tidak mengubah kode aplikasi atau menerbitkan release.
+- **Rekomendasi:** Tinjau akurasi dan nada catatan changelog sebelum file ini masuk ke `main` atau dipakai sebagai catatan release.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan kode, data, atau izin |
+| Tinggi | 0 | Tidak ada tag atau GitHub Release yang dibuat |
+| Sedang | 0 | Status entitlement sementara dinyatakan eksplisit |
+| Rendah | 0 | Belum ada versi atau tanggal release yang dikarang |
+
+## Perubahan yang Ditinjau
+
+`CHANGELOG.md` merangkum tujuh PR merged sejak awal riwayat yang tercatat: Preview/Editor (#6), penggabungan hasil Riwayat (#8), konversi multi-file (#10), badge Pro (#12), perbaikan kontrak Kotlin-Python untuk merge (#14), catatan validasi DOCX bergambar (#16), dan grant Premium sementara (#18). Isi dibandingkan dengan metadata dan body PR GitHub masing-masing.
+
+Dokumen memakai bagian `Belum dirilis`, tidak menyebut nomor versi atau tanggal publikasi, dan membedakan catatan validasi dokumentasi dari fitur aplikasi. Grant Premium sementara serta status Billing yang belum terintegrasi ditulis sebagai kondisi saat ini.
+
+## Temuan
+
+Tidak ada temuan terbuka pada diff.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Tidak ada perubahan pada kode aplikasi, alur konversi, database, penyimpanan, manifest, izin, jaringan, atau server.
+- Tidak ada perubahan versi aplikasi, annotated tag, atau GitHub Release.
+- Ringkasan PR #16 secara eksplisit menjelaskan bahwa perubahan tersebut hanya mencatat validasi perangkat dan tidak menambah kode aplikasi.
+- Catatan PR #18 menyebutkan grant Premium belum memverifikasi entitlement pembelian dan Billing belum tersedia.
+
+## Validasi dan Cakupan Tes
+
+- Metadata serta body PR #6, #8, #10, #12, #14, #16, dan #18 dibaca dari GitHub.
+- `git diff --check origin/main...HEAD`: bersih untuk commit changelog sebelum laporan review.
+- Hook commit untuk changelog dan laporan ini menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal.
+- Tes aplikasi tidak dijalankan karena perubahan hanya dokumentasi.
+- `gh pr checks 20`: tidak ada checks yang dikonfigurasi pada branch ini. Ini bukan hasil lulus.
+
+## Kesimpulan
+
+Changelog merepresentasikan tujuh PR merged yang ditinjau, tanpa mengklaim release atau validasi tambahan. Tidak ada temuan teknis terbuka. Keputusan pengguna atas isi changelog dan kesiapan catatan untuk release tetap diperlukan. PR ini tidak menerbitkan release.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review dokumentasi satu berkas dengan pencocokan terhadap sumber PR.
+
+**Cakupan:** Seluruh `CHANGELOG.md`, metadata dan body PR sumber, status merge, serta status checks GitHub.
+
+**Batas:** Tidak mengulang pengujian fitur yang dicakup PR terdahulu. Tidak menilai kesiapan binary aplikasi untuk distribusi atau menerbitkan release.
+
+**Keyakinan:** Tinggi bahwa ringkasan konsisten dengan body PR yang diperiksa; keputusan editorial dan kelayakan publikasi tetap milik pemilik proyek.
