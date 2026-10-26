@@ -819,3 +819,36 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
   di dalam aplikasi tidak diuji.
 - Issue #15 dibuat untuk mencatat hasil validasi. Tidak ada perubahan kode
   aplikasi yang diperlukan dari pengujian ini.
+
+---
+
+## 17. AKSES PREMIUM SEMENTARA UNTUK PENGUJIAN - 26 OKTOBER 2026
+
+### Keputusan pemilik produk
+
+- Akses Premium dibuka sementara untuk pengujian dan optimalisasi fitur
+  selama Google Play Billing belum terintegrasi.
+- Grant sementara ini berlaku melalui `premiumAccessProvider` dan tidak
+  mengubah spesifikasi paket Gratis/Premium di `SPEC.md`.
+- Saat integrasi Billing siap, grant sementara wajib diganti dengan
+  entitlement yang diverifikasi Google Play.
+
+### Dampak implementasi
+
+- Gate Premium yang membaca provider terbuka, termasuk Preview, Editor,
+  Gabung File, dan multi-file convert.
+- Pemeriksaan kuota konversi satu file menerima status Premium dari provider,
+  sehingga mengikuti batas 50 MB dan tanpa kuota harian selama grant aktif.
+- `QuotaGuard.recordSuccess` tetap mencatat konversi berhasil. Jika grant
+  ditutup lagi sebelum Billing menjadi entitlement, hitungan penggunaan yang
+  terkumpul dapat memengaruhi kuota Gratis sampai reset UTC berikutnya.
+- Provider dan pemeriksaan kuota satu file sudah diubah pada PR #17.
+- `flutter pub get --offline` berhasil tanpa mengubah `pubspec.yaml` atau
+  `pubspec.lock`. `flutter build apk --debug --no-pub` berhasil.
+- `flutter analyze --no-pub` melaporkan tujuh temuan pada berkas lain yang
+  tidak diubah oleh PR ini; analyzer tidak melaporkan temuan pada dua berkas
+  Dart yang diubah.
+- APK validasi memakai ID paket terpisah
+  `com.domark.domark.validation`, lalu dihapus setelah dicoba. Interaksi
+  onboarding pada perangkat kembali ke launcher, sehingga gate Premium pada
+  UI perangkat belum terverifikasi. Aplikasi utama tidak ditimpa.
