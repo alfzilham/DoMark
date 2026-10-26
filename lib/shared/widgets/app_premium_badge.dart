@@ -15,7 +15,8 @@ class AppPremiumBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: colors.premium.withValues(alpha: 0.14),
+          color: colors.surface,
+          border: Border.all(color: colors.premium),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
