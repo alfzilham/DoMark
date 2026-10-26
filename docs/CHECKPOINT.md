@@ -945,3 +945,54 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
 - Analisis Dart terarah untuk halaman konfirmasi dan widget test tidak
   menemukan masalah. Analisis penuh melaporkan tujuh temuan pada berkas lain
   yang tidak berubah di PR #24.
+
+---
+
+## 20. VALIDASI EDIT DAN AUTOSAVE EDITOR PREMIUM - 26 OKTOBER 2026
+
+### Lingkup dan setup
+
+- Issue #27 memvalidasi edit dan autosave Markdown pada SM-A075F dengan grant
+  Premium sementara.
+- APK debug dipasang sebagai `com.domark.domark.validation`. Package utama
+  `com.domark.domark` tetap terpasang dan tidak dipakai untuk pengujian.
+- `flutter pub get --offline` berhasil tanpa mengubah `pubspec.yaml` atau
+  `pubspec.lock`. Build awal gagal karena package belum tersedia di cache lokal;
+  build ulang setelah resolusi offline berhasil dengan
+  `flutter build apk --debug --no-pub`.
+- `android/app/build.gradle.kts` diberi `applicationIdSuffix = ".validation"`
+  hanya untuk build uji, lalu dipulihkan sebelum penutupan sesi.
+- Onboarding memakai profil sintetis `ValidasiEditor` dan peran Mahasiswa.
+  Fixture `spike_fixtures/sample.docx` berukuran 37.012 byte dipakai untuk
+  membuat hasil Markdown pada database paket validasi.
+
+### Hasil yang diamati
+
+- DOCX berhasil dikonversi dan menghasilkan `sample.md` dengan 367 karakter.
+- Editor dibuka dari detail hasil Riwayat. Status awal menunjukkan
+  `Tersimpan` dan seluruh Markdown sintetis termuat.
+- Penanda sintetis `PR27AUTOSAVEOK` dimasukkan ke dokumen. Setelah jeda
+  autosave, status kembali menunjukkan `Tersimpan`; pencarian pada
+  `files/converted/sample.md` melalui `run-as` menemukan penanda tersebut.
+- Setelah keluar dari Editor dan membukanya kembali, penanda tetap ada.
+- Setelah paket dihentikan paksa dan diluncurkan ulang, Riwayat menampilkan
+  382 karakter dan Editor kembali memuat penanda. Ini memverifikasi persistensi
+  pada satu perangkat setelah autosave normal dan restart aplikasi.
+
+### Batas validasi
+
+- Hanya satu edit sintetis yang diuji. Edit beruntun saat penyimpanan berjalan,
+  penghentian proses sebelum autosave selesai, toolbar formatting, dan perangkat
+  Android lain belum diuji.
+- Grant Premium masih sementara. Billing dan entitlement pembelian tidak diuji.
+- Tidak ada perubahan kode aplikasi, quota-tracking, atau data aplikasi utama.
+
+### Pembersihan
+
+- Paket `com.domark.domark.validation` dihapus setelah pemeriksaan selesai;
+  `com.domark.domark` tetap terpasang.
+- Fixture dan folder `/sdcard/Download/DoMark-PR27-20261026` dihapus.
+- File screenshot dan hierarki UI sementara dihapus dari perangkat dan folder
+  temp lokal. Konfigurasi suffix Gradle dipulihkan.
+- Pemeriksaan akhir menunjukkan `pubspec.yaml`, `pubspec.lock`, dan
+  `android/app/build.gradle.kts` tidak memiliki perubahan.
