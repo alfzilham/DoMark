@@ -5642,20 +5642,24 @@ langsung di diff.
 
 **Tujuan:** Monetisasi dan fitur eksklusif premium.
 
-**Status pekerjaan (26 Oktober 2026):** UI Subscription dan Preview sudah
-tersedia, sementara akses Premium tetap terkunci karena Billing belum
-terhubung. Gabung File dan multi-file convert sudah masuk ke `main` melalui
-PR #10. Audit badge Premium sedang dikerjakan melalui PR #11. Billing
-ditunda sampai biaya pendaftaran Play Console tersedia; jangan mengaktifkan
-akses Premium tanpa verifikasi entitlement yang nyata.
+**Status pekerjaan (26 Oktober 2026, setelah release v1.0.0):** Integrasi
+Google Play Billing tetap tertunda sampai Play Console tersedia. PR #18
+membuka gate Premium sementara untuk pengujian, tanpa memverifikasi
+entitlement pembelian. Validasi perangkat pada SM-A075F menunjukkan konversi
+single-file DOCX 11 MiB, Preview, Editor, dan batch dua DOCX dapat dibuka atau
+diselesaikan di bawah grant sementara; bukti dicatat di `CHECKPOINT.md`
+bagian 18. Ringkasan kuota pada layar konfirmasi masih menampilkan hitungan
+kuota harian untuk Premium dan perlu ditangani sebagai lingkup terpisah.
+Batas 50 MB, penyuntingan dan autosave, serta entitlement pembelian belum
+diverifikasi pada perangkat.
 
 ### Task
 - [ ] Integrasi Google Play Billing (subscription, introductory price Rp6.500/3 bulan → Rp12.500 reguler)
 - [x] Halaman Subscription custom (perbandingan Gratis vs Premium)
-- [ ] Unlock Preview mode penuh untuk user premium
-- [ ] Unlock Editor mode (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5)
-- [x] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents): implementasi selesai dan build debug berhasil; validasi perangkat masih terbuka
-- [x] Multi-file convert untuk premium (vs 1 file untuk gratis): PR #10 merged
+- [ ] Unlock Preview mode penuh untuk user premium: gate terbuka melalui grant sementara dan Preview berhasil dibuka di perangkat; entitlement Billing belum tersedia
+- [ ] Unlock Editor mode (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5): Editor dapat dibuka melalui grant sementara; penyuntingan, autosave, dan toolbar lengkap belum diverifikasi pada perangkat
+- [x] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents): implementasi dan validasi gabung dengan aset gambar dicatat di `CHECKPOINT.md` bagian 16; acceptance criteria reorder dan judul custom masih perlu diverifikasi
+- [x] Multi-file convert untuk premium (vs 1 file untuk gratis): PR #10 merged; dua fixture DOCX berhasil dikonversi berurutan pada SM-A075F, lihat `CHECKPOINT.md` bagian 18
 - [x] Badge "Pro" dengan warna gold/amber pada permukaan penawaran dan fitur premium (`DESIGN.md` section 2, 8); Billing tetap di luar lingkup
 
 ### Acceptance Criteria
