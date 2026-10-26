@@ -195,11 +195,21 @@ class MainActivity : FlutterActivity() {
                             call.argument<List<String>>("sourceNames") ?: emptyList()
                         val title = call.argument<String>("title") ?: ""
                         val includeToc = call.argument<Boolean>("includeToc") ?: false
-                        val api = Python.getInstance().getModule("domark.api")
+                        val python = Python.getInstance()
+                        val api = python.getModule("domark.api")
+                        // Chaquopy menerima List Kotlin sebagai objek Java,
+                        // sedangkan API Python memvalidasi list bawaan Python.
+                        // Bentuk ulang koleksi sebelum melewati batas kanal.
+                        val pythonPaths = python.getBuiltins().callAttr("list")
+                        paths.forEach { pythonPaths.callAttr("append", it) }
+                        val pythonSourceNames = python.getBuiltins().callAttr("list")
+                        sourceNames.forEach {
+                            pythonSourceNames.callAttr("append", it)
+                        }
                         val pythonPayload = JSONObject(api.callAttr(
                             "merge_result_markdown",
-                            paths,
-                            sourceNames,
+                            pythonPaths,
+                            pythonSourceNames,
                             title,
                             includeToc,
                         ).toString())
