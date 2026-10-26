@@ -72,12 +72,17 @@ ImportedDocument _doc({
   );
 }
 
-QuotaCheck _quota({required bool allowed, int used = 0, String? reason}) {
+QuotaCheck _quota({
+  required bool allowed,
+  int used = 0,
+  String? reason,
+  bool premium = false,
+}) {
   return QuotaCheck(
     allowed: allowed,
     usedToday: used,
     dailyLimit: 2,
-    premium: false,
+    premium: premium,
     reason: reason,
     resetAtUtc: DateTime.utc(2026, 9, 29),
   );
@@ -185,6 +190,30 @@ void main() {
         button.onPressed,
         isNotNull,
         reason: 'kuota masih penuh, tombol harus bisa ditekan',
+      );
+    });
+
+    testWidgets('Premium tidak menampilkan hitungan kuota harian gratis', (
+      tester,
+    ) async {
+      await pumpConfirm(
+        tester,
+        _flow(quota: _quota(allowed: true, premium: true)),
+      );
+
+      expect(
+        find.text('Kuota harian tidak dibatasi untuk Premium'),
+        findsOneWidget,
+      );
+      expect(find.text('2 dari 2 kuota tersisa'), findsNothing);
+
+      final button = tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Convert'),
+      );
+      expect(
+        button.onPressed,
+        isNotNull,
+        reason: 'status Premium yang diizinkan harus tetap dapat dikonversi',
       );
     });
 
