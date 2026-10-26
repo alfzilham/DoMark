@@ -718,6 +718,10 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
 - Komponen `AppPremiumBadge` memakai token adaptif `colors.premium`, teks
   "Pro", dan label Semantics "Fitur Pro". Akses Premium dan Billing tidak
   diubah.
+- Latar badge memakai `colors.surface` solid karena uji hitung mandiri
+  terhadap fill amber 14% menunjukkan kontras teks mode terang hanya 4.06:1.
+  Dengan latar permukaan, kontras teks badge adalah 7.71:1 dalam dark mode
+  dan 4.87:1 dalam light mode, memenuhi WCAG AA untuk teks normal.
 - `flutter pub get` selesai dan tidak mengubah `pubspec.yaml` atau
   `pubspec.lock` menurut `git status` dan `git diff` setelah perintah.
 - `flutter analyze --no-pub` tidak menemukan error, tetapi exit code 1
