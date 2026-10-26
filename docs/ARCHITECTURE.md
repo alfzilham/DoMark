@@ -64,6 +64,10 @@ Flutter (Dart)  →  MethodChannel  →  Native Host (Kotlin)  →  Chaquopy  �
 | Gambar hasil ekstraksi | **Raw byte array** (`Uint8List` Dart ↔ `ByteArray` Kotlin) | Base64 encoding menambah overhead memori signifikan dan berisiko OOM untuk gambar resolusi tinggi |
 | Hasil parsing (teks markdown + metadata struktur) | **JSON string** — di-serialize sekali di Python (`json.dumps`), di-deserialize sekali di Dart | Menghindari JNI boundary crossing berulang untuk struktur data nested; parser JSON native di kedua sisi sudah teroptimasi |
 
+Untuk argumen koleksi dari Kotlin ke fungsi Python, jangan menganggap `List`
+Java sebagai `list` bawaan Python. Kotlin harus mengubahnya menjadi objek
+`list` Python sebelum memanggil API yang memvalidasi tipe tersebut.
+
 > **Catatan untuk baris "File dokumen" di atas:** path yang dikirim ke Python **WAJIB** berada di storage yang dimiliki app (internal storage via `getFilesDir()` / `os.environ["HOME"]`), bukan path shared storage bebas. Android 11+ scoped storage memblokir app membaca direktori `Android/data/<pkg>` milik proses lain — termasuk hasil `adb push` yang berjalan sebagai user `shell` — dan `content://` URI dari Storage Access Framework **tidak bisa dibaca langsung oleh Python**, sehingga harus di-*copy* ke internal storage app terlebih dulu via Kotlin (`ContentResolver.openInputStream()` → tulis ke `getFilesDir()`).
 
 Pemilihan beberapa dokumen memakai `ClipData` dari Storage Access Framework.
