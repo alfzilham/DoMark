@@ -214,3 +214,71 @@ Catatan checkpoint sesuai dengan bukti perangkat dan arsip yang diperiksa. Perub
 **Batas:** Tidak mengaudit ulang implementasi merger karena tidak ada perubahan kode pada PR ini. Tidak menjalankan test suite atau preview visual.
 
 **Keyakinan:** Tinggi bahwa catatan mendeskripsikan hasil validasi yang diamati; sedang untuk generalisasi ke perangkat lain.
+
+---
+
+# Code Review Konsolidasi PR #18
+
+- **Issue:** #17
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/18
+- **Branch:** `feat/temporary-premium-testing-access`
+- **Basis review:** `origin/main..c8eefe2`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Sedang. Grant Premium berlaku global sementara, termasuk batas kuota satu file. Google Play Billing belum menjadi sumber entitlement.
+- **Rekomendasi:** Perubahan sesuai keputusan pemilik produk. Pertahankan catatan risiko kuota dan ganti grant sementara dengan entitlement terverifikasi sebelum Billing menjadi jalur produksi.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan jaringan, izin, atau layanan eksternal |
+| Tinggi | 0 | Billing dan entitlement pembelian tidak diimplementasikan dalam PR ini |
+| Sedang | 1 batas verifikasi | Gate Premium belum terkonfirmasi melalui interaksi UI perangkat |
+| Rendah | 0 | Tidak ada masalah kode yang ditemukan pada diff |
+
+## Perubahan yang Ditinjau
+
+PR ini mengubah `premiumAccessProvider` agar memberi akses Premium sementara dan meneruskan nilainya ke pemeriksaan kuota konversi satu file di `ConvertFlowController`. `docs/CHECKPOINT.md` mencatat keputusan, dampak kuota, dan batas validasi. `QuotaGuard.recordSuccess` tidak diubah.
+
+## Temuan
+
+Tidak ada temuan kode terbuka pada diff.
+
+### Batas verifikasi perangkat
+
+**Status:** Belum terverifikasi, bukan temuan implementasi.
+
+APK debug berhasil dibangun dan dipasang dengan package ID terpisah `com.domark.domark.validation`. Setelah dicoba membuka aplikasi, interaksi onboarding kembali ke launcher sebelum layar fitur dapat diperiksa. Paket validasi kemudian dihapus. Package aplikasi utama `com.domark.domark` tidak ditimpa. Karena itu, laporan ini tidak mengklaim bahwa gate Premium sudah lulus uji UI perangkat.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- State tetap memakai Riverpod dan pemeriksaan kuota tetap melewati `QuotaGuard`.
+- Status Premium dari provider diteruskan ke pemeriksaan konversi satu file; pembatas ukuran dan kuota mengikuti cabang Premium yang sudah ada.
+- `QuotaGuard.recordSuccess` tetap mencatat penggunaan. Jika grant ditutup sebelum Billing siap, jumlah yang terkumpul dapat membatasi penggunaan Gratis sampai reset UTC berikutnya.
+- Tidak ada perubahan pada database, penyimpanan, manifest, izin, Platform Channel, Kotlin, Chaquopy, Python, jaringan, atau server.
+- Grant global adalah keputusan sementara pemilik produk untuk pengujian. Grant harus diganti dengan entitlement Google Play terverifikasi saat integrasi Billing menjadi aktif.
+
+## Validasi dan Cakupan Tes
+
+- `flutter pub get --offline`: berhasil. `pubspec.yaml` dan `pubspec.lock` tidak berubah.
+- `flutter analyze --no-pub`: exit code 1 dengan tujuh temuan di luar berkas diff: dua info dan lima warning. Analyzer tidak menunjukkan temuan pada dua berkas Dart yang diubah.
+- `flutter build apk --debug --no-pub`: berhasil.
+- APK dengan ID paket validasi terpisah dipasang dan dihapus. Uji UI fitur tidak selesai karena onboarding kembali ke launcher.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal.
+- `git diff --check origin/main...HEAD`: bersih sebelum laporan ini ditambahkan.
+- Tes otomatis khusus perubahan ini tidak dijalankan.
+- `gh pr checks 18`: tidak ada checks yang dikonfigurasi pada branch ini. Ini bukan hasil lulus.
+
+## Kesimpulan
+
+Implementasi sesuai lingkup yang disetujui: membuka Premium sementara dan memastikan konversi satu file memakai kuota Premium. Tidak ada temuan kode terbuka. Risiko yang perlu dipahami adalah akumulasi hitungan penggunaan ketika grant terbuka dan validasi UI perangkat yang belum tuntas. PR tetap draft sampai batas validasi perangkat ditinjau.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review mendalam terhadap diff tiga berkas dan jalur pembacaan entitlement serta kuota.
+
+**Cakupan:** Seluruh diff PR, pemanggilan `premiumAccessProvider`, parameter pemeriksaan kuota, validasi build/analyzer, catatan data, package ID perangkat, dan status checks GitHub.
+
+**Batas:** UI fitur belum dicapai pada perangkat; tidak menjalankan tes otomatis; tidak ada CI checks yang dikonfigurasi.
+
+**Keyakinan:** Tinggi untuk hubungan provider ke pemeriksaan kuota dan diff kode; terbatas untuk perilaku UI perangkat.

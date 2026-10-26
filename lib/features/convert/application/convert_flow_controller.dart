@@ -272,6 +272,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       final quota = await guard.check(
         fileSizeBytes: doc.copiedBytes,
         format: doc.format,
+        premium: ref.read(premiumAccessProvider),
       );
       // Penolakan kembali ke `confirming`, BUKAN `validating`.
       //
