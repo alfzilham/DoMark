@@ -74,3 +74,75 @@ Review menemukan satu masalah kontras pada fill badge awal. Masalah diperbaiki d
 **Cakupan:** Semua berkas berubah dibaca; konteks token desain, permission gate, riwayat helper lama, enam pemakaian komponen, analyzer, build, dan checks GitHub diperiksa.
 **Batas:** Tidak menjalankan test suite, tidak menguji UI langsung pada perangkat, dan GitHub tidak menyediakan checks pada branch ini.
 **Keyakinan:** Tinggi untuk kesimpulan bahwa diff tidak mengubah entitlement atau alur data; sedang untuk tampilan akhir karena belum diverifikasi pada perangkat.
+---
+
+# Code Review Konsolidasi PR #14
+
+**Issue:** #13
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/14
+**Branch:** `fix/history-merge-output-path`
+**Basis review:** `origin/main..6848328ed01b758cffcc21a141ec1fb4d5208582`
+**Status saat laporan dibuat:** Draft
+**Risiko keseluruhan:** Sedang, karena perubahan memperbaiki alur bisnis lintas Kotlin-Chaquopy-Python dan belum memiliki tes otomatis khusus. Validasi manual perangkat berhasil.
+**Rekomendasi:** Tidak ada temuan terbuka yang menghalangi review. Tambahkan tes kontrak otomatis pada tindak lanjut.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan autentikasi, kriptografi, atau izin |
+| Tinggi | 0 | Tidak ada |
+| Sedang | 0 | Tidak ada temuan terbuka; batas tes dicatat di bawah |
+| Rendah | 0 | Tidak ada |
+
+## Perubahan yang Ditinjau
+
+PR mengubah tiga berkas dalam tiga commit, satu berkas per commit. `MainActivity.kt` mengubah `List<String>` Kotlin menjadi list bawaan Python sebelum memanggil `merge_result_markdown` (`MainActivity.kt:L203`). `ARCHITECTURE.md` menjelaskan kontrak tersebut. `CHECKPOINT.md` mencatat reproduksi dan hasil uji perangkat.
+
+## Temuan
+
+Tidak ada temuan terbuka.
+
+### Akar masalah yang diperbaiki
+
+Python memeriksa `isinstance(paths, list)` dan `isinstance(source_names, list)` (`android/app/src/main/python/domark/api.py:L616`, `:L618`). Dokumentasi Chaquopy menyatakan objek Java selain tipe yang dipetakan khusus tetap direpresentasikan sebagai objek Java di Python, bukan list bawaan ([Chaquopy Python API](https://chaquo.com/chaquopy/doc/current/python.html)). Handler Kotlin sebelumnya meneruskan kedua `List<String>` secara langsung. Pada perangkat, Python lalu mengembalikan `INVALID_SELECTION` walau kedua daftar berisi dua item valid.
+
+Perbaikan membangun list Python dengan `getBuiltins().callAttr("list")` dan menambahkan elemen satu per satu sebelum memanggil API (`MainActivity.kt:L203-L212`). Urutan path dan nama sumber dipertahankan. Validasi Python terhadap jumlah sumber, nama, dan lokasi file tetap berjalan.
+
+## Pemeriksaan Keamanan dan Arsitektur
+
+- Gate Premium di Dart tidak diubah. Override entitlement hanya dipakai saat membangun paket debug validasi dan sudah dipulihkan sebelum commit.
+- Pemeriksaan Python bahwa output berada di internal storage tetap utuh (`api.py` di dalam `merge_result_markdown`).
+- Kotlin tetap menjadi pemilik pemetaan kode error native; perubahan hanya menormalisasi tipe argumen koleksi.
+- Tidak ada perubahan izin Android, jaringan, database, kuota, checkpoint, atau pipeline konversi.
+- Kode yang diganti berasal dari implementasi awal fitur merge di commit `efc0c337`; `git blame` tidak menunjukkan bahwa baris yang diganti merupakan perbaikan keamanan.
+
+## Blast Radius
+
+| Jalur | Pemanggil produksi | Dampak |
+|---|---:|---|
+| `HistoryMergeController` -> `ConverterChannel.mergeResultMarkdown` -> handler `mergeResultMarkdown` -> `api.merge_result_markdown` | 1 jalur fitur | Memungkinkan API Python menerima tipe argumen yang memang diwajibkan validasinya |
+
+Pencarian kode pada sesi ini menemukan satu handler Kotlin, satu fungsi API Python, dan satu pemanggil dari controller Riwayat untuk operasi merge.
+
+## Cakupan Tes dan Validasi
+
+- Build `flutter build apk --debug --no-pub --target-platform android-arm64`: berhasil.
+- Uji perangkat manual pada SM-A075F dengan dua DOCX sintetis: sebelum perubahan merge mendapat `INVALID_SELECTION`; sesudah perubahan Riwayat menampilkan `Gabungan dokumen` dengan 316 karakter, dan output ada di `files/converted/` pada sandbox aplikasi uji.
+- Log menunjukkan path output tidak kosong di balasan konversi, penyimpanan Riwayat, dan daftar pilihan merge.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal.
+- Pencarian pada folder `test/` tidak menemukan tes khusus untuk `HistoryMergeController`, `mergeResultMarkdown`, atau `merge_result_markdown`.
+- Tes otomatis tidak dijalankan pada sesi ini.
+- Merge dengan aset gambar belum divalidasi di perangkat.
+- `gh pr checks 14` melaporkan tidak ada checks yang dikonfigurasi untuk branch ini. Ini bukan hasil lulus.
+
+## Kesimpulan
+
+Masalah reproduksi sudah diperbaiki dan merge dua dokumen tanpa aset berhasil di perangkat. Tidak ada perubahan yang melemahkan gate Premium atau batas penyimpanan internal. Risiko yang tersisa adalah tidak adanya tes otomatis untuk kontrak list Kotlin-Python dan belum diuji jalur aset gambar. PR dapat dilanjutkan ke review maintainer; laporan CI harus menyatakan checks tidak dikonfigurasi.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Deep untuk diff tiga berkas; analisis terfokus pada handler Kotlin dan satu rantai pemanggil.
+**Cakupan:** Semua berkas diff dibaca; versi basis, `git blame`, pemanggil produksi, validasi Python, build, hook encoding, hasil perangkat, dan status checks diperiksa.
+**Batas:** Tidak menjalankan tes otomatis, tidak menguji aset gambar, dan tidak ada GitHub checks pada branch.
+**Keyakinan:** Tinggi bahwa perubahan mengatasi penolakan `INVALID_SELECTION` pada alur perangkat yang diuji; sedang untuk cakupan format hasil beraset dan perangkat Android lain.
