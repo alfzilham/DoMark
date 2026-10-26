@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Akses premium tetap tertutup sampai Google Play Billing tersedia.
+/// Akses Premium sementara dibuka untuk pengujian dan optimalisasi fitur.
 ///
-/// Fase berikutnya mengganti sumber nilai ini dengan entitlement pembelian.
-final premiumAccessProvider = Provider<bool>((ref) => false);
+/// Ganti grant ini dengan entitlement nyata saat integrasi Google Play
+/// Billing siap.
+final premiumAccessProvider = Provider<bool>((ref) => true);
