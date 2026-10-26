@@ -996,3 +996,61 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
   temp lokal. Konfigurasi suffix Gradle dipulihkan.
 - Pemeriksaan akhir menunjukkan `pubspec.yaml`, `pubspec.lock`, dan
   `android/app/build.gradle.kts` tidak memiliki perubahan.
+
+---
+
+## 21. VALIDASI SYNTAX HIGHLIGHTING DAN TOOLBAR EDITOR - 26 OKTOBER 2026
+
+### Lingkup dan setup
+
+- Issue #29 memvalidasi Editor Markdown Premium pada SM-A075F menggunakan grant
+  Premium sementara. Billing dan entitlement pembelian tidak diuji.
+- APK debug dibangun dan dipasang sebagai `com.domark.domark.validation`;
+  package utama `com.domark.domark` tetap terpasang.
+- `flutter pub get --offline` berhasil tanpa perubahan `pubspec.yaml` atau
+  `pubspec.lock`. `flutter build apk --debug --no-pub` berhasil dalam 125,4
+  detik. Metadata APK dan `aapt dump badging` menunjukkan ID validasi.
+- `applicationIdSuffix = ".validation"` hanya ditambahkan sementara ke blok
+  debug `android/app/build.gradle.kts`, lalu perubahan dipulihkan.
+- Onboarding memakai profil sintetis `ValidasiEditor` dengan peran Mahasiswa.
+  `spike_fixtures/sample.docx` berukuran 37.012 byte dikonversi melalui alur
+  aplikasi normal menjadi `sample.md` dengan 367 karakter.
+
+### Hasil yang diamati
+
+- Screenshot Editor menunjukkan heading Markdown berwarna berbeda dari teks
+  normal dan penanda bold/italic mendapat gaya berbeda. Floating pill terlihat.
+- Hierarki UI menunjukkan kelima tombol: Bold, Italic, Heading, Tabel, dan
+  Tautan.
+- Bold tanpa seleksi menyisipkan `**tebal**`. Tombol Heading menyisipkan awalan
+  `## ` pada baris aktif, Tabel menyisipkan tabel dua kolom, dan Tautan
+  menyisipkan `[teks tautan](url)`.
+- Saat Bold diikuti Italic, lalu Heading, Tabel, dan Tautan tanpa memindahkan
+  kursor, placeholder yang terpilih berubah dan kursor tertinggal sebelum
+  delimiter penutup. Hasil simpan memuat delimiter `**` yang tidak seimbang;
+  tabel dan tautan berikutnya tersisip sebelum delimiter tersebut. Ini temuan
+  interaksi toolbar yang perlu perbaikan dalam lingkup terpisah. Kode tidak
+  diubah pada Issue #29.
+- Status Editor menunjukkan `Tersimpan`. Setelah keluar dan membuka Editor
+  kembali, marker `PR29Toolbar` dan urutan Markdown yang sama tetap ada.
+
+### Batas validasi
+
+- Uji dilakukan pada satu perangkat, satu fixture, dan grant Premium sementara.
+- Screenshot mengonfirmasi warna heading dan teks bold/italic; kontras warna
+  formal dan perilaku syntax highlight untuk seluruh kombinasi token belum
+  diukur.
+- Tombol diuji berurutan dalam satu sesi. Seleksi teks yang berbeda, seluruh
+  kombinasi toolbar, Preview terhadap hasil yang tidak seimbang, force-stop
+  sebelum autosave, perangkat lain, serta Billing belum diuji.
+- Tidak ada perubahan kode aplikasi, entitlement, quota-tracking, atau data
+  aplikasi utama.
+
+### Pembersihan
+
+- `com.domark.domark.validation` dihapus; `com.domark.domark` tetap terpasang.
+- Fixture dan folder `/sdcard/Download/DoMark-PR29-20261026` dihapus.
+- Screenshot dan hierarki UI sementara dihapus dari perangkat serta folder temp
+  lokal. Konfigurasi suffix Gradle dipulihkan.
+- Pemeriksaan akhir tidak menemukan perubahan pada `pubspec.yaml`,
+  `pubspec.lock`, atau `android/app/build.gradle.kts`.

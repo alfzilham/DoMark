@@ -5642,7 +5642,7 @@ langsung di diff.
 
 **Tujuan:** Monetisasi dan fitur eksklusif premium.
 
-**Status pekerjaan (26 Oktober 2026, setelah validasi Issue #27):** Integrasi
+**Status pekerjaan (26 Oktober 2026, setelah merge PR #28 dan validasi Issue #29):** Integrasi
 Google Play Billing tetap tertunda sampai Play Console tersedia. PR #18 membuka
 grant Premium sementara untuk pengujian, tanpa memverifikasi entitlement
 pembelian. Validasi perangkat pada SM-A075F menunjukkan konversi DOCX, Preview,
@@ -5650,14 +5650,17 @@ Editor, dan batch dua DOCX dapat dibuka atau diselesaikan dengan grant tersebut;
 bukti tercatat di `CHECKPOINT.md` bagian 18 dan 20. PR #24 memperbaiki label
 kuota harian yang menyesatkan melalui widget test, tanpa uji ulang label di
 perangkat. Issue #27 memverifikasi edit/autosave Markdown dan persistensi setelah
-restart pada paket validasi. Batas Premium 50 MB, toolbar lengkap, dan
-entitlement pembelian masih belum diverifikasi.
+restart pada paket validasi. Issue #29 memverifikasi syntax highlighting,
+floating pill, serta aksi toolbar pada paket validasi. Urutan beberapa aksi
+toolbar menghasilkan delimiter Markdown tidak seimbang; perbaikan belum
+termasuk lingkup validasi ini. Batas Premium 50 MB, komposisi toolbar, dan
+entitlement pembelian masih belum dinyatakan selesai.
 
 ### Task
 - [ ] Integrasi Google Play Billing (subscription, introductory price Rp6.500/3 bulan → Rp12.500 reguler)
 - [x] Halaman Subscription custom (perbandingan Gratis vs Premium)
 - [ ] Unlock Preview untuk pelanggan Premium: Preview terbuka melalui grant sementara pada SM-A075F (Issue #21); entitlement Billing belum tersedia atau diuji
-- [ ] Unlock Editor untuk pelanggan Premium (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5): melalui grant sementara, edit/autosave bertahan setelah restart pada SM-A075F (Issue #27); syntax highlighting, toolbar lengkap, dan entitlement Billing belum diverifikasi
+- [ ] Unlock Editor untuk pelanggan Premium (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5): edit/autosave bertahan setelah restart pada SM-A075F (Issue #27); syntax highlighting, floating pill, dan lima tombol terlihat pada Issue #29; komposisi aksi berurutan menghasilkan delimiter tidak seimbang dan perlu perbaikan terpisah; entitlement Billing belum tersedia atau diuji
 - [x] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents): implementasi dan validasi gabung dengan aset gambar dicatat di `CHECKPOINT.md` bagian 16; acceptance criteria reorder dan judul custom masih perlu diverifikasi
 - [x] Multi-file convert untuk premium (vs 1 file untuk gratis): PR #10 merged; dua fixture DOCX berhasil dikonversi berurutan pada SM-A075F, lihat `CHECKPOINT.md` bagian 18
 - [x] Badge "Pro" dengan warna gold/amber pada permukaan penawaran dan fitur premium (`DESIGN.md` section 2, 8); Billing tetap di luar lingkup

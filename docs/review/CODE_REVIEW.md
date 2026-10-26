@@ -589,3 +589,74 @@ Dokumentasi melaporkan hasil yang dibatasi pada satu perangkat, satu edit sintet
 **Batas:** Tidak mengulang uji perangkat atau tes aplikasi. Checks CI GitHub perlu diperiksa pada PR setelah laporan didorong.
 
 **Keyakinan:** Tinggi untuk konsistensi catatan dengan observasi yang dilakukan; terbatas pada satu model perangkat dan autosave normal.
+
+---
+
+# Code Review Konsolidasi PR #30
+
+- **Issue:** #29
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/30
+- **Branch:** `test/premium-editor-toolbar`
+- **Basis review:** `origin/main..dd2c825`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Sedang. PR hanya berisi dokumentasi, tetapi validasi mencatat interaksi toolbar yang menyimpan Markdown dengan delimiter tidak seimbang.
+- **Rekomendasi:** Pertahankan temuan sebagai pekerjaan terbuka. Perbaikan kode memerlukan Issue/lingkup terpisah dan persetujuan pemilik proyek.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan keamanan |
+| Tinggi | 0 | Billing dan entitlement tidak disentuh |
+| Sedang | 1 | Urutan tombol formatting dapat menghasilkan Markdown tidak seimbang |
+| Rendah | 0 | PR hanya memperbarui catatan validasi |
+
+## Perubahan yang Ditinjau
+
+PR memperbarui status Editor Fase 5 di `docs/IMPLEMENTATION_PLAN.md` dan menambahkan hasil Issue #29 ke `docs/CHECKPOINT.md`. Tidak ada perubahan Dart, Kotlin, Python, manifest, dependency, database, quota-tracking, entitlement, atau penyimpanan aplikasi utama.
+
+## Temuan
+
+### Sedang, belum diperbaiki: aksi toolbar berurutan dapat menyimpan delimiter Markdown tidak seimbang
+
+**Lokasi:** `lib/features/editor/presentation/markdown_editor_page.dart`, fungsi `_wrapSelection` dan `_insertAtSelection`.
+
+**Status:** Teramati pada uji perangkat. Perbaikan tidak termasuk Issue #29 dan belum dibuatkan Issue implementasi.
+
+**Bukti:** Pada SM-A075F, Bold tanpa seleksi menyisipkan `**tebal**` dan mempertahankan placeholder sebagai seleksi. Italic kemudian membungkus seleksi itu. Fungsi `_wrapSelection` menempatkan caret setelah teks pengganti tetapi sebelum delimiter penutup yang sudah ada. Heading, Tabel, dan Tautan berikutnya dijalankan di posisi tersebut tanpa memindahkan caret. Hasil di file `sample.md` memuat tabel dan tautan di antara delimiter bold, dengan `**` penutup tertinggal di akhir dokumen. Status Editor menunjukkan `Tersimpan`; setelah keluar dan masuk lagi, hasil yang sama masih ada.
+
+**Dampak:** Kombinasi aksi formatting yang dilakukan berturut-turut dapat meninggalkan markup yang tidak seimbang di dokumen pengguna. Validasi ini tidak mengubah atau memperbaiki kode.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Grant Premium sementara yang sudah ada dipakai pada package debug terpisah `com.domark.domark.validation`.
+- Fixture `spike_fixtures/sample.docx` bersifat sintetis dan diproses melalui alur konversi normal.
+- Package validasi dan fixture perangkat dihapus setelah pemeriksaan. `com.domark.domark` dipastikan tetap terpasang.
+- Satu PDF lokal yang sempat muncul di alur pemilih tidak dikonversi; hanya `sample.docx` sintetis yang digunakan untuk konversi.
+- Tidak ada perubahan pada database, permission produksi, jaringan, server, quota-tracking, entitlement, atau versi aplikasi.
+
+## Validasi dan Cakupan Tes
+
+- `flutter pub get --offline`: berhasil; `pubspec.yaml` dan `pubspec.lock` tidak berubah.
+- `flutter build apk --debug --no-pub`: berhasil dalam 125,4 detik. `output-metadata.json` dan `aapt dump badging` menunjukkan package ID validasi.
+- Pada SM-A075F, screenshot menunjukkan syntax highlighting heading serta floating pill. Hierarki UI menampilkan lima tombol formatting.
+- Uji perangkat menjalankan aksi Bold, Italic, Heading, Tabel, dan Tautan; sequence yang diamati mereproduksi delimiter tidak seimbang.
+- Marker sintetis dan hasil toolbar bertahan setelah autosave dan membuka ulang Editor.
+- Package dan folder fixture dibersihkan; package utama tetap terpasang. `android/app/build.gradle.kts` dipulihkan.
+- Dua hook commit masing-masing menjalankan audit encoding/self-test: 139 pemeriksaan, 0 gagal. `git diff --check origin/main...HEAD` bersih sebelum laporan ini ditambahkan.
+- Tes otomatis tidak dijalankan karena perubahan hanya dokumentasi. Pengujian mencakup satu perangkat, satu fixture, dan satu urutan aksi; semua kombinasi seleksi, kontras formal, Preview terhadap hasil cacat, serta perangkat lain belum diuji.
+- Status GitHub checks harus diperiksa pada PR. Ketiadaan checks bukan hasil lulus.
+
+## Kesimpulan
+
+Catatan dokumentasi sesuai dengan bukti build, UI, penyimpanan, dan pembersihan yang diamati. Ada satu temuan sedang pada penggunaan berurutan toolbar dan persistensi hasil yang tidak seimbang. PR ini mendokumentasikan temuan tersebut, bukan memperbaikinya; Issue #29 sebaiknya tetap terbuka sampai tindak lanjut diputuskan.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review dokumentasi dua berkas ditambah penelusuran jalur UI Editor yang dipakai saat uji.
+
+**Cakupan:** Diff dokumentasi, `_wrapSelection`, `_insertAtSelection`, screenshot, hierarki UI, teks Markdown tersimpan, build, dan status pembersihan perangkat.
+
+**Batas:** Tidak menulis tes otomatis atau mengubah kode. Belum menguji semua pilihan teks, semua kombinasi toolbar, Markdown Preview, force-stop sebelum autosave, atau perangkat lain.
+
+**Keyakinan:** Tinggi bahwa sequence yang dicatat menghasilkan Markdown tidak seimbang pada SM-A075F; cakupan dampaknya di seluruh kombinasi seleksi belum diketahui.
