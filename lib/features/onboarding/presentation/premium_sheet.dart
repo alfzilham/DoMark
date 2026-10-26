@@ -14,6 +14,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_line_art.dart';
+import '../../../shared/widgets/app_premium_badge.dart';
 
 /// SPEC.md section 5 - model bisnis & harga.
 class PricingPlan {
@@ -119,6 +120,8 @@ class PremiumSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               Center(child: AppLineArtCrown(size: 76)),
               const SizedBox(height: AppSpacing.md),
+              const Center(child: AppPremiumBadge()),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 'DoMark Premium',
                 textAlign: TextAlign.center,
