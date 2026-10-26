@@ -5642,22 +5642,22 @@ langsung di diff.
 
 **Tujuan:** Monetisasi dan fitur eksklusif premium.
 
-**Status pekerjaan (26 Oktober 2026, setelah release v1.0.0):** Integrasi
-Google Play Billing tetap tertunda sampai Play Console tersedia. PR #18
-membuka gate Premium sementara untuk pengujian, tanpa memverifikasi
-entitlement pembelian. Validasi perangkat pada SM-A075F menunjukkan konversi
-single-file DOCX 11 MiB, Preview, Editor, dan batch dua DOCX dapat dibuka atau
-diselesaikan di bawah grant sementara; bukti dicatat di `CHECKPOINT.md`
-bagian 18. Ringkasan kuota pada layar konfirmasi masih menampilkan hitungan
-kuota harian untuk Premium dan perlu ditangani sebagai lingkup terpisah.
-Batas 50 MB, penyuntingan dan autosave, serta entitlement pembelian belum
-diverifikasi pada perangkat.
+**Status pekerjaan (26 Oktober 2026, setelah PR #24):** Integrasi Google Play
+Billing tetap tertunda sampai Play Console tersedia. PR #18 membuka grant
+Premium sementara untuk pengujian, tanpa memverifikasi entitlement pembelian.
+Validasi perangkat pada SM-A075F menunjukkan konversi single-file DOCX 11 MiB,
+Preview, Editor, dan batch dua DOCX dapat dibuka atau diselesaikan dengan grant
+tersebut; bukti perangkat tercatat di `CHECKPOINT.md` bagian 18. PR #24
+memperbaiki label kuota harian yang menyesatkan dan menambahkan widget test;
+perubahan label itu tidak diuji ulang pada perangkat. Batas 50 MB, penyuntingan
+dan autosave Editor, toolbar lengkap, serta entitlement pembelian masih belum
+diverifikasi.
 
 ### Task
 - [ ] Integrasi Google Play Billing (subscription, introductory price Rp6.500/3 bulan → Rp12.500 reguler)
 - [x] Halaman Subscription custom (perbandingan Gratis vs Premium)
-- [ ] Unlock Preview mode penuh untuk user premium: gate terbuka melalui grant sementara dan Preview berhasil dibuka di perangkat; entitlement Billing belum tersedia
-- [ ] Unlock Editor mode (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5): Editor dapat dibuka melalui grant sementara; penyuntingan, autosave, dan toolbar lengkap belum diverifikasi pada perangkat
+- [ ] Unlock Preview untuk pelanggan Premium: Preview terbuka melalui grant sementara pada SM-A075F (Issue #21); entitlement Billing belum tersedia atau diuji
+- [ ] Unlock Editor untuk pelanggan Premium (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5): Editor terbuka melalui grant sementara; penyuntingan, autosave, dan toolbar lengkap belum diverifikasi pada perangkat; entitlement Billing belum tersedia atau diuji
 - [x] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents): implementasi dan validasi gabung dengan aset gambar dicatat di `CHECKPOINT.md` bagian 16; acceptance criteria reorder dan judul custom masih perlu diverifikasi
 - [x] Multi-file convert untuk premium (vs 1 file untuk gratis): PR #10 merged; dua fixture DOCX berhasil dikonversi berurutan pada SM-A075F, lihat `CHECKPOINT.md` bagian 18
 - [x] Badge "Pro" dengan warna gold/amber pada permukaan penawaran dan fitur premium (`DESIGN.md` section 2, 8); Billing tetap di luar lingkup
