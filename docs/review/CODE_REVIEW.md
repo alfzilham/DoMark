@@ -410,3 +410,63 @@ Bukti perangkat mendukung bahwa grant sementara membuka Preview, Editor, batch d
 **Batas:** Tidak menguji 50 MB, tidak mengubah teks untuk menguji autosave, tidak menjalankan tes otomatis, dan tidak memiliki checks CI.
 
 **Keyakinan:** Tinggi untuk hasil alur yang diamati pada SM-A075F; terbatas untuk perangkat lain, batas maksimum, dan autosave setelah edit.
+
+---
+
+# Code Review Konsolidasi PR #24
+
+- **Issue:** #23
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/24
+- **Branch:** `fix/premium-quota-copy`
+- **Basis review:** `origin/main..0b7978d`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah. Perubahan terbatas pada teks kartu kuota dan widget test.
+- **Rekomendasi:** Tidak ada temuan terbuka yang menghalangi review. Perilaku kuota dan tombol Convert dipertahankan.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan keamanan atau data |
+| Tinggi | 0 | Tidak mengubah entitlement atau Billing |
+| Sedang | 0 | Tidak mengubah penegakan kuota |
+| Rendah | 0 | Label Premium kini menyebut kuota harian tidak dibatasi |
+
+## Perubahan yang Ditinjau
+
+Status Premium yang diizinkan sekarang menampilkan `Kuota harian tidak dibatasi untuk Premium`. Pengguna Gratis tetap melihat jumlah kuota tersisa. Widget test baru memeriksa teks Premium, memastikan hitungan Gratis tidak terlihat, dan memastikan tombol Convert tetap aktif. Test kuota Gratis yang sudah ada tetap memeriksa hitungan serta kondisi kuota habis.
+
+## Temuan
+
+Tidak ada temuan terbuka pada diff.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Tidak ada perubahan pada `QuotaGuard`, pencatatan pemakaian, provider entitlement, atau alur konversi.
+- Tidak ada perubahan database, penyimpanan, permission, jaringan, server, dependency, manifest, atau versi aplikasi.
+- Perubahan hanya memengaruhi presentasi kartu kuota berdasarkan `QuotaCheck.premium` yang sudah tersedia.
+
+## Validasi dan Cakupan Tes
+
+- `flutter test --no-pub --reporter expanded test/convert_pages_test.dart`: 10 test lulus.
+- `dart analyze lib/features/convert/presentation/confirm_convert_page.dart test/convert_pages_test.dart`: tidak ada temuan.
+- `flutter analyze --no-pub`: melaporkan tujuh temuan pada berkas lain yang tidak berubah dalam PR ini; tidak ada temuan pada dua berkas implementasi dan test.
+- `git diff --check origin/main...HEAD`: bersih sebelum laporan ini ditambahkan.
+- Hook kedua commit perubahan menjalankan audit encoding dan self-test: masing-masing 139 pemeriksaan, 0 gagal.
+- Graphify memperbarui graph lokal melalui ekstraksi AST. Satu manifest sementara dari test tidak menghasilkan node dan dilaporkan oleh alat; pembaruan graph tetap selesai.
+- Tes perangkat tidak dijalankan karena perubahan hanya mengubah label UI; widget test mencakup kondisi Premium dan Gratis.
+- `gh pr checks 24`: tidak ada checks yang dikonfigurasi. Ini bukan hasil lulus.
+
+## Kesimpulan
+
+Label Premium tidak lagi menyajikan angka kuota Gratis sebagai batas yang berlaku. Widget test memastikan status Premium tetap dapat dikonversi serta tampilan Gratis tidak berubah. Tidak ada temuan terbuka dalam cakupan diff.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review terfokus terhadap diff dua berkas.
+
+**Cakupan:** Kartu kuota, model `QuotaCheck`, widget test terkait, hasil test, analisis Dart, status checks GitHub, dan status perubahan data/arsitektur.
+
+**Batas:** Tidak memvalidasi tampilan pada perangkat fisik. GitHub tidak menyediakan checks untuk branch ini. Analisis penuh melaporkan tujuh temuan pada berkas di luar PR.
+
+**Keyakinan:** Tinggi untuk label dan perilaku tombol yang diuji pada widget; belum ada verifikasi visual pada perangkat.
