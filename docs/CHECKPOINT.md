@@ -770,3 +770,52 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
 - Perangkat memuat dokumen pribadi di daftar Recent. Dokumen tersebut tidak
   dikonversi; satu salinan impor sementara terhapus saat paket validasi
   dihapus.
+
+---
+
+## 16. VALIDASI PERANGKAT MERGE DENGAN ASET GAMBAR - 26 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Dua fixture DOCX sintetis dibuat dengan satu gambar PNG berbeda pada tiap
+  dokumen. Ukuran DOCX A 37.144 byte dan DOCX B 37.143 byte.
+- Flutter package config disiapkan dengan `flutter pub get --offline`.
+  `pubspec.yaml` dan `pubspec.lock` tidak berubah menurut `git status` dan
+  `git diff` setelah perintah.
+- `flutter build apk --debug --no-pub --verbose` berhasil dalam 1 menit 41
+  detik. APK sementara berukuran 231.450.416 byte dengan SHA-256
+  `173F10C70052EE38AEB259FAC506BFA76105C8D9F8DD7B2E5B44344E47D194EA`.
+- APK validasi menggunakan package ID terpisah
+  `com.domark.domark.validation` pada SM-A075F. Akses Premium debug dan suffix
+  package hanya diubah sementara di worktree untuk tes; kedua perubahan
+  dipulihkan dan tidak masuk ke commit.
+- Kedua fixture dikonversi lewat UI aplikasi. Masing-masing menghasilkan ZIP
+  Markdown dengan satu gambar dan 81 karakter.
+- Dua hasil dipilih dari Riwayat dan digabung dengan daftar isi otomatis
+  aktif. Riwayat membuat entri `Gabungan dokumen` dengan 393 karakter, dua
+  gambar, dan ukuran sumber 73 KB.
+- Arsip hasil berisi satu Markdown di
+  `Gabungan dokumen/Gabungan dokumen.md` dan dua aset dengan nama unik:
+  `01-01-doc-image-1.png` dan `02-01-doc-image-1.png`. Keduanya berukuran
+  260 byte dengan SHA-256 berbeda, yaitu
+  `251c7ce9ad9d5d553799b823e6171cf77ca04f3f48fed24fa0e9d8ca1943bf33` dan
+  `7e532549c99553644b19672465e5627f979b0de1e817408f043647a8eb9b6695`.
+- Markdown berisi teks dari kedua fixture dan referensi Obsidian
+  `![[01-01-doc-image-1.png]]` serta `![[02-01-doc-image-1.png]]`.
+- Paket validasi dihapus setelah pengujian dan paket utama
+  `com.domark.domark` tetap terpasang. Folder fixture khusus pada perangkat
+  juga dihapus.
+- Saat izin notifikasi mengganggu pemilih file, dua salinan sementara dari
+  satu item Recent yang tidak terkait sempat masuk ke sandbox paket validasi.
+  Tombol konversi tidak ditekan untuk item tersebut. Penghapusan paket
+  validasi menghapus salinan sementara itu; dokumen sumber tidak diubah.
+
+### Status
+
+- Validasi perangkat untuk merge dua DOCX dengan gambar berhasil pada satu
+  SM-A075F. Kedua aset bertahan dalam arsip, mendapat nama berbeda, dan
+  referensinya cocok dengan nama aset di Markdown.
+- Pemeriksaan otomatis tidak dijalankan. Preview visual Markdown dan gambar
+  di dalam aplikasi tidak diuji.
+- Issue #15 dibuat untuk mencatat hasil validasi. Tidak ada perubahan kode
+  aplikasi yang diperlukan dari pengujian ini.
