@@ -1,87 +1,76 @@
-# Code Review Konsolidasi PR #10
+# Code Review Konsolidasi PR #12
 
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/10
-**Issue:** #9
-**Branch:** `feat/multi-file-convert`
-**Status PR:** Draft
-**Basis review:** `origin/main..ef82e44`
-**Risiko keseluruhan:** Tinggi sampai jalur batch mendapat validasi runtime dan test khusus.
-**Rekomendasi:** Conditional. Review statis tidak menemukan bypass entitlement atau perubahan yang menghapus validasi. Pertahankan PR sebagai draft sampai batas jumlah file diputuskan dan alur diuji pada perangkat.
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/12
+**Issue:** #11
+**Branch:** `feat/premium-badge-audit`
+**Status saat laporan dibuat:** Draft
+**Basis review:** `origin/main..66a2409`
+**Risiko keseluruhan:** Rendah. Perubahan terbatas pada presentasi UI dan dokumentasi; alur entitlement tidak berubah.
+**Rekomendasi:** Tidak ada temuan terbuka yang menghalangi review. Kontras badge yang awalnya gagal pada light mode sudah diperbaiki sebelum laporan ini dibuat.
 
 ## Ringkasan Eksekutif
 
-| Tingkat | Jumlah | Catatan |
+| Tingkat | Temuan terbuka | Catatan |
 |---|---:|---|
-| Kritis | 0 | Tidak ditemukan |
-| Tinggi | 1 | Jalur batch baru belum memiliki test khusus atau validasi perangkat |
-| Sedang | 1 | Jumlah file per batch belum dibatasi; batas yang disepakati hanya ukuran per file |
-| Rendah | 0 | Tidak ada temuan tambahan |
-
-Tingkat tinggi di atas menunjukkan kurangnya bukti pengujian untuk alur baru, bukan kerentanan runtime yang sudah terbukti. Tidak ditemukan bypass entitlement, perubahan izin jaringan, atau pengiriman URI SAF langsung ke Python.
+| Kritis | 0 | Tidak ada perubahan keamanan atau data |
+| Tinggi | 0 | Tidak ada |
+| Sedang | 0 | Tidak ada |
+| Rendah | 0 | Temuan kontras awal sudah diperbaiki dan diverifikasi ulang |
 
 ## Perubahan yang Ditinjau
 
-Diff berisi 9 file, 496 penambahan, 62 penghapusan, dan 12 commit satu file per commit. Perubahan meliputi:
+Perubahan implementasi mengubah 9 berkas: satu komponen badge bersama, enam permukaan UI, serta `docs/IMPLEMENTATION_PLAN.md` dan `docs/CHECKPOINT.md`. Laporan ini menjadi berkas ke-10 pada PR. Badge Pro menggunakan token warna adaptif `colors.premium`, permukaan solid `colors.surface`, garis tepi premium, serta label Semantics "Fitur Pro". Pemakaian mencakup tab Editor, layar Editor terkunci, Preview terkunci, Gabung File di Riwayat, halaman Subscription, dan modal penawaran onboarding.
 
-- Picker SAF multi-select melalui `ClipData`, pemindahan file ke internal storage, dan pembersihan file parsial saat copy gagal.
-- Gerbang Premium dan batas 50 MB untuk setiap file.
-- Konversi batch secara berurutan melalui `ConversionController`, validasi hasil, dan penyimpanan setiap hasil sebagai entry Riwayat terpisah.
-- Hasil per file, termasuk perilaku melanjutkan file berikutnya setelah kegagalan.
-- Pemilihan tepat satu file dari picker batch diteruskan ke alur konfirmasi konversi satu file.
-- Pembaruan `SPEC.md` dan `ARCHITECTURE.md`.
+Tidak ada perubahan pada `premiumAccessProvider`, kuota, data, penyimpanan, Platform Channel, izin Android, atau Google Play Billing.
 
 ## Temuan
 
-### Tinggi: cakupan validasi untuk alur batch belum tersedia
+### Rendah, diperbaiki: fill badge awal menurunkan kontras pada light mode
 
-**Lokasi:** `lib/features/convert/application/convert_flow_controller.dart:199` dan `:503`
-**Blast radius:** Rendah, satu entry point UI batch dan satu dispatch dari `convert()`
-**Test khusus:** Tidak ditemukan
+**Lokasi:** `lib/shared/widgets/app_premium_badge.dart:18`
+**Commit perbaikan:** `0456d5e`
+**Cakupan:** Satu komponen bersama dengan 6 pemakaian UI
+**Status:** Diperbaiki
 
-`pickBatch()` dan `convertBatch()` menambah orkestrasi state, pemeriksaan entitlement, pemeriksaan ukuran per file, kelanjutan setelah kegagalan, serta pencatatan Riwayat. Test yang ada mencakup alur tunggal dan aturan kuota umum, tetapi tidak mengunci pemilihan banyak file, entitlement palsu, kegagalan parsial, atau hasil tiap dokumen. Tidak ada test suite aplikasi yang dijalankan dalam sesi ini. Hook commit menjalankan self-test audit encoding, bukan test fitur.
+Versi awal memakai fill amber dengan alpha 14%. Perhitungan rasio WCAG dari token literal menunjukkan teks amber di atas fill tersebut hanya 4.06:1 di atas permukaan putih dan 3.83:1 di atas `#F6F8FA`, di bawah ambang 4.5:1 untuk teks normal. Versi akhir memakai `colors.surface` tanpa tint, lalu mempertahankan warna premium pada teks dan border.
 
-**Dampak:** Build dan analyzer yang berhasil belum membuktikan perilaku batch benar saat pemilihan dibatalkan, satu file gagal validasi, beberapa konversi selesai berurutan, atau pencatatan Riwayat gagal.
-
-**Validasi yang masih diperlukan:** Test untuk state batch dan aturan kuota Premium, serta pemeriksaan SAF multi-select dan hasil parsial pada perangkat. Integrasi Google Play Billing tetap ditunda; gate Premium harus tetap tertutup sampai entitlement nyata tersedia.
-
-### Sedang: jumlah file per batch belum dibatasi
-
-**Lokasi:** `android/app/src/main/kotlin/com/domark/domark/DocumentImporter.kt:164` dan `lib/features/convert/application/convert_flow_controller.dart:210`
-**Blast radius:** Semua file yang dipilih pada satu pemanggilan batch
-
-Setiap file dibatasi 50 MB dan diproses berurutan, tetapi seluruh file yang dipilih disalin ke internal storage sebelum konversi dimulai. Spesifikasi menyebut multi-file dan batas ukuran per file, tetapi tidak menetapkan batas jumlah file.
-
-**Dampak:** Pemilihan banyak file besar dapat menghabiskan ruang internal storage sementara. Batas jumlah file adalah keputusan produk yang belum ditetapkan, sehingga laporan ini tidak mengubahnya dengan angka buatan.
+Perhitungan ulang dengan rumus luminansi WCAG menghasilkan 7.71:1 untuk dark mode (`#D4A72C` pada `#161B22`) dan 4.87:1 untuk light mode (`#9A6700` pada `#FFFFFF`). Keduanya di atas ambang 4.5:1.
 
 ## Pemeriksaan Keamanan dan Arsitektur
 
-- `premiumAccessProvider` tetap bernilai `false` (`lib/features/subscription/application/premium_access_provider.dart:6`). UI menyembunyikan aksi batch saat gate tertutup, dan controller memeriksa gate kembali saat impor serta sebelum konversi.
-- Dokumen tetap disalin dari URI SAF ke internal storage oleh Kotlin. Path internal, bukan `content://`, yang diteruskan ke pipeline konversi.
-- Copy batch berjalan di thread latar belakang. Jika satu copy gagal, copy yang sudah selesai dibersihkan; `copyToInternal()` juga menghapus file parsial yang gagal ditulis.
-- Konversi memakai `ConversionController` yang sudah menjalankan validasi Dart. Hanya hasil yang lolos jalur tersebut diteruskan ke penyimpanan Riwayat.
-- File gagal dipertahankan agar alur checkpoint/resume yang ada tetap dapat dipakai. Tidak ada perubahan pada isi checkpoint, data kuota, skema database, atau manifest release.
-- `QuotaGuard` kini menegakkan batas Premium 50 MB per file sesuai `SPEC.md`. Kuota harian gratis tetap tidak dipakai untuk Premium.
-- Tidak ada kode validasi atau gerbang keamanan lama yang dihapus dalam diff.
+- `premiumAccessProvider` tetap mengembalikan `false` (`lib/features/subscription/application/premium_access_provider.dart:6`). Perubahan tidak membuka fitur berbayar.
+- Tidak ada perubahan pada validasi konversi, akses file, jaringan, penyimpanan, atau data kuota.
+- Badge hanya komponen presentasi. Dampaknya terbatas pada enam lokasi UI yang memakainya.
+- Implementasi badge lama pada Riwayat berasal dari commit `b2f7138`; perubahan menggantinya dengan komponen bersama dan tidak menghapus kontrol akses.
 
 ## Cakupan Pemanggil
 
-| Fungsi | Pemanggil yang ditemukan | Dampak |
-|---|---|---|
-| `pickAndCopyMultiple()` | `pickBatch()` | Terbatas pada impor batch |
-| `pickBatch()` | `_startBatchFlow()` | Aksi Premium di Home |
-| `convertBatch()` | `convert()` saat state batch | Jalur batch saja |
-| `QuotaGuard.check()` | Validasi file tunggal dan per-file batch | Aturan kuota bersama, batch memberi `premium: true` |
+| Komponen | Pemakaian | Dampak |
+|---|---:|---|
+| `AppPremiumBadge` | 6 lokasi | Label UI Premium pada Editor, Preview, Riwayat, Subscription, dan onboarding |
+| `premiumAccessProvider` | Tidak diubah | Akses tetap terkunci sampai entitlement tersedia |
 
-## Bukti Validasi
+Graphify mencatat definisi komponen sebagai `StatelessWidget`. Pemakaian aktual dihitung dari pencarian kode pada enam lokasi di atas karena graph AST tidak mencatat seluruh hubungan widget.
 
-- `dart analyze` pada file Dart yang berubah: tidak ada masalah.
-- `:app:compileDebugKotlin`: berhasil.
+## Validasi dan Cakupan Tes
+
+- `flutter build apk --debug --no-pub`: berhasil; menghasilkan APK debug.
+- `flutter analyze --no-pub`: exit code 1 karena 2 info lint yang sudah ada dan 5 warning baseline pada tes branding; tidak ada error analyzer.
 - `git diff --check origin/main...HEAD`: bersih.
-- Hook pre-commit menjalankan audit encoding repo dan self-test: 139 pemeriksaan, 0 gagal.
-- `graphify update .`: selesai; graph tersimpan di direktori lokal yang diabaikan Git.
-- GitHub melaporkan tidak ada checks yang dikonfigurasi pada branch saat diperiksa.
-- Test suite aplikasi tidak dijalankan. Uji alur multi-select pada perangkat belum dilakukan.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal.
+- Perhitungan kontras dilakukan terpisah dari implementasi badge dengan nilai warna literal dari design token.
+- Tidak ada tes aplikasi yang dijalankan dan tidak ada tes khusus `AppPremiumBadge`.
+- Pemeriksaan visual pada perangkat belum dilakukan.
+- GitHub tidak melaporkan checks yang dikonfigurasi untuk branch ini. Ini berarti checks tidak tersedia, bukan lulus.
+- Build menampilkan peringatan bahwa Android SDK yang terpasang memuat XML versi 4, sementara tool yang memprosesnya hanya memahami sampai versi 3. APK tetap berhasil dibuat.
 
 ## Kesimpulan
 
-Review statis tidak menemukan masalah yang mengharuskan perubahan tambahan pada gate Premium, batas ukuran, atau pemisahan layer. Risiko yang tersisa adalah tidak adanya test/runtime evidence untuk jalur batch dan belum adanya batas jumlah file. PR masih Draft. Jangan membuka gate Premium atau menggabungkan PR sebelum risiko validasi tersebut ditinjau pemilik proyek.
+Review menemukan satu masalah kontras pada fill badge awal. Masalah diperbaiki di `0456d5e`, lalu dianalisis dan dibangun ulang. Tidak ada temuan terbuka pada diff saat ini. Risiko residual adalah belum adanya tes widget khusus dan belum adanya pemeriksaan visual perangkat. PR dapat ditandai siap setelah laporan ini didorong dan status checks yang tidak tersedia dicatat.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Deep untuk diff kecil, 9 berkas.
+**Cakupan:** Semua berkas berubah dibaca; konteks token desain, permission gate, riwayat helper lama, enam pemakaian komponen, analyzer, build, dan checks GitHub diperiksa.
+**Batas:** Tidak menjalankan test suite, tidak menguji UI langsung pada perangkat, dan GitHub tidak menyediakan checks pada branch ini.
+**Keyakinan:** Tinggi untuk kesimpulan bahwa diff tidak mengubah entitlement atau alur data; sedang untuk tampilan akhir karena belum diverifikasi pada perangkat.

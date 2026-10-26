@@ -28,6 +28,7 @@ import '../../../features/onboarding/presentation/premium_sheet.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_line_art.dart';
+import '../../../shared/widgets/app_premium_badge.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/page_header.dart';
 
@@ -141,6 +142,8 @@ class SubscriptionPage extends StatelessWidget {
               children: [
                 Center(child: AppLineArtCrown(size: 64)),
                 const SizedBox(height: AppSpacing.md),
+                const Center(child: AppPremiumBadge()),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   'DoMark Premium',
                   textAlign: TextAlign.center,

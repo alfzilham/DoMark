@@ -23,6 +23,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_empty_state.dart';
+import '../../../shared/widgets/app_premium_badge.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../application/history_filter.dart';
@@ -190,7 +191,7 @@ class _GabungkanPremiumBar extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      _PremiumBadge(),
+                      const AppPremiumBadge(),
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -224,32 +225,6 @@ class _GabungkanPremiumBar extends StatelessWidget {
                 icon: const Icon(Icons.library_add_check),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Label "Premium" di sebelah nama fitur (DESIGN.md section 2, token
-/// `premium`).
-class _PremiumBadge extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: colors.premium.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppRadii.control),
-      ),
-      child: Text(
-        'Premium',
-        style: AppTypography.caption.copyWith(
-          color: colors.premium,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

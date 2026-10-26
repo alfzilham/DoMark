@@ -12,6 +12,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/navigation/app_routes.dart' show AppTab;
 import '../../../core/navigation/app_shell.dart';
 import '../../../shared/widgets/app_empty_state.dart';
+import '../../../shared/widgets/app_premium_badge.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/line_art_editor_icon.dart';
 import '../../subscription/application/premium_access_provider.dart';
@@ -54,7 +55,7 @@ class EditorPage extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.crown, size: 16, color: colors.premium),
+              const AppPremiumBadge(),
               const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(

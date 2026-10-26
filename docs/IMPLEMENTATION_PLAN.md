@@ -5642,10 +5642,10 @@ langsung di diff.
 
 **Tujuan:** Monetisasi dan fitur eksklusif premium.
 
-**Status pekerjaan (25 Oktober 2026):** UI Subscription dan Preview sudah
+**Status pekerjaan (26 Oktober 2026):** UI Subscription dan Preview sudah
 tersedia, sementara akses Premium tetap terkunci karena Billing belum
-terhubung. Gabung File sedang diimplementasikan dari Riwayat. Multi-file
-convert, audit badge Premium, dan integrasi Billing masih terbuka. Billing
+terhubung. Gabung File dan multi-file convert sudah masuk ke `main` melalui
+PR #10. Audit badge Premium sedang dikerjakan melalui PR #11. Billing
 ditunda sampai biaya pendaftaran Play Console tersedia; jangan mengaktifkan
 akses Premium tanpa verifikasi entitlement yang nyata.
 
@@ -5655,8 +5655,8 @@ akses Premium tanpa verifikasi entitlement yang nyata.
 - [ ] Unlock Preview mode penuh untuk user premium
 - [ ] Unlock Editor mode (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5)
 - [x] Fitur Gabung File (drag-reorder, judul custom, toggle Table of Contents): implementasi selesai dan build debug berhasil; validasi perangkat masih terbuka
-- [ ] Multi-file convert untuk premium (vs 1 file untuk gratis)
-- [ ] Badge "Pro" dengan warna gold/amber di seluruh elemen premium (`DESIGN.md` section 2, 8)
+- [x] Multi-file convert untuk premium (vs 1 file untuk gratis): PR #10 merged
+- [x] Badge "Pro" dengan warna gold/amber pada permukaan penawaran dan fitur premium (`DESIGN.md` section 2, 8); Billing tetap di luar lingkup
 
 ### Acceptance Criteria
 - [ ] Given user berhasil subscribe, when membuka Preview/Editor, then fitur tidak lagi terkunci

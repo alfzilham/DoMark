@@ -10,6 +10,7 @@ import '../../../core/providers.dart';
 import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/app_premium_badge.dart';
 import '../../subscription/application/premium_access_provider.dart';
 import '../../subscription/presentation/subscription_page.dart';
 
@@ -348,6 +349,8 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
           children: [
             Icon(LucideIcons.lockKeyhole, color: context.colors.premium),
             const SizedBox(height: AppSpacing.md),
+            const AppPremiumBadge(),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Editor tersedia di paket Premium.',
               textAlign: TextAlign.center,

@@ -13,6 +13,7 @@ import '../../../features/subscription/application/premium_access_provider.dart'
 import '../../../features/subscription/presentation/subscription_page.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_premium_badge.dart';
 import '../../editor/presentation/markdown_editor_page.dart';
 
 enum _PreviewMode { rendered, raw }
@@ -159,6 +160,8 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                     size: 32,
                   ),
                   const SizedBox(height: AppSpacing.md),
+                  const AppPremiumBadge(),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Preview tersedia di paket Premium.',
                     textAlign: TextAlign.center,
