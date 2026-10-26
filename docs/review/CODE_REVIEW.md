@@ -660,3 +660,68 @@ Catatan dokumentasi sesuai dengan bukti build, UI, penyimpanan, dan pembersihan 
 **Batas:** Tidak menulis tes otomatis atau mengubah kode. Belum menguji semua pilihan teks, semua kombinasi toolbar, Markdown Preview, force-stop sebelum autosave, atau perangkat lain.
 
 **Keyakinan:** Tinggi bahwa sequence yang dicatat menghasilkan Markdown tidak seimbang pada SM-A075F; cakupan dampaknya di seluruh kombinasi seleksi belum diketahui.
+
+---
+
+# Code Review Konsolidasi PR #32
+
+- **Issue:** #31
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/32
+- **Branch:** `docs/changelog-merged-prs-22-30`
+- **Basis review:** `origin/main..5eb717e`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah untuk perubahan dokumentasi. Changelog juga menampilkan satu temuan toolbar yang belum diperbaiki sebagai catatan sebelum release.
+- **Rekomendasi:** Pertahankan temuan toolbar dan status grant Premium sementara terlihat saat menyiapkan release; jangan menyiratkan Billing telah aktif.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan kode atau data |
+| Tinggi | 0 | Tidak ada Billing, entitlement, atau release baru |
+| Sedang | 1 risiko tercatat | Interaksi toolbar PR #30 dapat menyimpan delimiter Markdown tidak seimbang |
+| Rendah | 0 | Riwayat release v1.0.0 dan perubahan setelahnya diberi bagian terpisah |
+
+## Perubahan yang Ditinjau
+
+`CHANGELOG.md` kini memiliki bagian v1.0.0 bertanggal 26 Oktober 2026 dan bagian `Belum dirilis` untuk PR #22, #24, #26, #28, dan #30. Catatan mencakup perbaikan label kuota, validasi perangkat, pembaruan status Fase 5, temuan toolbar, keterbatasan checks, grant Premium sementara, serta status Billing. Nomor versi dan tanggal tidak ditetapkan untuk perubahan yang belum dirilis.
+
+## Temuan
+
+Tidak ada ketidaksesuaian fakta baru pada diff changelog yang ditinjau.
+
+### Risiko yang dipertahankan secara eksplisit
+
+Issue #29 dan PR #30 melaporkan rangkaian tombol toolbar dapat menghasilkan Markdown dengan delimiter tidak seimbang, dan hasil tersimpan setelah autosave. Changelog menyatakan temuan belum diperbaiki dan perlu dipertimbangkan sebelum release. PR #32 tidak mengubah kode atau menyatakan masalah sudah selesai.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Diff hanya mengubah `CHANGELOG.md`; tidak ada perubahan aplikasi, database, penyimpanan, quota-tracking, entitlement, permission, jaringan, atau server.
+- Catatan akses Premium menyebut grant pengujian dan status Billing yang belum tersedia.
+- Section v1.0.0 ditulis berdasarkan GitHub Release yang sudah diterbitkan, bukan versi atau tanggal baru.
+- Section `Belum dirilis` tidak menyatakan PR dokumentasi sebagai fitur produk baru.
+- Tidak ada tag, GitHub Release, versi aplikasi, atau tindakan deployment yang dibuat.
+
+## Validasi dan Cakupan Tes
+
+- `CHANGELOG.md` dibandingkan dengan body release v1.0.0 serta body dan status merge PR #22, #24, #26, #28, dan #30.
+- `gh pr checks` untuk lima PR merged tersebut tidak melaporkan checks. Ini dicatat sebagai checks yang tidak tersedia, bukan lulus.
+- PR #24 menjalankan 10 widget test dan analisis Dart terfokus tanpa temuan; analisis penuh mencatat tujuh temuan baseline di berkas lain.
+- PR #22, #26, #28, dan #30 tidak menjalankan tes otomatis karena perubahan dokumentasi; PR #22, #28, dan #30 mencatat validasi perangkat.
+- Hook commit changelog menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal. `git diff --check origin/main...HEAD` bersih sebelum laporan review ditambahkan.
+- Tes aplikasi tidak dijalankan karena PR ini hanya dokumentasi.
+- Status checks GitHub PR #32 harus diperiksa setelah laporan ini didorong. Ketiadaan checks bukan hasil lulus.
+
+## Kesimpulan
+
+Changelog kini memisahkan release yang sudah diterbitkan dari lima PR sesudahnya dan tidak menghilangkan status validasi atau risiko yang diketahui. Tidak ditemukan ketidaksesuaian fakta pada isi diff yang dicocokkan dengan sumber GitHub. PR ini tidak menerbitkan release dan tidak memperbaiki temuan toolbar.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review dokumentasi terhadap seluruh diff satu berkas dan sumber release/PR terkait.
+
+**Cakupan:** Struktur versi, ringkasan PR, status Billing dan grant, hasil test/perangkat, checks GitHub, serta status release/tag.
+
+**Batas:** Tidak mengulang tes aplikasi atau validasi perangkat terdahulu. Checks PR #32 belum diperiksa pada saat laporan ini dibuat.
+
+**Keyakinan:** Tinggi untuk kesesuaian ringkasan dengan sumber release dan PR yang diperiksa; perilaku aplikasi hanya dirujuk dari laporan validasi masing-masing.
