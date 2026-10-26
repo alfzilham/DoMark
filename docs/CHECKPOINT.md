@@ -738,3 +738,35 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
   Issue #11. PR dan review konsolidasi masih mengikuti alur delivery.
 - Integrasi Billing dan pembukaan entitlement tetap ditunda sampai biaya
   Play Console dan konfigurasi subscription tersedia.
+
+---
+
+## 15. VALIDASI PERANGKAT GABUNG FILE - 26 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Dua fixture DOCX sintetis dikonversi di perangkat SM-A075F melalui paket
+  debug terisolasi `com.domark.domark.validation`.
+- Log Dart menunjukkan path output `.md` tidak kosong pada balasan konversi
+  maupun saat `_saveHistory` menyimpan entri.
+- Log saat membuka halaman gabung menunjukkan dua entri Riwayat membawa path
+  yang sama dengan output konversinya.
+- Merge awal gagal dengan `INVALID_SELECTION` dari Python. Kotlin meneruskan
+  `List<String>` Java, sementara API Python memeriksa `isinstance(value, list)`.
+- Kotlin kini membentuk Python `list` dengan builtins Chaquopy sebelum
+  memanggil API merge.
+- Setelah perubahan, Riwayat menampilkan entri baru "Gabungan dokumen" dengan
+  316 karakter. File output tersebut ada di folder `files/converted/` pada
+  sandbox aplikasi uji.
+- APK debug dibangun berhasil. Tes otomatis tidak dijalankan pada sesi ini.
+- Paket validasi diisolasi dari aplikasi utama; perubahan entitlement debug
+  dan suffix package hanya untuk pengujian dan harus dipulihkan sebelum commit.
+
+### Status
+
+- Validasi perangkat untuk merge dua dokumen tanpa aset berhasil pada jalur
+  Kotlin, Chaquopy, Python, dan penyimpanan Riwayat.
+- Validasi merge dengan aset gambar belum dilakukan.
+- Perangkat memuat dokumen pribadi di daftar Recent. Dokumen tersebut tidak
+  dikonversi; satu salinan impor sementara terhapus saat paket validasi
+  dihapus.
