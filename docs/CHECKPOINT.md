@@ -849,6 +849,70 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
   tidak diubah oleh PR ini; analyzer tidak melaporkan temuan pada dua berkas
   Dart yang diubah.
 - APK validasi memakai ID paket terpisah
-  `com.domark.domark.validation`, lalu dihapus setelah dicoba. Interaksi
-  onboarding pada perangkat kembali ke launcher, sehingga gate Premium pada
-  UI perangkat belum terverifikasi. Aplikasi utama tidak ditimpa.
+  `com.domark.domark.validation`, lalu dihapus setelah percobaan awal.
+  Interaksi onboarding pada percobaan awal kembali ke launcher, sehingga
+  gate Premium belum terverifikasi saat itu. Validasi lanjutan di Issue #21
+  tercatat pada bagian 18. Aplikasi utama tidak ditimpa.
+
+---
+
+## 18. VALIDASI AKSES PREMIUM SEMENTARA DI PERANGKAT - 26 OKTOBER 2026
+
+### Lingkup dan setup
+
+- Issue #21 memvalidasi Preview, Editor, konversi multi-file, dan konversi
+  satu file dengan grant Premium sementara pada SM-A075F.
+- `flutter pub get --offline` berhasil. `pubspec.yaml` dan `pubspec.lock`
+  tidak berubah.
+- `flutter build apk --debug --no-pub` berhasil dalam 115,5 detik.
+- APK memakai package ID terpisah `com.domark.domark.validation`, diverifikasi
+  dari metadata APK, dan data onboarding memakai nama sintetis `Validasi`.
+- Fixture `sample.docx`, `no_heading_styles.docx`, dan `sample.pdf` berasal
+  dari kumpulan fixture proyek yang dideskripsikan sebagai file sintetis di
+  `tools/fixtures/README.md`.
+- Fixture DOCX tambahan berukuran 11.571.478 byte dibuat dari `sample.docx`
+  dengan satu entri padding sintetis 11 MiB. Arsip lolos `ZipFile.testzip()`
+  dan tetap berisi `word/document.xml`.
+
+### Hasil yang diamati
+
+- Konfirmasi konversi single-file DOCX 11 MiB menampilkan tombol `Convert`
+  aktif dan teks `2 dari 2 kuota tersisa`. Konversi berhasil dalam 423 ms
+  dan hasil memuat 367 karakter.
+- `Buka Preview Premium` membuka Preview Markdown. Heading, tabel, dan isi
+  fixture tampil.
+- Detail hasil Riwayat membuka Editor melalui `Edit Markdown Premium`.
+  Isi Markdown tampil dan status awal menunjukkan `Tersimpan`. Teks tidak
+  diedit, sehingga penyimpanan perubahan/autosave belum diverifikasi.
+- Konversi multi-file menerima `sample.docx` dan `no_heading_styles.docx`.
+  Layar konfirmasi menunjukkan dua file siap; hasil batch menyatakan 2 dari 2
+  berhasil.
+- Setelah itu, konversi single-file `sample.pdf` tetap aktif dan berhasil
+  dalam 421 ms. Hasil berisi 28 karakter. Preview menampilkan `Chapter One`
+  dan `Chapter Two`.
+
+### Temuan dan batas verifikasi
+
+- Layar konfirmasi tetap menampilkan hitungan kuota harian generik ketika
+  grant Premium aktif. `QuotaCheck` Premium memakai `dailyLimit` konteks
+  `kFreeDailyLimit`, sedangkan `_QuotaCard` selalu menampilkan
+  `remaining`/`dailyLimit`. Ini membingungkan karena Premium tidak punya batas
+  harian. Perubahan kode tidak termasuk Issue #21; perlu lingkup dan Issue
+  terpisah sebelum diperbaiki.
+- Alur single-file 11 MiB, batch dua file, dan single-file PDF berhasil tanpa
+  penolakan kuota. Batas Premium 50 MB belum diuji.
+- Preview dan Editor terakses dengan grant sementara. Pembelian dan
+  entitlement Google Play tidak diuji karena Billing belum tersedia.
+- Tes otomatis tidak dijalankan. Tidak ada perubahan kode aplikasi dalam
+  Issue #21.
+
+### Pembersihan
+
+- Paket `com.domark.domark.validation` dihapus; paket utama
+  `com.domark.domark` tetap terpasang.
+- Folder fixture baru `/sdcard/Download/DoMark-PR21-20261026` dihapus setelah
+  isinya diverifikasi hanya berisi fixture sintetis yang dibuat untuk sesi
+  ini.
+- `applicationIdSuffix = ".validation"` dipulihkan dari
+  `android/app/build.gradle.kts`. Tidak ada perubahan dependency atau
+  konfigurasi validasi tersisa.
