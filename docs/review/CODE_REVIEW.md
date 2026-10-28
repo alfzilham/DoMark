@@ -1333,3 +1333,35 @@ Bug retry yang terungkap oleh test sudah diperbaiki dan seluruh enam widget test
 ### Metodologi dan batas review
 
 Review difokuskan pada seluruh diff PR, riwayat baris retry, jumlah call site, kontrak channel yang diuji, status GitHub checks, dan hasil validasi lokal. Pemeriksaan tidak mencakup seluruh aplikasi, seluruh test suite, atau eksekusi Android share pada perangkat.
+
+## Review Konsolidasi PR #49
+
+### Ringkasan
+
+Perubahan hanya memperbarui bagian `Belum dirilis` di `CHANGELOG.md` untuk PR merged #36, #38, #39, #41, #43, #45, dan #47. Ringkasan diperiksa terhadap deskripsi PR, hasil validasi yang dicatat, dan isi release terakhir `v1.0.1`.
+
+**Risiko:** Rendah
+**Temuan terbuka:** 0
+**Rekomendasi:** Setujui untuk merge setelah ditinjau pemilik proyek
+
+### Berkas yang ditinjau
+
+| Berkas | Perubahan | Risiko |
+|---|---|---|
+| `CHANGELOG.md` | Menambah 10 butir perubahan dan catatan validasi yang belum tercatat | Rendah |
+
+Tidak ada perubahan kode aplikasi, versi, tag, atau metadata release. Ringkasan PDF menyebut temuan uji PR #38 dan tindak lanjut PR #39. Catatan #41 dan #45 menggambarkan kegagalan startup APK validasi serta pemulihannya. Catatan keterbatasan test, analisis, checks, dan pengujian perangkat dibatasi pada hal yang dinyatakan dalam PR masing-masing.
+
+### Temuan dan batas
+
+Tidak ditemukan klaim yang bertentangan dengan deskripsi PR yang ditinjau. PR #36 dan #43 memiliki validasi yang tidak terverifikasi; PR #41 dan #45 tidak memiliki analisis penuh yang bersih. PR #47 belum menguji halaman Preview atau Android share sheet secara manual pada perangkat. Ketiadaan checks GitHub untuk PR #36, #41, #43, #45, dan #47 dicatat sebagai tidak tersedia, bukan sebagai lulus.
+
+PR #49 sendiri tidak memiliki checks GitHub yang dilaporkan. Perubahan dokumentasi tidak memerlukan test aplikasi; pemeriksaan encoding dan whitespace dicatat sebagai validasinya.
+
+### Kesimpulan
+
+Changelog kini merangkum tujuh PR merged yang sebelumnya belum tercakup dan mempertahankan keterbatasan validasinya. Perubahan siap ditinjau dan di-merge. Annotated tag maupun GitHub Release tidak dibuat oleh PR ini; keduanya disiapkan setelah changelog masuk ke `main` dan pemeriksaan release selesai.
+
+### Metodologi
+
+Review membandingkan diff `CHANGELOG.md` dengan isi PR merged #36, #38, #39, #41, #43, #45, #47, metadata release `v1.0.1`, serta hasil `git diff --check` dan pemeriksaan encoding. Review tidak mengulang test aplikasi atau audit implementasi dari PR terdahulu.
