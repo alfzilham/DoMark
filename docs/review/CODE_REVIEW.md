@@ -10,7 +10,7 @@ PR #53
 **Issue:** #52
 **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/53
 **Branch:** `docs/root-documentation-reconciliation`
-**Status:** Draft
+**Status:** Siap ditinjau
 
 ## Ringkasan
 
@@ -35,5 +35,5 @@ Tidak ada migrasi database, variabel lingkungan, perubahan penyimpanan, deployme
 
 ## Kesimpulan
 
-Review dokumentasi selesai. PR tetap Draft sampai pemilik proyek meninjau dan menentukan kesiapan penggabungan. Agent tidak menggabungkan PR.
+Review dokumentasi selesai dan PR dapat ditandai siap ditinjau. Penggabungan tetap dilakukan pemilik proyek.
 ```
