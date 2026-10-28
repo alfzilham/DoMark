@@ -54,7 +54,7 @@ class _OnboardingNamePageState extends ConsumerState<OnboardingNamePage> {
         AppTextField(
           label: 'Nama',
           controller: _name,
-          hint: 'misal: Alfiz',
+          hint: 'misal: Nama Pengguna',
           autofocus: true,
           textInputAction: TextInputAction.done,
           maxLength: 60,
