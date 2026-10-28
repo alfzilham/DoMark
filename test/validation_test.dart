@@ -99,6 +99,11 @@ void main() {
       expect(r.isValid, isFalse);
     });
 
+    test('asterisk footnote literal tidak dianggap italic terbuka', () {
+      const md = 'Nilai 0 * p < 0.05 menunjukkan perbedaan signifikan.';
+      expect(v.validate(md, const []).isValid, isTrue);
+    });
+
     test('bold & italic seimbang = valid', () {
       const md = '**tebal** dan *miring*';
       expect(v.validate(md, const []).isValid, isTrue);
