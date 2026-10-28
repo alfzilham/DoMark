@@ -1203,3 +1203,63 @@ kasus tes. Analisis statis menggantung. Contoh greeting historis di
 
 **Keyakinan:** Tinggi untuk cakupan diff langsung dan bahwa data profil tidak
 berubah; terbatas untuk regresi runtime karena tes otomatis tidak berjalan.
+
+## Review Konsolidasi PR #45
+
+- **Issue:** [#44](https://github.com/alfzilham/DoMark-Mobile/issues/44), startup APK validasi gagal memuat `libdartjni.so`
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/45
+- **Branch:** `fix/android-libdartjni-startup`
+- **Basis review:** `origin/main..5517c29`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah. Diff hanya menambahkan bukti validasi ke checkpoint; tidak ada perubahan kode aplikasi atau konfigurasi produksi.
+- **Rekomendasi:** Perubahan dokumentasi sesuai bukti. Checks GitHub tidak dikonfigurasi. Paket validasi baru sudah diuji di perangkat, tetapi APK tidak menjadi artefak PR.
+
+### Ringkasan
+
+APK validasi lama direproduksi menampilkan error `libdartjni.so`. Inspeksi APK menunjukkan library tersebut serta `GeneratedPluginRegistrant` tidak ada, dan log proses mencatat `ClassNotFoundException` untuk registrant. Setelah `flutter pub get --offline` menghasilkan metadata plugin dan APK validasi dibangun ulang, APK memuat keduanya, logcat menyatakan `libdartjni.so` berhasil dimuat, dan aplikasi mencapai langkah pertama onboarding. Paket utama tetap terpasang dan tidak diperbarui.
+
+### Perubahan yang ditinjau
+
+- `docs/CHECKPOINT.md`: menambahkan bagian 28 berisi temuan pada APK lama, langkah pemulihan, hasil tes/build/perangkat, analisis statis, dan batas verifikasi.
+- Tidak ada perubahan produksi pada Dart, Kotlin, Android manifest, dependency, database, kuota, checkpoint runtime, atau izin.
+- Penambahan `applicationIdSuffix` pada Gradle hanya dipakai sementara untuk build APK terisolasi dan dipulihkan sebelum commit.
+
+### Temuan
+
+Tidak ditemukan ketidaksesuaian antara diff checkpoint dan bukti yang diperiksa. APK lama pada perangkat tidak memuat `libdartjni.so` atau kelas registrant. Build baru setelah metadata Flutter diperbarui memuat keduanya dan lolos startup pada paket validasi.
+
+#### Batas proses build
+
+Build validasi memakai `flutter pub get --offline` sebelum `flutter build --no-pub`, karena worktree baru belum memiliki metadata paket Flutter. Langkah ini sudah dicatat pada checkpoint, tetapi PR tidak menambah otomasi yang menegakkan urutan tersebut. Jika build validasi dijalankan di worktree baru tanpa resolusi metadata lebih dulu, penyebab yang sama berpotensi terulang.
+
+### Pemeriksaan arsitektur, keamanan, dan data
+
+- Tidak ada perubahan pada pipeline Flutter, MethodChannel, Kotlin, Chaquopy, Python, jaringan, server, atau izin manifest.
+- `pubspec.lock` tidak berubah. Tidak ada migrasi database, perubahan format penyimpanan, quota-tracking, atau data checkpoint runtime.
+- APK diperbarui hanya pada `com.domark.domark.validation` dengan `adb install -r`. Paket utama `com.domark.domark` tidak ditimpa. Tidak ada konversi dokumen atau pemakaian kuota saat verifikasi.
+- APK dan screenshot diagnostik lokal tidak dimasukkan ke commit.
+
+### Validasi dan batas review
+
+- `flutter pub get --offline`: berhasil; `pubspec.lock` tidak berubah.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`: berhasil, 152 detik. Pemeriksaan isi APK menemukan `lib/arm64-v8a/libdartjni.so` dan kelas registrant.
+- Samsung SM-A075F, Android 16, API 36: APK validasi dibuka sampai onboarding. Logcat proses mencatat pemuatan `libdartjni.so` berstatus `ok`.
+- `flutter test --no-pub test/user_profile_test.dart test/widget_test.dart`: 21 tes lulus.
+- `flutter analyze --no-pub`: 7 diagnostic, terdiri dari satu info dan enam warning pada `preview_page.dart` serta tes aksesibilitas, ikon, dan identitas. Tidak ada perubahan kode terkait pada PR ini; analisis tidak bersih.
+- `git diff --check` bersih. Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal.
+- `gh pr checks 45`: tidak ada checks yang dilaporkan. Ketiadaan checks bukan hasil lulus.
+- Validasi perangkat hanya memakai ABI arm64. Tidak ada pengujian APK pada ABI lain dalam pekerjaan ini.
+
+### Kesimpulan
+
+Temuan startup pada APK validasi berhasil ditangani dengan membuat ulang metadata plugin lalu membangun ulang APK terisolasi. Diff PR hanya mencatat bukti dan batasnya; tidak ada perubahan kode runtime. PR tidak mengubah atau memperbarui paket utama, dan tidak ada checks GitHub yang dapat dinyatakan lulus.
+
+### Metodologi dan batas review
+
+**Strategi:** Review dokumentasi satu berkas terhadap diff dan bukti build/perangkat yang dikumpulkan untuk Issue #44.
+
+**Cakupan:** Isi checkpoint, isi APK lama dan baru, log startup validation, status paket utama, tes database, analisis Dart, encoding, dan checks PR.
+
+**Batas:** APK validasi baru tidak disimpan di repository. Tidak semua ABI atau seluruh test suite diuji. Analisis Dart melaporkan 7 diagnostic di berkas lain dan tidak bersih.
+
+**Keyakinan:** Tinggi bahwa APK validasi yang dibangun ulang pada arm64 memuat native library dan mencapai onboarding; terbatas untuk pencegahan pengulangan build tanpa metadata karena urutan build belum diotomasi.
