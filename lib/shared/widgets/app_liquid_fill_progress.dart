@@ -50,7 +50,7 @@ class AppLiquidFillProgress extends StatefulWidget {
   final double height;
 
   /// Warna cairan. Default `AppColors.primary` sesuai DESIGN.md section 4.4
-  /// ("warna primary, hijau terminal"). Kalau null, diambil dari tema.
+  /// (biru brand). Kalau null, warnanya diambil dari tema.
   final Color? color;
 
   /// Warna track. Default `AppColors.backgroundAlternate`.
@@ -66,8 +66,7 @@ class AppLiquidFillProgress extends StatefulWidget {
   final bool showSemantics;
 
   @override
-  State<AppLiquidFillProgress> createState() =>
-      _AppLiquidFillProgressState();
+  State<AppLiquidFillProgress> createState() => _AppLiquidFillProgressState();
 }
 
 class _AppLiquidFillProgressState extends State<AppLiquidFillProgress>
@@ -94,7 +93,8 @@ class _AppLiquidFillProgressState extends State<AppLiquidFillProgress>
 
     // Hormati "hapus animasi" sistem. Gelombang berhenti, cairan tetap
     // menampilkan progres yang benar.
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
     final bar = RepaintBoundary(
       child: SizedBox(
