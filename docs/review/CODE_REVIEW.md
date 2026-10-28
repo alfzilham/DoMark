@@ -797,3 +797,31 @@ Perbaikan mengatasi urutan toolbar yang sebelumnya menyimpan Markdown dengan del
 **Batas:** Tidak menjalankan build APK atau validasi perangkat setelah perbaikan. Tes menggunakan MethodChannel mock dan tidak menguji seluruh variasi seleksi atau kombinasi format.
 
 **Keyakinan:** Tinggi bahwa regresi urutan yang diuji sudah diperbaiki; sedang untuk perilaku interaksi pada perangkat fisik dan variasi seleksi yang tidak tercakup.
+
+---
+
+## Review Konsolidasi Issue #35
+
+**PR:** [#36](https://github.com/alfzilham/DoMark-Mobile/pull/36), Draft ke `main` dari branch `test/editor-toolbar-device-validation`.
+
+**Cakupan:** Koreksi status PR #34 pada `CHANGELOG.md`, pembaruan catatan `docs/CHECKPOINT.md`, serta verifikasi hasil yang tersedia untuk validasi pasca-merge.
+
+### Temuan
+
+Tidak ditemukan temuan pada perubahan dokumentasi yang direview. PR #34 berstatus merged dengan merge commit `db456102dde104b3b1aded254b7c8e20fa5d9ee1`. GitHub tidak melaporkan checks untuk PR #34 maupun PR #36; ketiadaan checks bukan hasil lulus.
+
+### Perubahan
+
+- Changelog kini menyatakan PR #34 sudah merged dan tetap menyebut validasi perangkat belum dilakukan.
+- Checkpoint memisahkan bukti merge dan kendala validasi yang diamati pada sesi ini.
+- Issue #35 tetap terbuka karena pengujian perangkat fisik belum terlaksana.
+
+### Validasi dan batas verifikasi
+
+- Widget test `test/editor_toolbar_regression_test.dart` dicoba dengan `flutter test --no-pub`, tetapi tidak menghasilkan output dan dihentikan. `dart pub get --offline --enforce-lockfile` juga tidak selesai. Hasil test otomatis sesi ini belum terverifikasi.
+- Uji fisik belum dilakukan. ADB gagal menyiapkan direktori `.android`, dan Desktop Commander menunjukkan perangkat offline.
+- `gh pr view 34` memverifikasi status merge. `gh pr view 36` memverifikasi PR ini berstatus Draft dan Issue #35 tetap terbuka. `gh pr checks 34` serta `gh pr checks 36` melaporkan tidak ada checks yang dikonfigurasi; ketiadaan checks bukan hasil lulus.
+
+### Dampak data dan risiko
+
+Tidak ada perubahan aplikasi atau data pengguna. Risiko utama adalah perbaikan toolbar belum diuji ulang pada perangkat Android setelah merge. PR dokumentasi ini tidak menutup Issue #35 dan tidak menyatakan validasi perangkat berhasil.
