@@ -72,7 +72,10 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           // DESIGN.md section 7 - tap target minimum 48x48dp
-          minimumSize: const Size(AppSpacing.minTapTarget, AppSpacing.minTapTarget),
+          minimumSize: const Size(
+            AppSpacing.minTapTarget,
+            AppSpacing.minTapTarget,
+          ),
           backgroundColor: c.primary,
           foregroundColor: _onPrimary(c),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
@@ -83,7 +86,10 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(AppSpacing.minTapTarget, AppSpacing.minTapTarget),
+          minimumSize: const Size(
+            AppSpacing.minTapTarget,
+            AppSpacing.minTapTarget,
+          ),
           foregroundColor: c.textPrimary,
           side: BorderSide(color: c.border),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
@@ -124,7 +130,9 @@ class AppTheme {
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheet),
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -162,18 +170,8 @@ class AppTheme {
     );
   }
 
-  /// Warna glyph di atas tombol primary.
-  ///
-  /// ASNYA function ini beralasan: "hijau terminal gelap maupun hijau tua
-  /// light mode sama-sama butuh putih sebagai foreground". ASNYA salah -
-  /// putih di atas `primary` dark mode (#3FB950) hanya 2.54:1, gagal WCAG
-  /// AA bahkan untuk teks besar (min 3.0).
-  ///
-  /// `estimateBrightnessForColor` sebenarnya akan memilih teks gelap di
-  /// dark mode dan putih di light mode, jadi hasilnya kebetulan benar
-  /// hari ini. Tapi dark `primary` (L = 0.3633) hanya 0.026 di atas
-  /// batas L > 0.3373 fungsi itu. Margin setipis itu tidak layak jadi
-  /// jaminan, jadi nilainya dipatok per mode. Lihat DESIGN.md section 2.
+  /// Foreground tombol primary mengikuti token yang ditentukan per mode.
+  /// Rasio kontrasnya diuji pada test/design_contrast_test.dart.
   static Color _onPrimary(AppColors c) => c.onPrimary;
 
   static TextTheme _textTheme(TextTheme base, AppColors c) {
