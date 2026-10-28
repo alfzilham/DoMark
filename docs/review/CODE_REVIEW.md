@@ -1263,3 +1263,73 @@ Temuan startup pada APK validasi berhasil ditangani dengan membuat ulang metadat
 **Batas:** APK validasi baru tidak disimpan di repository. Tidak semua ABI atau seluruh test suite diuji. Analisis Dart melaporkan 7 diagnostic di berkas lain dan tidak bersih.
 
 **Keyakinan:** Tinggi bahwa APK validasi yang dibangun ulang pada arm64 memuat native library dan mencapai onboarding; terbatas untuk pencegahan pengulangan build tanpa metadata karena urutan build belum diotomasi.
+
+## Review Konsolidasi PR #47
+
+### Ringkasan eksekutif
+
+| Tingkat | Temuan terbuka | Temuan diperbaiki |
+|---|---:|---:|
+| Kritis | 0 | 0 |
+| Tinggi | 0 | 0 |
+| Sedang | 0 | 0 |
+| Rendah | 0 | 1 |
+
+**Risiko keseluruhan:** Rendah
+**Rekomendasi:** Setujui untuk merge setelah ditinjau pemilik proyek
+**Keyakinan:** Sedang, karena halaman Preview diuji dengan widget test, tetapi belum diuji manual pada perangkat.
+
+**Metrik:** 3 berkas substantif ditinjau, di luar berkas laporan ini; enam widget test mencakup halaman Preview; satu call site memanggil retry; tidak ada regresi keamanan yang teridentifikasi. `gh pr checks 47` tidak melaporkan checks yang dikonfigurasi.
+
+### Perubahan yang ditinjau
+
+**PR:** [#47](https://github.com/alfzilham/DoMark-Mobile/pull/47)
+**Issue:** [#46](https://github.com/alfzilham/DoMark-Mobile/issues/46)
+**Branch:** `test/preview-widget-coverage` ke `main`
+**Rentang review:** `68e3821..c8be8b9`
+**Commit implementasi:** `8461c16`, `5080a60`, `046e4fd`, `c8be8b9`
+**Diff substantif sebelum laporan ini ditambahkan:** 231 baris ditambahkan dan 2 dihapus pada 3 berkas.
+
+| Berkas | Perubahan | Risiko | Dampak |
+|---|---|---|---|
+| `lib/features/preview/presentation/preview_page.dart` | Perbaikan state retry dan blok kondisi share | Rendah | Satu tombol retry di halaman Preview |
+| `test/preview_page_test.dart` | Enam widget test terisolasi | Rendah | Hanya test |
+| `docs/CHECKPOINT.md` | Bukti dan batas validasi Issue #46 | Rendah | Dokumentasi serah-terima |
+
+### Temuan
+
+#### Rendah, diperbaiki: retry mengembalikan Future dari callback setState
+
+**Lokasi:** `lib/features/preview/presentation/preview_page.dart:38`
+**Commit perbaikan:** `8461c16`
+**Dampak:** Satu call site, tombol coba ulang pada layar kegagalan Preview.
+**Cakupan test:** Ya, test mengulangi baca Markdown setelah kegagalan.
+
+Sebelumnya callback `setState(() => _markdown = _load())` mengembalikan nilai assignment berupa `Future`. Flutter menolak callback `setState` yang mengembalikan nilai asinkron, sehingga tekan coba ulang memicu assertion dan pemulihan tidak berjalan. Test widget mereproduksi error tersebut. Kode sekarang memulai pembacaan lebih dahulu dan memakai closure `setState` sinkron untuk memasang Future baru.
+
+Riwayat `git blame` menunjukkan baris lama berasal dari commit `77ede21` pada 25 Oktober 2026. Tidak ditemukan efek lintas fitur: `_retry` hanya dipasang pada tombol di halaman Preview.
+
+### Cakupan test dan blast radius
+
+Enam widget test memeriksa render Markdown dan toggle Raw Markdown, indikator loading, hasil kosong tanpa retry, kegagalan baca dan pemulihan retry, penyalinan ke clipboard, serta pemanggilan share dengan feedback ketika tidak ada penerima. Semua channel native dimock; tidak ada pembacaan file atau data pengguna.
+
+Perubahan runtime menyentuh state lokal halaman Preview. Tidak mengubah provider akses Premium, editor, parser Markdown, kontrak MethodChannel, storage, database, kuota, checkpoint runtime, izin jaringan, atau dependency.
+
+### Validasi dan batas review
+
+- `flutter pub get --offline`: berhasil menyiapkan metadata worktree; `pubspec.lock` tetap.
+- `flutter test --no-pub test/preview_page_test.dart`: 6 test lulus.
+- `flutter analyze --no-pub lib/features/preview/presentation/preview_page.dart test/preview_page_test.dart`: tidak menemukan masalah.
+- `dart format` untuk dua berkas Dart: tidak ada perubahan format tersisa.
+- `git diff --check`: bersih. Hook commit menjalankan 139 pemeriksaan encoding dan self-test, tanpa kegagalan.
+- `graphify update .`: graph diperbarui; peringatan satu file manifest sementara tanpa node tidak menghalangi pembaruan graph.
+- `gh pr checks 47`: tidak ada checks yang dikonfigurasi; kondisi ini bukan hasil lulus.
+- Belum ada validasi manual pada perangkat atau Android share sheet. Test hanya menguji kontrak UI dan MethodChannel mock.
+
+### Kesimpulan
+
+Bug retry yang terungkap oleh test sudah diperbaiki dan seluruh enam widget test serta analisis dua berkas terkait lulus. Review tidak menemukan masalah terbuka dalam diff. PR dapat ditinjau untuk merge dengan batas yang jelas: perilaku chooser Android belum diuji di perangkat dan repository tidak memiliki checks CI untuk PR ini.
+
+### Metodologi dan batas review
+
+Review difokuskan pada seluruh diff PR, riwayat baris retry, jumlah call site, kontrak channel yang diuji, status GitHub checks, dan hasil validasi lokal. Pemeriksaan tidak mencakup seluruh aplikasi, seluruh test suite, atau eksekusi Android share pada perangkat.
