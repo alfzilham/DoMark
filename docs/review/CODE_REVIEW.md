@@ -988,3 +988,121 @@ sepuluh dokumen lulus. Tidak ditemukan temuan kode yang memblokir merge. PR
 tetap Draft karena analisis statis belum terverifikasi dan tidak ada checks CI
 yang dikonfigurasi. Laporan ini tidak menyatakan bahwa checks lulus dan tidak
 menggabungkan PR.
+
+---
+
+## Review Konsolidasi PR #41
+
+- **Issue:** [#40](https://github.com/alfzilham/DoMark-Mobile/issues/40), audit aksesibilitas Fase 6
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/41
+- **Branch:** `fix/accessibility-tap-target-audit`
+- **Basis review:** `origin/main..41231d1ec4db52a5d1e7e8705c7e75b4fecb7fb8`
+- **Status PR:** Draft
+- **Risiko keseluruhan:** Rendah untuk kode produk dan data; validasi UI perangkat terhalang kegagalan startup APK validasi.
+- **Rekomendasi:** Pertahankan Draft sampai kegagalan startup perangkat dan analisis statis ditindaklanjuti. GitHub tidak menyediakan checks untuk branch ini.
+
+### Ringkasan eksekutif
+
+PR menambah regression test tap target 48x48 dp dan memperluas uji kontras
+token warna untuk tema terang serta gelap. Perubahan hanya menyentuh tiga
+berkas tes dan `docs/CHECKPOINT.md`; tidak ada kode produksi yang diubah.
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan keamanan atau data |
+| Tinggi | 0 | Tidak mengubah alur konversi, penyimpanan, atau entitlement |
+| Sedang | 1 batas validasi | APK validasi berhenti saat memuat library native sebelum UI aplikasi tampil |
+| Rendah | 0 | Tidak ada masalah pada diff tes dan dokumentasi |
+
+### Perubahan yang ditinjau
+
+- `test/accessibility_tap_target_test.dart` memeriksa pohon semantik Flutter
+  pada tab utama, drawer, Riwayat, Editor, Settings, Subscription Detail,
+  onboarding, tour, Premium Sheet, Subscription, detail hasil, Editor
+  Markdown, dan Gabung File.
+- `test/convert_pages_test.dart` menambahkan pemeriksaan target pada halaman
+  konfirmasi dan hasil konversi.
+- `test/design_contrast_test.dart` memeriksa token `primary`, `error`, dan
+  `premium` terhadap `surface`, `background`, serta `backgroundAlternate`
+  dengan ambang teks normal 4.5:1, di samping pasangan teks dan tombol yang
+  sudah diuji.
+- `docs/CHECKPOINT.md` mencatat cakupan, hasil, build perangkat, kegagalan
+  startup, serta batas validasi.
+
+### Temuan
+
+Tidak ditemukan temuan implementasi pada diff. Uji yang dijalankan tidak
+menemukan target semantik di bawah ukuran minimum maupun pasangan warna token
+di bawah ambang yang diuji.
+
+#### Batas verifikasi perangkat
+
+APK debug arm64 dengan package terpisah `com.domark.domark.validation`
+berhasil dibangun dan dipasang pada Samsung SM_A075F, Android 16. Package
+utama `com.domark.domark` tetap terpasang. Saat aplikasi validasi dibuka,
+sebelum UI fitur tampil, layar menunjukkan "Penyimpanan terenkripsi gagal
+dibuka" beserta pesan bahwa `libdartjni.so` ditemukan tetapi tidak dapat
+dimuat. Akar penyebab belum dikonfirmasi. Package validasi dibiarkan terpasang
+agar pesan dapat dilihat langsung pada perangkat.
+
+Kegagalan startup ini bukan bukti pelanggaran tap target dan bukan temuan yang
+diperbaiki oleh PR ini. Namun, audit visual/perangkat tidak dapat diselesaikan
+sampai APK validasi dapat mencapai UI.
+
+### Pemeriksaan arsitektur, keamanan, dan data
+
+- Tidak ada perubahan pada Flutter production, Kotlin, Chaquopy, Python,
+  Platform Channel, manifest, izin, jaringan, atau dependensi.
+- Tidak ada perubahan database, penyimpanan, quota-tracking, checkpoint
+  runtime, atau entitlement.
+- Package aplikasi utama tidak diganti. Build menggunakan application ID
+  validasi terpisah dan `android/app/build.gradle.kts` dipulihkan setelah APK
+  dibuat; diff dan status Git setelah build tidak menunjukkan perubahan pada
+  berkas Gradle.
+- Tidak ada migrasi database, perubahan variabel lingkungan, atau tindakan
+  deployment manual.
+
+### Validasi dan batas review
+
+- `flutter test --no-pub test/accessibility_tap_target_test.dart
+  test/convert_pages_test.dart test/design_contrast_test.dart`: 57 tes lulus.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`:
+  berhasil membangun APK debug untuk package validasi terpisah.
+- Instalasi dengan `adb install -r` berhasil. `adb devices -l` menunjukkan
+  Samsung SM_A075F tersedia; UI aplikasi tidak tercapai karena kegagalan
+  startup native di atas.
+- `flutter analyze --no-pub` tidak menghasilkan keluaran setelah pesan status
+  awal dan dihentikan. Analisis statis belum terverifikasi.
+- `git diff --check` bersih. Hook commit menjalankan audit encoding dan
+  self-test: 139 pemeriksaan, 0 gagal pada tiap commit.
+- `graphify update .` selesai; satu manifest diagnostik dilaporkan tanpa node.
+- `gh pr checks 41` melaporkan tidak ada checks yang dikonfigurasi. Ini bukan
+  hasil lulus.
+- Cakupan tes adalah layar dan state yang tercantum di atas; tidak semua state
+  dinamis maupun semua layar perangkat diuji. Checklist `docs/IMPLEMENTATION_PLAN.md`
+  tidak diubah dalam PR ini.
+
+### Kesimpulan
+
+Tidak ditemukan masalah pada perubahan tes atau checkpoint. Uji widget
+mendukung pemenuhan tap target dan kontras untuk cakupan yang diuji. Validasi
+fisik belum selesai karena aplikasi validasi gagal saat startup, dan analyzer
+belum terverifikasi. PR tetap Draft. Laporan ini tidak menyatakan checks
+GitHub lulus dan tidak menggabungkan PR.
+
+### Metodologi dan batas review
+
+**Strategi:** Review seluruh diff empat berkas dan jalur validasi yang
+berkaitan.
+
+**Cakupan:** Isi tiap berkas perubahan, pasangan warna, guideline semantik,
+build arm64 terisolasi, instalasi package validation, screenshot, status
+package utama, hasil tes, Graphify, analyzer, dan status checks GitHub.
+
+**Batas:** Akar penyebab kegagalan `libdartjni.so` belum ditentukan. Tidak
+semua layar diuji langsung di perangkat. Tidak ada checks CI yang
+dikonfigurasi.
+
+**Keyakinan:** Tinggi bahwa tes yang ditambahkan lolos dan package utama tidak
+ditimpa; sedang untuk cakupan tap target aplikasi keseluruhan karena uji
+perangkat tidak mencapai UI.
