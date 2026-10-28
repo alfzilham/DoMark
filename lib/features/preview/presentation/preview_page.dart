@@ -35,7 +35,12 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   Future<MarkdownLoad> _load() =>
       ConverterChannel.readResultMarkdown(widget.outputPath);
 
-  void _retry() => setState(() => _markdown = _load());
+  void _retry() {
+    final markdown = _load();
+    setState(() {
+      _markdown = markdown;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -248,8 +253,9 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
     final messenger = ScaffoldMessenger.of(context);
     final result = await OutputStoreChannel.shareFile(widget.outputPath);
     final message = result.message;
-    if (message != null)
+    if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<void> _edit(BuildContext context) async {
