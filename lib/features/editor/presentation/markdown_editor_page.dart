@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
@@ -175,6 +174,9 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     final selected = text.substring(start, end);
     final content = selected.isEmpty ? placeholder : selected;
     final replacement = '$before$content$after';
+    final enclosingAsterisks = selected.isEmpty
+        ? 0
+        : _matchingAsteriskDelimiterLength(text, start, end);
     _controller.value = TextEditingValue(
       text: text.replaceRange(start, end, replacement),
       selection: selected.isEmpty
@@ -182,8 +184,28 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
               baseOffset: start + before.length,
               extentOffset: start + before.length + content.length,
             )
-          : TextSelection.collapsed(offset: start + replacement.length),
+          : TextSelection.collapsed(
+              offset: start + replacement.length + enclosingAsterisks,
+            ),
     );
+  }
+
+  int _matchingAsteriskDelimiterLength(String text, int start, int end) {
+    var openingLength = 0;
+    for (var index = start - 1; index >= 0 && text[index] == '*'; index--) {
+      openingLength++;
+    }
+
+    var closingLength = 0;
+    for (var index = end; index < text.length && text[index] == '*'; index++) {
+      closingLength++;
+    }
+
+    // Saat teks terpilih berada di dalam format yang sudah ada, letakkan
+    // kursor setelah delimiter penutup pasangannya. Kalau kursor berhenti
+    // sebelumnya, aksi toolbar berikutnya menyisipkan konten ke dalam
+    // delimiter lama dan dapat merusak struktur Markdown.
+    return openingLength == closingLength ? closingLength : 0;
   }
 
   void _insertLink() {

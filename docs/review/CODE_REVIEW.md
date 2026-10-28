@@ -725,3 +725,75 @@ Changelog kini memisahkan release yang sudah diterbitkan dari lima PR sesudahnya
 **Batas:** Tidak mengulang tes aplikasi atau validasi perangkat terdahulu. Checks PR #32 belum diperiksa pada saat laporan ini dibuat.
 
 **Keyakinan:** Tinggi untuk kesesuaian ringkasan dengan sumber release dan PR yang diperiksa; perilaku aplikasi hanya dirujuk dari laporan validasi masing-masing.
+
+---
+
+# Code Review Konsolidasi PR #34
+
+- **Issue:** #33, tindak lanjut dari temuan validasi Issue #29 yang sudah ditutup
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/34
+- **Branch:** `fix/editor-toolbar-delimiters`
+- **Basis review:** `origin/main..d0c3078`
+- **Status saat laporan dibuat:** Draft
+- **Risiko keseluruhan:** Rendah untuk arsitektur dan data. Perubahan mengatur posisi kursor pada Editor, tetapi kesalahan sebelumnya dapat merusak struktur Markdown yang disimpan.
+- **Rekomendasi:** Tidak ada temuan implementasi yang terbuka pada diff. Catat bahwa verifikasi dilakukan melalui widget test, belum melalui perangkat setelah perbaikan.
+
+## Ringkasan Eksekutif
+
+| Tingkat | Temuan terbuka | Catatan |
+|---|---:|---|
+| Kritis | 0 | Tidak ada perubahan keamanan, izin, atau jaringan |
+| Tinggi | 0 | Tidak mengubah alur konversi, kuota, atau akses Premium |
+| Sedang | 1 batas verifikasi | Belum diuji ulang pada perangkat fisik setelah perbaikan |
+| Rendah | 0 | Tes regresi mencakup urutan yang direproduksi |
+
+## Perubahan yang Ditinjau
+
+PR mengubah `markdown_editor_page.dart` agar ketika seleksi teks berada di dalam delimiter asterisk berpasangan, kursor ditempatkan setelah delimiter penutupnya. Perubahan mencegah aksi toolbar berikutnya menyisipkan Heading, Tabel, atau Tautan ke dalam markup yang sudah terbuka. Tes widget baru menjalankan urutan Bold, Italic, Heading, Tabel, dan Tautan, memeriksa hasil autosave, lalu membuka Editor kembali dan memeriksa teks yang dimuat.
+
+`docs/CHECKPOINT.md` dan `CHANGELOG.md` mencatat hasil implementasi dan batas validasi. Issue #29 tetap menjadi catatan historis validasi; Issue #33 menampung perbaikan.
+
+## Temuan
+
+Tidak ada temuan implementasi yang terbuka pada diff.
+
+### Temuan sebelumnya yang ditangani
+
+Validasi PR #30 menemukan bahwa kursor berhenti sebelum delimiter penutup yang membungkus teks terpilih. Urutan toolbar berikutnya lalu menempatkan isi blok di dalam delimiter tersebut dan hasilnya tersimpan. Tes baru mereproduksi urutan itu pada kode sebelum perbaikan dan gagal dengan hasil Markdown yang berbeda dari hasil yang diharapkan. Setelah perubahan posisi kursor, tes lulus dan hasil tersimpan tetap sama setelah Editor dibuka ulang.
+
+## Pemeriksaan Arsitektur, Keamanan, dan Data
+
+- Tidak ada perubahan pada Flutter ke MethodChannel, Kotlin, Chaquopy, Python, atau pipeline konversi.
+- Tidak ada perubahan database, schema, file hasil, quota-tracking, entitlement, grant Premium sementara, izin, jaringan, atau server.
+- Penyimpanan tetap menggunakan jalur `saveResultMarkdown` yang ada. Tes memakai MethodChannel mock dan database in-memory untuk memeriksa teks yang ditulis serta dibaca ulang.
+- Perubahan tidak mengubah isi delimiter dokumen yang sudah ada secara otomatis; perubahan hanya menentukan posisi kursor untuk aksi toolbar berikutnya.
+
+## Validasi dan Cakupan Tes
+
+- Tes regresi `test/editor_toolbar_regression_test.dart` gagal sebelum perbaikan dengan urutan delimiter berbeda, lalu lulus setelah perbaikan. Tes juga memeriksa hasil setelah membuka ulang Editor.
+- `dart analyze lib/features/editor/presentation/markdown_editor_page.dart test/editor_toolbar_regression_test.dart`: tidak ada masalah.
+- `dart format` pada kedua berkas Dart: selesai tanpa perubahan format lanjutan.
+- `git diff --check`: bersih.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal pada masing-masing commit.
+- `dart pub get --offline` berhasil tanpa mengubah `pubspec.yaml` atau `pubspec.lock`.
+- `graphify update .` selesai. Graphify melaporkan satu manifest sementara menghasilkan nol node dan akan dicoba ulang pada update berikutnya.
+- `gh pr checks 34`: tidak ada checks yang dikonfigurasi. Ini bukan hasil lulus.
+- Validasi perangkat setelah perbaikan belum dilakukan. Perilaku seleksi lain dan perangkat Android lain belum tercakup oleh tes ini.
+
+## Dampak Data dan Deployment
+
+Tidak ada migrasi database, variabel lingkungan, perubahan skema penyimpanan, izin, atau tindakan deployment manual. Isi Markdown hanya berubah saat pengguna melakukan aksi toolbar; tidak ada migrasi atau penulisan ulang dokumen lama.
+
+## Kesimpulan
+
+Perbaikan mengatasi urutan toolbar yang sebelumnya menyimpan Markdown dengan delimiter tidak seimbang. Tes regresi mengonfirmasi urutan, autosave, dan pemuatan ulang pada widget. Tidak ada temuan implementasi terbuka; batas residual utamanya adalah belum adanya uji ulang pada perangkat fisik. PR #34 masih Draft saat laporan ini dibuat dan GitHub tidak menyediakan checks.
+
+## Metodologi dan Batas Review
+
+**Strategi:** Review diff empat berkas dengan fokus pada helper seleksi, regresi yang tercatat di Issue #29, dan penyimpanan hasil Editor.
+
+**Cakupan:** `markdown_editor_page.dart`, tes regresi, `docs/CHECKPOINT.md`, `CHANGELOG.md`, hasil tes/analyzer, status PR, dan status checks.
+
+**Batas:** Tidak menjalankan build APK atau validasi perangkat setelah perbaikan. Tes menggunakan MethodChannel mock dan tidak menguji seluruh variasi seleksi atau kombinasi format.
+
+**Keyakinan:** Tinggi bahwa regresi urutan yang diuji sudah diperbaiki; sedang untuk perilaku interaksi pada perangkat fisik dan variasi seleksi yang tidak tercakup.
