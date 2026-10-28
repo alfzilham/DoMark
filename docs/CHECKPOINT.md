@@ -1054,3 +1054,41 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
   lokal. Konfigurasi suffix Gradle dipulihkan.
 - Pemeriksaan akhir tidak menemukan perubahan pada `pubspec.yaml`,
   `pubspec.lock`, atau `android/app/build.gradle.kts`.
+
+---
+
+## 22. PERBAIKAN DELIMITER TOOLBAR EDITOR - 28 OKTOBER 2026
+
+### Diverifikasi pada worktree point 1
+
+- Issue #29 sudah ditutup setelah validasi perangkat. Issue #33 dibuat terpisah
+  untuk memperbaiki bug yang ditemukan saat urutan tombol toolbar.
+- `_wrapSelection` kini memindahkan kursor melewati delimiter asterisk penutup
+  yang berpasangan di sekitar teks terpilih. Ini mencegah Heading, Tabel, dan
+  Tautan berikutnya tersisip sebelum delimiter lama.
+- Tes widget baru menjalankan Bold, Italic, Heading, Tabel, dan Tautan secara
+  berurutan, memeriksa hasil autosave, lalu memastikan teks tetap sama saat
+  Editor dibuka kembali.
+
+### Validasi
+
+- `dart pub get --offline` berhasil dan tidak mengubah `pubspec.yaml` atau
+  `pubspec.lock`.
+- Tes `test/editor_toolbar_regression_test.dart` lulus setelah perubahan.
+- Analisis terarah pada `markdown_editor_page.dart` dan tes regresi tidak
+  menemukan masalah.
+- `dart format` dan `git diff --check` selesai tanpa perubahan format lanjutan
+  atau whitespace error.
+- `graphify update .` berhasil. Satu manifest sementara menghasilkan nol node
+  pada graph; graphify mencatat bahwa file itu akan dicoba ulang pada update
+  berikutnya.
+
+### Batas dan status
+
+- Urutan yang semula gagal kini lulus dalam widget test dan hasil autosave
+  diperiksa setelah membuka ulang widget. Validasi perangkat setelah perbaikan
+  belum dilakukan.
+- Perubahan hanya pada posisi kursor toolbar. Pipeline konversi, kuota,
+  entitlement, grant Premium sementara, dan Billing tidak diubah.
+- Perubahan berada di branch `fix/editor-toolbar-delimiters` untuk Issue #33.
+  PR belum dibuat pada saat catatan ini ditulis.
