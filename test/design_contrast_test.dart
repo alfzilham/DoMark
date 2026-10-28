@@ -75,11 +75,17 @@ List<_Pair> _pairsFor(AppColors c) => [
       _Pair('teks utama di atas background', c.textPrimary, c.background, kNormalText),
       _Pair('teks sekunder di atas surface', c.textSecondary, c.surface, kNormalText),
       _Pair('teks sekunder di atas background', c.textSecondary, c.background, kNormalText),
+      _Pair('primary di atas surface', c.primary, c.surface, kNormalText),
+      _Pair('primary di atas background', c.primary, c.background, kNormalText),
+      _Pair('primary di atas background alternatif', c.primary, c.backgroundAlternate, kNormalText),
+      _Pair('error di atas surface', c.error, c.surface, kNormalText),
+      _Pair('error di atas background', c.error, c.background, kNormalText),
+      _Pair('error di atas background alternatif', c.error, c.backgroundAlternate, kNormalText),
+      _Pair('premium di atas surface', c.premium, c.surface, kNormalText),
+      _Pair('premium di atas background', c.premium, c.background, kNormalText),
+      _Pair('premium di atas background alternatif', c.premium, c.backgroundAlternate, kNormalText),
       // Ikonografi tidak wajib 4.5 (DESIGN.md section 7), tapi tetap 3.0.
       _Pair('ikon gambar di atas surface', c.textSecondary, c.surface, kLargeText),
-      _Pair('badge format di atas surface', c.primary, c.surface, kLargeText),
-      _Pair('ikon error di atas surface', c.error, c.surface, kLargeText),
-      _Pair('ikon premium di atas surface', c.premium, c.surface, kLargeText),
       // Ikon hapus duduk di atas merah, bukan di atas surface: foreground-nya
       // adalah warna background app, jadi yang diukur.background di atas error.
       _Pair('ikon hapus di atas latar error', c.background, c.error, kLargeText),

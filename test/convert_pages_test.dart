@@ -172,6 +172,17 @@ void main() {
   }
 
   group('Halaman konfirmasi (SPEC.md section 10.1)', () {
+    testWidgets('aksi konfirmasi memenuhi tap target Android', (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await pumpConfirm(tester, _flow());
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      } finally {
+        await unmountApp(tester);
+        semantics.dispose();
+      }
+    });
+
     testWidgets('nama file, format, dan ukuran tampil', (tester) async {
       await pumpConfirm(tester, _flow());
 
@@ -319,6 +330,19 @@ void main() {
         find.textContaining('Gambar: 0', findRichText: true),
         findsOneWidget,
       );
+    });
+
+    testWidgets('aksi hasil konversi memenuhi tap target Android', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await pumpResult(tester, _flow(conversion: AsyncData(_converted())));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      } finally {
+        await unmountApp(tester);
+        semantics.dispose();
+      }
     });
 
     testWidgets('free tier: markdown TIDAK dirender di halaman',
