@@ -99,6 +99,14 @@ void main() {
   });
 
   group('OnboardingFlow - step nama (SPEC.md section 9 step 1)', () {
+    testWidgets('hint nama memakai contoh generik', (tester) async {
+      await pumpApp(tester, const OnboardingFlow(startAt: OnboardingStep.name));
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration?.hintText, 'misal: Nama Pengguna');
+    });
+
     testWidgets('tombol Lanjut nonaktif sampai nama valid', (tester) async {
       await pumpApp(tester, const OnboardingFlow(startAt: OnboardingStep.name));
       await tester.pumpAndSettle();
@@ -106,7 +114,7 @@ void main() {
       expect(find.text('Siapa nama kamu?'), findsOneWidget);
       expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNull);
 
-      await tester.enterText(find.byType(TextField), 'Alfiz');
+      await tester.enterText(find.byType(TextField), 'Nama Contoh');
       await tester.pumpAndSettle();
       expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNotNull);
     });
@@ -115,7 +123,7 @@ void main() {
       await pumpApp(tester, const OnboardingFlow(startAt: OnboardingStep.name));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), 'Alfiz');
+      await tester.enterText(find.byType(TextField), 'Nama Contoh');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
