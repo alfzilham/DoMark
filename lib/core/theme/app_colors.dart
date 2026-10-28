@@ -1,29 +1,13 @@
-// DESIGN.md section 2 - design tokens (warna).
+// Rasio kontras token yang dicatat di DESIGN.md section 2.
+// Primary diukur terhadap background, surface, dan backgroundAlternate;
+// foreground tombol diukur terhadap primary.
 //
-// Token di sini adalah satu-satunya sumber kebenaran warna di seluruh app.
-// Jangan hardcode hex di widget; ambil dari AppColors / Theme.of(context).
+//   DARK primary #2885FC: 5.27:1, 4.82:1, 5.72:1
+//   DARK onPrimary #0D1117 di atas primary: 5.27:1
+//   LIGHT primary #1E65F3: 4.99:1, 4.99:1, 4.68:1
+//   LIGHT onPrimary #FFFFFF di atas primary: 4.99:1
 //
-// Catatan implementasi DESIGN.md section 2: kontras primary/error/premium
-// terhadap background/surface WAJIB divalidasi WCAG AA, tidak boleh
-// diasumsikan aman. Hasil validasi (rasio, AA-lower = 4.5:1):
-//
-//   DARK
-//     primary      on background  7.45:1   on surface  6.81:1
-//     error        on background  5.65:1   on surface  5.16:1
-//     premium      on background  8.44:1   on surface  7.71:1
-//     text-primary on background 16.02:1   on surface 14.64:1
-//     text-second. on background  6.15:1   on surface  5.62:1
-//
-//   LIGHT
-//     primary      on background  5.08:1   on surface  5.08:1   on bg-alt 4.77:1
-//     error        on background  5.36:1   on surface  5.36:1   on bg-alt 5.03:1
-//     premium      on background  4.87:1   on surface  4.87:1   on bg-alt 4.57:1
-//     text-primary on background 15.80:1   on surface 15.80:1
-//     text-second. on background  5.25:1   on surface  5.25:1
-//
-// Semua 24 kombinasi LULUS AA. Margin paling tipis: light-mode `premium`
-// di surface #F6F8FA (4.57:1) - hindari menaruh teks premium kecil di atas
-// backgroundAlternate tanpa checking ulang.
+// Seluruh pasangan diuji pada test/design_contrast_test.dart.
 
 import 'package:flutter/material.dart';
 
@@ -55,23 +39,11 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Border card di light mode (DESIGN.md: #D0D7DE). Dark mode subtle.
   final Color border;
 
-  /// Aksen hijau terminal - CTA, progress, ikon aktif, link.
+  /// Aksen biru brand - CTA, progress, ikon aktif, dan link.
   final Color primary;
 
-  /// Warna glyph/teks di atas permukaan `primary`.
-  ///
-  /// Dark mode `primary` #3FB950 cukup terang sehingga teks putih di
-  /// atasnya hanya 2.54:1 - gagal bahkan untuk teks besar (min 3.0).
-  /// Teks gelap #0D1117 di atasnya memberi 7.45:1.
-  ///
-  /// Kenapa eksplisit dan bukan `estimateBrightnessForColor`: fungsi itu
-  /// memakai batas L > 0.3373 (`(L+0.05)^2 > 0.15`, theme_data.dart),
-  /// bukan 0.5 seperti yang sering diasumsikan. Dark `primary` punya
-  /// L = 0.3633, jadi hanya 0.026 di atas batas itu. Heuristik itu
-  /// kebetulan memilih teks gelap dengan benar, tapi dengan margin yang
-  /// terlalu tipis untuk dijadikan jaminan. Sekali token hijau digeser
-  /// sedikit, heuristik memilih teks putih dan kontras balik ke 2.54:1
-  /// tanpa ada apa pun yang gagal. Tes mengunci nilai dan marginnya.
+  /// Warna glyph dan teks di atas primary. Dipilih eksplisit per mode
+  /// dan divalidasi langsung oleh tes kontras.
   final Color onPrimary;
 
   final Color textPrimary;
@@ -90,7 +62,7 @@ class AppColors extends ThemeExtension<AppColors> {
     backgroundAlternate: Color(0xFF010409),
     surface: Color(0xFF161B22),
     border: Color(0xFF30363D),
-    primary: Color(0xFF3FB950),
+    primary: Color(0xFF2885FC),
     onPrimary: Color(0xFF0D1117),
     textPrimary: Color(0xFFE6EDF3),
     textSecondary: Color(0xFF8B949E),
@@ -103,7 +75,7 @@ class AppColors extends ThemeExtension<AppColors> {
     backgroundAlternate: Color(0xFFF6F8FA),
     surface: Color(0xFFFFFFFF),
     border: Color(0xFFD0D7DE),
-    primary: Color(0xFF1A7F37),
+    primary: Color(0xFF1E65F3),
     onPrimary: Color(0xFFFFFFFF),
     textPrimary: Color(0xFF1F2328),
     textSecondary: Color(0xFF656D76),
@@ -143,8 +115,11 @@ class AppColors extends ThemeExtension<AppColors> {
     if (other is! AppColors) return this;
     return AppColors(
       background: Color.lerp(background, other.background, t)!,
-      backgroundAlternate:
-          Color.lerp(backgroundAlternate, other.backgroundAlternate, t)!,
+      backgroundAlternate: Color.lerp(
+        backgroundAlternate,
+        other.backgroundAlternate,
+        t,
+      )!,
       surface: Color.lerp(surface, other.surface, t)!,
       border: Color.lerp(border, other.border, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
