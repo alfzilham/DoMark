@@ -1288,7 +1288,7 @@ Temuan startup pada APK validasi berhasil ditangani dengan membuat ulang metadat
 **Branch:** `test/preview-widget-coverage` ke `main`
 **Rentang review:** `68e3821..c8be8b9`
 **Commit implementasi:** `8461c16`, `5080a60`, `046e4fd`, `c8be8b9`
-**Total diff:** 231 baris ditambahkan dan 2 dihapus pada 3 berkas.
+**Diff substantif sebelum laporan ini ditambahkan:** 231 baris ditambahkan dan 2 dihapus pada 3 berkas.
 
 | Berkas | Perubahan | Risiko | Dampak |
 |---|---|---|---|
