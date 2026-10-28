@@ -894,3 +894,97 @@ Fase 6 telah lulus. Tidak ada temuan baru pada perubahan dokumentasi. Dua PDF
 tabel dengan keluaran sangat pendek dan satu PDF yang ditolak memerlukan
 diagnosis lanjutan pada Issue #37. Laporan ini tidak memperbaiki logika
 konversi atau menutup issue.
+
+---
+
+## Review Konsolidasi PR #39
+
+- **Issue:** #37, validasi mapping konversi dengan 10 dokumen nyata
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/39
+- **Branch:** `fix/pdf-real-document-mapping-issue37`
+- **Basis review:** `origin/main..954c749`
+- **Status PR:** Draft
+- **Risiko keseluruhan:** Sedang untuk kualitas hasil konversi; rendah untuk keamanan dan data
+- **Rekomendasi:** Pertahankan status Draft sampai validasi statis dan tinjauan pemeriksaan CI selesai.
+
+### Ringkasan
+
+Perubahan memperbaiki dua anomali yang dibuktikan pada uji perangkat Issue #37:
+halaman PDF dengan bookmark kini tetap menyertakan teks badannya, dan tanda
+asterisk footnote statistik yang dikelilingi spasi tidak lagi dianggap sebagai
+emphasis yang belum ditutup. Judul bookmark yang sama dengan teks span halaman
+dihapus agar tidak tampil dua kali.
+
+Review mencakup seluruh lima berkas PR: parser PDF, validator Dart, dua tes
+regresi, dan catatan checkpoint. Tidak ditemukan temuan yang memblokir pada
+diff. Tidak ada logika keamanan, izin, penyimpanan, kuota, checkpoint, maupun
+komunikasi jaringan yang diubah.
+
+### Pemeriksaan kode dan temuan
+
+1. **Parser PDF** (`android/app/src/main/python/domark/pdf_conv.py:110,262`)
+   kini mengumpulkan span untuk semua halaman. Cabang bookmark menambahkan
+   heading dan teks span, sedangkan halaman tanpa bookmark tetap menjalankan
+   heuristik heading yang sudah ada. Penghapusan judul hanya dilakukan ketika
+   urutan span yang dibersihkan cocok penuh dengan judul bookmark. Tes produksi
+   melalui `api.convert_document` memastikan teks badan pada dua halaman
+   ber-outline tidak hilang. Tidak ditemukan jalur yang mengubah mekanisme
+   checkpoint atau pencatatan aset gambar.
+
+2. **Validator emphasis** (`lib/core/validation/conversion_validator.dart:251,264`)
+   kini mengabaikan asterisk yang di-escape dan tanda yang bersebelahan dengan
+   whitespace di kedua sisi. Tes baru mencakup footnote `* p < 0.05`; tes yang
+   sudah ada tetap mencakup emphasis terbuka dan pasangan bold/italic yang
+   seimbang. Validator dipakai oleh controller konversi dan penggabungan
+   riwayat, sehingga perbaikan ini juga mencegah false-fail ketika Markdown
+   lama dengan pola footnote dibuka lewat alur gabung riwayat.
+
+3. **Tidak ada temuan keamanan atau data yang dapat ditindaklanjuti.** Parser
+   tetap bekerja on-device melalui pipeline yang sudah ada. Tidak ada input
+   eksternal baru, akses jaringan, perubahan izin, migrasi, atau perubahan data
+   persisten.
+
+### Cakupan tes dan blast radius
+
+| Berkas | Risiko | Cakupan |
+|---|---|---|
+| `pdf_conv.py` | Sedang | Tes produksi dengan PDF ber-outline; uji resume produksi dan uji 10 dokumen di perangkat |
+| `conversion_validator.dart` | Sedang | Tes validator untuk footnote literal serta tes emphasis yang sudah ada |
+| `pytests/pdf_mapping_test.py` | Rendah | Menjamin heading dan badan teks dua halaman dari entry point produksi |
+| `test/validation_test.dart` | Rendah | Regresi false-fail pada footnote statistik |
+| `docs/CHECKPOINT.md` | Rendah | Bukti uji, batas host, dan status perangkat |
+
+Blast radius langsung terbatas pada konversi PDF dan validasi Markdown yang
+dipakai controller konversi serta controller gabung riwayat. Perubahan parser
+tidak mengubah parser DOCX, PPTX, atau XLSX. Uji perangkat mengonfirmasi seluruh
+sepuluh dokumen yang dipilih berhasil dan lolos validasi.
+
+### Validasi dan batas review
+
+- Tes `pytests/pdf_mapping_test.py` melalui `api.convert_document` lulus.
+- `python tools/tests/test_resume_host_proof.py` lulus 97 pemeriksaan atas
+  entry point konversi dan resume produksi.
+- `flutter test --no-pub test/validation_test.dart` lulus 22 tes.
+- APK debug arm64 berhasil dibangun. Semua sepuluh berkas berhasil diproses
+  melalui UI pada Samsung SM_A075F, Android 16. Isi hasil tiga PDF dibaca dari
+  paket validasi pada perangkat; teks badan laporan dan data PDF tabel ada.
+- Validasi host untuk dua XLSX tidak tersedia karena `openpyxl` tidak terpasang
+  di host. Kedua dokumen XLSX berhasil pada perangkat.
+- `flutter analyze` untuk berkas validator dan tes dicoba dua kali, sekali
+  dengan `--no-pub`; keduanya tidak mengeluarkan hasil dan proses dihentikan.
+  Analisis statis belum terverifikasi.
+- `git diff --check` bersih dan hook commit menjalankan 139 pemeriksaan encoding
+  tanpa kegagalan. `gh pr checks 39` melaporkan tidak ada checks yang
+  dikonfigurasi; ketiadaan checks bukan hasil lulus.
+- Tes PDF memeriksa keberadaan heading dan teks badan, bukan kesetaraan penuh
+  struktur Markdown terhadap sumber. Validasi emphasis juga tetap pemeriksaan
+  delimiter sederhana, bukan parser CommonMark lengkap. PDF scan tanpa lapisan
+  teks tetap tidak didukung karena OCR berada di luar arsitektur proyek.
+
+### Kesimpulan
+
+Perbaikan sesuai dengan anomali yang direproduksi dan seluruh uji perangkat
+sepuluh dokumen lulus. Tidak ditemukan temuan kode yang memblokir merge. PR
+tetap Draft karena analisis statis belum terverifikasi dan tidak ada checks CI
+yang dikonfigurasi. Laporan ini tidak menyatakan bahwa checks lulus dan tidak
+menggabungkan PR.
