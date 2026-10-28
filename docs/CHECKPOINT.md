@@ -1322,3 +1322,48 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   perangkat historis. Berkas itu tidak diubah karena bukan placeholder aktif
   dan mengandung em dash lama yang tidak boleh tersisa dalam berkas yang
   diubah. Catatan kepemilikan pada dokumen lain juga dipertahankan.
+
+## 28. PEMULIHAN STARTUP APK VALIDASI `libdartjni.so` - 28 OKTOBER 2026
+
+### Temuan yang diverifikasi
+
+- Paket utama `com.domark.domark` dibuka pada Samsung SM-A075F dan mencapai
+  Home. Paket validasi `com.domark.domark.validation` menampilkan error yang
+  sama seperti laporan sebelumnya saat diuji secara terpisah.
+- APK validasi lama tidak memuat `lib/arm64-v8a/libdartjni.so` dan tidak
+  memuat kelas `io.flutter.plugins.GeneratedPluginRegistrant` pada DEX.
+  Logcat proses validasi mencatat `ClassNotFoundException` untuk kelas
+  registrant tersebut. APK utama memuat keduanya.
+- Dependency `jni` memanggil `System.loadLibrary("dartjni")` dari plugin
+  Android-nya. Pada worktree baru, metadata paket Flutter belum tersedia.
+  `flutter pub get --offline` berhasil membuat metadata dan registrant yang
+  mendaftarkan `JniPlugin` serta `JniFlutterPlugin`; `pubspec.lock` tidak
+  berubah.
+- APK debug baru dibangun terpisah dengan ID `com.domark.domark.validation`.
+  Isinya memuat `lib/arm64-v8a/libdartjni.so` dan kelas registrant. Setelah
+  diperbarui dengan `adb install -r`, paket validasi melewati startup,
+  membuka database untuk memuat status onboarding, lalu mencapai langkah
+  pertama onboarding. Logcat mencatat pemuatan `libdartjni.so` berstatus
+  `ok`. Paket utama tidak ditimpa.
+- Akar masalah yang dibuktikan adalah artefak validasi lama dibangun tanpa
+  hasil registrasi plugin Flutter yang sesuai: plugin JNI dan native library
+  `libdartjni.so` tidak masuk ke APK. Memperbarui metadata Flutter sebelum
+  build menghasilkan APK validasi yang dapat dimulai.
+
+### Validasi dan batas
+
+- `flutter pub get --offline`: berhasil; `pubspec.lock` tidak berubah.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`:
+  berhasil, 152 detik. APK memakai ID validasi terpisah dan mencakup native
+  library serta registrant.
+- `flutter test --no-pub test/user_profile_test.dart test/widget_test.dart`:
+  21 tes lulus.
+- `flutter analyze --no-pub`: tidak bersih; 7 diagnostic. Satu info tentang
+  kurung kurawal di `preview_page.dart`, satu unused import di tes aksesibilitas,
+  empat unused local `px` di tes ikon, dan satu non-null assertion tidak perlu
+  di tes identitas. Tidak ada diagnostic pada perubahan Issue #44.
+- Perangkat: Samsung SM-A075F, Android 16, API 36. Tidak ada konversi dokumen
+  atau penggunaan kuota selama verifikasi ini.
+- `android/app/build.gradle.kts` hanya diubah sementara untuk suffix paket
+  validasi lalu dipulihkan. APK dan screenshot diagnostik lokal dibersihkan.
+  Data paket utama tidak dihapus atau diperbarui.
