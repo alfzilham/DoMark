@@ -825,3 +825,72 @@ Tidak ditemukan temuan pada perubahan dokumentasi yang direview. PR #34 berstatu
 ### Dampak data dan risiko
 
 Tidak ada perubahan aplikasi atau data pengguna. Risiko utama adalah perbaikan toolbar belum diuji ulang pada perangkat Android setelah merge. PR dokumentasi ini tidak menutup Issue #35 dan tidak menyatakan validasi perangkat berhasil.
+
+---
+
+## Review Konsolidasi PR #38
+
+- **Issue:** #37, validasi mapping konversi dengan 10 dokumen nyata
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/38
+- **Branch:** `test/real-document-mapping-qa`
+- **Basis review:** `origin/main..f1d876f`
+- **Status saat laporan ditulis:** Draft
+- **Risiko perubahan dokumentasi:** Rendah
+
+### Ringkasan
+
+PR ini hanya menambahkan catatan hasil validasi perangkat ke `docs/CHECKPOINT.md`
+bagian 24. Catatan mencantumkan status per berkas, panjang hasil yang tampil,
+perbandingan ekstraksi teks sumber PDF pada host, serta batas diagnosis. Tidak
+ada perubahan pada source aplikasi.
+
+### Temuan
+
+Tidak ditemukan ketidaksesuaian pada dokumentasi yang ditambahkan terhadap
+hasil UI dan pemeriksaan sumber yang dilakukan pada sesi ini.
+
+Temuan kualitas yang dicatat tetap terbuka dan bukan temuan yang diperbaiki
+oleh PR ini:
+
+1. `04_nsf_stem_report.pdf` ditolak oleh validator dengan pesan umum
+   "Dokumen hasil tidak valid, konversi dibatalkan." Penyebab dari
+   `validation.issues` tidak terlihat pada UI.
+2. `05_nsf_table_001.pdf` dan `06_nsf_table_005.pdf` dilaporkan berhasil,
+   tetapi hasil UI hanya menampilkan 13 karakter per berkas. Pemeriksaan lokal
+   sumber dengan `pypdf` menemukan 2.262 dan 1.990 karakter teks.
+
+Karena hasil tersebut, acceptance criterion 10 dokumen Fase 6 tetap belum
+terpenuhi. Issue #37 tidak ditutup.
+
+### Pemeriksaan arsitektur, keamanan, dan data
+
+- Perubahan hanya pada checkpoint dokumentasi. Tidak ada perubahan pada
+  Flutter, Kotlin, MethodChannel, Chaquopy, Python, validator, atau mapping.
+- Tidak ada perubahan database, file hasil, checkpoint proses, quota-tracking,
+  entitlement, izin, jaringan, atau server.
+- APK validasi memakai application ID terpisah. Paket validasi dan direktori
+  berkas uji sudah dihapus; package utama tetap terpasang.
+
+### Validasi dan batas review
+
+- Hasil sepuluh dokumen dibandingkan dengan catatan status dan jumlah karakter
+  yang tampil pada halaman hasil aplikasi.
+- Ekstraksi lokal `pypdf.PdfReader` digunakan untuk memeriksa apakah PDF
+  laporan dan tabel mengandung teks. Ini bukan pemanggilan entry point produksi
+  aplikasi dan tidak membuktikan mengapa aplikasi menolak atau memendekkan
+  hasilnya.
+- `git diff --check` bersih. Hook commit menjalankan audit encoding serta
+  self-test: 139 pemeriksaan, 0 gagal.
+- `gh pr checks 38` tidak melaporkan checks yang dikonfigurasi. Ketiadaan
+  checks bukan hasil lulus.
+- Isi Markdown hasil aplikasi tidak dibandingkan secara semantik terhadap
+  semua dokumen sumber. Pemetaan heading pada tiga DOCX tidak diperiksa satu
+  per satu.
+
+### Kesimpulan
+
+Catatan PR menyampaikan hasil dan batas verifikasi tanpa menyebut kriteria
+Fase 6 telah lulus. Tidak ada temuan baru pada perubahan dokumentasi. Dua PDF
+tabel dengan keluaran sangat pendek dan satu PDF yang ditolak memerlukan
+diagnosis lanjutan pada Issue #37. Laporan ini tidak memperbaiki logika
+konversi atau menutup issue.
