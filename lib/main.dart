@@ -46,9 +46,9 @@ class ContractHarnessApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: ContractHarnessPage(),
-      );
+    debugShowCheckedModeBanner: false,
+    home: ContractHarnessPage(),
+  );
 }
 
 class DoMarkApp extends ConsumerWidget {
@@ -82,7 +82,9 @@ class _FirstLaunchGate extends ConsumerWidget {
 
     return switch (async) {
       // Loading: database terenkripsi masih dibuka.
-      AsyncData(:final value) => _LaunchRouter(profileCompleted: value.isCompleted),
+      AsyncData(:final value) => _LaunchRouter(
+        profileCompleted: value.isCompleted,
+      ),
       // Error: DB tidak bisa dibuka. Menahan user di sini tanpa jalan keluar
       // lebih buruk daripada melepas dia ke app yang setengah jadi - tapi
       // menampilkan error yang jujur + tombol coba lagi, sesuai
@@ -145,9 +147,7 @@ class _BootstrapError extends ConsumerWidget {
                 onPressed: () => ref.invalidate(onboardingGateProvider),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.primary,
-                  // Token `onPrimary`, bukan `Colors.white` - putih di
-                  // atas `primary` dark mode hanya 2.54:1. Lihat
-                  // DESIGN.md section 2.
+                  // Foreground mengikuti token eksplisit per mode.
                   foregroundColor: colors.onPrimary,
                   minimumSize: const Size(200, AppSpacing.minTapTarget),
                   shape: RoundedRectangleBorder(
