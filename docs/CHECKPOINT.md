@@ -1245,3 +1245,42 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
 - Setelah review diff dan pemeriksaan encoding, commit satu berkas per commit,
   push branch, buat PR draft untuk Issue #37, lalu tambahkan laporan review
   konsolidasi setelah PR tersedia. Jangan merge.
+
+## 26. AUDIT AKSESIBILITAS TAP TARGET DAN KONTRAS - 28 OKTOBER 2026
+
+### Bukti yang diverifikasi pada sesi ini
+
+- Issue #40 dibuat untuk audit aksesibilitas Fase 6. Implementasi berlangsung
+  pada worktree `fix/accessibility-tap-target-audit` yang bercabang dari
+  `origin/main`.
+- Pemeriksaan tap target memakai `androidTapTargetGuideline` dari Flutter
+  terhadap pohon semantik yang benar-benar dirender. Layar yang diperiksa:
+  tab utama dan drawer, riwayat kosong, Editor, Settings, Subscription Detail,
+  onboarding, tour, Premium Sheet, halaman Subscription, konfirmasi dan hasil
+  konversi, detail riwayat, Editor Markdown, serta Gabung File.
+- Pemeriksaan rasio warna memakai nilai token aktif dari `AppColors.dark` dan
+  `AppColors.light`. Pasangan `primary`, `error`, dan `premium` diperiksa pada
+  `surface`, `background`, dan `backgroundAlternate` dengan ambang teks normal
+  4.5:1; pasangan teks utama/sekunder dan tombol primary juga diperiksa.
+- `flutter test --no-pub test/accessibility_tap_target_test.dart
+  test/convert_pages_test.dart test/design_contrast_test.dart` lulus 57 tes.
+  Tidak ditemukan pasangan atau tap target yang gagal pada cakupan tersebut.
+- `git diff --check` bersih. `graphify update .` selesai; Graphify melaporkan
+  satu berkas manifest diagnostik menghasilkan nol node dan tidak masuk graph.
+
+### Batas dan tindak lanjut
+
+- Pemeriksaan pada perangkat belum berjalan. `adb devices -l` gagal sebelum
+  enumerasi perangkat karena ADB mencoba membuat direktori `\\.android` dan
+  mendapat `Permission denied`; tidak ada hasil device yang dapat diklaim.
+- `flutter analyze --no-pub` tidak menghasilkan keluaran lanjutan setelah
+  status awal dan dihentikan. Analisis statis belum terverifikasi.
+- Checklist Fase 6 di `docs/IMPLEMENTATION_PLAN.md` belum diselaraskan di sini.
+  Berkas tersebut memuat karakter em dash pada teks lama, sedangkan aturan
+  proyek melarang em dash pada setiap berkas yang diubah. Status bukti terbaru
+  untuk sepuluh dokumen uji sudah dicatat pada bagian 25 di atas; checklist
+  plan perlu pembaruan terpisah dengan format yang memenuhi aturan encoding.
+- Pembuatan PR tertahan karena `gh auth status` melaporkan token akun aktif
+  tidak valid. Belum ada push, PR, atau laporan review PR #40. Setelah
+  autentikasi GitHub pulih, lanjutkan commit satu berkas per commit, push,
+  buat PR draft, lalu tambahkan laporan review konsolidasi.
