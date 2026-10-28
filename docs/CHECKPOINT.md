@@ -1271,8 +1271,16 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
 ### Batas dan tindak lanjut
 
 - Pemeriksaan pada perangkat belum berjalan. `adb devices -l` gagal sebelum
-  enumerasi perangkat karena ADB mencoba membuat direktori `\\.android` dan
-  mendapat `Permission denied`; tidak ada hasil device yang dapat diklaim.
+  enumerasi perangkat di sandbox karena ADB mencoba membuat direktori
+  `\\.android` dan mendapat `Permission denied`. Setelah ADB dijalankan dengan
+  izin perangkat, Samsung SM_A075F terdeteksi dan APK validasi arm64 dengan
+  package `com.domark.domark.validation` berhasil dibangun serta dipasang.
+- APK validasi tidak mencapai UI aplikasi. Layar menampilkan pesan
+  "Penyimpanan terenkripsi gagal dibuka" dan rincian "Failed to load dynamic
+  library at path: libdartjni.so"; pesan menyatakan library ditemukan tetapi
+  tidak dapat dimuat. Akar penyebab belum diketahui. Package utama
+  `com.domark.domark` tetap terpasang terpisah. Package validasi sengaja
+  dibiarkan terpasang agar kegagalan dapat dilihat langsung di perangkat.
 - `flutter analyze --no-pub` tidak menghasilkan keluaran lanjutan setelah
   status awal dan dihentikan. Analisis statis belum terverifikasi.
 - Checklist Fase 6 di `docs/IMPLEMENTATION_PLAN.md` belum diselaraskan di sini.
@@ -1280,7 +1288,9 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   proyek melarang em dash pada setiap berkas yang diubah. Status bukti terbaru
   untuk sepuluh dokumen uji sudah dicatat pada bagian 25 di atas; checklist
   plan perlu pembaruan terpisah dengan format yang memenuhi aturan encoding.
-- Pembuatan PR tertahan karena `gh auth status` melaporkan token akun aktif
-  tidak valid. Belum ada push, PR, atau laporan review PR #40. Setelah
-  autentikasi GitHub pulih, lanjutkan commit satu berkas per commit, push,
-  buat PR draft, lalu tambahkan laporan review konsolidasi.
+- Setelah token GitHub di-refresh, branch didorong dan PR draft #41 dibuat
+  untuk Issue #40. `gh pr checks 41` melaporkan tidak ada checks yang
+  dikonfigurasi; ketiadaan checks bukan hasil lulus. Laporan review konsolidasi
+  tersedia di `docs/review/CODE_REVIEW.md`. PR tetap Draft karena analisis
+  statis belum terverifikasi dan aplikasi validasi belum melewati startup
+  pada perangkat.
