@@ -52,4 +52,4 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 ### Catatan release
 
 - Google Play Billing belum tersedia. Akses Premium tetap berupa grant sementara dan belum memverifikasi entitlement pembelian.
-- PR #34 memperbaiki temuan toolbar PR #30 dan masih menunggu review serta merge. Validasi perangkat setelah perbaikan belum dilakukan. ([PR #34](https://github.com/alfzilham/DoMark-Mobile/pull/34))
+- PR #34 memperbaiki temuan toolbar PR #30 dan sudah merged. Validasi perangkat setelah perbaikan masih belum dilakukan. GitHub tidak melaporkan checks untuk PR ini; ketiadaan checks bukan hasil lulus. ([PR #34](https://github.com/alfzilham/DoMark-Mobile/pull/34))
