@@ -1365,3 +1365,63 @@ Changelog kini merangkum tujuh PR merged yang sebelumnya belum tercakup dan memp
 ### Metodologi
 
 Review membandingkan diff `CHANGELOG.md` dengan isi PR merged #36, #38, #39, #41, #43, #45, #47, metadata release `v1.0.1`, serta hasil `git diff --check` dan pemeriksaan encoding. Review tidak mengulang test aplikasi atau audit implementasi dari PR terdahulu.
+
+## Review Konsolidasi PR #51
+
+**Issue:** #50
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/51
+**Branch:** `feat/brand-identity-refresh`
+**Basis review:** `origin/main..85ecdf916709a2d9b2557e7f93e7b4a4c1c69997`
+**Status:** Draft
+**Risiko keseluruhan:** Sedang, karena renderer themed icon Samsung menghasilkan tampilan berkontras rendah pada perangkat yang diuji.
+**Rekomendasi:** Tetap Draft sampai pemilik proyek menilai keterbatasan themed icon pada SM-A075F.
+
+### Ringkasan perubahan
+
+Review mencakup 39 berkas: aset logo dan backup, resource launcher untuk lima density, konfigurasi adaptive icon API 26/33, pemakaian logo di Splash/Onboarding, token biru, dokumentasi desain, README status pekerjaan, serta test terkait. Tidak ada perubahan pada alur konversi, izin jaringan, database, kuota, checkpoint, atau entitlement Premium.
+
+Logo `main-logo.png` dipakai untuk `logo.png`; `flat-icon.png` dipakai untuk `domark_symbol_master.png`; `logo-lockup.png` ditambahkan sebagai `logo_lockup.png`. `logo_square_3000.png` dibuat RGBA 3000x3000 dari artwork persegi tanpa crop atau padding. Aset lama yang ditimpa tersedia di `assets/branding/_old/`. `logo.svg` tetap tidak berubah.
+
+Placeholder nama pada onboarding tetap generik (`misal: Nama Pengguna`). README utama sekarang mencatat daftar pekerjaan non-Billing yang masih pending dan menjelaskan Billing tetap ditunda.
+
+### Temuan
+
+#### Sedang, belum dapat diperbaiki dari sisi aplikasi: themed icon Samsung sangat redup
+
+**Lokasi:** `android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml`, `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png`
+**Perangkat:** Samsung SM-A075F, Android 16, launcher dengan themed icon aktif
+**Status:** Terbuka sebagai batas verifikasi visual
+
+Screenshot app drawer menunjukkan ikon DoMark nyaris menyatu dengan latar gelap. Siluet monochrome dibentuk dari channel alpha sesuai spesifikasi. Mengubah adaptive background ke krem `#F3F3E7` lalu memasang ulang APK tidak mengubah render themed icon pada One UI; sistem menerapkan warna dari palet perangkat dan mengendalikan kontrasnya. Mengubah aksen global One UI tidak dilakukan karena efeknya mencakup ikon aplikasi lain.
+
+Mode launcher non-themed diuji dengan menonaktifkan sementara opsi `Apply palette to app icons`; ikon DoMark tampil berwarna biru dan bentuknya jelas. Opsi dikembalikan ke ON seperti keadaan awal setelah screenshot. Mohon tinjau apakah tampilan themed yang redup dapat diterima pada perangkat ini.
+
+### Pemeriksaan implementasi
+
+- Splash pada device menampilkan logo resmi DoMark; onboarding memakai widget logo yang sama.
+- Aset logo terdaftar di `pubspec.yaml`; APK berisi `assets/flutter_assets/assets/branding/logo.png` serta adaptive launcher v26/v33 dan PNG foreground/monochrome untuk seluruh density.
+- Monochrome dibuat dari alpha artwork, bukan filter warna. Adaptive background berwarna memakai krem `#F3F3E7`.
+- `logo.svg` tidak berubah dan aset lama disimpan sebagai backup.
+- Token utama dark `#2885FC`, light `#1E65F3`; pasangan tombol diuji dengan nilai warna literal dan rasio minimum WCAG AA.
+- Status fase di README diselaraskan dengan pekerjaan tersisa yang tercatat dalam `docs/IMPLEMENTATION_PLAN.md`; integrasi Google Play Billing dikecualikan sesuai keputusan pemilik proyek.
+
+### Validasi
+
+- `flutter test test/design_contrast_test.dart test/branding_icon_test.dart test/onboarding_widget_test.dart --no-pub`: **73 test lulus** setelah update ekspektasi adaptive background.
+- `flutter clean`: berhasil. `flutter build apk --debug --no-pub`: berhasil; build ulang incremental setelah perubahan background juga berhasil.
+- APK terpasang di Samsung SM-A075F. Aplikasi berhasil dibuka dan Splash menampilkan logo baru. App drawer themed icon diuji; hasilnya redup seperti temuan di atas. Mode non-themed diuji dengan mematikan sementara `Apply palette to app icons`, dan ikon biru tampil jelas. Pengaturan dipulihkan ke ON.
+- `git diff --check`: bersih. Hook commit menjalankan audit encoding dan self-test sebanyak 139 pemeriksaan, 0 gagal.
+- `gh pr checks 51`: tidak ada checks yang dikonfigurasi. Ini bukan status lulus.
+- Mode launcher non-themed diverifikasi visual dan menampilkan ikon biru dengan jelas. Opsi `Apply palette to app icons` dipulihkan ke ON setelah uji. Tidak ada perilaku Android share, data, atau alur konversi yang berubah sehingga tidak diuji ulang.
+
+### Dampak dan risiko
+
+Tidak ada migrasi database, perubahan variabel lingkungan, penyimpanan pengguna, deployment manual, atau perubahan versi aplikasi. Backup aset lama menambah ukuran repository. Risiko residual adalah perbedaan hasil themed icon antar launcher dan palet sistem; aset non-themed tetap menggunakan artwork berwarna.
+
+### Kesimpulan
+
+Aset, splash/onboarding, palet biru, dokumentasi, dan test lulus pemeriksaan lokal. PR tetap Draft karena tampilan themed icon pada Samsung yang diuji sangat redup. Mode non-themed sudah diverifikasi langsung dan menampilkan artwork berwarna dengan jelas. GitHub tidak melaporkan checks untuk branch ini.
+
+### Metodologi dan batas review
+
+Review membandingkan seluruh diff PR dengan `origin/main`, memeriksa pemakaian logo dan token warna, resource launcher dan paket APK, status Issue/PR/checks, hasil test, build, serta screenshot perangkat. Review tidak menguji seluruh aplikasi atau mengubah pengaturan aksen sistem Samsung.

@@ -78,6 +78,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/branding/logo.png
+
   # DESIGN.md section 3: Manrope for the whole UI, JetBrains Mono for the raw
   # Markdown view. Fonts are bundled as assets rather than fetched at runtime
   # so the app stays fully offline (SPEC.md section 1.3).

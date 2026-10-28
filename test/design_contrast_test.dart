@@ -1,28 +1,7 @@
-// Tes kontras warna - menjalankan validasi DESIGN.md section 7 secara
-// otomatis untuk KEDUA mode.
-//
-// Alasan file ini ada: pada 2026-09-29 ditemukan tombol primary memakai
-// `Colors.white` di atas `primary` dark mode (#3FB950) dengan rasio hanya
-// 2.54:1 - gagal bahkan untuk teks besar (min 3.0). Tombol itu adalah CTA
-// utama aplikasi, dan dark mode adalah mode default semua screenshot yang
-// pernah kita verifikasi. Bug itu bertahan karena tidak ada satu pun
-// pemeriksaan kontras di suite: di layar 2.54:1 terlihat "sedikit pudar",
-// bukan rusak, jadi tidak pernah memicu kecurigaan.
-//
-// Dua bagian, dan pemisahan itu disengaja:
-//
-//   1. Matematika token - menghitung rasio dari `AppColors.dark` /
-//      `AppColors.light` yang asli. Tidak menyalin angka ke sini, jadi
-//      mengubah token di app_colors.dart langsung membuat tes gagal.
-//
-//   2. Render nyata - mem-pump `AppButton` sungguhan lalu membaca warna
-//      foreground yang benar-benar dirender widget, bukan warna yang
-//      "seharusnya" menurut hitungan kita.
-//
-// Bagian kedua ada karena pola berulang di project ini: tes yang mengarang
-// keadaan sendiri selalu hijau sementara jalur kode sebenarnya berbeda.
-// Kalau tes hanya menghitung dari token, `Colors.white` yang di-hardcode
-// di dalam widget tetap lolos - persis bug yang ditemukan.
+// Tes kontras token dan warna tombol yang benar-benar dirender.
+// Warna biru primer mengacu pada sampel terukur dari aset logo DoMark.
+// Perhitungan memakai pasangan warna literal dalam rumus WCAG, lalu
+// memeriksa juga warna foreground/background dari AppButton yang dipump.
 
 import 'dart:math' as math;
 
@@ -39,7 +18,9 @@ const double kLargeText = 3.0;
 double _relativeLuminance(Color c) {
   double ch(double v) {
     final x = v / 255.0;
-    return x <= 0.03928 ? x / 12.92 : math.pow((x + 0.055) / 1.055, 2.4) as double;
+    return x <= 0.03928
+        ? x / 12.92
+        : math.pow((x + 0.055) / 1.055, 2.4) as double;
   }
 
   return 0.2126 * ch(c.r * 255) +
@@ -58,9 +39,9 @@ double contrast(Color a, Color b) {
 
 String _hex(Color c) =>
     '#${(c.r * 255).round().toRadixString(16).padLeft(2, '0')}'
-    '${(c.g * 255).round().toRadixString(16).padLeft(2, '0')}'
-    '${(c.b * 255).round().toRadixString(16).padLeft(2, '0')}'
-    .toUpperCase();
+            '${(c.g * 255).round().toRadixString(16).padLeft(2, '0')}'
+            '${(c.b * 255).round().toRadixString(16).padLeft(2, '0')}'
+        .toUpperCase();
 
 class _Pair {
   const _Pair(this.label, this.fg, this.bg, this.minimum);
@@ -71,27 +52,57 @@ class _Pair {
 }
 
 List<_Pair> _pairsFor(AppColors c) => [
-      _Pair('teks utama di atas surface', c.textPrimary, c.surface, kNormalText),
-      _Pair('teks utama di atas background', c.textPrimary, c.background, kNormalText),
-      _Pair('teks sekunder di atas surface', c.textSecondary, c.surface, kNormalText),
-      _Pair('teks sekunder di atas background', c.textSecondary, c.background, kNormalText),
-      _Pair('primary di atas surface', c.primary, c.surface, kNormalText),
-      _Pair('primary di atas background', c.primary, c.background, kNormalText),
-      _Pair('primary di atas background alternatif', c.primary, c.backgroundAlternate, kNormalText),
-      _Pair('error di atas surface', c.error, c.surface, kNormalText),
-      _Pair('error di atas background', c.error, c.background, kNormalText),
-      _Pair('error di atas background alternatif', c.error, c.backgroundAlternate, kNormalText),
-      _Pair('premium di atas surface', c.premium, c.surface, kNormalText),
-      _Pair('premium di atas background', c.premium, c.background, kNormalText),
-      _Pair('premium di atas background alternatif', c.premium, c.backgroundAlternate, kNormalText),
-      // Ikonografi tidak wajib 4.5 (DESIGN.md section 7), tapi tetap 3.0.
-      _Pair('ikon gambar di atas surface', c.textSecondary, c.surface, kLargeText),
-      // Ikon hapus duduk di atas merah, bukan di atas surface: foreground-nya
-      // adalah warna background app, jadi yang diukur.background di atas error.
-      _Pair('ikon hapus di atas latar error', c.background, c.error, kLargeText),
-      // Tombol utama. Foreground TIDAK boleh ditebak dari luminansi.
-      _Pair('tombol primary', c.onPrimary, c.primary, kNormalText),
-    ];
+  _Pair('teks utama di atas surface', c.textPrimary, c.surface, kNormalText),
+  _Pair(
+    'teks utama di atas background',
+    c.textPrimary,
+    c.background,
+    kNormalText,
+  ),
+  _Pair(
+    'teks sekunder di atas surface',
+    c.textSecondary,
+    c.surface,
+    kNormalText,
+  ),
+  _Pair(
+    'teks sekunder di atas background',
+    c.textSecondary,
+    c.background,
+    kNormalText,
+  ),
+  _Pair('primary di atas surface', c.primary, c.surface, kNormalText),
+  _Pair('primary di atas background', c.primary, c.background, kNormalText),
+  _Pair(
+    'primary di atas background alternatif',
+    c.primary,
+    c.backgroundAlternate,
+    kNormalText,
+  ),
+  _Pair('error di atas surface', c.error, c.surface, kNormalText),
+  _Pair('error di atas background', c.error, c.background, kNormalText),
+  _Pair(
+    'error di atas background alternatif',
+    c.error,
+    c.backgroundAlternate,
+    kNormalText,
+  ),
+  _Pair('premium di atas surface', c.premium, c.surface, kNormalText),
+  _Pair('premium di atas background', c.premium, c.background, kNormalText),
+  _Pair(
+    'premium di atas background alternatif',
+    c.premium,
+    c.backgroundAlternate,
+    kNormalText,
+  ),
+  // Ikonografi tidak wajib 4.5 (DESIGN.md section 7), tapi tetap 3.0.
+  _Pair('ikon gambar di atas surface', c.textSecondary, c.surface, kLargeText),
+  // Ikon hapus duduk di atas merah, bukan di atas surface: foreground-nya
+  // adalah warna background app, jadi yang diukur.background di atas error.
+  _Pair('ikon hapus di atas latar error', c.background, c.error, kLargeText),
+  // Tombol utama. Foreground TIDAK boleh ditebak dari luminansi.
+  _Pair('tombol primary', c.onPrimary, c.primary, kNormalText),
+];
 
 Future<(Color, Color)> _renderedButton(
   WidgetTester tester, {
@@ -102,11 +113,7 @@ Future<(Color, Color)> _renderedButton(
     MaterialApp(
       theme: brightness == Brightness.dark ? AppTheme.dark() : AppTheme.light(),
       home: Scaffold(
-        body: AppButton(
-          label: 'Uji',
-          onPressed: () {},
-          variant: variant,
-        ),
+        body: AppButton(label: 'Uji', onPressed: () {}, variant: variant),
       ),
     ),
   );
@@ -134,77 +141,24 @@ void main() {
           expect(
             r,
             greaterThanOrEqualTo(p.minimum),
-            reason: 'mode $mode, ${p.label}: rasio ${r.toStringAsFixed(2)} '
+            reason:
+                'mode $mode, ${p.label}: rasio ${r.toStringAsFixed(2)} '
                 '(${_hex(p.fg)} di atas ${_hex(p.bg)})',
           );
         });
       }
     }
 
-    test('onPrimary dark mode sengaja bukan putih', () {
-      // Guard eksplisit, plus pengungkit padaaccount-nya: kalau ada yang
-      // mengulang argumen "hijau terminal cuma butuh putih", tes ini gagal
-      // dengan pesan yang menyebut angka dan alasannya.
-      expect(
-        contrast(Colors.white, AppColors.dark.primary),
-        lessThan(kLargeText),
-        reason: 'putih di atas primary dark mode kini LOLOS - berarti token '
-            'primary digeser dan DESIGN.md section 2 harus ditulis ulang',
-      );
-      expect(
-        AppColors.dark.onPrimary,
-        isNot(Colors.white),
-        reason: 'onPrimary dark mode kembali ke putih - DESIGN.md section 2 '
-            'mencatat rasionya hanya 2.54:1',
-      );
-      expect(AppColors.light.onPrimary, Colors.white);
+    test('token primary memakai sampel biru aset branding', () {
+      expect(AppColors.dark.primary, const Color(0xFF2885FC));
+      expect(AppColors.light.primary, const Color(0xFF1E65F3));
     });
 
-    test('primary dark mode hanya 0.026 di atas batas brightness', () {
-      // Ini alasan token onPrimary dipatok, bukan dipilih otomatis.
-      //
-      // `estimateBrightnessForColor` memakai batas L > 0.3373, dan
-      // `primary` dark mode L = 0.3633. Jadi heuristik itu sekarang
-      // MEMILIH teks gelap - benar, tapi cuma 0.026 di atas batas.
-      // Kalau token hijau digeser sedikit, heuristik berbalik memilih
-      // teks putih dan tombol kembali ke 2.54:1 tanpa ada yang gagal.
-      // Tes ini yang menangkap perbalikan itu lebih dulu.
-      const double kBrightnessBoundary = 0.3373; // sqrt(0.15) - 0.05
-      final l = AppColors.dark.primary.computeLuminance();
-      final margin = l - kBrightnessBoundary;
-
-      expect(
-        l,
-        greaterThan(kBrightnessBoundary),
-        reason: 'primary dark mode turun ke bawah batas brightness - '
-            'estimateBrightnessForColor akan memilih teks putih dan '
-            'tombol kembali ke 2.54:1. Tinjau DESIGN.md section 2.',
-      );
-      expect(
-        margin,
-        lessThan(0.10),
-        reason: 'margin terhadap batas brightness melebar (sekarang '
-            '${margin.toStringAsFixed(4)}). Heuristik jadi andal dan '
-            'DESIGN.md section 2 bisa disederhanakan.',
-      );
-    });
-
-    test('heuristik brightness dan token eksplisit masih cocok', () {
-      // Kalau keduanya berbeda, ada yang tidak terduga. Yang dipakai widget
-      // tetap token eksplisit, tapi ketidakcocokan ini berarti ada
-      // pemahaman yang salah soal salah satu-duanya.
-      Color heuristicForeground(AppColors c) =>
-          ThemeData.estimateBrightnessForColor(c.primary) == Brightness.light
-              ? c.background
-              : Colors.white;
-
+    test('onPrimary memenuhi kontras teks normal di kedua mode', () {
       for (final c in const [AppColors.dark, AppColors.light]) {
-        final r = contrast(heuristicForeground(c), c.primary);
         expect(
-          r,
+          contrast(c.onPrimary, c.primary),
           greaterThanOrEqualTo(kNormalText),
-          reason: 'heuristik brightness tidak lagi menghasilkan kontras '
-              'yang cukup - ideanya harus ditinjau ulang',
         );
       }
     });
@@ -224,7 +178,8 @@ void main() {
         expect(
           r,
           greaterThanOrEqualTo(kNormalText),
-          reason: 'tombol primary $mode: ${_hex(fg)} di atas ${_hex(bg)} '
+          reason:
+              'tombol primary $mode: ${_hex(fg)} di atas ${_hex(bg)} '
               '= ${r.toStringAsFixed(2)}',
         );
       });
@@ -242,19 +197,21 @@ void main() {
         expect(
           r,
           greaterThanOrEqualTo(kLargeText),
-          reason: 'tombol premium $mode: ${_hex(fg)} di atas ${_hex(bg)} '
+          reason:
+              'tombol premium $mode: ${_hex(fg)} di atas ${_hex(bg)} '
               '= ${r.toStringAsFixed(2)}',
         );
       });
     }
 
-    testWidgets('tombol primary dark mode tidak dirender putih', (tester) async {
+    testWidgets('tombol primary dark mode memakai foreground token eksplisit', (
+      tester,
+    ) async {
       final (fg, _) = await _renderedButton(
         tester,
         brightness: Brightness.dark,
         variant: AppButtonVariant.primary,
       );
-      expect(fg, isNot(Colors.white));
       expect(fg, AppColors.dark.onPrimary);
     });
   });

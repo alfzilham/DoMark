@@ -19,14 +19,29 @@ dari HP, secara offline.
 | 0    | Validasi teknis Chaquopy + Flutter di device nyata          | ✅ Selesai                                     |
 | 1    | Fondasi project: tema, database terenkripsi, komponen dasar | ✅ Selesai                                     |
 | 2    | Engine konversi 4 format + layer validasi                   | ✅ Selesai                                     |
-| 3    | UI Onboarding & Navigasi Dasar                              | 🔄 Code selesai, verifikasi on-device berjalan |
-| 4    | Home/Convert, Preview, dan Riwayat                          | ✅ Implementasi selesai; akses Premium terkunci |
-| 5    | Billing dan fitur Premium                                   | 🔄 Gabung File diimplementasikan; Billing ditunda |
+| 3    | UI Onboarding & Navigasi Dasar                              | ✅ Implementasi dan verifikasi on-device tercatat |
+| 4    | Home/Convert, Preview, dan Riwayat                          | 🔄 Fitur utama selesai; Batch 5 masih pending     |
+| 5    | Billing dan fitur Premium                                   | 🔄 Gabung File tersedia; kriteria penerimaan belum tuntas |
 | 6    | Aksesibilitas dan QA akhir                                  | ⏳ Belum dimulai                               |
 
 Google Play Billing ditunda sampai akun Play Console dan biaya pendaftaran
-tersedia. Selama itu, akses Premium tetap terkunci. Fase 5 masih mencakup
-multi-file convert dan penyelesaian fitur premium lainnya.
+tersedia. Akses Premium sementara dibuka untuk pengujian dan optimalisasi
+fitur. Daftar pekerjaan non-Billing yang masih pending:
+
+- **Fase 4:** selesaikan Batch 5 untuk error handling, notifikasi lokal, dan
+  polish; tuntaskan verifikasi byte-identik dan jalur produksi resume PPTX/DOCX
+  yang masih ditandai belum selesai dalam rencana implementasi.
+- **Fase 5:** verifikasi acceptance Gabung File, termasuk drag-reorder, judul
+  custom, dan hasil gabungan tervalidasi yang tersimpan di Riwayat dengan aset
+  gambar tetap tersedia. Preview dan Editor perlu divalidasi dengan grant
+  Premium sementara; entitlement pembelian tidak termasuk pekerjaan ini.
+- **Fase 6:** audit aksesibilitas seluruh halaman, refine checkpoint/resume
+  berdasarkan temuan, uji konversi dengan dokumen nyata, ukur APK final, dan
+  jalankan QA end-to-end untuk seluruh error state. Migrasi picker yang tercatat
+  sebagai pekerjaan nonprioritas juga belum selesai.
+
+Integrasi Billing dan pembuktian entitlement pembelian dikecualikan dari daftar
+pending sampai Google Play Console tersedia.
 
 Sumber kebenaran untuk status ini adalah
 [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): checklist di
@@ -212,10 +227,8 @@ regressions.
 
 1. **Jangan olaskan warna.** Semua warna dari `AppColors` (`core/theme/`).
    `DESIGN.md` section 2 mensyaratkan kontras WCAG AA terhadap
-   background/surface di kedua mode — 24/24 kombinasi sudah divalidasi, dan
-   margin paling tipis adalah `premium` light-mode di atas
-   `backgroundAlternate` (4.57:1). Jangan menaruh teks premium kecil di sana
-   tanpa mengecek ulang.
+   background/surface di kedua mode. Aksen utama kini biru; jalankan
+   `test/design_contrast_test.dart` setelah mengubah token atau penggunaannya.
 
 2. **Setiap state async wajib `AsyncValue`.** Ini alasan Riverpod dipakai
    (`ARCHITECTURE.md` section 5): memaksa setiap state loading/data/error
@@ -247,7 +260,7 @@ regressions.
 
 ## Lisensi
 
-Proprietary — hak cipta **Alfiz Ilham**. Lihat [`LICENSE`](LICENSE).
+Proprietary: hak cipta **Alfiz Ilham**. Lihat [`LICENSE`](LICENSE).
 
 Dependensi pihak ketiga tetap berlaku di bawah lisensi masing-masing
 (project serta font berlisensi SIL OFL).

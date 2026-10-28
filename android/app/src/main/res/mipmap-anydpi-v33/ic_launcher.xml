@@ -14,9 +14,10 @@
      karena rongga bisa ikut terisi dan berubah jadi gumpalan solid
      yang tidak terbaca.
 
-     Warna hijau DoMark adalah warna brand, dan pada themed mode
-     warna tema itulah yang akan dipakai - jadi hijau yang
-     terlihat di mode terang adalah memang disengaja. -->
+     Logo baru berisi beberapa warna (biru, navy, dan krem). Monochrome
+     memakai siluet dari alpha aset flat, bukan filter warna. Android
+     mewarnai siluet itu menggunakan aksen tema perangkat.
+ -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
