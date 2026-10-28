@@ -1235,9 +1235,9 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
 - Hasil ini membuktikan pemetaan untuk sepuluh dokumen uji, bukan untuk semua
   variasi PDF. Teks PDF hasil scan tanpa lapisan teks tetap di luar cakupan
   karena proyek tidak menggunakan OCR.
-- `flutter analyze` untuk berkas validator dan tes dicoba dua kali, sekali
-  dengan `--no-pub`; keduanya tidak mengeluarkan hasil dan proses dihentikan.
-  Analisis statis belum terverifikasi.
+- `flutter analyze` untuk berkas validator dan tes dicoba beberapa kali,
+  termasuk dengan `--no-pub` dan `--verbose`; perintah tidak mengeluarkan hasil
+  dan proses dihentikan. Analisis statis belum terverifikasi.
 - Paket validasi `com.domark.domark.validation`, folder uji khusus Issue #37,
   serta dua file diagnostik sementara sudah dibersihkan. Verifikasi ADB
   menunjukkan `com.domark.domark` masih terpasang dan folder uji sudah tidak
