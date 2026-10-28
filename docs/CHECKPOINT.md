@@ -1367,3 +1367,34 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
 - `android/app/build.gradle.kts` hanya diubah sementara untuk suffix paket
   validasi lalu dipulihkan. APK dan screenshot diagnostik lokal dibersihkan.
   Data paket utama tidak dihapus atau diperbarui.
+
+## 29. WIDGET TEST PREVIEW DAN PERBAIKAN RETRY - 28 OKTOBER 2026
+
+### Temuan dan perubahan
+
+- Preview Markdown dan Editor sudah ada sejak pekerjaan terdahulu pada
+  Issue #5 / PR #6. Pekerjaan ini menambahkan cakupan widget test yang
+  sebelumnya belum tersedia untuk halaman Preview.
+- Test mencakup render Markdown dan pergantian ke Raw Markdown, indikator
+  loading, hasil kosong, kegagalan baca lalu coba ulang, salin ke clipboard,
+  serta feedback saat share tidak memiliki aplikasi penerima.
+- Test retry menemukan callback `setState` mengembalikan objek `Future`.
+  Callback diperbaiki agar operasi baca dimulai di luar `setState`, sedangkan
+  closure `setState` hanya memperbarui state secara sinkron.
+- Kebijakan akses Premium sementara tetap terbuka. Tidak ada integrasi
+  Billing, perubahan penyimpanan produksi, kuota, checkpoint runtime, atau
+  database.
+
+### Validasi dan batas
+
+- `flutter pub get --offline`: berhasil menyiapkan metadata paket untuk
+  worktree; `pubspec.lock` tidak berubah.
+- `flutter test --no-pub test/preview_page_test.dart`: 6 widget test lulus.
+- `flutter analyze --no-pub lib/features/preview/presentation/preview_page.dart
+  test/preview_page_test.dart`: tidak menemukan masalah.
+- `dart format` pada kedua berkas: tidak ada perubahan format tersisa.
+- Flutter test pertama kali crash sebelum kompilasi karena `.dart_tool` belum
+  ada di worktree. Setelah metadata paket dibuat, test berjalan. Retry awalnya
+  gagal dan mengungkap bug callback; seluruh test lulus sesudah perbaikan.
+- Validasi share memakai MethodChannel mock. Belum dilakukan validasi manual
+  halaman Preview atau Android share sheet pada perangkat.
