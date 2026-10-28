@@ -102,56 +102,65 @@ Aturan ini lahir dari insiden berulang di proyek ini: klaim status yang tidak di
 
 ## GitHub Issue dan Pull Request
 
-- Jangan membuat Issue, Pull Request, komentar, atau rilis GitHub tanpa permintaan atau persetujuan eksplisit user.
-- Jika diminta membuat Issue atau Pull Request, periksa item terbuka yang relevan dan gunakan judul yang menjelaskan lingkup DoMark.
-- Hubungkan Issue dan Pull Request hanya jika keduanya memang dibuat untuk pekerjaan yang sama.
-- Jangan menggabungkan Pull Request. Penggabungan dilakukan user.
-- Jangan mengubah versi aplikasi atau membuat rilis kecuali diminta eksplisit.
+- Sebelum implementasi, periksa dan laporkan status Git serta perubahan lokal di root dan worktree yang relevan. Jangan menimpa, membuang, atau memasukkan perubahan yang tidak terkait.
+- Sebelum implementasi, tampilkan rencana yang menyebut lingkup, pendekatan, berkas yang diperkirakan berubah, validasi, dan risiko. Tunggu persetujuan eksplisit user sebelum membuat perubahan implementasi.
+- Setelah rencana disetujui, buat worktree dan branch khusus dari `origin/main` terbaru. Buat satu GitHub Issue khusus untuk pekerjaan tersebut sebelum mulai implementasi.
+- Periksa Issue dan PR terbuka yang relevan sebelum membuat item baru. Gunakan judul yang menjelaskan lingkup DoMark dan hubungkan Issue dengan PR hanya jika keduanya untuk pekerjaan yang sama.
+- Jangan membuat Issue, Pull Request, komentar, atau rilis GitHub di luar alur yang sudah disetujui user.
+- Jangan menggabungkan Pull Request. Penggabungan selalu dilakukan user.
 
 ## Branch and Commit Rules
 
-- Start implementation branches from the latest `origin/main` whenever possible.
-- Use a descriptive branch name such as `fix/docx-resume-segment-rotation` or `feat/markdown-preview`.
-- Check `git status` before creating a branch, staging files, or committing.
-- Stage only files belonging to the current task; preserve unrelated modifications and untracked user files.
-- Use focused Conventional Commit messages with a type prefix, for example `fix:`, `feat:`, `docs:`, or `chore:`.
-- Group files that implement one coherent, approved scope into a focused commit. Split commits when changes have independent purposes or need separate review.
-- Each commit must not contain secrets, `.env`, generated files, logs, or unrelated formatting changes.
-- Before pushing, verify `git diff --check` and run the relevant lint/build/test commands.
-- Do not use destructive commands such as `git reset --hard`, `git checkout --`, or database reset commands without explicit approval.
+- Buat branch implementasi hanya di worktree khusus yang dibuat dari `origin/main` terbaru setelah rencana disetujui. Gunakan nama deskriptif seperti `fix/docx-resume-segment-rotation` atau `feat/markdown-preview`.
+- Periksa `git status` sebelum membuat worktree/branch, staging, commit, push, atau menghapus worktree. Pertahankan perubahan lokal dan berkas tak terlacak yang bukan bagian tugas.
+- Setiap commit hanya boleh berisi perubahan pada satu berkas. Jika satu tugas mengubah beberapa berkas, buat commit terpisah untuk setiap berkas.
+- Gunakan pesan Conventional Commit dengan awalan tipe, misalnya `fix:`, `feat:`, `docs:`, atau `chore:`, dan jelaskan perubahan secara spesifik.
+- Jangan masukkan secrets, `.env`, log, artefak build, berkas perangkat, atau perubahan format yang tidak terkait ke commit.
+- Sebelum push, verifikasi `git diff --check` dan jalankan validasi relevan sesuai rencana yang disetujui. Laporkan validasi yang tidak dijalankan.
+- Jangan gunakan perintah destruktif seperti `git reset --hard`, `git checkout --`, atau reset database tanpa persetujuan eksplisit.
 
 ## Pull Request Rules
 
-- Check existing open PRs before creating a new PR for the same work.
-- Create the PR from the implementation branch into `main`.
-- Pull Request dapat berisi beberapa commit terfokus jika lingkupnya memerlukan pemisahan.
-- Use a clear type-prefixed title matching the primary change.
-- PR bodies must use real multiline Markdown with these sections:
+- Buat satu PR dari branch implementasi ke `main` untuk Issue dan worktree yang sama.
+- Gunakan judul berawalan tipe yang jelas. Body PR harus berupa Markdown multiline nyata dengan bagian:
   - `Ringkasan`
   - `Perubahan`
   - `Validasi`
-  - `Dampak Data` or `Deployment Checklist` when relevant
-- Link the related Issue with `Closes #<number>` or `Fixes #<number>` when the PR resolves it.
-- State explicitly whether a database migration, environment-variable update, storage change, or manual deployment action is required.
-- Do not claim a PR is ready until the branch is pushed and the checks have been reviewed.
-- Always report the final Issue URL, PR URL, branch name, commit hash, and validation result to the user.
-- The agent must never merge a PR. Only the user may merge it, even when all checks pass, unless the user explicitly changes this rule in a later instruction.
+  - `Dampak Data` atau `Deployment Checklist` jika relevan
+- Tautkan Issue terkait dengan `Closes #<number>` atau `Fixes #<number>` jika PR menyelesaikan Issue itu.
+- Nyatakan apakah migrasi database, perubahan variabel lingkungan, perubahan penyimpanan, atau tindakan deployment manual diperlukan.
+- Buat PR sebagai draft sampai laporan review konsolidasi tersedia dan pemeriksaan relevan ditinjau. Setelah branch didorong, laporan tersedia, dan pemeriksaan ditinjau, PR boleh ditandai siap.
+- Laporkan URL Issue dan PR, nama branch, hash commit, serta hasil validasi kepada user.
+- Agent tidak boleh menggabungkan PR, sekalipun semua pemeriksaan lulus. Hanya user yang menggabungkan PR.
 
 ## Alur Pull Request
 
-- Jika user meminta Pull Request, periksa status branch dan `origin/main`, lalu pastikan branch kerja memuat perubahan yang memang termasuk lingkupnya.
-- Gunakan body Pull Request berbahasa Indonesia yang menjelaskan ringkasan, perubahan, validasi, dan dampak data atau langkah deployment bila relevan.
-- Jangan menimpa `docs/review/CODE_REVIEW.md` atau berkas review lain tanpa memastikan isi dan tujuan berkas tersebut.
-- Jangan menyatakan Pull Request siap sebelum branch didorong dan hasil pemeriksaan yang relevan ditinjau.
+- Setelah rencana disetujui, buat worktree khusus dari `origin/main` terbaru, lalu buat Issue khusus sebelum implementasi.
+- Implementasikan hanya lingkup yang disetujui. Commit perubahan satu berkas per commit, jalankan validasi relevan, lalu push branch.
+- Buat PR draft ke `main` dengan body berbahasa Indonesia dan tautan ke Issue yang sama.
+- Setelah PR dibuat, tinjau seluruh perubahan dan siapkan satu laporan Code Review konsolidasi berbahasa Indonesia di `docs/review/CODE_REVIEW.md` dalam worktree tersebut. Laporan harus siap dibaca dan disalin user, serta memuat temuan, status perbaikan, validasi, dan risiko/batas verifikasi.
+- Sebelum membuat atau memperbarui `docs/review/CODE_REVIEW.md`, baca berkas yang sudah ada agar isi atau tujuannya tidak tertimpa tanpa sengaja. Commit laporan sebagai commit satu berkas dan dorong ke branch PR.
+- Tinjau status CI/checks dan laporan review sebelum menandai PR siap. Jika tidak ada checks yang dikonfigurasi, laporkan secara eksplisit; jangan menyebutnya lulus.
+- Jangan menyatakan PR siap sebelum branch didorong, laporan tersedia, dan hasil pemeriksaan yang relevan ditinjau.
 
 ## Worktree Completion Rules
 
-- A worktree in `.worktrees/<name>` is a checkout of its own branch. Never merge or cherry-pick a worktree's branch directly into the root working directory's branch.
-- When work in a worktree is ready, create a focused PR from that worktree's branch into `main`, following the existing GitHub Issue and Pull Request Rules above (one Issue, one linked PR, never merged by the agent).
-- Each worktree gets its own separate PR. Do not combine multiple worktrees into a single PR, even if several are ready at the same time.
-- Never merge a worktree's PR yourself; only the user merges it via GitHub.
-- Only remove a worktree (`git worktree remove`) after its PR has been merged by the user. Never delete a worktree folder manually (`rm -rf`) and never remove a worktree while its PR is still open.
-- If asked to "apply worktree changes to root," interpret this as: create/verify the PR for each worktree branch, not as merging files directly into the root branch.
+- Setiap `.worktrees/<name>` adalah checkout branch tersendiri. Jangan merge atau cherry-pick branch worktree langsung ke branch root.
+- Satu worktree menangani satu Issue dan satu PR tersendiri. Jangan gabungkan beberapa worktree atau Issue ke satu PR.
+- Jangan menggabungkan PR worktree. Tunggu user menggabungkannya melalui GitHub.
+- Setelah user menyatakan PR sudah di-merge, verifikasi status merged melalui GitHub dan fetch `origin/main`. Pastikan working tree worktree bersih sebelum menghapusnya dengan `git worktree remove`.
+- Jangan menghapus folder worktree secara manual atau menghapus worktree saat PR masih terbuka/belum terverifikasi merged. Jangan hapus branch remote kecuali user meminta atau aturan repo mengharuskannya.
+- Jika diminta menerapkan perubahan worktree ke root, artikan sebagai membuat/memverifikasi PR sesuai alur ini, bukan menggabungkan berkas langsung ke branch root.
+
+## Release Rules
+
+- Hitung hanya PR yang benar-benar berstatus merged sejak GitHub Release sebelumnya. PR terbuka, ditutup tanpa merge, atau hanya digabung secara lokal tidak dihitung.
+- Jika belum ada GitHub Release sebelumnya, hitung PR merged sejak awal riwayat repository.
+- Saat hitungan mencapai lima PR merged, periksa changelog yang tersedia, seluruh perubahan sejak release sebelumnya, status validasi, serta tag dan GitHub Release terakhir sebelum menyiapkan release.
+- Jika changelog belum ada atau tidak mencakup perubahan yang akan dirilis, jangan mengarang riwayat. Siapkan ringkasan dari PR merged dan minta keputusan user tentang pembaruan changelog sebelum publikasi.
+- Gunakan konvensi versi/tag repo yang sudah ada. Buat annotated Git tag dan GitHub Release yang merangkum PR merged tersebut setelah validasi relevan diperiksa. Jangan mengubah versi aplikasi secara otomatis.
+- Pembuatan release setelah ambang lima PR ini merupakan persetujuan tetap user. Jangan membuat release sebelum ambang terpenuhi atau saat changelog/validasi belum siap.
+- Jangan menggabungkan PR untuk mencapai ambang release. Penggabungan tetap dilakukan user. Setelah release, mulai hitung ulang dari PR merged berikutnya.
 
 ## graphify
 
