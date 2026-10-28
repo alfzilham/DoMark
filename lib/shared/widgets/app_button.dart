@@ -1,6 +1,6 @@
 // DESIGN.md section 2 - tombol primer & premium.
 //
-// `primary`   : CTA utama, warna `primary` (hijau terminal).
+// `primary`   : CTA utama, warna `primary` (biru brand).
 // `premium`   : CTA upgrade / elemen berbayar, warna `premium` (gold/amber).
 //
 // DESIGN.md section 7: tap target minimal 48x48dp - dijamin oleh
@@ -12,7 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
 enum AppButtonVariant {
-  /// CTA utama - hijau terminal.
+  /// CTA utama - biru brand.
   primary,
 
   /// Tombol upgrade / elemen premium - gold/amber.
@@ -60,9 +60,8 @@ class AppButton extends StatelessWidget {
     final height = size == AppButtonSize.large ? 56.0 : AppSpacing.minTapTarget;
 
     final (bg, fg) = switch (variant) {
-      // `colors.onPrimary`, bukan `Colors.white`. Putih di atas
-      // `primary` dark mode hanya 2.54:1 - gagal WCAG AA bahkan untuk
-      // teks besar. Lihat DESIGN.md section 2.
+      // Foreground memakai token eksplisit per mode agar memenuhi
+      // kontras teks normal. Lihat DESIGN.md section 2.
       AppButtonVariant.primary => (colors.primary, colors.onPrimary),
       AppButtonVariant.premium => (colors.premium, _premiumForeground(colors)),
       AppButtonVariant.secondary => (Colors.transparent, colors.textPrimary),
