@@ -416,7 +416,7 @@ void main() {
               'diabaikan');
     });
 
-    test('warna latar ada dan berasal dari token DESIGN.md', () {
+    test('warna latar adaptive memakai krem dari palet logo', () {
       final String path = _res('values/ic_launcher_background.xml');
       expect(File(path).existsSync(), isTrue, reason: '$path tidak ada');
       final String isi =
@@ -429,9 +429,9 @@ void main() {
               'di $path');
       expect(
         m!.group(1)!.toUpperCase(),
-        '#0D1117',
-        reason: 'warna latar harus sama dengan token background mode '
-            'dark di docs/DESIGN.md',
+        '#F3F3E7',
+        reason: 'latar adaptive memakai krem yang diukur dari flat icon '
+            'agar kontras ikon themed tetap terbaca',
       );
     });
   });
