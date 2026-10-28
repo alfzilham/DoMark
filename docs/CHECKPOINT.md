@@ -1184,3 +1184,64 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   entry point produksi aplikasi dan bukan pembuktian hasil Android.
 - Tidak ada kode, data konversi, checkpoint, atau quota-tracking yang diubah.
   Tidak ada perbaikan aplikasi dilakukan sebagai bagian validasi ini.
+
+## 25. PERBAIKAN MAPPING PDF DAN VALIDASI ULANG 10 DOKUMEN - 28 OKTOBER 2026
+
+### Bukti yang diverifikasi pada sesi ini
+
+- Issue #37 dibuat untuk menindaklanjuti tiga anomali PDF pada uji 10 dokumen.
+  Branch kerja dibuat dari `origin/main` setelah PR #38 terverifikasi merge.
+- Penyebab PDF dengan outline ditemukan pada `pdf_conv.convert`: cabang yang
+  menambahkan heading bookmark tidak memasukkan teks badan halaman. PDF tabel
+  tanpa outline juga kehilangan isi karena hasil span tidak dipertahankan.
+- Validator Dart menganggap footnote literal seperti `* p < 0.05` sebagai
+  emphasis tunggal yang tidak tertutup, walau tanda tersebut tidak dapat
+  membuka emphasis Markdown karena diikuti spasi.
+- Perbaikan mengeluarkan teks halaman baik saat bookmark tersedia maupun
+  tidak, menghindari pengulangan judul bookmark yang ditemukan pada span, dan
+  menghitung delimiter italic sesuai batas whitespace serta escape.
+- Tes entry point produksi Python `api.convert_document(write_output=False)`
+  untuk PDF dengan outline lulus. Pemeriksaan resume produksi yang memanggil
+  `api.convert_document` dan `api.resume_parse` juga lulus 97 pemeriksaan.
+- `flutter test --no-pub test/validation_test.dart` lulus 22 tes. APK debug
+  arm64 berhasil dibangun dan diuji pada Samsung SM_A075F, Android 16, melalui
+  UI aplikasi dan pemilih dokumen Android.
+- Kesepuluh dokumen uji berhasil dan lolos validasi pada perangkat:
+
+| # | Format | Keluaran yang tampil |
+|---|---|---|
+| 1 | DOCX | 2.257 karakter |
+| 2 | DOCX | 2.898 karakter |
+| 3 | DOCX | 8.828 karakter |
+| 4 | PDF laporan | 143.519 karakter, 5 gambar |
+| 5 | PDF tabel | 2.194 karakter |
+| 6 | PDF tabel | 1.955 karakter |
+| 7 | XLSX | 44.547 karakter |
+| 8 | XLSX | 2.009 karakter |
+| 9 | PPTX | 5.337 karakter, 8 gambar |
+| 10 | PPTX | 2.873 karakter, 34 gambar |
+
+- Isi keluaran PDF dibaca kembali dari file internal paket validasi di
+  perangkat. PDF laporan memiliki 79 heading dan 143.519 karakter; pemeriksaan
+  penanda isi `NATIONAL SCIENCE BOARD`, `Table of Contents`, `Executive
+  Summary`, dan `* p < 0.05` semuanya ditemukan. Kedua keluaran tabel juga
+  berisi judul dan data tabel, bukan hanya heading.
+- Validasi tambahan semua dokumen di host berhasil untuk DOCX, PDF, dan PPTX.
+  Host tidak memiliki modul `openpyxl`, sehingga pemeriksaan host untuk XLSX
+  tidak dapat dijalankan. Kedua XLSX tetap berhasil diuji pada perangkat.
+
+### Batas dan tindak lanjut
+
+- Hasil ini membuktikan pemetaan untuk sepuluh dokumen uji, bukan untuk semua
+  variasi PDF. Teks PDF hasil scan tanpa lapisan teks tetap di luar cakupan
+  karena proyek tidak menggunakan OCR.
+- `flutter analyze --no-pub lib/core/validation/conversion_validator.dart
+  test/validation_test.dart` dicoba dua kali tetapi tidak mengeluarkan hasil;
+  proses dihentikan. Analisis statis belum terverifikasi.
+- Paket validasi `com.domark.domark.validation`, folder uji khusus Issue #37,
+  serta dua file diagnostik sementara sudah dibersihkan. Verifikasi ADB
+  menunjukkan `com.domark.domark` masih terpasang dan folder uji sudah tidak
+  ada.
+- Setelah review diff dan pemeriksaan encoding, commit satu berkas per commit,
+  push branch, buat PR draft untuk Issue #37, lalu tambahkan laporan review
+  konsolidasi setelah PR tersedia. Jangan merge.
