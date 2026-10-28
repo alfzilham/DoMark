@@ -1091,5 +1091,33 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
 - Perubahan hanya pada posisi kursor toolbar. Pipeline konversi, kuota,
   entitlement, grant Premium sementara, dan Billing tidak diubah.
 - Perubahan berada di branch `fix/editor-toolbar-delimiters` untuk Issue #33.
-  PR #34 sudah dibuat sebagai Draft dan masih terbuka. GitHub tidak melaporkan
-  checks yang dikonfigurasi; ini bukan hasil lulus.
+  PR #34 sudah merged pada 28 Oktober 2026 dengan merge commit
+  `db456102dde104b3b1aded254b7c8e20fa5d9ee1`. GitHub tidak melaporkan checks
+  yang dikonfigurasi; ini bukan hasil lulus.
+
+---
+
+## 23. TINDAK LANJUT VALIDASI PERANGKAT TOOLBAR EDITOR - 28 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Issue #35 dibuat untuk validasi perangkat setelah PR #34 dan pembaruan
+  catatan terkait.
+- `gh pr view 34` mengonfirmasi PR #34 berstatus merged dengan merge commit
+  `db456102dde104b3b1aded254b7c8e20fa5d9ee1`.
+- `gh pr checks 34` melaporkan tidak ada checks pada branch tersebut. Ini bukan
+  hasil lulus.
+- Widget test `test/editor_toolbar_regression_test.dart` belum menghasilkan
+  hasil: `flutter test --no-pub` tidak mengeluarkan output dan dihentikan.
+  Persiapan paket offline juga tidak selesai, sehingga test tidak dapat
+  diverifikasi pada sesi ini.
+- Validasi fisik belum dilakukan. `adb devices -l` gagal karena ADB tidak dapat
+  membuat direktori konfigurasi `.android` di lingkungan ini; Desktop Commander
+  juga melaporkan perangkat Lenovo offline.
+
+### Batas dan status
+
+- Belum ada hasil baru yang membuktikan toolbar pasca-PR #34 pada perangkat
+  Android. Issue #35 tetap terbuka sampai validasi perangkat dilakukan.
+- Tidak ada perubahan pada kode aplikasi, database, data hasil konversi,
+  checkpoint, kuota, entitlement, izin, atau konfigurasi dependency.
