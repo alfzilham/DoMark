@@ -22,7 +22,7 @@ void main() {
 
   test('simpan profil -> loadProfile mengembalikan nilai yang sama', () async {
     await db.saveProfile(
-      displayName: 'Alfiz',
+      displayName: 'Pengguna Contoh',
       role: 'mahasiswa',
       customRole: null,
       major: 'Teknik Informatika',
@@ -32,7 +32,7 @@ void main() {
 
     final p = await db.loadProfile();
     expect(p, isNotNull);
-    expect(p!.displayName, 'Alfiz');
+    expect(p!.displayName, 'Pengguna Contoh');
     expect(p.role, 'mahasiswa');
     expect(p.customRole, isNull);
     expect(p.major, 'Teknik Informatika');
@@ -61,7 +61,7 @@ void main() {
 
   test('resetOnboarding() menghapus profil sehingga user kembali first-launch', () async {
     await db.saveProfile(
-      displayName: 'Alfiz',
+      displayName: 'Pengguna Contoh',
       role: 'mahasiswa',
       onboardingCompleted: true,
       onboardingStep: 4,
@@ -74,7 +74,7 @@ void main() {
 
   test('progres tersimpan tanpa menandai selesai (app ditutup di tengah)', () async {
     await db.saveProfile(
-      displayName: 'Alfiz',
+      displayName: 'Pengguna Contoh',
       role: 'lainnya',
       customRole: '',
       major: null,
