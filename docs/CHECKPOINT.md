@@ -1398,3 +1398,5 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   gagal dan mengungkap bug callback; seluruh test lulus sesudah perbaikan.
 - Validasi share memakai MethodChannel mock. Belum dilakukan validasi manual
   halaman Preview atau Android share sheet pada perangkat.
+- Issue #46 terhubung ke PR draft #47. `gh pr checks 47` tidak melaporkan
+  checks yang dikonfigurasi; ketiadaan checks bukan hasil lulus.
