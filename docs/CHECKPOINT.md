@@ -1294,3 +1294,31 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   tersedia di `docs/review/CODE_REVIEW.md`. PR tetap Draft karena analisis
   statis belum terverifikasi dan aplikasi validasi belum melewati startup
   pada perangkat.
+
+## 27. NAMA GENERIK UNTUK CONTOH ONBOARDING - 28 OKTOBER 2026
+
+### Perubahan
+
+- Placeholder field nama onboarding memakai contoh netral `Nama Pengguna`.
+- Nilai nama sintetis pada tes domain, widget onboarding, dan profil memakai
+  `Nama Contoh` atau `Pengguna Contoh`.
+- Tidak ada perubahan pada skema, penyimpanan profil, data pengguna, atau
+  perilaku validasi.
+- Catatan kepemilikan proyek dan hasil uji historis tidak diubah. Itu bukan
+  placeholder aktif atau data fixture untuk tes baru.
+
+### Validasi dan batas
+
+- `git diff --check` bersih.
+- `flutter test --no-pub test/onboarding_domain_test.dart
+  test/onboarding_widget_test.dart test/user_profile_test.dart` belum berjalan:
+  Flutter 3.47.5 crash di `testCompilerBuildNativeAssets` dengan
+  `StateError: Bad state: No element`, sebelum tes dikompilasi. Log crash
+  sementara sudah dihapus.
+- `dart analyze` untuk berkas yang berubah dicoba tetapi tidak menghasilkan
+  keluaran setelah pesan awal; proses dihentikan. Analisis statis belum
+  terverifikasi.
+- `docs/IMPLEMENTATION_PLAN.md` berisi contoh greeting dari catatan uji
+  perangkat historis. Berkas itu tidak diubah karena bukan placeholder aktif
+  dan mengandung em dash lama yang tidak boleh tersisa dalam berkas yang
+  diubah. Catatan kepemilikan pada dokumen lain juga dipertahankan.
