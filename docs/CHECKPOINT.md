@@ -1091,4 +1091,5 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
 - Perubahan hanya pada posisi kursor toolbar. Pipeline konversi, kuota,
   entitlement, grant Premium sementara, dan Billing tidak diubah.
 - Perubahan berada di branch `fix/editor-toolbar-delimiters` untuk Issue #33.
-  PR belum dibuat pada saat catatan ini ditulis.
+  PR #34 sudah dibuat sebagai Draft dan masih terbuka. GitHub tidak melaporkan
+  checks yang dikonfigurasi; ini bukan hasil lulus.
