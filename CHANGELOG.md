@@ -34,13 +34,14 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 ### Perbaikan
 
 - Mengubah label kuota pada konfirmasi agar status Premium tidak menampilkan hitungan kuota harian gratis. Perubahan tidak mengubah penegakan kuota. ([PR #24](https://github.com/alfzilham/DoMark-Mobile/pull/24))
+- Menangani tindak lanjut temuan toolbar Editor dari Issue #29 melalui Issue #33; perubahan memperbaiki posisi kursor agar aksi format berurutan tidak menyisipkan konten sebelum delimiter penutup.
 
 ### Catatan validasi dan status
 
 - Memvalidasi akses Premium sementara pada SM-A075F: konversi DOCX sintetis 11 MiB, Preview dan Editor, batch dua DOCX, serta PDF. Catatan juga mencatat temuan lama pada label kuota yang kemudian diperbaiki di PR #24. ([PR #22](https://github.com/alfzilham/DoMark-Mobile/pull/22))
 - Menyelaraskan status Fase 5 dengan validasi PR #22 dan perbaikan label PR #24. Ini perubahan dokumentasi. ([PR #26](https://github.com/alfzilham/DoMark-Mobile/pull/26))
 - Memvalidasi edit dan autosave Editor pada SM-A075F. Perubahan sintetis tetap ada setelah navigasi dan restart aplikasi. Ini perubahan dokumentasi. ([PR #28](https://github.com/alfzilham/DoMark-Mobile/pull/28))
-- Memvalidasi syntax highlighting dan lima tombol toolbar Editor pada SM-A075F. Uji menemukan bahwa rangkaian tombol tertentu dapat menyimpan Markdown dengan delimiter tidak seimbang; masalah belum diperbaiki. Ini perubahan dokumentasi. ([PR #30](https://github.com/alfzilham/DoMark-Mobile/pull/30), [Issue #29](https://github.com/alfzilham/DoMark-Mobile/issues/29))
+- Memvalidasi syntax highlighting dan lima tombol toolbar Editor pada SM-A075F. Uji menemukan bahwa rangkaian tombol tertentu dapat menyimpan Markdown dengan delimiter tidak seimbang; tindak lanjut perbaikannya dicatat di Issue #33. Ini perubahan dokumentasi. ([PR #30](https://github.com/alfzilham/DoMark-Mobile/pull/30), [Issue #29](https://github.com/alfzilham/DoMark-Mobile/issues/29))
 
 ### Catatan validasi otomatis
 
@@ -51,4 +52,4 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 ### Catatan release
 
 - Google Play Billing belum tersedia. Akses Premium tetap berupa grant sementara dan belum memverifikasi entitlement pembelian.
-- Temuan toolbar PR #30 belum diperbaiki dan perlu dipertimbangkan sebelum menentukan release.
+- Perbaikan toolbar dari temuan PR #30 sedang menunggu merge dan validasi perangkat sebelum release. ([Issue #33](https://github.com/alfzilham/DoMark-Mobile/issues/33))
