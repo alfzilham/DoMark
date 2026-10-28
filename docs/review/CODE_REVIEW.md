@@ -1106,3 +1106,100 @@ dikonfigurasi.
 **Keyakinan:** Tinggi bahwa tes yang ditambahkan lolos dan package utama tidak
 ditimpa; sedang untuk cakupan tap target aplikasi keseluruhan karena uji
 perangkat tidak mencapai UI.
+
+---
+
+## Review Konsolidasi PR #43
+
+- **Issue:** [#42](https://github.com/alfzilham/DoMark-Mobile/issues/42), nama generik pada placeholder dan contoh
+- **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/43
+- **Branch:** `fix/generic-onboarding-name-example`
+- **Basis review:** `origin/main..150d678ee5e4804298a25275006f9d0c462657e8`
+- **Status PR:** Draft
+- **Risiko keseluruhan:** Rendah. Perubahan hanya mengubah hint onboarding dan nilai sintetis pada tes.
+- **Rekomendasi:** Pertahankan Draft sampai tes dan analisis statis dapat dijalankan. Tidak ada checks CI yang dikonfigurasi.
+
+### Ringkasan
+
+PR mengganti contoh nama pribadi pada hint onboarding dengan `Nama Pengguna`,
+dan mengganti nilai sintetis tes onboarding/profil dengan `Nama Contoh` atau
+`Pengguna Contoh`. Tes widget baru mengunci teks hint agar perubahan tidak
+kembali ke contoh yang spesifik. Tidak ada perubahan pada validasi nama,
+profil pengguna, schema, atau penyimpanan.
+
+### Perubahan yang ditinjau
+
+- `lib/features/onboarding/presentation/onboarding_form_pages.dart`: contoh
+  pada hint field nama menjadi netral.
+- `test/onboarding_domain_test.dart`: data validasi whitespace memakai nama
+  sintetis generik.
+- `test/onboarding_widget_test.dart`: menambahkan pemeriksaan hint dan
+  mengganti input tes dengan contoh generik.
+- `test/user_profile_test.dart`: nama profil uji menggunakan nilai generik.
+- `docs/CHECKPOINT.md`: mencatat lingkup, hasil pencarian, dan batas validasi.
+
+### Temuan
+
+Tidak ditemukan temuan implementasi yang dapat ditindaklanjuti pada diff.
+Pencarian `rg -n -i 'alfiz' lib test` tidak menemukan kecocokan setelah
+perubahan.
+
+#### Batas cakupan dokumentasi historis
+
+`docs/IMPLEMENTATION_PLAN.md` masih menyimpan greeting dari catatan uji
+perangkat historis yang memakai nama pemilik. Baris itu tidak mengendalikan UI
+dan dipertahankan sebagai rekaman hasil pada saat pengujian dilakukan. Berkas
+tersebut tidak diubah karena mengandung em dash lama yang dilarang pada berkas
+yang diedit, sehingga mengubahnya akan memerlukan normalisasi luas di luar
+lingkup PR ini. Catatan kepemilikan pada `ARCHITECTURE.md` dan `DESIGN.md` juga
+tidak diubah.
+
+### Pemeriksaan arsitektur, keamanan, dan data
+
+- Tidak ada perubahan pada state management, alur database, skema, quota,
+  entitlement, jaringan, izin Android, atau pipeline konversi.
+- Nama generik hanya berada pada teks hint dan nilai sintetis tes; data profil
+  yang dimasukkan pengguna tetap disimpan apa adanya.
+- Tidak ada migrasi, perubahan variabel lingkungan, atau langkah deployment.
+
+### Validasi dan batas review
+
+- `git diff --check`: bersih.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan,
+  0 gagal pada tiap commit.
+- `rg -n -i 'alfiz' lib test`: tanpa kecocokan.
+- Tes `flutter test --no-pub test/onboarding_domain_test.dart
+  test/onboarding_widget_test.dart test/user_profile_test.dart` belum berjalan.
+  Flutter 3.47.5 crash sebelum kompilasi pada `testCompilerBuildNativeAssets`
+  dengan `StateError: Bad state: No element`.
+- `dart analyze` terhadap berkas terkait tidak menghasilkan keluaran setelah
+  pesan status awal dan dihentikan. Analisis statis belum terverifikasi.
+- `graphify update .` selesai dan melaporkan satu manifest sementara tanpa
+  node.
+- `gh pr checks 43` melaporkan tidak ada checks yang dikonfigurasi. Ini bukan
+  hasil lulus dan tidak ada hasil tes CI yang dapat disebut lulus.
+- Validasi visual perangkat tidak dilakukan; APK validasi sebelumnya gagal
+  startup sebelum mencapai UI.
+
+### Kesimpulan
+
+Perubahan memenuhi lingkup runtime yang ditinjau: hint onboarding tidak lagi
+memakai nama pribadi dan tes memakai nilai generik. Tidak ada perubahan data
+atau alur profil. PR tetap Draft karena tes/analyzer belum terverifikasi dan
+sebagian catatan historis masih menampilkan nama yang pernah dipakai saat uji.
+Laporan ini tidak menyatakan CI lulus dan tidak menggabungkan PR.
+
+### Metodologi dan batas review
+
+**Strategi:** Review seluruh diff lima berkas.
+
+**Cakupan:** Copy hint, validasi nama, tes widget onboarding, tes profil,
+catatan checkpoint, pencarian nama pada `lib/` dan `test/`, Graphify, status
+PR, dan hasil checks yang tersedia.
+
+**Batas:** Tes otomatis crash pada setup native-assets sebelum menjalankan
+kasus tes. Analisis statis menggantung. Contoh greeting historis di
+`docs/IMPLEMENTATION_PLAN.md` tidak diubah karena alasan yang dicatat di atas.
+
+**Keyakinan:** Tinggi untuk cakupan diff langsung dan bahwa data profil tidak
+berubah; terbatas untuk regresi runtime karena tes otomatis tidak berjalan.
