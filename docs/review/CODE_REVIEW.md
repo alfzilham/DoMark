@@ -1394,7 +1394,7 @@ Placeholder nama pada onboarding tetap generik (`misal: Nama Pengguna`). README 
 
 Screenshot app drawer menunjukkan ikon DoMark nyaris menyatu dengan latar gelap. Siluet monochrome dibentuk dari channel alpha sesuai spesifikasi. Mengubah adaptive background ke krem `#F3F3E7` lalu memasang ulang APK tidak mengubah render themed icon pada One UI; sistem menerapkan warna dari palet perangkat dan mengendalikan kontrasnya. Mengubah aksen global One UI tidak dilakukan karena efeknya mencakup ikon aplikasi lain.
 
-Mode launcher non-themed belum diperiksa secara visual. Resource foreground berwarna diperiksa dari PNG dan ikut terpaket dalam APK, tetapi verifikasi visual pada kedua mode belum lengkap. Mohon tinjau apakah tampilan themed tersebut dapat diterima pada perangkat ini atau perlu diuji dengan pengaturan Theme icons perangkat.
+Mode launcher non-themed diuji dengan menonaktifkan sementara opsi `Apply palette to app icons`; ikon DoMark tampil berwarna biru dan bentuknya jelas. Opsi dikembalikan ke ON seperti keadaan awal setelah screenshot. Mohon tinjau apakah tampilan themed yang redup dapat diterima pada perangkat ini.
 
 ### Pemeriksaan implementasi
 
@@ -1409,10 +1409,10 @@ Mode launcher non-themed belum diperiksa secara visual. Resource foreground berw
 
 - `flutter test test/design_contrast_test.dart test/branding_icon_test.dart test/onboarding_widget_test.dart --no-pub`: **73 test lulus** setelah update ekspektasi adaptive background.
 - `flutter clean`: berhasil. `flutter build apk --debug --no-pub`: berhasil; build ulang incremental setelah perubahan background juga berhasil.
-- APK terpasang di Samsung SM-A075F. Aplikasi berhasil dibuka dan Splash menampilkan logo baru. App drawer themed icon diuji; hasilnya redup seperti temuan di atas.
+- APK terpasang di Samsung SM-A075F. Aplikasi berhasil dibuka dan Splash menampilkan logo baru. App drawer themed icon diuji; hasilnya redup seperti temuan di atas. Mode non-themed diuji dengan mematikan sementara `Apply palette to app icons`, dan ikon biru tampil jelas. Pengaturan dipulihkan ke ON.
 - `git diff --check`: bersih. Hook commit menjalankan audit encoding dan self-test sebanyak 139 pemeriksaan, 0 gagal.
 - `gh pr checks 51`: tidak ada checks yang dikonfigurasi. Ini bukan status lulus.
-- Mode launcher non-themed belum diverifikasi visual. Tidak ada perilaku Android share, data, atau alur konversi yang berubah sehingga tidak diuji ulang.
+- Mode launcher non-themed diverifikasi visual dan menampilkan ikon biru dengan jelas. Opsi `Apply palette to app icons` dipulihkan ke ON setelah uji. Tidak ada perilaku Android share, data, atau alur konversi yang berubah sehingga tidak diuji ulang.
 
 ### Dampak dan risiko
 
@@ -1420,7 +1420,7 @@ Tidak ada migrasi database, perubahan variabel lingkungan, penyimpanan pengguna,
 
 ### Kesimpulan
 
-Aset, splash/onboarding, palet biru, dokumentasi, dan test lulus pemeriksaan lokal. PR tetap Draft karena tampilan themed icon pada Samsung yang diuji sangat redup dan mode non-themed belum diverifikasi langsung. GitHub tidak melaporkan checks untuk branch ini.
+Aset, splash/onboarding, palet biru, dokumentasi, dan test lulus pemeriksaan lokal. PR tetap Draft karena tampilan themed icon pada Samsung yang diuji sangat redup. Mode non-themed sudah diverifikasi langsung dan menampilkan artwork berwarna dengan jelas. GitHub tidak melaporkan checks untuk branch ini.
 
 ### Metodologi dan batas review
 
