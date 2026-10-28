@@ -25,7 +25,7 @@ void main() {
     });
 
     test('spasi di tepi tidak dianggap bagian nama', () {
-      expect(OnboardingValidation.nameError('  Alfiz  '), isNull);
+      expect(OnboardingValidation.nameError('  Nama Contoh  '), isNull);
     });
   });
 
