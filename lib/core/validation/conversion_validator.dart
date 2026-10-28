@@ -121,7 +121,8 @@ class ConversionValidator {
           ValidationIssue(
             kind: ValidationIssueKind.imagesNotFullyExtracted,
             severity: ValidationSeverity.warning,
-            message: '$imagesDetected gambar terdeteksi, hanya $imagesExtracted '
+            message:
+                '$imagesDetected gambar terdeteksi, hanya $imagesExtracted '
                 'yang berhasil diekstrak. '
                 '${imagesDetected - imagesExtracted} gambar tidak ikut '
                 'disimpan.',
@@ -151,7 +152,8 @@ class ConversionValidator {
       result = result.addIssue(
         ValidationIssue(
           kind: ValidationIssueKind.missingImageAsset,
-          message: 'Gambar "$name" dirujuk di markdown tapi tidak ada '
+          message:
+              'Gambar "$name" dirujuk di markdown tapi tidak ada '
               'di hasil ekstraksi.',
         ),
       );
@@ -172,13 +174,13 @@ class ConversionValidator {
   List<String> _extractImageRefs(String markdown) {
     final refs = <String>[];
     // Obsidian: ![[name.png]]
-    for (final m in RegExp(r'!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]').allMatches(markdown)) {
+    for (final m in RegExp(
+      r'!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]',
+    ).allMatches(markdown)) {
       refs.add(m.group(1)!.trim());
     }
     // Standar: ![alt](assets/name.png) atau ![alt](name.png)
-    for (final m in RegExp(
-      r'!\[([^\]]*)\]\(([^)]+)\)',
-    ).allMatches(markdown)) {
+    for (final m in RegExp(r'!\[([^\]]*)\]\(([^)]+)\)').allMatches(markdown)) {
       final target = m.group(2)!.trim();
       if (target.isEmpty || target.startsWith('http')) continue;
       // ambil nama file terakhir dari path
@@ -209,7 +211,8 @@ class ConversionValidator {
           r = r.addIssue(
             ValidationIssue(
               kind: ValidationIssueKind.tableColumnMismatch,
-              message: 'Tabel mulai di baris ${i + 1} memiliki $bad baris '
+              message:
+                  'Tabel mulai di baris ${i + 1} memiliki $bad baris '
                   'dengan jumlah kolom tidak sesuai ($expected kolom).',
               line: i + 1,
             ),
@@ -245,17 +248,45 @@ class ConversionValidator {
     }
     // italic tunggal, hanya hitung yang tidak bagian dari bold
     final noBold = stripped.replaceAll('**', '');
-    final italicAny = RegExp(r'(?<!\*)\*(?!\*)').allMatches(noBold).length;
+    final italicAny = _countItalicDelimiters(noBold);
     if (italicAny.isOdd) {
       r = r.addIssue(
         const ValidationIssue(
           kind: ValidationIssueKind.unclosedEmphasis,
-          message: 'Jumlah penanda italic (*) ganjil - ada yang tidak tertutup.',
+          message:
+              'Jumlah penanda italic (*) ganjil - ada yang tidak tertutup.',
         ),
       );
     }
     return r;
   }
+
+  int _countItalicDelimiters(String markdown) {
+    var count = 0;
+    for (var i = 0; i < markdown.length; i++) {
+      if (markdown[i] != '*' || _isEscaped(markdown, i)) continue;
+      if ((i > 0 && markdown[i - 1] == '*') ||
+          (i + 1 < markdown.length && markdown[i + 1] == '*')) {
+        continue;
+      }
+
+      final canClose = i > 0 && !_isWhitespace(markdown[i - 1]);
+      final canOpen =
+          i + 1 < markdown.length && !_isWhitespace(markdown[i + 1]);
+      if (canOpen || canClose) count++;
+    }
+    return count;
+  }
+
+  bool _isEscaped(String text, int index) {
+    var backslashes = 0;
+    for (var i = index - 1; i >= 0 && text[i] == r'\'; i--) {
+      backslashes++;
+    }
+    return backslashes.isOdd;
+  }
+
+  bool _isWhitespace(String text) => RegExp(r'^\s$').hasMatch(text);
 
   String _stripCodeSegments(String markdown) {
     // buang isi inline code dan fenced code block
