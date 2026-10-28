@@ -107,6 +107,26 @@ def _img_ph(rec):
     return "<!--IMAGE:%s-->" % rec["name"]
 
 
+def _without_outline_title(spans, title):
+    """Buang kecocokan judul bookmark dari span agar judul tidak ganda."""
+    target = _clean(title).casefold()
+    if not target:
+        return spans
+
+    for start in range(len(spans)):
+        parts = []
+        for end in range(start, len(spans)):
+            text = _clean(spans[end][0])
+            if text:
+                parts.append(text)
+            candidate = " ".join(parts)
+            if candidate.casefold() == target:
+                return spans[:start] + spans[end + 1:]
+            if len(candidate) > len(target):
+                break
+    return spans
+
+
 def _outline_map(reader):
     """
     Kembalikan {nomor_halaman_1based: (level, title)} dari outline PDF.
@@ -239,6 +259,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
                 pass
         images_detected += page_images
 
+        spans, body = _collect_spans(page)
         if pno in outline:
             depth, title = outline[pno]
             level = min(max(depth, 1), 6)
@@ -246,8 +267,13 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
             outline_used += 1
             pages_info.append({"page": pno, "outline": title, "level": level,
                                "images": page_images})
+            # Bookmark menentukan heading, bukan pengganti isi halaman.
+            # Buang judul yang sama dari span bila PDF mengulangnya di badan.
+            spans = _without_outline_title(spans, title)
+            page_text = " ".join(text for text, _ in spans if text)
+            if page_text:
+                blocks.append(page_text)
         else:
-            spans, body = _collect_spans(page)
             pages_info.append({"page": pno, "outline": None,
                                "spans": len(spans), "body_size": body,
                                "images": page_images})
