@@ -1124,3 +1124,63 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
   Android. Issue #35 tetap terbuka sampai validasi perangkat dilakukan.
 - Tidak ada perubahan pada kode aplikasi, database, data hasil konversi,
   checkpoint, kuota, entitlement, izin, atau konfigurasi dependency.
+
+---
+
+## 24. VALIDASI MAPPING DOKUMEN NYATA - 28 OKTOBER 2026
+
+### Setup dan cakupan
+
+- Validasi dilakukan pada Samsung Galaxy A07 (`SM-A075F`, Android 16) lewat
+  ADB lokal. ADB dalam sandbox tidak dapat membuat direktori konfigurasi
+  `.android`; menjalankan ADB dengan izin akses lokal menyelesaikan kendala.
+  Desktop Commander tidak digunakan.
+- APK validasi memakai application ID `com.domark.domark.validation`, terpisah
+  dari `com.domark.domark`. APK dibangun dari source Issue #37 dengan suffix
+  sementara yang dipulihkan setelah build.
+- Sepuluh berkas publik dipilih lewat SAF dari folder perangkat
+  `Download/DoMark-Issue37-20261028`. Semua konversi dijalankan satu per satu
+  dari UI aplikasi. Paket validasi dan folder berkas uji dihapus setelah uji;
+  package utama `com.domark.domark` tetap terpasang.
+- Hasil di bawah adalah status dan jumlah karakter yang tampil pada halaman
+  hasil. Isi Markdown tidak diperiksa secara semantik, jadi status berhasil
+  belum membuktikan seluruh mapping sesuai sumber.
+
+### Hasil yang diamati
+
+| # | Berkas | Status pada aplikasi | Hasil yang tampil |
+|---|---|---|---|
+| 1 | `01_research_form.docx` | Berhasil | 2.257 karakter |
+| 2 | `02_final_report_instructions.docx` | Berhasil | 2.898 karakter |
+| 3 | `03_pi_project_report.docx` | Berhasil | 8.828 karakter |
+| 4 | `04_nsf_stem_report.pdf` | Gagal pada validasi | "Dokumen hasil tidak valid, konversi dibatalkan." |
+| 5 | `05_nsf_table_001.pdf` | Berhasil, hasil sangat pendek | 13 karakter |
+| 6 | `06_nsf_table_005.pdf` | Berhasil, hasil sangat pendek | 13 karakter |
+| 7 | `07_ccat_outreach_log.xlsx` | Berhasil | 44.547 karakter |
+| 8 | `08_nsf_table_001.xlsx` | Berhasil | 2.009 karakter |
+| 9 | `09_usda_presentation_3.pptx` | Berhasil | 5.337 karakter, 8 gambar |
+| 10 | `10_usda_presentation_5.pptx` | Berhasil | 2.873 karakter, 34 gambar |
+
+Pemeriksaan sumber lokal terpisah menggunakan `pypdf.PdfReader` menemukan
+144.305 karakter teks dalam 77 halaman PDF #4, 2.262 karakter dalam PDF #5,
+dan 1.990 karakter dalam PDF #6. Angka ini berasal dari ekstraksi pada host,
+bukan dari aplikasi. Bukti ini menunjukkan dua PDF tabel memiliki teks yang
+seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
+13 karakter belum ditentukan.
+
+### Temuan dan batas
+
+- Acceptance criterion Fase 6 untuk sepuluh dokumen belum terpenuhi. PDF #4
+  ditolak oleh validator; halaman UI hanya menampilkan pesan umum. Detail
+  `validation.issues` tidak terlihat pada halaman yang diuji dan tidak ada
+  penyebab spesifik yang berhasil dikonfirmasi.
+- PDF #5 dan #6 dinyatakan berhasil oleh aplikasi, tetapi panjang hasil yang
+  terlihat jauh lebih pendek daripada teks sumber. Ini indikasi kuat bahwa
+  keluaran perlu diperiksa, bukan bukti final tentang penyebab atau aturan
+  mapping yang gagal.
+- DOCX mencakup formulir dan instruksi. Tes ini hanya memeriksa hasil status
+  dan jumlah karakter, bukan struktur heading Markdown satu per satu.
+- Source PDF diperiksa secara lokal dengan `pypdf`; itu bukan pemanggilan
+  entry point produksi aplikasi dan bukan pembuktian hasil Android.
+- Tidak ada kode, data konversi, checkpoint, atau quota-tracking yang diubah.
+  Tidak ada perbaikan aplikasi dilakukan sebagai bagian validasi ini.
