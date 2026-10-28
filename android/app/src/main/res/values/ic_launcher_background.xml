@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Warna latar untuk adaptive icon.
 
-     Krem #F3F3E7 diambil dari warna artwork flat icon. Uji pada launcher
-     Samsung dengan themed icon aktif menunjukkan siluet gelap hampir
-     menyatu dengan latar #0D1117. Latar krem menjaga mark terlihat pada
-     mode themed maupun berwarna.
+     Krem #F3F3E7 diambil dari warna artwork flat icon. Ini menjadi latar
+     untuk adaptive icon berwarna. One UI dapat mengganti warna layer saat
+     themed icon aktif; hasil visualnya mengikuti palet perangkat.
 
      Latar ditulis sebagai color resource, bukan PNG per densitas:
      ia warna datar, jadi PNG hanya akan menambah ukuran tanpa
