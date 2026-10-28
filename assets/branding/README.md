@@ -37,7 +37,7 @@ Ikon launcher berwarna dibuat dari domark_symbol_master.png. Alpha mark terlihat
 
 Layer monochrome dibuat sebagai siluet putih dari channel alpha aset flat. Warna asli logo tidak dipakai untuk membentuk siluet. Launcher Android memberi warna siluet menurut aksen tema perangkat; hasilnya dapat berbeda antar perangkat dan bukan warna biru yang dipaksakan oleh DoMark.
 
-Latar adaptive icon memakai krem #F3F3E7 dari artwork. Pengujian di launcher Samsung dengan themed icon aktif menunjukkan siluet gelap hampir menyatu dengan latar #0D1117. Latar krem memberi pemisahan yang lebih jelas untuk ikon themed maupun foreground berwarna.
+Latar adaptive icon berwarna memakai krem #F3F3E7 dari artwork. Pada launcher Samsung dengan themed icon aktif, One UI mengendalikan pewarnaan monochrome; mengganti latar adaptive tidak mengubah render themed dan ikon tetap sangat redup pada wallpaper gelap. Batas ini dicatat untuk pengujian visual perangkat, sementara ikon berwarna memakai layer foreground berwarna.
 
 ## Palet warna terukur
 
