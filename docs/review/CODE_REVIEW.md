@@ -970,9 +970,9 @@ sepuluh dokumen yang dipilih berhasil dan lolos validasi.
   paket validasi pada perangkat; teks badan laporan dan data PDF tabel ada.
 - Validasi host untuk dua XLSX tidak tersedia karena `openpyxl` tidak terpasang
   di host. Kedua dokumen XLSX berhasil pada perangkat.
-- `flutter analyze` untuk berkas validator dan tes dicoba dua kali, sekali
-  dengan `--no-pub`; keduanya tidak mengeluarkan hasil dan proses dihentikan.
-  Analisis statis belum terverifikasi.
+- `flutter analyze` untuk berkas validator dan tes dicoba beberapa kali,
+  termasuk dengan `--no-pub` dan `--verbose`; perintah tidak mengeluarkan hasil
+  dan proses dihentikan. Analisis statis belum terverifikasi.
 - `git diff --check` bersih dan hook commit menjalankan 139 pemeriksaan encoding
   tanpa kegagalan. `gh pr checks 39` melaporkan tidak ada checks yang
   dikonfigurasi; ketiadaan checks bukan hasil lulus.
