@@ -1103,6 +1103,9 @@ Ia bukan bukti bahwa alur gabung sudah berjalan di perangkat.
 
 - Issue #35 dibuat untuk validasi perangkat setelah PR #34 dan pembaruan
   catatan terkait.
+- Draft PR #36 dibuat dari branch `test/editor-toolbar-device-validation`
+  untuk koreksi changelog dan pencatatan batas validasi. Issue #35 tetap
+  terbuka dan PR tidak menutup Issue tersebut.
 - `gh pr view 34` mengonfirmasi PR #34 berstatus merged dengan merge commit
   `db456102dde104b3b1aded254b7c8e20fa5d9ee1`.
 - `gh pr checks 34` melaporkan tidak ada checks pada branch tersebut. Ini bukan
