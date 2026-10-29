@@ -1,17 +1,17 @@
-PR: #61
+PR: #63
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #61
+PR #63
 
 ```md
-# Review Konsolidasi PR #61
+# Review Konsolidasi PR #63
 
-**Issue:** #60
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/61
-**Branch:** `docs/release-v103-changelog`
+**Issue:** #62
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/63
+**Branch:** `test/history-merge-acceptance`
 **Basis review:** `origin/main...HEAD`
-**Status:** Review internal selesai; siap ditinjau pemilik proyek.
+**Status:** Review internal selesai; PR masih draft.
 
 ## Ringkasan Eksekutif
 
@@ -24,40 +24,37 @@ PR #61
 
 **Risiko keseluruhan:** Rendah
 **Rekomendasi:** APPROVE
-**Cakupan:** Satu berkas dokumentasi ditinjau.
-**Celah tes:** Tidak berlaku untuk perubahan dokumentasi saja.
-**Dampak kode:** Tidak ada.
+**Cakupan:** Widget test Gabung File dan dua dokumen status validasi.
+**Dampak kode aplikasi:** Tidak ada perubahan implementasi karena acceptance berjalan sesuai perilaku yang sudah ada.
 
-## Perubahan
+## Perubahan yang ditinjau
 
-`CHANGELOG.md` sekarang memisahkan riwayat v1.0.1 dan v1.0.2 yang sudah diterbitkan. Bagian `Belum dirilis` mencantumkan PR #51, #53, #55, #57, dan #59 beserta batas validasi yang tercatat.
-
-| Berkas | Tambah | Hapus | Risiko | Dampak |
-|---|---:|---:|---|---|
-| `CHANGELOG.md` | 49 | 26 | Rendah | Dokumentasi release |
+- `test/history_merge_page_test.dart` memastikan urutan reorder, judul khusus yang dirapikan, dan pengaturan daftar isi diteruskan ke controller. Test juga memastikan nilai default judul serta daftar isi.
+- `docs/CHECKPOINT.md` mencatat bukti validasi Gabung File pada perangkat.
+- `docs/PROJECT_STATUS.md` menyelaraskan status fase dan backlog berdasarkan acceptance yang selesai.
 
 ## Temuan
 
-Tidak ditemukan ketidaksesuaian yang menghalangi. Riwayat v1.0.1 dan v1.0.2 diperiksa terhadap release notes yang sudah diterbitkan. Catatan lima PR terbaru diperiksa terhadap body PR, termasuk test, analisis, validasi perangkat, dan status checks.
+Tidak ditemukan temuan yang menghalangi. Test baru memeriksa argumen yang diterima controller melalui interaksi UI reorder, pengisian judul, dan toggle daftar isi. Perubahan dokumentasi mencatat dua jalur perangkat yang hasilnya diperiksa langsung.
 
-## Cakupan dan batas verifikasi
+## Validasi
 
-- PR #51 mencatat 73 test lulus, build debug berhasil, serta batas kontras themed icon Samsung.
-- PR #53 dan #55 adalah perubahan dokumentasi; test aplikasi tidak dijalankan.
-- PR #57 mencatat 7 widget test, analisis terfokus, build ARM64, dan validasi Preview di perangkat. Share sheet ditampilkan tanpa mengirim file ke aplikasi penerima.
-- PR #59 mencatat 2 widget test, analisis terfokus, build ARM64, dan validasi toolbar serta autosave di perangkat.
-- Tidak ada checks GitHub yang dilaporkan untuk kelima PR tersebut. Ketiadaan checks bukan hasil lulus.
-- Test aplikasi tidak dijalankan untuk PR #61 karena hanya mengubah dokumentasi.
+- `flutter test --no-pub test/history_merge_page_test.dart`: 2 test lulus.
+- `flutter analyze --no-pub lib/features/history/presentation/history_merge_page.dart lib/features/history/application/history_merge_controller.dart test/history_merge_page_test.dart`: tidak ada isu.
+- `dart format --output=none --set-exit-if-changed test/history_merge_page_test.dart`: tidak ada perubahan format.
+- `git diff --check`: bersih.
+- Build APK ARM64 berhasil. Pada SM-A075F Android 16, gabung dua dokumen tanpa gambar dengan daftar isi mati menghasilkan judul `Rangkuman Alpha Beta`, urutan Alfa lalu Beta, dan tanpa daftar isi.
+- Pada perangkat yang sama, gabung dua dokumen dengan gambar dan daftar isi aktif menghasilkan judul `Rangkuman Gambar`, urutan Alfa lalu Beta, entri daftar isi, serta referensi aset yang cocok dengan dua berkas gambar dalam ZIP.
+- Kedua hasil gabungan muncul sebagai entri baru di Riwayat. Pengujian memakai dokumen sintetis.
+- APK validasi terisolasi dan data sintetis di perangkat sudah dibersihkan; paket DoMark utama tetap terpasang.
+- Build menampilkan peringatan Android SDK non-pemblokir tentang versi XML yang didukung processor.
+- Pemeriksaan status GitHub ditinjau setelah PR dibuat; jika GitHub tidak menyediakan checks, ketiadaan tersebut bukan hasil lulus.
 
-## Dampak dan release
+## Dampak data dan risiko tersisa
 
-Tidak ada perubahan kode, database, penyimpanan, konfigurasi, versi aplikasi, atau artefak distribusi. Tidak ada tag atau GitHub Release yang dibuat dalam PR ini.
+Tidak ada migrasi database, perubahan database lokal, penyimpanan pengguna, kuota, Billing, versi aplikasi, atau deployment manual. Perubahan kode hanya menambah widget test. Validasi manual menggunakan satu model perangkat Android; perangkat lain belum diuji pada PR ini.
 
 ## Kesimpulan
 
-Perubahan changelog sesuai dengan catatan release dan bukti PR yang ditinjau. Tidak ada temuan pemblokir; keputusan merge tetap menunggu pemilik proyek.
-
-## Metodologi
-
-Review terarah untuk satu berkas dokumentasi. Seluruh diff dibandingkan dengan `origin/main`, catatan release v1.0.0 sampai v1.0.2 dan body PR #51, #53, #55, #57, serta #59 diperiksa. Keyakinan tinggi pada konsistensi ringkasan dan cakupan validasi yang ditulis.
+Acceptance Gabung File untuk pengurutan, judul khusus, daftar isi, hasil Riwayat, dan aset gambar didukung oleh widget test, build, dan dua skenario perangkat nyata. Tidak ada temuan pemblokir. PR tetap draft sampai status checks GitHub ditinjau dan PR ditandai siap sesuai alur proyek.
 ```
