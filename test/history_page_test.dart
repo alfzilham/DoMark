@@ -95,13 +95,16 @@ void main() {
   /// `pumpAndSettle` tidak bisa dipakai: skeleton shimmer memakai
   /// `AnimationController.repeat()` tanpa akhir, jadi `pumpAndSettle`
   /// tidak akan pernah selesai selama skeleton terlihat.
-  Future<void> pumpHistory(WidgetTester tester) async {
+  Future<void> pumpHistory(
+    WidgetTester tester, {
+    bool premium = false,
+  }) async {
     useTallTestSurface(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
-          premiumAccessProvider.overrideWith((ref) => false),
+          premiumAccessProvider.overrideWith((ref) => premium),
         ],
         child: const MaterialApp(home: Scaffold(body: HistoryPage())),
       ),
@@ -314,6 +317,23 @@ void main() {
         find.textContaining('Preview mode tersedia di paket premium'),
         findsOneWidget,
       );
+
+      await unmountApp(tester);
+    });
+
+    testWidgets('Premium aktif: catatan paywall tidak tampil', (tester) async {
+      await seed('Premium.docx', output: '/data/premium.md');
+      await pumpHistory(tester, premium: true);
+
+      await tester.tap(find.text('Premium.docx'));
+      await pumpUntilFound(tester, find.byType(HistoryDetailPage));
+
+      expect(
+        find.textContaining('Preview mode tersedia di paket premium'),
+        findsNothing,
+      );
+      expect(find.text('Buka Preview Premium'), findsOneWidget);
+      expect(find.text('Edit Markdown Premium'), findsOneWidget);
 
       await unmountApp(tester);
     });
