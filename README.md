@@ -18,7 +18,7 @@ dari HP, secara offline.
 | ---- | --- | --- |
 | 0-3 | Validasi teknis, fondasi, engine konversi, onboarding dan navigasi | ✅ Selesai |
 | 4 | Home, Convert, Riwayat, error handling dan notifikasi lokal | ✅ Implementasi selesai; resume XLSX memang tidak didukung |
-| 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Implementasi tersedia; beberapa acceptance dan validasi akhir masih terbuka |
+| 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Alur utama dan gerbang batas 50 MiB sudah diuji; konversi dokumen 50 MiB penuh belum diuji |
 | 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Sebagian validasi otomatis dan 10 dokumen sudah selesai; finalisasi masih terbuka |
 
 Google Play Billing ditunda sampai Play Console dan biaya pendaftarannya
