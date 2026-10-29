@@ -1,0 +1,97 @@
+# Status Proyek dan Daftar Pekerjaan DoMark
+
+**Diperiksa:** 29 Oktober 2026  
+**Basis kode:** `origin/main` pada `7500f8cc91a9ad72955bb1fe123dd467b0b21dbe`  
+**Issue pembaruan status:** #54
+
+Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
+disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
+historis tetap dipertahankan di `IMPLEMENTATION_PLAN.md` dan `CHECKPOINT.md`;
+checkbox lama di sana bisa mendahului implementasi yang lebih baru dan tidak
+digunakan sebagai status terkini tanpa pemeriksaan ulang.
+
+## Status per fase
+
+| Fase | Status terkini | Bukti dan batas |
+| --- | --- | --- |
+| 0. Validasi teknis | Selesai | Chaquopy, Flutter, dan empat format konversi berjalan di perangkat. Rangkuman historis ada di implementation plan. |
+| 1. Fondasi | Selesai | Tema, Drift/SQLCipher, dan komponen dasar tersedia. Migrasi kunci database ke Android Keystore masih menjadi pekerjaan keamanan tersendiri. |
+| 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
+| 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
+| 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
+| 5. Premium | Implementasi tersedia; penerimaan akhir sebagian masih terbuka | Preview, Editor, Gabung File, multi-file, dan grant Premium sementara tersedia. Billing dan entitlement pembelian ditunda. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Pengujian aksesibilitas otomatis dan uji 10 dokumen telah dilakukan. Pemeriksaan perangkat dan kesiapan artefak rilis belum lengkap. |
+
+## Backlog aktif selain Google Play Billing
+
+### Fase 5: validasi fitur Premium
+
+- Verifikasi alur Gabung File dengan drag-reorder dan judul custom sesuai
+  acceptance criteria. Implementasi dan merge dua dokumen beserta aset gambar
+  sudah dibuktikan pada perangkat; bukti yang tercatat belum menutup pengujian
+  reorder dan judul custom.
+- Uji batas ukuran file Premium 50 MB. Catatan perangkat menyebut pengujian ini
+  belum dilakukan.
+- Verifikasi manual Preview di perangkat dan Android share sheet. Widget test
+  Preview mencakup render/raw, loading, empty, retry, copy, dan kondisi share
+  tanpa aplikasi penerima; pengujian manual Preview/share belum tercatat.
+- Konfirmasi validasi perangkat toolbar Editor setelah perbaikan delimiter
+  berurutan. Tes regresi otomatis tersedia; catatan perangkat terakhir yang
+  tersedia mendahului perbaikan toolbar.
+- Pertahankan grant Premium sementara selama pengujian. Kode
+  `premiumAccessProvider` saat ini mengembalikan `true`. Penggantian grant
+  dengan entitlement pembelian hanya dilakukan ketika Billing siap.
+
+### Fase 6: QA dan kesiapan rilis
+
+- Ulangi audit aksesibilitas pada perangkat setelah APK validasi dapat melewati
+  startup. Audit widget pohon semantik dan kontras telah lulus 57 tes, tetapi
+  validasi perangkat pada catatan audit belum selesai.
+- Jalankan regresi end-to-end pada alur utama dan seluruh error state setelah
+  fitur Fase 5 stabil. Tes otomatis mencakup sebagian kontrak error dan
+  notifikasi; satu matriks akhir lintas alur belum tercatat.
+- Jalankan `flutter analyze` penuh dan selesaikan diagnostic yang masih
+  relevan. Catatan analisis 28 Oktober menyebut tujuh diagnostic, tetapi status
+  setelah PR #45 belum diverifikasi ulang.
+- Bangun artefak produksi sesuai ABI yang ditetapkan arsitektur, ukur ukuran
+  hasil final, dan verifikasi APK yang akan dirilis. Ukuran release final belum
+  tercatat.
+- Migrasikan perlindungan kunci SQLCipher ke Android Keystore dengan menjaga
+  agar database pengguna yang sudah ada tetap bisa dibuka. Kode masih memiliki
+  TODO untuk pekerjaan ini. Jangan mengganti atau membuang kunci lama tanpa
+  jalur migrasi dan persetujuan yang sesuai.
+
+### Tercapai untuk acceptance Fase 6
+
+- Sepuluh dokumen uji publik berhasil dikonversi dan lolos validasi pada
+  perangkat setelah perbaikan PDF; bukti rinci ada di checkpoint bagian 25.
+  Cakupan itu bukan bukti bahwa semua variasi dokumen valid, dan PDF hasil scan
+  tetap di luar cakupan karena DoMark tidak memakai OCR.
+- Pemeriksaan tap target dan pasangan kontras otomatis lulus 57 tes pada
+  cakupan audit yang dicatat di checkpoint bagian 26. Pemeriksaan manual di
+  perangkat masih terpisah dan tetap terbuka.
+
+## Ditunda atau di luar MVP
+
+- **Google Play Billing dan entitlement pembelian:** ditunda sampai pemilik
+  proyek memiliki akses Play Console dan siap melanjutkan biaya pendaftaran.
+- **Sinkronisasi anti-cheat ke time-server/NTP:** ditunda ke v2 sesuai SPEC.
+- **Resume XLSX:** sengaja tidak diimplementasikan sesuai keputusan arsitektur.
+- **Migrasi picker ke `registerForActivityResult`:** pekerjaan nonprioritas yang
+  tidak menghalangi MVP selama API saat ini berfungsi.
+- OCR, AI/ML, server, dan layanan cloud tetap di luar arsitektur produk.
+
+## Release cadence
+
+Release terbaru yang terdeteksi adalah `v1.0.2` pada 28 Oktober 2026.
+PR #51 dan #53 merged setelah release tersebut, sehingga hitungan saat
+berangkat dari basis dokumen ini adalah **2 dari 5 PR merged** untuk release
+berikutnya. PR terbuka atau ditutup tanpa merge tidak dihitung.
+
+## Dokumen status
+
+- `README.md`: ringkasan singkat status fase dan tautan ke backlog ini.
+- `IMPLEMENTATION_PLAN.md`: rencana teknis terperinci dan bukti historis.
+- `CHECKPOINT.md`: catatan serah terima berisi bukti per sesi.
+- Dokumen ini: status terkini dan daftar pekerjaan aktif, diperbarui setelah
+  perubahan milestone disetujui dan diverifikasi.
