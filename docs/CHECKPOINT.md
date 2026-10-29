@@ -1861,3 +1861,47 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
 Matriks belum mencakup setiap error state pada perangkat. Kondisi penyimpanan
 penuh, database rusak, dan penghentian proses paksa tidak dipicu pada perangkat.
 Pengujian berikutnya dibatasi pada cabang aman dan bukti tes otomatis.
+
+## 40. VALIDASI ARTEFAK ANDROID DEVELOPMENT DAN PRODUCTION - 29 OKTOBER 2026
+
+### TERVERIFIKASI DI SESI INI
+
+Konfigurasi ABI diverifikasi terhadap `docs/ARCHITECTURE.md` bagian 7:
+flavor development memuat `armeabi-v7a`, `arm64-v8a`, dan `x86_64`, sedangkan
+flavor production hanya memuat `arm64-v8a` dan `x86_64`.
+
+Perintah build yang berhasil:
+
+```text
+flutter clean
+flutter build apk --release --flavor production --target-platform android-arm64,android-x64
+flutter build apk --release --flavor development --target-platform android-arm,android-arm64,android-x64
+```
+
+Hasil pemeriksaan artifact pada sesi ini:
+
+| Artifact lokal | Ukuran | SHA-256 | ABI di dalam APK |
+| --- | ---: | --- | --- |
+| `app-production-release.apk` | 96.100.806 byte | `6425D9D5769128043F2209B25F2F444C3D8615679B852AA50AADF9382F65B796` | `arm64-v8a`, `x86_64` |
+| `app-development-release.apk` | 128.056.644 byte | `7F4C288455E8355FB9043E9E6A38C13E923C29856125BA438D68F4C7531D5568` | `armeabi-v7a`, `arm64-v8a`, `x86_64` |
+
+`aapt dump badging` melaporkan package `com.domark.domark`, `versionCode`
+`1`, dan `versionName` `1.0.0`. `apksigner verify --verbose --print-certs`
+memverifikasi tanda tangan APK production dengan skema v2. Sertifikatnya
+adalah sertifikat debug Android (`C=US, O=Android, CN=Android Debug`), bukan
+sertifikat rilis milik pemilik proyek. Artifact hanya menjadi bukti build
+lokal; APK tidak dicommit, tidak diunggah, dan tidak dipasang di atas aplikasi
+utama. Pengujian install/update produksi dan verifikasi launcher di perangkat
+belum dilakukan karena signing key rilis belum tersedia dan ID package sama
+dengan aplikasi utama.
+
+`graphify update .` selesai: graph berisi 3.905 node, 5.619 edge, dan 271
+community. Satu file manifest temporer terbaca kosong dan tidak masuk graph.
+
+### BATAS VALIDASI
+
+- Build release berhasil, tetapi sertifikat debug tidak dapat dipakai untuk
+  distribusi atau update aplikasi produksi.
+- Ukuran adalah ukuran APK lokal per flavor, bukan ukuran unduhan Play Store
+  atau ukuran instalasi perangkat.
+- Nomor versi belum dinaikkan dan tidak boleh dianggap siap rilis.
