@@ -1819,3 +1819,45 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
   dua item tidak diulang.
 - Uji perangkat ini hanya memakai fixture DOCX sintetis dan package debug
   terisolasi.
+
+## 39. UJI ERROR KONVERSI PADA PERANGKAT - 29 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Issue #78 dan worktree `test/phase6-error-state` dibuat dari
+  `origin/main` pada commit `3e69cd88b6cdd28d828ead311e58e5bd63f2ae4e`.
+- Package validasi terisolasi yang sudah terpasang digunakan. Package utama
+  `com.domark.domark` tidak diubah.
+- File sintetis berukuran 64 byte bernama
+  `DoMark-Error-Malformed.docx` dipilih dari folder Download khusus uji.
+  File bukan arsip ZIP/DOCX yang valid. Pemilih file menampilkan dokumen
+  pribadi di daftar Recent, tetapi tidak ada yang dibuka atau dipilih.
+- Konversi menampilkan halaman `Konversi gagal` dengan pesan
+  `File tidak dapat dibaca - mungkin rusak atau bukan format yang valid.`
+  Tombol `Convert lagi` tersedia. Logcat pada jendela pemeriksaan tidak
+  menunjukkan `FATAL EXCEPTION` atau crash aplikasi.
+- File sintetis dihapus dari perangkat dan direktori temporary komputer
+  setelah pengujian.
+
+### Matriks bukti
+
+| Kondisi | Bukti | Hasil |
+| --- | --- | --- |
+| DOCX rusak/tidak valid | Uji UI pada Samsung SM-A075F, Android 16/API 36, package validasi terisolasi | Pesan spesifik tampil, tombol ulang tersedia, tidak crash |
+| Kontrak kode error Python/Dart, Preview, dan share | `flutter test --no-pub test/features/convert/error_contract_test.dart test/preview_page_test.dart test/share_contract_test.dart` | 25 tes lulus |
+| Preview gagal memuat output | `test/preview_page_test.dart` dalam perintah di atas | Termasuk dalam 25 tes lulus |
+| Tidak ada penerima share | `test/share_contract_test.dart` dalam perintah di atas | Termasuk dalam 25 tes lulus |
+| Penyimpanan penuh atau database rusak | Tidak disimulasikan | Berisiko merusak data/perangkat; bukti runtime belum tersedia |
+
+### Validasi otomatis tambahan
+
+- `flutter test --no-pub test/features/convert/conversion_controller_test.dart
+  test/convert_flow_test.dart test/history_merge_page_test.dart`: 45 tes lulus.
+- Tes terkait alur kuota, status Convert, kontrol Merge, dan percakapan error
+  dijalankan pada fake/mocked platform yang disediakan suite, bukan perangkat.
+
+### Batas
+
+Matriks belum mencakup setiap error state pada perangkat. Kondisi penyimpanan
+penuh, database rusak, dan penghentian proses paksa tidak dipicu pada perangkat.
+Pengujian berikutnya dibatasi pada cabang aman dan bukti tes otomatis.
