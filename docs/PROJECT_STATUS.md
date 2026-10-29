@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` pada `4e8ec803a5f3635f4c0c17cea7d39cfc4b6b316d`
-**Issue pembaruan status:** #58
+**Basis kode:** `origin/main` pada `60d1e0a7755891d43500f0160afcf7a3ae05f440`
+**Issue validasi fitur:** #62
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -19,17 +19,13 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
-| 5. Premium | Implementasi tersedia; validasi perangkat Preview dan Editor selesai; penerimaan lain sebagian masih terbuka | Preview dan Editor sudah diuji di perangkat. Validasi Gabung File serta batas ukuran 50 MB masih terbuka. Billing dan entitlement pembelian ditunda. |
+| 5. Premium | Implementasi tersedia; acceptance Preview, Editor, dan Gabung File sudah diuji di perangkat; batas lain masih terbuka | Validasi Gabung File selesai pada perangkat dengan judul custom, drag-reorder, TOC aktif/nonaktif, serta hasil dengan dan tanpa aset. Batas ukuran 50 MB masih terbuka. Billing dan entitlement pembelian ditunda. |
 | 6. Hardening dan kesiapan rilis | Sedang berjalan | Pengujian aksesibilitas otomatis dan uji 10 dokumen telah dilakukan. Pemeriksaan perangkat dan kesiapan artefak rilis belum lengkap. |
 
 ## Backlog aktif selain Google Play Billing
 
 ### Fase 5: validasi fitur Premium
 
-- Verifikasi alur Gabung File dengan drag-reorder dan judul custom sesuai
-  acceptance criteria. Implementasi dan merge dua dokumen beserta aset gambar
-  sudah dibuktikan pada perangkat; bukti yang tercatat belum menutup pengujian
-  reorder dan judul custom.
 - Uji batas ukuran file Premium 50 MB. Catatan perangkat menyebut pengujian ini
   belum dilakukan.
 - Pertahankan grant Premium sementara selama pengujian. Kode
@@ -68,6 +64,10 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
   dan Tautan menghasilkan Markdown yang sesuai, autosave bertahan setelah
   Editor dibuka ulang, dan toolbar tetap tersedia setelah isi dikosongkan.
   Bukti rinci ada di checkpoint bagian 31.
+- Gabung File diuji pada Samsung SM-A075F (Android 16, API 36) dengan APK debug
+  terisolasi dan empat DOCX sintetis. Drag-reorder, judul custom, TOC aktif dan
+  nonaktif, entri Riwayat, urutan isi, dan dua aset gambar dengan nama unik
+  diverifikasi. Bukti rinci ada di checkpoint bagian 32.
 
 ### Tercapai untuk acceptance Fase 6
 
@@ -91,10 +91,9 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 
 ## Release cadence
 
-Release terbaru yang terdeteksi adalah `v1.0.2` pada 28 Oktober 2026.
-PR #51 dan #53 merged setelah release tersebut, sehingga hitungan saat
-berangkat dari basis dokumen ini adalah **2 dari 5 PR merged** untuk release
-berikutnya. PR terbuka atau ditutup tanpa merge tidak dihitung.
+Release terbaru yang terdeteksi adalah `v1.0.3` pada 29 Oktober 2026.
+Hitungan PR merged untuk release berikutnya dimulai kembali dari **0 dari 5**.
+PR terbuka atau ditutup tanpa merge tidak dihitung.
 
 ## Dokumen status
 
