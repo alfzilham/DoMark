@@ -20,6 +20,7 @@ import 'package:domark/core/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/convert/application/convert_flow_controller.dart';
 import 'package:domark/features/convert/application/quota_guard.dart';
+import 'package:domark/features/subscription/application/premium_access_provider.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,10 +99,11 @@ void main() {
     await db.close();
   });
 
-  ProviderContainer makeContainer() {
+  ProviderContainer makeContainer({bool premium = true}) {
     final c = ProviderContainer(
       overrides: [
         databaseProvider.overrideWith((ref) async => db),
+        premiumAccessProvider.overrideWith((ref) => premium),
         // Kuota dibatasi 2 file/hari; untuk tes ini jam device apa adanya,
         // jadi tidak perlu TrustedClock palsu kecuali tes rollback.
         quotaGuardProvider.overrideWith(
@@ -118,6 +120,13 @@ void main() {
     return (await db.usageForUtcDate(now)).usageCount;
   }
 
+  test('akses Premium sementara tetap terbuka secara default', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(container.read(premiumAccessProvider), isTrue);
+  });
+
   group('Kuota ditolak tidak boleh terlihat sedang mengonversi', () {
     // Dikunci karena dua alasan:
     //
@@ -131,7 +140,7 @@ void main() {
     //     ke `confirming` supaya tombol jadi "Convert" yang grey dengan
     //     alasannya.
     test('kuota habis mengembalikan stage ke confirming', () async {
-      final c = makeContainer();
+      final c = makeContainer(premium: false);
 
       // Habiskan kuota hari ini lewat API yang SAMA dengan yang dipakai
       // user. Kalau diisi langsung ke tabel, tesnya tidak menguji
@@ -378,12 +387,54 @@ void main() {
           'copiedBytes': 11 * 1024 * 1024,
         };
       });
-      final c = makeContainer();
+      final c = makeContainer(premium: false);
       await c.read(convertFlowProvider.notifier).pick();
 
       final s = c.read(convertFlowProvider);
       expect(s.canConvert, isFalse);
       expect(s.quota!.reason, 'file_too_large');
+      expect(await usageToday(), 0);
+    });
+
+    test('file tepat 50 MiB lolos dengan grant Premium sementara', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(importChannel, (call) async {
+        return <String, Object?>{
+          'uri': 'content://sim/premium-limit',
+          'displayName': 'dokumen-premium.docx',
+          'path': '/data/x/dokumen-premium.docx',
+          'format': 'docx',
+          'copiedBytes': 50 * 1024 * 1024,
+        };
+      });
+      final c = makeContainer();
+      expect(c.read(premiumAccessProvider), isTrue);
+      await c.read(convertFlowProvider.notifier).pick();
+
+      final s = c.read(convertFlowProvider);
+      expect(s.canConvert, isTrue);
+      expect(s.quota!.allowed, isTrue);
+    });
+
+    test('file 50 MiB + 1 byte ditolak sebelum konversi Premium', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(importChannel, (call) async {
+        return <String, Object?>{
+          'uri': 'content://sim/premium-limit-plus-one',
+          'displayName': 'dokumen-premium-besar.docx',
+          'path': '/data/x/dokumen-premium-besar.docx',
+          'format': 'docx',
+          'copiedBytes': 50 * 1024 * 1024 + 1,
+        };
+      });
+      final c = makeContainer();
+      expect(c.read(premiumAccessProvider), isTrue);
+      await c.read(convertFlowProvider.notifier).pick();
+
+      final s = c.read(convertFlowProvider);
+      expect(s.canConvert, isFalse);
+      expect(s.quota!.reason, 'premium_file_too_large');
+      expect(s.quota!.message, contains('50 MB'));
       expect(await usageToday(), 0);
     });
   });
@@ -471,7 +522,7 @@ void main() {
       await db.incrementUsage(DateTime.now().toUtc());
       await db.incrementUsage(DateTime.now().toUtc());
 
-      final c = makeContainer();
+      final c = makeContainer(premium: false);
       final flow = c.read(convertFlowProvider.notifier);
       await flow.pick();
 
