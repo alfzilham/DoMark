@@ -1744,3 +1744,30 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
   produksi belum dikerjakan.
 - Tidak ada perubahan database, checkpoint, kuota, dependency, versi aplikasi,
   atau entitlement pembelian.
+
+## 37. STATUS PASCA-RELEASE v1.0.4 DAN BACKLOG FASE 6 - 29 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- PR #73 berstatus merged. Merge commit `3e69cd88b6cdd28d828ead311e58e5bd63f2ae4e`
+  ada di `origin/main` setelah fetch.
+- GitHub Release `v1.0.4` terbit pada 29 Oktober 2026 tanpa APK. Annotated tag
+  `v1.0.4` menunjuk ke merge commit PR #73. Tidak ada perubahan versi aplikasi.
+- Enam PR (#63, #65, #67, #69, #71, dan #73) terverifikasi merged setelah
+  release `v1.0.3`; semuanya tercatat pada catatan release `v1.0.4`.
+- Daftar GitHub checks tidak melaporkan checks untuk enam PR tersebut.
+- Status kode Premium masih sementara terbuka: `premiumAccessProvider`
+  mengembalikan `true`. Integrasi Billing tetap ditunda.
+- Jalur migrasi kunci SQLCipher ke Android Keystore masih TODO dan belum
+  dikerjakan. Uji TalkBack, pembesaran teks sistem, matriks error state manual,
+  serta verifikasi artefak produksi juga masih terbuka menurut bukti sesi
+  perangkat dan catatan PR #67/#71.
+
+### Validasi dan batas sesi ini
+
+- Metadata release, target tag, status merged PR, dan ringkasan validasi PR
+  diperiksa melalui GitHub dan Git pada 29 Oktober 2026.
+- Tidak ada tes aplikasi atau validasi perangkat yang dijalankan pada sesi
+  dokumentasi ini.
+- Temuan aksesibilitas dan batas pengujian perangkat tetap mengacu pada bukti
+  sesi sebelumnya di bagian 34 dan 36; tidak diklaim sebagai pengujian ulang.
