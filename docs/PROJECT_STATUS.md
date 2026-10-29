@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #65 (`d09980f`)
-**Issue validasi fitur:** #66
+**Basis kode:** `origin/main` setelah PR #67 (`a4de3c6`)
+**Issue validasi fitur:** #68
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Audit visual awal perangkat dan 44 tes tap-target/kontras tercatat. Pengujian TalkBack, analisis statis penuh, regresi lintas alur, migrasi kunci database, dan artefak produksi masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Audit visual awal perangkat, analisis statis penuh yang bersih, dan 20 tes terkait tercatat. Pengujian TalkBack, regresi lintas alur, migrasi kunci database, dan artefak produksi masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -43,9 +43,6 @@ siap.
 - Jalankan regresi end-to-end pada alur utama dan seluruh error state setelah
   fitur Fase 5 stabil. Tes otomatis mencakup sebagian kontrak error dan
   notifikasi; satu matriks akhir lintas alur belum tercatat.
-- Jalankan `flutter analyze` penuh dan selesaikan diagnostic yang masih
-  relevan. Catatan analisis 28 Oktober menyebut tujuh diagnostic, tetapi status
-  setelah PR #45 belum diverifikasi ulang.
 - Bangun artefak produksi sesuai ABI yang ditetapkan arsitektur, ukur ukuran
   hasil final, dan verifikasi APK yang akan dirilis. Ukuran release final belum
   tercatat.
@@ -92,6 +89,9 @@ siap.
   profil, pilihan tema, pengulangan onboarding, status notifikasi, dan daftar
   gulir. TalkBack serta skala teks sistem belum diuji; rincian dan batas sesi
   ini dicatat di checkpoint bagian 34.
+- `flutter analyze --no-pub` penuh tidak menemukan isu setelah enam warning
+  yang valid diperbaiki. Tiga tes suite terkait lulus, total 20 tes; rincian
+  perubahan dan command ada di checkpoint bagian 35.
 
 ## Ditunda atau di luar MVP
 
@@ -106,8 +106,8 @@ siap.
 ## Release cadence
 
 Release terbaru yang terdeteksi adalah `v1.0.3` pada 29 Oktober 2026.
-Hitungan PR merged untuk release berikutnya dimulai kembali dari **0 dari 5**.
-PR terbuka atau ditutup tanpa merge tidak dihitung.
+PR #63, #65, dan #67 telah merged setelah release tersebut, jadi hitungan
+berikutnya **3 dari 5**. PR terbuka atau ditutup tanpa merge tidak dihitung.
 
 ## Dokumen status
 

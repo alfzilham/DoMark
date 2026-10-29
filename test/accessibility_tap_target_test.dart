@@ -8,7 +8,6 @@ import 'package:domark/features/onboarding/domain/onboarding_validation.dart';
 import 'package:domark/features/onboarding/presentation/app_tour_page.dart';
 import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
 import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
-import 'package:domark/features/history/presentation/history_page.dart';
 import 'package:domark/features/subscription/presentation/subscription_page.dart';
 import 'package:domark/shared/widgets/app_empty_state.dart';
 import 'package:flutter/material.dart';

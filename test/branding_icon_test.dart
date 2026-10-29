@@ -246,7 +246,7 @@ void main() {
     });
 
     test('legacy punya alpha dan benar-benar transparan', () {
-      for (final (String dens, int px) in kLegacy) {
+      for (final (String dens, _) in kLegacy) {
         final Png png = bacaPng(_res('mipmap-$dens/ic_launcher.png'));
         expect(
           png.punyaChannelAlpha,
@@ -295,7 +295,7 @@ void main() {
     });
 
     test('foreground punya alpha dan benar-benar transparan', () {
-      for (final (String dens, int px) in kGrid108) {
+      for (final (String dens, _) in kGrid108) {
         final Png png =
             bacaPng(_res('mipmap-$dens/ic_launcher_foreground.png'));
         expect(png.punyaChannelAlpha, isTrue,
@@ -321,7 +321,7 @@ void main() {
     });
 
     test('monochrome punya alpha dan benar-benar transparan', () {
-      for (final (String dens, int px) in kGrid108) {
+      for (final (String dens, _) in kGrid108) {
         final Png png =
             bacaPng(_res('mipmap-$dens/ic_launcher_monochrome.png'));
         expect(png.punyaChannelAlpha, isTrue,
@@ -336,7 +336,7 @@ void main() {
     test('monochrome benar-benar monolayer, bukan logo berwarna', () {
       // Kalau silhouette tidak sengaja membawa warna, themed icon akan
       // menampilkan warna yang mengabaikan warna tema.
-      for (final (String dens, int px) in kGrid108) {
+      for (final (String dens, _) in kGrid108) {
         final Uint8List d =
             File(_res('mipmap-$dens/ic_launcher_monochrome.png'))
                 .readAsBytesSync();
