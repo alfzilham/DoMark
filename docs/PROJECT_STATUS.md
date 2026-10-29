@@ -1,7 +1,7 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #69 (`da2c948`)
+**Basis kode:** `origin/main` setelah PR #71 (`f2acbde`)
 **Issue validasi fitur:** #70
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
@@ -112,8 +112,10 @@ siap.
 ## Release cadence
 
 Release terbaru yang terdeteksi adalah `v1.0.3` pada 29 Oktober 2026.
-PR #63, #65, #67, dan #69 telah merged setelah release tersebut, jadi hitungan
-berikutnya **4 dari 5**. PR terbuka atau ditutup tanpa merge tidak dihitung.
+PR #63, #65, #67, #69, dan #71 telah merged setelah release tersebut, jadi
+ambang release berikutnya **5 dari 5** telah tercapai. Changelog sedang
+diselaraskan sebelum release disiapkan. PR terbuka atau ditutup tanpa merge
+tidak dihitung.
 
 ## Dokumen status
 
