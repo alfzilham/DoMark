@@ -1783,9 +1783,9 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
 - Pengguna mengonfirmasi pengumuman TalkBack terdengar. Service TalkBack
   berjalan dan touch exploration aktif selama pemeriksaan.
 - Pengaturan skala font Android diubah sementara dari 1,0 menjadi 1,3. Home,
-  Riwayat, Settings, layar konfirmasi konversi, hasil konversi, Preview, dan
-  Editor dapat dibuka. Konten panjang Preview dan Editor berada di area yang
-  dapat digulir.
+  Riwayat, Settings, konfirmasi dan hasil konversi, Preview, Editor, serta
+  layar pemilihan Gabung File dari Riwayat dapat dibuka. Konten
+  panjang Preview dan Editor berada di area yang dapat digulir.
 - Pemeriksaan pohon UI menemukan label ganda pada tab navigasi dan badge
   Premium. Semantik tab kini mengekspos satu label beserta aksi tap; badge
   Premium mengekspos satu label. Pohon UI perangkat sesudah perubahan
@@ -1795,7 +1795,9 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
   mengekspos status keberhasilan, metadata ringkas, dan aksi simpan/bagikan.
   Preview mengekspos tombol Preview, Markdown, salin, bagikan, dan Edit
   Markdown. Editor mengekspos bidang Markdown serta tombol Bold, Italic,
-  Heading, Tabel, dan Tautan.
+  Heading, Tabel, dan Tautan. Layar Gabung File mengekspos instruksi pemilihan,
+  jumlah item terpilih, tombol batal, dan tombol Lanjutkan. Hanya satu fixture
+  tersedia sehingga penggabungan dua item tidak diulang.
 - Skala font dikembalikan ke 1,0, TalkBack dan accessibility service
   dikembalikan ke keadaan awal nonaktif, dan fixture disingkirkan dari
   perangkat. Aplikasi utama tidak disentuh.
@@ -1813,6 +1815,7 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
 - Pengumuman TalkBack didengar dan dikonfirmasi pengguna, tetapi pelafalan
   setiap kontrol tidak direkam satu per satu. Audit visual pada skala besar
   mencakup layar yang dicantumkan di atas, bukan setiap dialog atau semua
-  ukuran layar Android.
+  ukuran layar Android. Layar Gabung File diperiksa pada pohon UI; alur merge
+  dua item tidak diulang.
 - Uji perangkat ini hanya memakai fixture DOCX sintetis dan package debug
   terisolasi.
