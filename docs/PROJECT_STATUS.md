@@ -19,7 +19,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
-| 5. Premium | Implementasi tersedia; penerimaan akhir sebagian masih terbuka | Preview, Editor, Gabung File, multi-file, dan grant Premium sementara tersedia. Billing dan entitlement pembelian ditunda. |
+| 5. Premium | Implementasi tersedia; validasi perangkat Preview selesai; penerimaan lain sebagian masih terbuka | Preview, Editor, Gabung File, multi-file, dan grant Premium sementara tersedia. Billing dan entitlement pembelian ditunda. |
 | 6. Hardening dan kesiapan rilis | Sedang berjalan | Pengujian aksesibilitas otomatis dan uji 10 dokumen telah dilakukan. Pemeriksaan perangkat dan kesiapan artefak rilis belum lengkap. |
 
 ## Backlog aktif selain Google Play Billing
@@ -32,9 +32,6 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
   reorder dan judul custom.
 - Uji batas ukuran file Premium 50 MB. Catatan perangkat menyebut pengujian ini
   belum dilakukan.
-- Verifikasi manual Preview di perangkat dan Android share sheet. Widget test
-  Preview mencakup render/raw, loading, empty, retry, copy, dan kondisi share
-  tanpa aplikasi penerima; pengujian manual Preview/share belum tercatat.
 - Konfirmasi validasi perangkat toolbar Editor setelah perbaikan delimiter
   berurutan. Tes regresi otomatis tersedia; catatan perangkat terakhir yang
   tersedia mendahului perbaikan toolbar.
@@ -60,6 +57,15 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
   agar database pengguna yang sudah ada tetap bisa dibuka. Kode masih memiliki
   TODO untuk pekerjaan ini. Jangan mengganti atau membuang kunci lama tanpa
   jalur migrasi dan persetujuan yang sesuai.
+
+### Tercapai untuk acceptance Fase 5
+
+- Preview diuji pada Samsung SM-A075F (Android 16, API 36) dengan APK debug
+  terisolasi dan dokumen sintetis. Akses dari hasil Convert dan Riwayat,
+  render teks/tabel/gambar, mode Markdown mentah, buka-kembali dari Editor,
+  salin, serta Android share sheet diverifikasi. Share sheet menampilkan file
+  hasil dan ditutup tanpa memilih penerima. Bukti rinci ada di checkpoint
+  bagian 30.
 
 ### Tercapai untuk acceptance Fase 6
 

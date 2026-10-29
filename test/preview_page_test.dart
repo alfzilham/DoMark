@@ -63,6 +63,46 @@ void main() {
     expect(find.text('Judul Sampel'), findsNothing);
   });
 
+  testWidgets(
+    'merender gambar Obsidian dari aset hasil dan mempertahankan raw',
+    (tester) async {
+      final imageBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+      );
+      final requestedAssets = <String>[];
+      mockMarkdown((call) {
+        if (call.method == 'readResultMarkdown') {
+          return jsonEncode({
+            'ok': true,
+            'markdown': '# Dokumen Uji\n\n![[doc-image-1.png]]',
+            'assets': ['doc-image-1.png'],
+          });
+        }
+        if (call.method == 'readResultAsset') {
+          requestedAssets.add((call.arguments as Map)['assetName'] as String);
+          return {'bytes': Uint8List.fromList(imageBytes), 'errorCode': ''};
+        }
+        fail('Method tidak dikenal: ${call.method}');
+      });
+
+      await tester.pumpWidget(buildPreview());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(requestedAssets, ['doc-image-1.png']);
+      expect(find.text('![[doc-image-1.png]]'), findsNothing);
+
+      await tester.tap(find.text('Markdown'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        '# Dokumen Uji\n\n![[doc-image-1.png]]',
+      );
+      expect(find.byType(Image), findsNothing);
+    },
+  );
+
   testWidgets('menampilkan indikator saat isi Markdown masih dimuat', (
     tester,
   ) async {

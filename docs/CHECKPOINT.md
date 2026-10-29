@@ -1400,3 +1400,41 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   halaman Preview atau Android share sheet pada perangkat.
 - Issue #46 terhubung ke PR draft #47. `gh pr checks 47` tidak melaporkan
   checks yang dikonfigurasi; ketiadaan checks bukan hasil lulus.
+
+## 30. PREVIEW GAMBAR DAN VALIDASI PERANGKAT - 29 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- `docs/SPEC.md` menetapkan dua format gambar: Markdown standar dan
+  Obsidian-style `![[nama-file.png]]`. Renderer Preview sebelumnya hanya
+  menangani sintaks Markdown standar.
+- Sebelum perubahan, APK debug validasi menampilkan
+  `![[doc-image-1.png]]` sebagai teks di Preview untuk hasil DOCX sintetis
+  yang memiliki satu gambar. Teks dan tabel pada dokumen itu tampil benar.
+- Renderer kini mengubah wikilink Obsidian menjadi sintaks gambar Markdown
+  hanya untuk tampilan Preview, dan hanya jika nama file cocok persis dengan
+  daftar aset hasil. Mode Markdown mentah tetap menampilkan sumber aslinya.
+- Pada perangkat Samsung SM-A075F dengan Android 16, API 36, APK dipasang
+  dengan ID terpisah `com.domark.domark.previewvalidation`. Hasil sintetis
+  menampilkan gambar, teks, dan tabel pada Preview. Preview dibuka dari
+  halaman hasil Convert dan dari detail Riwayat.
+- Mode Markdown mentah mempertahankan `![[doc-image-1.png]]`. Editor dibuka
+  dan ditutup kembali tanpa mengubah hasil. Tombol salin menampilkan
+  konfirmasi. Android share sheet menampilkan `DoMark_Preview_Sample.zip`;
+  sheet ditutup tanpa memilih aplikasi penerima.
+- APK utama `com.domark.domark` tidak dipasang ulang atau dibuka untuk tes.
+  Fixture yang dipakai dibuat khusus untuk tes dan tidak berisi data pribadi.
+
+### Validasi
+
+- `flutter test --no-pub test/preview_page_test.dart`: 7 tes lulus, termasuk
+  tes gambar Obsidian dan kontrak mode mentah.
+- `flutter analyze --no-pub lib/features/preview/presentation/preview_page.dart
+  test/preview_page_test.dart`: tidak menemukan masalah.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`:
+  berhasil. `aapt dump badging` memastikan ID APK
+  `com.domark.domark.previewvalidation`.
+- `git diff --check`: bersih. Perubahan `applicationIdSuffix` hanya sementara
+  untuk build perangkat dan sudah dipulihkan.
+- Share sheet diuji sampai terlihat, tetapi tidak mengirim file ke aplikasi
+  tujuan. Pengujian perangkat terbatas pada satu fixture DOCX sintetis.
