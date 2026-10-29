@@ -1,17 +1,17 @@
-PR: #75
+PR: #77
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #75
+PR #77
 
 ```md
-# Review Konsolidasi PR #75
+# Review Konsolidasi PR #77
 
-**Issue:** #74
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/75
-**Branch:** `docs/phase6-status-v1-0-4`
-**Basis review:** `origin/main` pada `3e69cd88b6cdd28d828ead311e58e5bd63f2ae4e`
-**Status:** Review internal selesai; PR tersedia untuk ditinjau pemilik proyek dan belum digabung.
+**Issue:** #76
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/77
+**Branch:** `test/phase6-accessibility-manual`
+**Basis review:** `origin/main` pada `63fd64be92d93f39c7349cc4d79b807caab3302e` setelah merge PR #75
+**Status:** Review internal selesai; PR siap ditinjau pemilik proyek dan belum digabung.
 
 ## Ringkasan Eksekutif
 
@@ -22,48 +22,51 @@ PR #75
 | Sedang | 0 |
 | Rendah | 0 |
 
-**Risiko keseluruhan:** Rendah
+**Risiko keseluruhan:** Rendah untuk perubahan semantik yang ditinjau.
 
-**Rekomendasi:** APPROVE
+**Rekomendasi:** Dapat ditinjau pemilik proyek.
 
-**Metrik:** 4 berkas dokumentasi proyek ditinjau; 5 commit satu berkas per commit pada branch, termasuk laporan ini; tidak ada perubahan kode aplikasi.
+**Metrik:** 6 berkas ditinjau; 7 commit satu berkas per commit pada branch, termasuk laporan ini.
 
 ## Perubahan yang ditinjau
 
 | Berkas | Ringkasan | Risiko |
 | --- | --- | --- |
-| `CHANGELOG.md` | Memindahkan perubahan enam PR yang tercakup ke v1.0.4 dan mengosongkan bagian belum dirilis. | Rendah |
-| `README.md` | Menampilkan empat pekerjaan Fase 6 non-Billing yang masih terbuka. | Rendah |
-| `docs/PROJECT_STATUS.md` | Menyelaraskan basis status, sisa Fase 6, dan cadence mulai 0/5 setelah v1.0.4. | Rendah |
-| `docs/CHECKPOINT.md` | Mencatat verifikasi release, tag, PR merged, dan batas bukti sesi ini. | Rendah |
+| `lib/core/navigation/app_shell.dart` | Tab navigasi memiliki satu label semantik dan aksi tap aksesibel. | Rendah |
+| `lib/shared/widgets/app_premium_badge.dart` | Semantik anak badge dikecualikan agar label `Fitur Pro` tidak diumumkan dua kali. | Rendah |
+| `test/accessibility_tap_target_test.dart` | Regresi label tunggal, aksi tap tab, dan badge Premium. | Rendah |
+| `docs/CHECKPOINT.md` | Bukti TalkBack, skala teks, layar yang diperiksa, dan batas audit. | Rendah |
+| `docs/PROJECT_STATUS.md` | Status aksesibilitas Fase 6 diselaraskan dengan hasil sesi. | Rendah |
+| `docs/review/CODE_REVIEW.md` | Laporan review konsolidasi PR ini. | Rendah |
 
 ## Temuan
 
-Tidak ditemukan masalah yang menghalangi review. Catatan v1.0.4 mencakup PR #63, #65, #67, #69, #71, dan #73, sesuai release GitHub yang diverifikasi. Batas validasi yang tercatat pada tiap PR dipertahankan, termasuk ketiadaan GitHub checks dan batas uji ukuran 50 MiB.
+Tidak ditemukan cacat yang menghalangi perubahan semantik. Pemeriksaan pohon UI pada Samsung SM-A075F menunjukkan tab `Home`, `Riwayat`, `Editor`, dan `Settings`, serta badge `Fitur Pro`, tidak lagi menghasilkan label ganda. Tes regresi memastikan tab memiliki label tunggal beserta aksi tap semantik.
 
-Status cadence dimulai dari nol setelah release v1.0.4. Basis dokumen adalah commit merge PR #73; PR #74 masih terbuka pada saat dokumen ini ditulis dan tidak dimasukkan sebagai PR merged.
+## Status perbaikan
 
-Daftar backlog README selaras dengan bagian backlog di `docs/PROJECT_STATUS.md`: uji TalkBack/pembesaran teks, error state perangkat, migrasi kunci SQLCipher, dan verifikasi artefak produksi. Billing dikecualikan sesuai arahan pemilik proyek.
+Semua temuan yang tercakup pada PR ini telah diperbaiki. Tidak ada perubahan pada konversi, database, checkpoint runtime, kuota, entitlement, atau penyimpanan aplikasi utama.
 
 ## Validasi
 
+- `flutter test --no-pub test/accessibility_tap_target_test.dart test/premium_ui_test.dart`: 16 tes lulus.
+- `flutter analyze --no-pub`: `No issues found`.
+- APK debug terisolasi dibangun dan diuji pada Samsung SM-A075F, Android 16/API 36. DOCX sintetis, hasil konversi, Preview, Editor, dan layar pilih Gabung File diperiksa pada skala teks 1,3.
+- Pengguna mengonfirmasi pengumuman TalkBack terdengar.
+- Skala font dipulihkan ke 1,0, TalkBack dikembalikan ke keadaan awal nonaktif, dan fixture lokal dihapus dari perangkat.
+- `graphify update .` selesai; graphify melaporkan satu manifest sementara menghasilkan nol node dan akan dicoba ulang pada pembaruan berikutnya.
 - `git diff --check`: bersih.
-- Keempat berkas valid UTF-8 dan tidak memuat karakter em dash.
-- Hook audit encoding pada tiap commit: 139 pemeriksaan lulus, 0 gagal.
-- Metadata release v1.0.4, annotated tag, target commit, dan PR merged diperiksa melalui GitHub/Git pada 29 Oktober 2026.
-- ADB tidak dapat membuka sesi perangkat karena gagal membuat direktori konfigurasi `.android`; tidak ada validasi perangkat yang dilakukan pada PR ini.
-- Tes aplikasi tidak dijalankan karena perubahan hanya dokumentasi.
-- `gh pr checks 75`: tidak ada checks yang dikonfigurasi. Ketiadaan checks bukan hasil lulus.
+- `gh pr checks 77`: tidak ada checks yang dikonfigurasi. Ketiadaan checks bukan hasil lulus.
 
 ## Cakupan dan batas verifikasi
 
-Review mencakup seluruh empat berkas dokumentasi pada diff dan mencocokkan ringkasan release dengan sumber GitHub. Review tidak mengulang tes aplikasi atau pengujian perangkat yang dicatat pada PR sebelumnya. Status Fase 6 tetap berjalan sampai aksesibilitas manual, error state, migrasi kunci, dan artefak produksi diverifikasi.
+Uji skala teks mencakup Home, Riwayat, Settings, konfirmasi dan hasil konversi, Preview, Editor, serta layar pemilihan Gabung File. Konten panjang Preview dan Editor dapat digulir. TalkBack terdengar dan dikonfirmasi pengguna, tetapi pelafalan setiap kontrol tidak direkam satu per satu. Audit belum mencakup semua dialog, ukuran layar, atau seluruh kontrol aplikasi. Layar Gabung File diperiksa melalui pohon UI; penggabungan dua item tidak diulang karena hanya satu fixture tersedia.
 
 ## Dampak data dan risiko tersisa
 
-Tidak ada perubahan database, penyimpanan pengguna, dependency, variabel lingkungan, versi aplikasi, entitlement, atau tindakan deployment. Migrasi database maupun validasi perangkat tidak dilakukan oleh PR dokumentasi ini.
+APK memakai package ID validasi terisolasi sehingga aplikasi utama tidak ditimpa. Tidak ada migrasi database, perubahan checkpoint/kuota, variabel lingkungan, deployment, perubahan versi, atau release. Checks GitHub tidak dikonfigurasi untuk branch ini.
 
 ## Rekomendasi
 
-Tidak ada temuan yang menghalangi review. PR dapat ditinjau pemilik proyek. Status checks GitHub tidak tersedia untuk branch ini dan tidak dinilai lulus.
+Perubahan semantik dan validasi yang dicatat dapat ditinjau pemilik proyek. PR belum digabung. Status checks GitHub tidak tersedia dan tidak dinilai lulus.
 ```
