@@ -1547,3 +1547,54 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
 - Widget test memverifikasi data yang dikirim UI ke controller; lintasan Kotlin,
   Chaquopy, Python, penyimpanan file, validasi Dart, dan Riwayat dibuktikan
   terpisah melalui uji perangkat.
+
+## 33. VALIDASI BATAS UKURAN PREMIUM 50 MIB - 29 OKTOBER 2026
+
+### Status bukti
+
+Bagian ini mencatat validasi yang dilakukan pada sesi ini setelah PR #63
+digabung. Basis worktree adalah `origin/main` pada merge PR #63.
+
+### Temuan dan hasil
+
+- `premiumAccessProvider` diperiksa langsung dan masih mengembalikan `true`.
+  Tidak ada perubahan pada provider atau kode produksi.
+- `QuotaGuard` menetapkan batas Premium sebesar `50 * 1024 * 1024` byte.
+  Tes sebelumnya hanya membuktikan ukuran 45 MiB boleh dan tidak menguji
+  batas tepat atau byte pertama di atas batas.
+- Tes diperbarui untuk membuktikan 50 MiB tepat diterima dan 50 MiB + 1 byte
+  ditolak dengan alasan `premium_file_too_large` serta pesan batas Premium.
+- Tes alur picker dan gerbang validasi membuktikan provider Premium default
+  tetap terbuka, file tepat 50 MiB bisa mencapai konfirmasi, dan file 50 MiB
+  + 1 byte ditolak tanpa menambah kuota. Tiga skenario lama yang khusus
+  menguji paket gratis kini menyuntikkan akses Free secara eksplisit.
+- Validasi perangkat menggunakan APK debug terisolasi
+  `com.domark.domark.validation` pada Samsung SM-A075F, Android 16, API 36.
+  Fixture sintetis tepat 52.428.800 byte masuk ke halaman Konfirmasi dengan
+  tombol Convert aktif. Fixture 52.428.801 byte menampilkan penolakan batas
+  Premium dan tombol Convert nonaktif.
+- File fixture berisi byte nol dan sengaja tidak dikonversi. Uji perangkat ini
+  hanya membuktikan impor serta gerbang ukuran, bukan konversi DOCX 50 MiB,
+  performa, atau konsumsi memori pada ukuran tersebut.
+- Setelah pengujian, APK validasi dan file sementara di perangkat serta TEMP
+  dihapus. Paket utama `com.domark.domark` tetap terpasang. Tidak ada dokumen
+  pribadi yang dipilih, dan data aplikasi utama tidak dihapus atau direset.
+
+### Validasi
+
+- `flutter pub get --offline`: dependency tersedia; `pubspec.yaml` dan
+  `pubspec.lock` tidak berubah.
+- `flutter test --no-pub test/quota_guard_test.dart test/convert_flow_test.dart`:
+  51 tes lulus.
+- `flutter analyze --no-pub test/quota_guard_test.dart test/convert_flow_test.dart`:
+  tidak menemukan isu.
+- `dart format test/quota_guard_test.dart test/convert_flow_test.dart`:
+  tidak ada perubahan pada pemeriksaan akhir.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`:
+  berhasil menghasilkan APK validasi 149.353.858 byte. Suffix application ID
+  `.validation` hanya sementara dan sudah dipulihkan di
+  `android/app/build.gradle.kts`.
+- `adb install`, pembacaan layar Konfirmasi pada perangkat, `adb uninstall`,
+  dan pemeriksaan paket memastikan uji memakai aplikasi terisolasi.
+- Pemeriksaan akhir `git diff --check` dan audit encoding dilakukan sebelum
+  commit.

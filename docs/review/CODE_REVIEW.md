@@ -1,17 +1,17 @@
-PR: #63
+PR: #65
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #63
+PR #65
 
 ```md
-# Review Konsolidasi PR #63
+# Review Konsolidasi PR #65
 
-**Issue:** #62
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/63
-**Branch:** `test/history-merge-acceptance`
+**Issue:** #64
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/65
+**Branch:** `fix/premium-file-size-boundary`
 **Basis review:** `origin/main...HEAD`
-**Status:** Review internal selesai; checks GitHub tidak dikonfigurasi; menunggu peninjauan pemilik proyek.
+**Status:** Review internal selesai; PR siap ditinjau pemilik proyek.
 
 ## Ringkasan Eksekutif
 
@@ -24,37 +24,35 @@ PR #63
 
 **Risiko keseluruhan:** Rendah
 **Rekomendasi:** APPROVE
-**Cakupan:** Widget test Gabung File dan dua dokumen status validasi.
-**Dampak kode aplikasi:** Tidak ada perubahan implementasi karena acceptance berjalan sesuai perilaku yang sudah ada.
+**Cakupan:** Dua berkas tes dan tiga dokumen status.
+**Dampak kode aplikasi:** Tidak ada perubahan produksi.
 
 ## Perubahan yang ditinjau
 
-- `test/history_merge_page_test.dart` memastikan urutan reorder, judul khusus yang dirapikan, dan pengaturan daftar isi diteruskan ke controller. Test juga memastikan nilai default judul serta daftar isi.
-- `docs/CHECKPOINT.md` mencatat bukti validasi Gabung File pada perangkat.
-- `docs/PROJECT_STATUS.md` menyelaraskan status fase dan backlog berdasarkan acceptance yang selesai.
+- `test/quota_guard_test.dart` menguji 50 MiB tepat dan 50 MiB + 1 byte.
+- `test/convert_flow_test.dart` menguji gerbang setelah picker, memastikan grant Premium default tetap `true`, serta menyuntikkan akses Free pada tes yang memang menguji aturan paket gratis.
+- `README.md`, `docs/PROJECT_STATUS.md`, dan `docs/CHECKPOINT.md` mencatat status dan batas bukti perangkat.
 
 ## Temuan
 
-Tidak ditemukan temuan yang menghalangi. Test baru memeriksa argumen yang diterima controller melalui interaksi UI reorder, pengisian judul, dan toggle daftar isi. Perubahan dokumentasi mencatat dua jalur perangkat yang hasilnya diperiksa langsung.
+Tidak ditemukan temuan pemblokir. `QuotaGuard` produksi sudah menerapkan batas 50 MiB. Perubahan memperbaiki celah cakupan tes yang sebelumnya hanya memastikan 45 MiB diterima, lalu mengunci batas tepat, penolakan satu byte di atasnya, pesan, dan alur UI sebelum konversi.
 
 ## Validasi
 
-- `flutter test --no-pub test/history_merge_page_test.dart`: 2 test lulus.
-- `flutter analyze --no-pub lib/features/history/presentation/history_merge_page.dart lib/features/history/application/history_merge_controller.dart test/history_merge_page_test.dart`: tidak ada isu.
-- `dart format --output=none --set-exit-if-changed test/history_merge_page_test.dart`: tidak ada perubahan format.
-- `git diff --check`: bersih.
-- Build APK ARM64 berhasil. Pada SM-A075F Android 16, gabung dua dokumen tanpa gambar dengan daftar isi mati menghasilkan judul `Rangkuman Alpha Beta`, urutan Alfa lalu Beta, dan tanpa daftar isi.
-- Pada perangkat yang sama, gabung dua dokumen dengan gambar dan daftar isi aktif menghasilkan judul `Rangkuman Gambar`, urutan Alfa lalu Beta, entri daftar isi, serta referensi aset yang cocok dengan dua berkas gambar dalam ZIP.
-- Kedua hasil gabungan muncul sebagai entri baru di Riwayat. Pengujian memakai dokumen sintetis.
-- APK validasi terisolasi dan data sintetis di perangkat sudah dibersihkan; paket DoMark utama tetap terpasang.
-- Build menampilkan peringatan Android SDK non-pemblokir tentang versi XML yang didukung processor.
-- `gh pr checks 63`: GitHub melaporkan tidak ada checks untuk branch ini. Ketiadaan checks bukan hasil lulus.
+- `flutter test --no-pub test/quota_guard_test.dart test/convert_flow_test.dart`: 51 tes lulus.
+- `flutter analyze --no-pub test/quota_guard_test.dart test/convert_flow_test.dart`: tidak menemukan isu.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`: berhasil; APK validasi berukuran 149.353.858 byte.
+- Di Samsung SM-A075F Android 16, fixture sintetis tepat 52.428.800 byte mencapai Konfirmasi dengan Convert aktif. Fixture 52.428.801 byte ditolak dengan pesan batas Premium dan Convert nonaktif.
+- Fixture berisi byte nol dan tidak dikonversi. Uji perangkat hanya mencakup impor dan gerbang ukuran, bukan kinerja atau konsumsi memori konversi DOCX 50 MiB.
+- APK validasi dan fixture sementara dihapus. Paket utama tetap terpasang.
+- `git diff --check` bersih. Hook encoding lulus 139 pemeriksaan pada setiap commit.
+- `gh pr checks 65`: GitHub melaporkan tidak ada checks untuk branch ini. Ketiadaan checks bukan hasil lulus.
 
 ## Dampak data dan risiko tersisa
 
-Tidak ada migrasi database, perubahan database lokal, penyimpanan pengguna, kuota, Billing, versi aplikasi, atau deployment manual. Perubahan kode hanya menambah widget test. Validasi manual menggunakan satu model perangkat Android; perangkat lain belum diuji pada PR ini.
+Tidak ada perubahan pada kode produksi, database, data pengguna, kuota, versi aplikasi, konfigurasi dependency, atau Billing. Grant Premium sementara tetap terbuka. Satu model perangkat diuji; konversi dokumen nyata berukuran 50 MiB belum dijalankan.
 
 ## Kesimpulan
 
-Acceptance Gabung File untuk pengurutan, judul khusus, daftar isi, hasil Riwayat, dan aset gambar didukung oleh widget test, build, dan dua skenario perangkat nyata. Tidak ada temuan pemblokir. GitHub tidak menyediakan checks pada branch ini; validasi lokal dan perangkat yang dicatat di atas menjadi bukti validasi yang tersedia.
+Tes unit, tes alur, dan uji gerbang pada perangkat mendukung bahwa ukuran maksimum Premium diterapkan inklusif pada 50 MiB dan menolak byte berikutnya. Tidak ada temuan pemblokir. Tidak ada checks GitHub yang dikonfigurasi untuk branch ini.
 ```

@@ -75,13 +75,24 @@ void main() {
       expect(r.message, contains('10 MB'));
     });
 
-    test('premium tidak dibatasi ukuran', () async {
+    test('tepat 50 MiB masih boleh untuk Premium', () async {
       final r = await guard().check(
-        fileSizeBytes: 45 * 1024 * 1024,
+        fileSizeBytes: 50 * 1024 * 1024,
         format: 'docx',
         premium: true,
       );
       expect(r.allowed, isTrue, reason: r.message ?? '');
+    });
+
+    test('50 MiB + 1 byte ditolak untuk Premium', () async {
+      final r = await guard().check(
+        fileSizeBytes: 50 * 1024 * 1024 + 1,
+        format: 'docx',
+        premium: true,
+      );
+      expect(r.allowed, isFalse);
+      expect(r.reason, 'premium_file_too_large');
+      expect(r.message, contains('50 MB'));
     });
   });
 
