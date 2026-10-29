@@ -1438,3 +1438,47 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
   untuk build perangkat dan sudah dipulihkan.
 - Share sheet diuji sampai terlihat, tetapi tidak mengirim file ke aplikasi
   tujuan. Pengujian perangkat terbatas pada satu fixture DOCX sintetis.
+
+## 31. EDITOR MARKDOWN: VALIDASI TOOLBAR DAN ISI KOSONG - 29 OKTOBER 2026
+
+### Temuan dan perubahan
+
+- Issue #58 memvalidasi toolbar Editor setelah perbaikan delimiter pada Issue
+  terdahulu. APK uji dipasang dengan ID terpisah
+  `com.domark.domark.editorvalidation` pada Samsung SM-A075F, Android 16, API
+  36. Fixture `DoMark_Editor_Issue58.docx` dibuat khusus untuk pengujian dan
+  dipilih dari Downloads; tidak ada dokumen pribadi yang dibuka.
+- Pada APK sebelum perubahan, urutan toolbar menghasilkan:
+  `## ***tebal***`, tabel dua kolom, dan `[teks tautan](url)`. Hasil tersimpan
+  dan tetap muncul setelah aplikasi ditutup dan dibuka kembali.
+- Saat seluruh isi dokumen dihapus dan autosave selesai, layar Editor berubah
+  menjadi layar pesan simpan dan menyembunyikan TextField serta toolbar.
+  Pembacaan ulang dokumen kosong berhasil, tetapi tampilan tersebut membuat
+  pengguna harus keluar dan membuka Editor lagi untuk melanjutkan penyuntingan.
+- `MarkdownEditorPage` kini hanya menampilkan layar pesan khusus ketika proses
+  pemuatan gagal. Dokumen kosong yang berhasil dimuat atau disimpan tetap
+  menggunakan editor penuh. Test regresi memastikan toolbar masih ada setelah
+  konten dikosongkan dan tersimpan.
+- Pada APK sesudah perubahan, dokumen sintetis yang sudah berisi hasil toolbar
+  tetap tampil setelah aplikasi dibuka ulang. Menghapus semua teks lalu
+  menunggu autosave juga mempertahankan TextField dan toolbar.
+
+### Validasi
+
+- `flutter test --no-pub test/editor_toolbar_regression_test.dart`: 2 tes
+  lulus, termasuk urutan toolbar dan dokumen kosong yang tersimpan.
+- `flutter analyze --no-pub
+  lib/features/editor/presentation/markdown_editor_page.dart
+  test/editor_toolbar_regression_test.dart`: tidak menemukan masalah.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`:
+  berhasil. `aapt dump badging` memastikan ID terisolasi
+  `com.domark.domark.editorvalidation`.
+- APK diperbarui pada perangkat dengan `adb install -r`; data fixture pada
+  paket uji dipertahankan selama pembaruan. Package aplikasi utama tidak
+  dipasang ulang atau dibuka untuk pengujian ini.
+- `git diff --check`: bersih. Penambahan `applicationIdSuffix` pada
+  `android/app/build.gradle.kts` hanya untuk build validasi dan sudah
+  dipulihkan.
+- Batas validasi: satu model perangkat dan satu DOCX sintetis. Editor dibuka
+  dari detail Riwayat; jalur Editor dari Preview tidak diuji ulang pada sesi
+  ini. Hash APK validasi: `BB530544EFA428013FCF54E81CB01719F5889BD40EE4DAC3BAF4CAB70A8F3815`.
