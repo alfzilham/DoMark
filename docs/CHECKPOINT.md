@@ -1482,3 +1482,68 @@ seharusnya dapat dipakai untuk membandingkan keluaran; penyebab hasil aplikasi
 - Batas validasi: satu model perangkat dan satu DOCX sintetis. Editor dibuka
   dari detail Riwayat; jalur Editor dari Preview tidak diuji ulang pada sesi
   ini. Hash APK validasi: `BB530544EFA428013FCF54E81CB01719F5889BD40EE4DAC3BAF4CAB70A8F3815`.
+
+## 32. GABUNG FILE: ACCEPTANCE DAN VALIDASI PERANGKAT - 29 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Issue #62 dibuat untuk menutup acceptance Gabung File yang tertinggal.
+  Worktree dibuat dari `origin/main` pada commit
+  `60d1e0a7755891d43500f0160afcf7a3ae05f440`.
+- Implementasi halaman dan controller yang sudah ada meneruskan urutan,
+  judul, dan opsi daftar isi ke alur merge. Tidak ditemukan kegagalan kode
+  aplikasi saat acceptance diuji; perubahan aplikasi tidak diperlukan.
+- Ditambahkan `test/history_merge_page_test.dart` untuk membuktikan drag-reorder
+  mengubah urutan yang diteruskan, judul custom dipangkas whitespace-nya,
+  toggle daftar isi nonaktif diteruskan, serta nilai judul dan TOC bawaan
+  diteruskan dengan benar.
+- Empat DOCX sintetis dibuat khusus untuk sesi ini: dua tanpa gambar dan dua
+  dengan gambar. APK validasi terpisah ber-ID
+  `com.domark.domark.validation` dipasang pada Samsung SM-A075F, Android 16,
+  API 36. Aplikasi utama `com.domark.domark` tidak dipasang ulang atau dibuka.
+- Kedua dokumen tanpa gambar berhasil dikonversi menjadi Markdown dan merge
+  dengan urutan `Tanpa Aset Alfa` lalu `Tanpa Aset Beta`, judul custom
+  `Rangkuman Alpha Beta`, dan TOC nonaktif. Isi file hasil diverifikasi
+  langsung dari sandbox: judul sesuai, penanda isi Alfa mendahului Beta, dan
+  tidak ada bagian daftar isi. Entri berjudul custom muncul di Riwayat.
+- Kedua dokumen bergambar berhasil dikonversi menjadi ZIP dan merge setelah
+  urutannya diubah menjadi `Aset Alfa` lalu `Aset Beta`, dengan judul custom
+  `Rangkuman Gambar` dan TOC aktif. Arsip hasil berukuran 844 byte dengan
+  SHA-256 `921710fff3188babeb267deac6e662dae0d7f93aed72075d8ca33b93b5e994c9`.
+  Arsip berisi satu Markdown, dua PNG 92 byte bernama
+  `01-01-doc-image-1.png` dan `02-01-doc-image-1.png`, serta referensi yang
+  cocok. TOC memuat Alfa sebagai Dokumen 1 dan Beta sebagai Dokumen 2.
+- APK validasi ARM64 berhasil dibuat. Application ID diverifikasi sebagai
+  `com.domark.domark.validation`; ukuran 149.353.454 byte dan SHA-256
+  `49134D30A37B41647C7304DC263D3E3CA7E22A84734E395E39F0A8299376261B`.
+- Paket validasi dihapus setelah pengujian. Folder fixture di Downloads dan
+  screenshot sementara di perangkat diverifikasi sudah terhapus. Paket utama
+  masih terpasang. Fixture dan arsip yang disalin untuk pemeriksaan lokal juga
+  dihapus dari TEMP.
+
+### Validasi
+
+- `flutter pub get --offline`: berhasil menyiapkan paket di worktree; tidak
+  ada perubahan pada `pubspec.yaml` atau `pubspec.lock`.
+- `flutter test --no-pub test/history_merge_page_test.dart`: 2 tes lulus.
+- `flutter analyze --no-pub lib/features/history/presentation/history_merge_page.dart
+  lib/features/history/application/history_merge_controller.dart
+  test/history_merge_page_test.dart`: tidak menemukan masalah.
+- `flutter build apk --debug --no-pub --target-platform android-arm64`:
+  berhasil. Android SDK mengeluarkan peringatan bahwa pemrosesnya mengenali
+  XML SDK sampai versi 3 sedangkan ditemukan berkas versi 4; build tetap
+  selesai.
+- `aapt dump badging`, `adb install`, `adb` pada perangkat, pembacaan output
+  internal, pemeriksaan isi ZIP, dan SHA-256 digunakan untuk memverifikasi
+  hasil di atas.
+- `git diff --check`: bersih. Suffix application ID `.validation` di
+  `android/app/build.gradle.kts` hanya dipakai sementara untuk build dan sudah
+  dipulihkan. Tidak ada perubahan dependency.
+
+### Batas validasi
+
+- Pengujian perangkat terbatas pada satu Samsung SM-A075F dan fixture DOCX
+  sintetis. Dokumen pribadi tidak dipilih.
+- Widget test memverifikasi data yang dikirim UI ke controller; lintasan Kotlin,
+  Chaquopy, Python, penyimpanan file, validasi Dart, dan Riwayat dibuktikan
+  terpisah melalui uji perangkat.
