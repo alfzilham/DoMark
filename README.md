@@ -14,38 +14,20 @@ dari HP, secara offline.
 
 ## Status Proyek
 
-| Fase | Isi                                                         | Status                                         |
-| ---- | ----------------------------------------------------------- | ---------------------------------------------- |
-| 0    | Validasi teknis Chaquopy + Flutter di device nyata          | ✅ Selesai                                     |
-| 1    | Fondasi project: tema, database terenkripsi, komponen dasar | ✅ Selesai                                     |
-| 2    | Engine konversi 4 format + layer validasi                   | ✅ Selesai                                     |
-| 3    | UI Onboarding & Navigasi Dasar                              | ✅ Implementasi dan verifikasi on-device tercatat |
-| 4    | Home/Convert, Preview, dan Riwayat                          | 🔄 Fitur utama selesai; Batch 5 masih pending     |
-| 5    | Billing dan fitur Premium                                   | 🔄 Gabung File tersedia; kriteria penerimaan belum tuntas |
-| 6    | Aksesibilitas dan QA akhir                                  | ⏳ Belum dimulai                               |
+| Fase | Isi | Status |
+| ---- | --- | --- |
+| 0-3 | Validasi teknis, fondasi, engine konversi, onboarding dan navigasi | ✅ Selesai |
+| 4 | Home, Convert, Riwayat, error handling dan notifikasi lokal | ✅ Implementasi selesai; resume XLSX memang tidak didukung |
+| 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Implementasi tersedia; beberapa acceptance dan validasi akhir masih terbuka |
+| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Sebagian validasi otomatis dan 10 dokumen sudah selesai; finalisasi masih terbuka |
 
-Google Play Billing ditunda sampai akun Play Console dan biaya pendaftaran
-tersedia. Akses Premium sementara dibuka untuk pengujian dan optimalisasi
-fitur. Daftar pekerjaan non-Billing yang masih pending:
-
-- **Fase 4:** selesaikan Batch 5 untuk error handling, notifikasi lokal, dan
-  polish; tuntaskan verifikasi byte-identik dan jalur produksi resume PPTX/DOCX
-  yang masih ditandai belum selesai dalam rencana implementasi.
-- **Fase 5:** verifikasi acceptance Gabung File, termasuk drag-reorder, judul
-  custom, dan hasil gabungan tervalidasi yang tersimpan di Riwayat dengan aset
-  gambar tetap tersedia. Preview dan Editor perlu divalidasi dengan grant
-  Premium sementara; entitlement pembelian tidak termasuk pekerjaan ini.
-- **Fase 6:** audit aksesibilitas seluruh halaman, refine checkpoint/resume
-  berdasarkan temuan, uji konversi dengan dokumen nyata, ukur APK final, dan
-  jalankan QA end-to-end untuk seluruh error state. Migrasi picker yang tercatat
-  sebagai pekerjaan nonprioritas juga belum selesai.
-
-Integrasi Billing dan pembuktian entitlement pembelian dikecualikan dari daftar
-pending sampai Google Play Console tersedia.
-
-Sumber kebenaran untuk status ini adalah
-[`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): checklist di
-sana yang menentukan apa yang benar-benar selesai.
+Google Play Billing ditunda sampai Play Console dan biaya pendaftarannya
+tersedia. Akses Premium tetap dibuka sementara untuk pengujian. Daftar aktif
+dan bukti status per fase ada di
+[`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md). Rencana teknis rinci dan
+catatan historis ada di [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)
+dan [`docs/CHECKPOINT.md`](docs/CHECKPOINT.md); checkbox lama pada dua dokumen
+tersebut bukan ringkasan status terkini.
 
 ---
 
@@ -153,14 +135,14 @@ flutter build apk --debug
 
 Dua hal yang membuat build tetap offline, dan keduanya **wajib ada di repo**:
 
-1. **Wheel mirror Python** — `android/wheels/` (27 wheel, 22.6 MB).
+1. **Wheel mirror Python:** `android/wheels/` (27 wheel, 22.6 MB).
    `android/app/build.gradle.kts` memasang PyPI dengan
    `options("--no-index", "--find-links", "../wheels")`, jadi Gradle tidak
    pernah menyentuh pypi.org. Binary PyPI tidak selalu punya wheel Android;
    kalau hilang, `pip` akan mencoba membangun dari source, yang butuh compiler
    dan jaringan.
 
-2. **Binary SQLCipher lokal** — `android/native_assets/`
+2. **Binary SQLCipher lokal:** `android/native_assets/`
    (`libsqlcipher.{arm,arm64,x64}.android.so` + `sqlcipher.x64.windows.dll`).
    Dipilih lewat `hooks.user_defines` di `pubspec.yaml` dengan
    `source: test-sqlcipher` yang me-resolve dari folder lokal.
@@ -183,7 +165,7 @@ flutter test
 `flutter test` menjalankan build native assets di host desktop, jadi binary
 Windows (`sqlcipher.x64.windows.dll`) ikut dibutuhkan.
 
-Test konversi on-device tidak dijalankan lewat `flutter test` — pakai harness
+Test konversi on-device tidak dijalankan lewat `flutter test`; pakai harness
 `lib/conv_harness.dart` yang dipanggil dari device sungguhan:
 
 ```powershell
@@ -244,7 +226,7 @@ regressions.
 
 5. **Jangan menutup hasil convert tanpa lewat layer validasi**
    (`ARCHITECTURE.md` section 4), termasuk cek `images_detected` vs
-   `images_extracted` — gambar yang hilang tidak boleh diam-diam.
+   `images_extracted`; gambar yang hilang tidak boleh diam-diam.
 
 6. **Setelah menambah tabel Drift**, jalankan:
 
