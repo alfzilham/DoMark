@@ -28,6 +28,7 @@ import 'package:domark/features/convert/application/conversion_controller.dart';
 import 'package:domark/features/convert/application/quota_guard.dart';
 import 'package:domark/features/convert/presentation/confirm_convert_page.dart';
 import 'package:domark/features/convert/presentation/convert_result_page.dart';
+import 'package:domark/features/subscription/application/premium_access_provider.dart';
 import 'package:domark/shared/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -415,6 +416,7 @@ class _WithState extends StatelessWidget {
     return ProviderScope(
       overrides: [
         convertFlowProvider.overrideWith(() => _StubFlowController(state)),
+        premiumAccessProvider.overrideWith((ref) => false),
       ],
       child: child,
     );
