@@ -89,24 +89,29 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - Release v1.0.3 menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah dan distribusi melalui Google Play tidak dilakukan.
 - Google Play Billing belum tersedia. Akses Premium masih berupa grant sementara untuk pengujian.
 
-## Belum dirilis
+## v1.0.4 - 29 Oktober 2026
 
-### Perubahan sejak v1.0.3
+### Perubahan
 
 - **Gabung File:** menuntaskan acceptance perangkat untuk urutan dokumen, judul custom, daftar isi, dan pelestarian gambar; menambahkan tes widget untuk urutan drag, judul, dan opsi daftar isi. ([PR #63](https://github.com/alfzilham/DoMark-Mobile/pull/63))
-- **Gerbang ukuran Premium:** menambahkan pengujian batas 50 MiB dan 50 MiB + 1 byte, termasuk alur picker dan kuota; akses Premium sementara tetap aktif. File uji tidak dikonversi. ([PR #65](https://github.com/alfzilham/DoMark-Mobile/pull/65))
+- **Gerbang ukuran Premium:** memvalidasi batas 50 MiB dan 50 MiB + 1 byte, termasuk alur picker dan kuota. Akses Premium sementara tetap aktif; fixture tidak dikonversi. ([PR #65](https://github.com/alfzilham/DoMark-Mobile/pull/65))
 - **Audit aksesibilitas awal:** mencatat pengamatan startup dan layar utama pada perangkat. TalkBack dan pembesaran teks sistem belum diuji. ([PR #67](https://github.com/alfzilham/DoMark-Mobile/pull/67))
 - **Analisis statis:** memperbaiki enam warning valid pada tes dan memperbarui catatan status. ([PR #69](https://github.com/alfzilham/DoMark-Mobile/pull/69))
 - **Regresi end-to-end Fase 6:** merapikan tes alur utama, memperbaiki kondisi catatan batas Preview, dan mencatat validasi perangkat untuk empat format serta alur utama. ([PR #71](https://github.com/alfzilham/DoMark-Mobile/pull/71))
-- **Persiapan release:** menyelaraskan changelog v1.0.3 dan ringkasan cadence proyek sebelum release berikutnya. ([PR #73](https://github.com/alfzilham/DoMark-Mobile/pull/73))
+- **Persiapan release:** menyelaraskan changelog v1.0.3 dan ringkasan cadence proyek. ([PR #73](https://github.com/alfzilham/DoMark-Mobile/pull/73))
 
 ### Validasi dan batas
 
-- PR #63: dua widget test dan analisis terfokus lulus; dua skenario Gabung File diuji pada SM-A075F Android 16. GitHub checks tidak dikonfigurasi.
-- PR #65: 51 test dan analisis terfokus lulus. Pada SM-A075F Android 16, file sintetis tepat 50 MiB diterima dan 50 MiB + 1 byte ditolak. File tidak dikonversi, sehingga performa dan penggunaan memori untuk konversi sebesar itu belum teruji. GitHub checks tidak dikonfigurasi.
-- PR #67: 44 test aksesibilitas/kontras lulus pada eksekusi yang tercatat; pengulangan suite kemudian menggantung dan hasilnya tidak tersedia. APK debug terisolasi dibuka pada SM-A075F Android 16 API 36 untuk pemeriksaan visual. GitHub checks tidak dikonfigurasi.
-- PR #69: `flutter analyze --no-pub` bersih dan 20 tes terpilih lulus. GitHub checks tidak dikonfigurasi.
-- PR #71: 488 Flutter test lulus, analisis penuh bersih, dan alur empat format serta fitur utama diuji pada SM-A075F Android 16 API 36 dengan data sintetis. GitHub checks tidak dikonfigurasi.
-- PR #73 hanya mengubah dokumentasi; tes aplikasi tidak dijalankan. GitHub checks tidak dikonfigurasi.
-- Ketiadaan GitHub checks bukan hasil lulus. Tidak ada migrasi database, perubahan penyimpanan pengguna, integrasi Billing, atau perubahan versi aplikasi pada PR-PR ini.
+- PR #63: dua widget test dan analisis terfokus lulus; dua skenario Gabung File diuji pada SM-A075F Android 16.
+- PR #65: 51 test dan analisis terfokus lulus. Pada SM-A075F Android 16, file sintetis tepat 50 MiB diterima dan 50 MiB + 1 byte ditolak. File tidak dikonversi, sehingga performa dan penggunaan memori untuk konversi sebesar itu belum teruji.
+- PR #67: 44 test aksesibilitas/kontras lulus pada eksekusi yang tercatat; pengulangan suite kemudian menggantung dan hasilnya tidak tersedia. APK debug terisolasi dibuka pada SM-A075F Android 16 API 36 untuk pemeriksaan visual.
+- PR #69: `flutter analyze --no-pub` bersih dan 20 tes terpilih lulus.
+- PR #71: 488 Flutter test lulus, analisis penuh bersih, dan alur empat format serta fitur utama diuji pada SM-A075F Android 16 API 36 dengan data sintetis.
+- PR #73 hanya mengubah dokumentasi; tes aplikasi tidak dijalankan.
+- Tidak ada GitHub checks yang dikonfigurasi untuk PR #63, #65, #67, #69, #71, atau #73. Ketiadaan checks bukan hasil lulus.
+- Release ini menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah. Tidak ada migrasi database atau perubahan penyimpanan pengguna.
 - Google Play Billing belum tersedia. Akses Premium masih berupa grant sementara untuk pengujian.
+
+## Belum dirilis
+
+Belum ada perubahan yang dirilis setelah v1.0.4.
