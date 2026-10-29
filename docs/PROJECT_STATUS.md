@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Release v1.0.4 mencakup analisis statis bersih dan regresi suite 488 tes. Regresi perangkat untuk empat format, Riwayat, Gabung File, Preview, dan akses Editor sudah diuji dengan data sintetis. TalkBack, pembesaran teks, cakupan error state pada perangkat, migrasi kunci database, dan artefak produksi masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Release v1.0.4 mencakup analisis statis bersih dan regresi suite 488 tes. Regresi perangkat empat format, Riwayat, Gabung File, Preview, dan Editor sudah diuji dengan data sintetis. TalkBack dan skala teks 1,3 sudah diperiksa pada Home, Riwayat, Settings, konfirmasi/hasil, Preview, dan Editor; audit seluruh dialog/error state, migrasi kunci database, serta verifikasi artifact produksi masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -37,9 +37,10 @@ siap.
 
 ### Fase 6: QA dan kesiapan rilis
 
-- Lanjutkan audit aksesibilitas pada perangkat. Hierarki UI menyediakan label
-  untuk kontrol utama dan tes tap target otomatis lulus; TalkBack serta
-  pembesaran teks melalui pengaturan sistem belum diuji.
+- Audit TalkBack dan skala font 1,3 telah dijalankan pada perangkat untuk
+  Home, Riwayat, Settings, konfirmasi dan hasil konversi, Preview, serta Editor.
+  Dua label ganda diperbaiki. Pengguna mengonfirmasi pengumuman terdengar.
+  Audit seluruh dialog, alur lain, dan ukuran layar masih perlu dilengkapi.
 - Perluas validasi perangkat untuk seluruh error state dan kondisi gangguan.
   Sesi ini menguji alur sukses empat format serta gabung, sementara tes
   otomatis mencakup kontrak error yang tersedia.
