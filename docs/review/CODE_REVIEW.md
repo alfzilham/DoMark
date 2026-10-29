@@ -11,7 +11,7 @@ PR #63
 **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/63
 **Branch:** `test/history-merge-acceptance`
 **Basis review:** `origin/main...HEAD`
-**Status:** Review internal selesai; PR masih draft.
+**Status:** Review internal selesai; checks GitHub tidak dikonfigurasi; menunggu peninjauan pemilik proyek.
 
 ## Ringkasan Eksekutif
 
@@ -48,7 +48,7 @@ Tidak ditemukan temuan yang menghalangi. Test baru memeriksa argumen yang diteri
 - Kedua hasil gabungan muncul sebagai entri baru di Riwayat. Pengujian memakai dokumen sintetis.
 - APK validasi terisolasi dan data sintetis di perangkat sudah dibersihkan; paket DoMark utama tetap terpasang.
 - Build menampilkan peringatan Android SDK non-pemblokir tentang versi XML yang didukung processor.
-- Pemeriksaan status GitHub ditinjau setelah PR dibuat; jika GitHub tidak menyediakan checks, ketiadaan tersebut bukan hasil lulus.
+- `gh pr checks 63`: GitHub melaporkan tidak ada checks untuk branch ini. Ketiadaan checks bukan hasil lulus.
 
 ## Dampak data dan risiko tersisa
 
@@ -56,5 +56,5 @@ Tidak ada migrasi database, perubahan database lokal, penyimpanan pengguna, kuot
 
 ## Kesimpulan
 
-Acceptance Gabung File untuk pengurutan, judul khusus, daftar isi, hasil Riwayat, dan aset gambar didukung oleh widget test, build, dan dua skenario perangkat nyata. Tidak ada temuan pemblokir. PR tetap draft sampai status checks GitHub ditinjau dan PR ditandai siap sesuai alur proyek.
+Acceptance Gabung File untuk pengurutan, judul khusus, daftar isi, hasil Riwayat, dan aset gambar didukung oleh widget test, build, dan dua skenario perangkat nyata. Tidak ada temuan pemblokir. GitHub tidak menyediakan checks pada branch ini; validasi lokal dan perangkat yang dicatat di atas menjadi bukti validasi yang tersedia.
 ```
