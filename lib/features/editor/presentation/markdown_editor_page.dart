@@ -30,6 +30,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
   bool _dirty = false;
   bool _saveAgain = false;
   bool _allowPopAfterSave = false;
+  bool _loadFailed = false;
   String? _observedText;
   String? _saveMessage;
 
@@ -63,6 +64,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
         : 'Isi dokumen belum bisa dimuat.';
     setState(() {
       _loading = false;
+      _loadFailed = true;
       _saveMessage = message;
     });
   }
@@ -275,7 +277,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    if (_saveMessage != null && _controller.text.isEmpty) {
+    if (_loadFailed) {
       return Scaffold(
         appBar: AppBar(title: const Text('Editor Markdown')),
         body: Center(
