@@ -90,4 +90,21 @@ void main() {
       );
     },
   );
+
+  testWidgets('Editor tetap menyediakan toolbar setelah isi kosong tersimpan', (
+    tester,
+  ) async {
+    savedMarkdown = 'teks awal';
+    await pumpEditor(tester);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(savedMarkdown, isEmpty);
+    expect(find.byTooltip('Bold'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+  });
 }
