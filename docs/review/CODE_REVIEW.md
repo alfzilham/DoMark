@@ -11,7 +11,7 @@ PR #71
 **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/71
 **Branch:** `test/phase6-e2e-regression`
 **Basis review:** `origin/main...1d51ec3b18f260362fe1fa6d758cff0fcd9bbfa5`
-**Status:** Review internal selesai; PR masih draft sambil menunggu pemeriksaan pemilik proyek.
+**Status:** Review internal selesai; PR siap ditinjau pemilik proyek dan belum digabung.
 
 ## Ringkasan Eksekutif
 
