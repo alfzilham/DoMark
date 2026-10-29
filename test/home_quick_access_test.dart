@@ -17,6 +17,7 @@ import 'package:domark/core/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/convert/presentation/convert_page.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
+import 'package:domark/features/subscription/application/premium_access_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -72,7 +73,10 @@ void main() {
     useTallTestSurface(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWith((ref) async => db)],
+        overrides: [
+          databaseProvider.overrideWith((ref) async => db),
+          premiumAccessProvider.overrideWith((ref) => false),
+        ],
         child: const MaterialApp(home: Scaffold(body: ConvertPage())),
       ),
     );
@@ -121,7 +125,10 @@ void main() {
     useTallTestSurface(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWith((ref) async => db)],
+        overrides: [
+          databaseProvider.overrideWith((ref) async => db),
+          premiumAccessProvider.overrideWith((ref) => false),
+        ],
         child: const MaterialApp(home: Scaffold(body: ConvertPage())),
       ),
     );
