@@ -305,7 +305,7 @@ class _RenderedMarkdown extends StatelessWidget {
     final colors = context.colors;
     final base = MarkdownStyleSheet.fromTheme(Theme.of(context));
     return Markdown(
-      data: load.markdown,
+      data: _markdownForPreview(load),
       selectable: true,
       padding: const EdgeInsets.all(AppSpacing.md),
       styleSheet: base.copyWith(
@@ -339,6 +339,20 @@ class _RenderedMarkdown extends StatelessWidget {
       },
     );
   }
+}
+
+String _markdownForPreview(MarkdownLoaded load) {
+  final assetNames = load.assets.toSet();
+  return load.markdown.replaceAllMapped(RegExp(r'!\[\[([^\]\r\n]+)\]\]'), (
+    match,
+  ) {
+    final target = match.group(1)!.trim();
+    final filename = p.basename(target);
+    if (target != filename || !assetNames.contains(filename)) {
+      return match.group(0)!;
+    }
+    return '![$filename]($filename)';
+  });
 }
 
 class _ResultImage extends StatelessWidget {
