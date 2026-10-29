@@ -50,7 +50,7 @@ String _androidLabelDari(String isiManifest) {
   if (cocok == null) {
     fail('android:label tidak ditemukan di AndroidManifest.xml');
   }
-  return cocok!.group(1)!;
+  return cocok.group(1)!;
 }
 
 List<File> _berkas(String akar, String ekstensi) {
