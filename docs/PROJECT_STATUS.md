@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #67 (`a4de3c6`)
-**Issue validasi fitur:** #68
+**Basis kode:** `origin/main` setelah PR #69 (`da2c948`)
+**Issue validasi fitur:** #70
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Audit visual awal perangkat, analisis statis penuh yang bersih, dan 20 tes terkait tercatat. Pengujian TalkBack, regresi lintas alur, migrasi kunci database, dan artefak produksi masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Analisis statis dan suite penuh 486 tes bersih. Regresi perangkat untuk empat format, Riwayat, Gabung File, Preview, dan akses Editor sudah diuji dengan data sintetis. TalkBack, pembesaran teks, cakupan error state pada perangkat, migrasi kunci database, dan artefak produksi masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -37,12 +37,12 @@ siap.
 
 ### Fase 6: QA dan kesiapan rilis
 
-- Lanjutkan audit aksesibilitas pada perangkat. APK debug validasi terisolasi
-  berhasil melewati startup dan halaman Settings telah diamati; TalkBack dan
+- Lanjutkan audit aksesibilitas pada perangkat. Hierarki UI menyediakan label
+  untuk kontrol utama dan tes tap target otomatis lulus; TalkBack serta
   pembesaran teks melalui pengaturan sistem belum diuji.
-- Jalankan regresi end-to-end pada alur utama dan seluruh error state setelah
-  fitur Fase 5 stabil. Tes otomatis mencakup sebagian kontrak error dan
-  notifikasi; satu matriks akhir lintas alur belum tercatat.
+- Perluas validasi perangkat untuk seluruh error state dan kondisi gangguan.
+  Sesi ini menguji alur sukses empat format serta gabung, sementara tes
+  otomatis mencakup kontrak error yang tersedia.
 - Bangun artefak produksi sesuai ABI yang ditetapkan arsitektur, ukur ukuran
   hasil final, dan verifikasi APK yang akan dirilis. Ukuran release final belum
   tercatat.
@@ -76,6 +76,12 @@ siap.
 
 ### Tercapai untuk acceptance Fase 6
 
+- Regresi end-to-end dijalankan pada Samsung SM-A075F, Android 16, API 36,
+  melalui package E2E terisolasi dan fixture sintetis. DOCX, PPTX, XLSX, PDF,
+  Gabung File, Riwayat, Preview, dan pembukaan Editor terverifikasi. Hasil
+  rinci tercatat di checkpoint bagian 36. Ini tidak mencakup TalkBack,
+  pembesaran teks, atau seluruh error state pada perangkat.
+
 - Sepuluh dokumen uji publik berhasil dikonversi dan lolos validasi pada
   perangkat setelah perbaikan PDF; bukti rinci ada di checkpoint bagian 25.
   Cakupan itu bukan bukti bahwa semua variasi dokumen valid, dan PDF hasil scan
@@ -106,8 +112,8 @@ siap.
 ## Release cadence
 
 Release terbaru yang terdeteksi adalah `v1.0.3` pada 29 Oktober 2026.
-PR #63, #65, dan #67 telah merged setelah release tersebut, jadi hitungan
-berikutnya **3 dari 5**. PR terbuka atau ditutup tanpa merge tidak dihitung.
+PR #63, #65, #67, dan #69 telah merged setelah release tersebut, jadi hitungan
+berikutnya **4 dari 5**. PR terbuka atau ditutup tanpa merge tidak dihitung.
 
 ## Dokumen status
 
