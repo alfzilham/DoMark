@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` pada `7500f8cc91a9ad72955bb1fe123dd467b0b21dbe`
-**Issue pembaruan status:** #54
+**Basis kode:** `origin/main` pada `4e8ec803a5f3635f4c0c17cea7d39cfc4b6b316d`
+**Issue pembaruan status:** #58
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -19,7 +19,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
-| 5. Premium | Implementasi tersedia; validasi perangkat Preview selesai; penerimaan lain sebagian masih terbuka | Preview, Editor, Gabung File, multi-file, dan grant Premium sementara tersedia. Billing dan entitlement pembelian ditunda. |
+| 5. Premium | Implementasi tersedia; validasi perangkat Preview dan Editor selesai; penerimaan lain sebagian masih terbuka | Preview dan Editor sudah diuji di perangkat. Validasi Gabung File serta batas ukuran 50 MB masih terbuka. Billing dan entitlement pembelian ditunda. |
 | 6. Hardening dan kesiapan rilis | Sedang berjalan | Pengujian aksesibilitas otomatis dan uji 10 dokumen telah dilakukan. Pemeriksaan perangkat dan kesiapan artefak rilis belum lengkap. |
 
 ## Backlog aktif selain Google Play Billing
@@ -32,9 +32,6 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
   reorder dan judul custom.
 - Uji batas ukuran file Premium 50 MB. Catatan perangkat menyebut pengujian ini
   belum dilakukan.
-- Konfirmasi validasi perangkat toolbar Editor setelah perbaikan delimiter
-  berurutan. Tes regresi otomatis tersedia; catatan perangkat terakhir yang
-  tersedia mendahului perbaikan toolbar.
 - Pertahankan grant Premium sementara selama pengujian. Kode
   `premiumAccessProvider` saat ini mengembalikan `true`. Penggantian grant
   dengan entitlement pembelian hanya dilakukan ketika Billing siap.
@@ -66,6 +63,11 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
   salin, serta Android share sheet diverifikasi. Share sheet menampilkan file
   hasil dan ditutup tanpa memilih penerima. Bukti rinci ada di checkpoint
   bagian 30.
+- Editor diuji pada Samsung SM-A075F (Android 16, API 36) dengan APK debug
+  terisolasi dan dokumen DOCX sintetis. Urutan Bold, Italic, Heading, Tabel,
+  dan Tautan menghasilkan Markdown yang sesuai, autosave bertahan setelah
+  Editor dibuka ulang, dan toolbar tetap tersedia setelah isi dikosongkan.
+  Bukti rinci ada di checkpoint bagian 31.
 
 ### Tercapai untuk acceptance Fase 6
 
