@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` pada `60d1e0a7755891d43500f0160afcf7a3ae05f440`
-**Issue validasi fitur:** #62
+**Basis kode:** `origin/main` pada merge PR #63 (`355fd86f4619024b39d43cc2e345fabc03a54e15`)
+**Issue validasi fitur:** #64
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -19,18 +19,21 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
-| 5. Premium | Implementasi tersedia; acceptance Preview, Editor, dan Gabung File sudah diuji di perangkat; batas lain masih terbuka | Validasi Gabung File selesai pada perangkat dengan judul custom, drag-reorder, TOC aktif/nonaktif, serta hasil dengan dan tanpa aset. Batas ukuran 50 MB masih terbuka. Billing dan entitlement pembelian ditunda. |
+| 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
 | 6. Hardening dan kesiapan rilis | Sedang berjalan | Pengujian aksesibilitas otomatis dan uji 10 dokumen telah dilakukan. Pemeriksaan perangkat dan kesiapan artefak rilis belum lengkap. |
 
 ## Backlog aktif selain Google Play Billing
 
 ### Fase 5: validasi fitur Premium
 
-- Uji batas ukuran file Premium 50 MB. Catatan perangkat menyebut pengujian ini
-  belum dilakukan.
-- Pertahankan grant Premium sementara selama pengujian. Kode
-  `premiumAccessProvider` saat ini mengembalikan `true`. Penggantian grant
-  dengan entitlement pembelian hanya dilakukan ketika Billing siap.
+Validasi gerbang batas 50 MiB selesai. Konversi dokumen nyata berukuran penuh
+belum diuji; Billing tetap ditunda.
+
+### Kondisi akses Premium sementara
+
+`premiumAccessProvider` tetap mengembalikan `true` agar fitur Premium dapat
+diuji. Grant ini baru diganti dengan entitlement pembelian ketika Billing
+siap.
 
 ### Fase 6: QA dan kesiapan rilis
 
@@ -68,6 +71,11 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
   terisolasi dan empat DOCX sintetis. Drag-reorder, judul custom, TOC aktif dan
   nonaktif, entri Riwayat, urutan isi, dan dua aset gambar dengan nama unik
   diverifikasi. Bukti rinci ada di checkpoint bagian 32.
+- Gerbang batas Premium diuji pada Samsung SM-A075F (Android 16, API 36) dengan
+  APK debug terisolasi. File sintetis tepat 50 MiB diterima dan file 50 MiB + 1
+  byte ditolak dengan pesan batas Premium. Kedua file tidak dikonversi, jadi
+  bukti ini tidak mencakup performa atau penggunaan memori konversi sebesar itu;
+  rinciannya ada di checkpoint bagian 33.
 
 ### Tercapai untuk acceptance Fase 6
 
