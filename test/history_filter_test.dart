@@ -124,11 +124,12 @@ void main() {
       expect(HistoryFormat.fromStorage('PDF'), HistoryFormat.pdf);
     });
 
-    test('keempat format punya label yang dipakai di chip', () {
+    test('empat format sumber dan Gabungan punya label chip', () {
       expect(
         HistoryFormat.values.map((f) => f.label).toList(),
-        ['DOCX', 'PPTX', 'XLSX', 'PDF'],
+        ['DOCX', 'PPTX', 'XLSX', 'PDF', 'Gabungan'],
       );
+      expect(HistoryFormat.fromStorage('merge'), HistoryFormat.merge);
     });
   });
 

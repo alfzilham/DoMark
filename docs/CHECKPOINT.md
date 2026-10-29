@@ -1686,3 +1686,61 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
 - Validasi ini tidak mencakup perangkat dan tidak menutup task Fase 6 lain:
   TalkBack/pembesaran teks, regresi alur, migrasi kunci SQLCipher, serta
   verifikasi artefak produksi tetap terbuka.
+
+## 36. REGRESI END-TO-END FASE 6 - 29 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Issue #70 dibuat untuk regresi end-to-end Fase 6. Worktree
+  `test/phase6-e2e-regression` dibuat dari `origin/main` pada commit
+  `da2c94821739906df5edbf23f07f214e7a579266`, setelah PR #69.
+- Tes awal menemukan asumsi lama tentang format Riwayat, label premium, dan
+  warna tema. Tes diperbarui agar cocok dengan UI DoMark sekarang: format
+  `Gabungan`, badge `Pro`, aksi pemilihan Gabung File, dan token biru.
+- Akses Premium diperiksa pada kode dan perangkat. Provider sementara aktif;
+  Preview berhasil dirender dan Editor terbuka dari Preview. Catatan paywall
+  pada hasil konversi dan detail Riwayat sebelumnya tampil tanpa memeriksa
+  akses. Keduanya sekarang hanya muncul ketika akses Premium tidak aktif.
+- Pada Samsung SM-A075F dengan Android 16/API 36, APK debug ber-ID terisolasi
+  `com.domark.domark.validation.e2e` dijalankan dengan profil sintetis
+  `Sampel`. Tidak ada dokumen pribadi yang dipilih.
+- Fixture `sample.docx`, `sample.pptx`, `sample.xlsx`, dan `sample.pdf`
+  berhasil dikonversi. Hasil masing-masing melaporkan 367, 168, 211, dan 112
+  karakter. Hasil PPTX berupa `sample.zip` dengan satu gambar.
+- Dua hasil sintetis dipilih dari Riwayat, digabung dengan TOC aktif, dan
+  menghasilkan entry `Gabungan dokumen` sepanjang 486 karakter. Detail
+  Riwayat menampilkan tombol Preview dan Edit. Preview merender judul, daftar
+  isi, teks, dan tabel; Editor membuka Markdown gabungan. Tidak ada perubahan
+  konten Editor yang disimpan.
+- Hierarki UI perangkat menampilkan label aksesibel untuk kontrol yang diuji.
+  Ini bukan pengganti pemeriksaan TalkBack atau skala teks sistem.
+- Package E2E dan folder fixture khusus sesi ini sudah dihapus. Pemeriksaan
+  `adb shell pm path` menunjukkan paket utama `com.domark.domark` dan paket
+  validasi lama tetap terpasang; folder `DoMark-E2E-20261029` sudah tidak ada.
+
+### Validasi
+
+- Tes terarah untuk halaman konversi, Riwayat, akses Home, filter, premium,
+  dan token tema: 83 tes lulus.
+- `flutter test --no-pub --reporter compact`: seluruh 488 tes lulus.
+- `flutter analyze --no-pub`: `No issues found`.
+- APK debug ARM64 dibangun ulang dengan suffix sementara, dan `aapt dump
+  badging` mengonfirmasi package ID `com.domark.domark.validation.e2e`.
+  `android/app/build.gradle.kts` dipulihkan; tidak ada diff tersisa pada file
+  tersebut.
+- `graphify update .`: graph AST diperbarui menjadi 3.898 node, 5.612 edge,
+  dan 261 komunitas. Satu manifest sementara menghasilkan nol node; graphify
+  melaporkannya akan dicoba ulang pada pembaruan berikutnya.
+- `git diff --check`: bersih setelah perubahan kode dan tes.
+
+### Batas dan pekerjaan yang masih terbuka
+
+- Seluruh error state belum dipicu secara manual pada perangkat. Beberapa
+  kontrak error diuji oleh suite otomatis, tetapi cakupan itu bukan matriks
+  penuh untuk kondisi perangkat seperti ruang penyimpanan penuh, aplikasi
+  penerima Share tidak tersedia, atau proses dihentikan paksa.
+- TalkBack dan skala teks sistem belum diuji.
+- Migrasi kunci SQLCipher ke Android Keystore dan build/verifikasi artefak
+  produksi belum dikerjakan.
+- Tidak ada perubahan database, checkpoint, kuota, dependency, versi aplikasi,
+  atau entitlement pembelian.

@@ -19,6 +19,7 @@ import 'package:domark/core/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
 import 'package:domark/features/history/presentation/history_page.dart';
+import 'package:domark/features/subscription/application/premium_access_provider.dart';
 import 'package:domark/shared/widgets/app_empty_state.dart';
 import 'package:domark/shared/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
@@ -94,11 +95,17 @@ void main() {
   /// `pumpAndSettle` tidak bisa dipakai: skeleton shimmer memakai
   /// `AnimationController.repeat()` tanpa akhir, jadi `pumpAndSettle`
   /// tidak akan pernah selesai selama skeleton terlihat.
-  Future<void> pumpHistory(WidgetTester tester) async {
+  Future<void> pumpHistory(
+    WidgetTester tester, {
+    bool premium = false,
+  }) async {
     useTallTestSurface(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWith((ref) async => db)],
+        overrides: [
+          databaseProvider.overrideWith((ref) async => db),
+          premiumAccessProvider.overrideWith((ref) => premium),
+        ],
         child: const MaterialApp(home: Scaffold(body: HistoryPage())),
       ),
     );
@@ -310,6 +317,23 @@ void main() {
         find.textContaining('Preview mode tersedia di paket premium'),
         findsOneWidget,
       );
+
+      await unmountApp(tester);
+    });
+
+    testWidgets('Premium aktif: catatan paywall tidak tampil', (tester) async {
+      await seed('Premium.docx', output: '/data/premium.md');
+      await pumpHistory(tester, premium: true);
+
+      await tester.tap(find.text('Premium.docx'));
+      await pumpUntilFound(tester, find.byType(HistoryDetailPage));
+
+      expect(
+        find.textContaining('Preview mode tersedia di paket premium'),
+        findsNothing,
+      );
+      expect(find.text('Buka Preview Premium'), findsOneWidget);
+      expect(find.text('Edit Markdown Premium'), findsOneWidget);
 
       await unmountApp(tester);
     });

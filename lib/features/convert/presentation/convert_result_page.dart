@@ -95,8 +95,10 @@ class ConvertResultPage extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(height: AppSpacing.md),
-                  const _FreeTierNote(),
+                  if (!ref.watch(premiumAccessProvider)) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const _FreeTierNote(),
+                  ],
                 ],
               ),
             ),

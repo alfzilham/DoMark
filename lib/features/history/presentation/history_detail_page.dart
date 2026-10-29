@@ -98,8 +98,10 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
                 onRetryLoad: _load,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            const _PremiumNote(),
+            if (!ref.watch(premiumAccessProvider)) ...[
+              const SizedBox(height: AppSpacing.md),
+              const _PremiumNote(),
+            ],
           ],
         ),
       ),
