@@ -98,6 +98,7 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - **Audit aksesibilitas awal:** mencatat pengamatan startup dan layar utama pada perangkat. TalkBack dan pembesaran teks sistem belum diuji. ([PR #67](https://github.com/alfzilham/DoMark-Mobile/pull/67))
 - **Analisis statis:** memperbaiki enam warning valid pada tes dan memperbarui catatan status. ([PR #69](https://github.com/alfzilham/DoMark-Mobile/pull/69))
 - **Regresi end-to-end Fase 6:** merapikan tes alur utama, memperbaiki kondisi catatan batas Preview, dan mencatat validasi perangkat untuk empat format serta alur utama. ([PR #71](https://github.com/alfzilham/DoMark-Mobile/pull/71))
+- **Persiapan release:** menyelaraskan changelog v1.0.3 dan ringkasan cadence proyek sebelum release berikutnya. ([PR #73](https://github.com/alfzilham/DoMark-Mobile/pull/73))
 
 ### Validasi dan batas
 
@@ -106,5 +107,6 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - PR #67: 44 test aksesibilitas/kontras lulus pada eksekusi yang tercatat; pengulangan suite kemudian menggantung dan hasilnya tidak tersedia. APK debug terisolasi dibuka pada SM-A075F Android 16 API 36 untuk pemeriksaan visual. GitHub checks tidak dikonfigurasi.
 - PR #69: `flutter analyze --no-pub` bersih dan 20 tes terpilih lulus. GitHub checks tidak dikonfigurasi.
 - PR #71: 488 Flutter test lulus, analisis penuh bersih, dan alur empat format serta fitur utama diuji pada SM-A075F Android 16 API 36 dengan data sintetis. GitHub checks tidak dikonfigurasi.
-- Ketiadaan GitHub checks bukan hasil lulus. Tidak ada migrasi database, perubahan penyimpanan pengguna, integrasi Billing, atau perubahan versi aplikasi pada lima PR ini.
+- PR #73 hanya mengubah dokumentasi; tes aplikasi tidak dijalankan. GitHub checks tidak dikonfigurasi.
+- Ketiadaan GitHub checks bukan hasil lulus. Tidak ada migrasi database, perubahan penyimpanan pengguna, integrasi Billing, atau perubahan versi aplikasi pada PR-PR ini.
 - Google Play Billing belum tersedia. Akses Premium masih berupa grant sementara untuk pengujian.
