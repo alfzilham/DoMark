@@ -1,7 +1,7 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
-**Diperiksa:** 29 Oktober 2026  
-**Basis kode:** `origin/main` pada `7500f8cc91a9ad72955bb1fe123dd467b0b21dbe`  
+**Diperiksa:** 29 Oktober 2026
+**Basis kode:** `origin/main` pada `7500f8cc91a9ad72955bb1fe123dd467b0b21dbe`
 **Issue pembaruan status:** #54
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
