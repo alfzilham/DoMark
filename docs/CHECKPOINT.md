@@ -1721,8 +1721,8 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
 ### Validasi
 
 - Tes terarah untuk halaman konversi, Riwayat, akses Home, filter, premium,
-  dan token tema: 81 tes lulus.
-- `flutter test --no-pub --reporter compact`: seluruh 486 tes lulus.
+  dan token tema: 83 tes lulus.
+- `flutter test --no-pub --reporter compact`: seluruh 488 tes lulus.
 - `flutter analyze --no-pub`: `No issues found`.
 - APK debug ARM64 dibangun ulang dengan suffix sementara, dan `aapt dump
   badging` mengonfirmasi package ID `com.domark.domark.validation.e2e`.
