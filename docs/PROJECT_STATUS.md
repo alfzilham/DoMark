@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` pada merge PR #63 (`355fd86f4619024b39d43cc2e345fabc03a54e15`)
-**Issue validasi fitur:** #64
+**Basis kode:** `origin/main` setelah PR #65 (`d09980f`)
+**Issue validasi fitur:** #66
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Pengujian aksesibilitas otomatis dan uji 10 dokumen telah dilakukan. Pemeriksaan perangkat dan kesiapan artefak rilis belum lengkap. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Audit visual awal perangkat dan 44 tes tap-target/kontras tercatat. Pengujian TalkBack, analisis statis penuh, regresi lintas alur, migrasi kunci database, dan artefak produksi masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -37,9 +37,9 @@ siap.
 
 ### Fase 6: QA dan kesiapan rilis
 
-- Ulangi audit aksesibilitas pada perangkat setelah APK validasi dapat melewati
-  startup. Audit widget pohon semantik dan kontras telah lulus 57 tes, tetapi
-  validasi perangkat pada catatan audit belum selesai.
+- Lanjutkan audit aksesibilitas pada perangkat. APK debug validasi terisolasi
+  berhasil melewati startup dan halaman Settings telah diamati; TalkBack dan
+  pembesaran teks melalui pengaturan sistem belum diuji.
 - Jalankan regresi end-to-end pada alur utama dan seluruh error state setelah
   fitur Fase 5 stabil. Tes otomatis mencakup sebagian kontrak error dan
   notifikasi; satu matriks akhir lintas alur belum tercatat.
@@ -86,6 +86,12 @@ siap.
 - Pemeriksaan tap target dan pasangan kontras otomatis lulus 57 tes pada
   cakupan audit yang dicatat di checkpoint bagian 26. Pemeriksaan manual di
   perangkat masih terpisah dan tetap terbuka.
+- Startup APK debug terisolasi dan pengamatan visual Home, Riwayat, Editor,
+  serta Settings dilakukan pada Samsung SM-A075F, Android 16, API 36. Paket
+  validasi tidak menyentuh data aplikasi utama. Layar Settings menampilkan
+  profil, pilihan tema, pengulangan onboarding, status notifikasi, dan daftar
+  gulir. TalkBack serta skala teks sistem belum diuji; rincian dan batas sesi
+  ini dicatat di checkpoint bagian 34.
 
 ## Ditunda atau di luar MVP
 
