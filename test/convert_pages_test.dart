@@ -298,8 +298,9 @@ void main() {
   group('Halaman hasil (SPEC.md section 10.2)', () {
     Future<void> pumpResult(
       WidgetTester tester,
-      ConvertFlowState state,
-    ) async {
+      ConvertFlowState state, {
+      bool premium = false,
+    }) async {
       useTallTestSurface(tester);
       final db = createTestDatabase();
       addTearDown(db.close);
@@ -307,6 +308,7 @@ void main() {
         _WithState(
           wrapTestApp(const ConvertResultPage(), db: db),
           state,
+          premium: premium,
         ),
       );
       await tester.pumpAndSettle();
@@ -362,6 +364,21 @@ void main() {
       );
     });
 
+    testWidgets('Premium aktif: catatan batas Preview tidak tampil',
+        (tester) async {
+      await pumpResult(
+        tester,
+        _flow(conversion: AsyncData(_converted())),
+        premium: true,
+      );
+
+      expect(
+        find.textContaining('Preview mode tersedia di paket premium'),
+        findsNothing,
+      );
+      expect(find.text('Buka Preview Premium'), findsOneWidget);
+    });
+
     testWidgets('warning validasi tetap terlihat although hasil dipakai',
         (tester) async {
       await pumpResult(
@@ -406,17 +423,18 @@ void main() {
 
 /// Bungkus app dengan override provider yang mengembalikan state tetap.
 class _WithState extends StatelessWidget {
-  const _WithState(this.child, this.state);
+  const _WithState(this.child, this.state, {this.premium = false});
 
   final Widget child;
   final ConvertFlowState state;
+  final bool premium;
 
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
       overrides: [
         convertFlowProvider.overrideWith(() => _StubFlowController(state)),
-        premiumAccessProvider.overrideWith((ref) => false),
+        premiumAccessProvider.overrideWith((ref) => premium),
       ],
       child: child,
     );
