@@ -103,6 +103,8 @@ tools/tests/_guard_probe*.tmp
 
 # --- Agents -----------------------------------------------------------------
 graphify-out/
+.agents/
+.claude/
 
 # ===========================================================================
 # YANG SENGAJA DI-COMMIT (penegasan, bukan aturan baru)
