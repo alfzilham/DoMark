@@ -1,12 +1,12 @@
-// Tes untuk dua item Fase 4 Batch 5: CTA upgrade di halaman kuota habis,
-// dan placeholder "Gabung file" (Premium) di Riwayat.
+// Tes untuk halaman Subscription dan entry point Gabung File Premium
+// di halaman Riwayat.
 //
 // Dua-duanya UI yang HONEST, jadi yang diuji adalah kejujurannya:
 //   - tabel perbandingan Subscription menampilkan batas gratis apa adanya
 //   - tombol Subscribe benar-benar NONAKTIF (bukan `() {}` yang diam-diam
 //     tidak melakukan apa-apa) karena Billing belum ada
-//   - baris "Gabungkan file" di Riwayat terlihat, berlabel Premium, dan
-//     TIDAK menyediakan tombol yang bisa ditekan tanpa efek
+//   - bar Gabungkan file menampilkan badge Pro dan membuka mode seleksi
+//   - Lanjutkan tetap nonaktif sebelum setidaknya dua hasil dipilih
 //
 // SPEC.md section 10.7 mensyaratkan tabel perbandingan fitur; section 10.3
 // mensyaratkan "Checkbox multi-select -> tombol Gabungkan (Premium)".
@@ -117,7 +117,7 @@ void main() {
     });
   });
 
-  group('Placeholder Gabungkan (SPEC section 10.3)', () {
+  group('Gabung File Premium (SPEC section 10.3)', () {
     late AppDatabase db;
 
     setUp(() => db = createTestDatabase());
@@ -142,34 +142,38 @@ void main() {
       );
     }
 
-    testWidgets('baris Premium tampil di Riwayat', (tester) async {
+    testWidgets('bar Gabungkan file menampilkan badge Pro dan keterangannya', (
+      tester,
+    ) async {
       await pumpHistory(tester);
       expect(find.text('Gabungkan file'), findsOneWidget);
-      expect(find.text('Premium'), findsOneWidget);
+      expect(find.text('Pro'), findsOneWidget);
+      expect(
+        find.text('Gabungkan beberapa hasil Markdown menjadi satu.'),
+        findsOneWidget,
+      );
 
       await unmountApp(tester);
     });
 
-    testWidgets('teks menyatakan fitur Premium secara jujur', (tester) async {
+    testWidgets('Pilih file membuka mode seleksi dan batal memulihkannya', (
+      tester,
+    ) async {
       await pumpHistory(tester);
-      expect(find.textContaining('Fitur Premium'), findsOneWidget);
 
-      await unmountApp(tester);
-    });
+      await tester.tap(find.byTooltip('Pilih file'));
+      await tester.pumpAndSettle();
 
-    testWidgets('tidak ada tombol Gabungkan yang aktif sebelum merge siap',
-        (tester) async {
-      // Yang ditampilkan adalah baris info, bukan tombol. Kalau suatu saat
-      // ada AppButton berisi "Gabung" dengan onPressed non-null sebelum
-      // mesin merge ada, tes ini harus gagal.
-      await pumpHistory(tester);
-      for (final btn in tester.widgetList<AppButton>(find.byType(AppButton))) {
-        expect(
-          btn.label.toLowerCase().contains('gabung'),
-          isFalse,
-          reason: 'tombol Gabungkan tidak boleh ada sebelum merge siap',
-        );
-      }
+      expect(find.text('Pilih file untuk digabung'), findsOneWidget);
+      expect(find.text('0 dipilih. Pilih minimal 2 hasil.'), findsOneWidget);
+      final continueButton = tester
+          .widgetList<IconButton>(find.byType(IconButton))
+          .singleWhere((button) => button.tooltip == 'Lanjutkan');
+      expect(continueButton.onPressed, isNull);
+
+      await tester.tap(find.byTooltip('Batal memilih'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gabungkan file'), findsOneWidget);
 
       await unmountApp(tester);
     });
