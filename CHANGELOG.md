@@ -69,20 +69,44 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - GitHub tidak melaporkan checks untuk PR #34, #36, #38, #39, #41, #43, #45, #47, atau #49. Ketiadaan checks bukan hasil lulus.
 - Release v1.0.2 menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah dan distribusi melalui Google Play tidak dilakukan.
 
-## Belum dirilis
+## v1.0.3 - 29 Oktober 2026
 
-### Perubahan sejak v1.0.2
+### Perubahan
 
-- **Identitas visual:** memperbarui logo, launcher icon, Splash/Onboarding, dan palet tema DoMark. Pada themed icon Samsung, kontras dapat redup pada wallpaper gelap karena pewarnaan dikendalikan One UI. ([PR #51](https://github.com/alfzilham/DoMark-Mobile/pull/51))
-- **Workflow dan status proyek:** menyelaraskan aturan Issue, worktree, commit, PR, review, release, serta ringkasan fase dan backlog aktif. ([PR #53](https://github.com/alfzilham/DoMark-Mobile/pull/53), [PR #55](https://github.com/alfzilham/DoMark-Mobile/pull/55))
-- **Preview gambar:** merender wikilink gambar Obsidian yang cocok dengan aset hasil; mode Markdown mentah tetap mempertahankan sumbernya. ([PR #57](https://github.com/alfzilham/DoMark-Mobile/pull/57))
-- **Editor Markdown:** mempertahankan toolbar setelah isi dokumen dikosongkan dan autosave selesai. ([PR #59](https://github.com/alfzilham/DoMark-Mobile/pull/59))
+- **Identitas visual:** memperbarui logo, ikon launcher, Splash/Onboarding, dan palet tema DoMark. Pada themed icon Samsung, kontras dapat redup pada wallpaper gelap karena pewarnaan dikendalikan One UI. ([PR #51](https://github.com/alfzilham/DoMark-Mobile/pull/51))
+- **Workflow dan status proyek:** menyelaraskan aturan Issue, worktree, commit, PR, review, release, ringkasan fase, dan backlog aktif. ([PR #53](https://github.com/alfzilham/DoMark-Mobile/pull/53), [PR #55](https://github.com/alfzilham/DoMark-Mobile/pull/55))
+- **Preview gambar:** memperbaiki render gambar hasil konversi di Preview. ([PR #57](https://github.com/alfzilham/DoMark-Mobile/pull/57))
+- **Editor Markdown:** mempertahankan toolbar setelah dokumen berhasil dikosongkan. ([PR #59](https://github.com/alfzilham/DoMark-Mobile/pull/59))
+- **Dokumentasi release:** menyelaraskan changelog dengan riwayat release dan validasi. ([PR #61](https://github.com/alfzilham/DoMark-Mobile/pull/61))
 
 ### Validasi dan batas
 
-- PR #51: 73 test lulus, build debug berhasil, dan logo diuji pada Samsung SM-A075F. Themed icon tetap memiliki keterbatasan kontras pada pengaturan warna Samsung. GitHub tidak melaporkan checks.
-- PR #53 dan #55 hanya mengubah dokumentasi; test aplikasi tidak dijalankan. GitHub tidak melaporkan checks untuk keduanya.
-- PR #57: tujuh widget test lulus, analisis terfokus bersih, build APK ARM64 berhasil, dan Preview diuji pada Samsung SM-A075F. Share sheet terlihat, tetapi file tidak dikirim ke aplikasi penerima. GitHub tidak melaporkan checks.
-- PR #59: dua widget test lulus, analisis terfokus bersih, build APK ARM64 berhasil, dan alur toolbar serta autosave diuji pada Samsung SM-A075F. GitHub tidak melaporkan checks.
-- Tidak ada migrasi database, perubahan penyimpanan pengguna, atau versi aplikasi pada lima PR ini.
+- PR #51: 73 test, build debug, dan tampilan logo diuji pada Samsung SM-A075F. Themed icon Samsung dapat redup di wallpaper gelap.
+- PR #53 dan #55 hanya mengubah dokumentasi, tanpa test aplikasi.
+- PR #57: tujuh widget test lulus, analisis terfokus bersih, build APK ARM64 berhasil, dan Preview diuji pada perangkat. Share sheet tampil, tetapi file tidak dikirim ke aplikasi penerima.
+- PR #59: dua widget test lulus, analisis terfokus bersih, build APK ARM64 berhasil, dan alur Editor diuji pada perangkat.
+- Tidak ada GitHub checks yang dikonfigurasi untuk PR terkait; ketiadaan checks bukan hasil lulus.
+- Release v1.0.3 menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah dan distribusi melalui Google Play tidak dilakukan.
+- Google Play Billing belum tersedia. Akses Premium masih berupa grant sementara untuk pengujian.
+
+## Belum dirilis
+
+### Perubahan sejak v1.0.3
+
+- **Gabung File:** menuntaskan acceptance perangkat untuk urutan dokumen, judul custom, daftar isi, dan pelestarian gambar; menambahkan tes widget untuk urutan drag, judul, dan opsi daftar isi. ([PR #63](https://github.com/alfzilham/DoMark-Mobile/pull/63))
+- **Gerbang ukuran Premium:** menambahkan pengujian batas 50 MiB dan 50 MiB + 1 byte, termasuk alur picker dan kuota; akses Premium sementara tetap aktif. File uji tidak dikonversi. ([PR #65](https://github.com/alfzilham/DoMark-Mobile/pull/65))
+- **Audit aksesibilitas awal:** mencatat pengamatan startup dan layar utama pada perangkat. TalkBack dan pembesaran teks sistem belum diuji. ([PR #67](https://github.com/alfzilham/DoMark-Mobile/pull/67))
+- **Analisis statis:** memperbaiki enam warning valid pada tes dan memperbarui catatan status. ([PR #69](https://github.com/alfzilham/DoMark-Mobile/pull/69))
+- **Regresi end-to-end Fase 6:** merapikan tes alur utama, memperbaiki kondisi catatan batas Preview, dan mencatat validasi perangkat untuk empat format serta alur utama. ([PR #71](https://github.com/alfzilham/DoMark-Mobile/pull/71))
+- **Persiapan release:** menyelaraskan changelog v1.0.3 dan ringkasan cadence proyek sebelum release berikutnya. ([PR #73](https://github.com/alfzilham/DoMark-Mobile/pull/73))
+
+### Validasi dan batas
+
+- PR #63: dua widget test dan analisis terfokus lulus; dua skenario Gabung File diuji pada SM-A075F Android 16. GitHub checks tidak dikonfigurasi.
+- PR #65: 51 test dan analisis terfokus lulus. Pada SM-A075F Android 16, file sintetis tepat 50 MiB diterima dan 50 MiB + 1 byte ditolak. File tidak dikonversi, sehingga performa dan penggunaan memori untuk konversi sebesar itu belum teruji. GitHub checks tidak dikonfigurasi.
+- PR #67: 44 test aksesibilitas/kontras lulus pada eksekusi yang tercatat; pengulangan suite kemudian menggantung dan hasilnya tidak tersedia. APK debug terisolasi dibuka pada SM-A075F Android 16 API 36 untuk pemeriksaan visual. GitHub checks tidak dikonfigurasi.
+- PR #69: `flutter analyze --no-pub` bersih dan 20 tes terpilih lulus. GitHub checks tidak dikonfigurasi.
+- PR #71: 488 Flutter test lulus, analisis penuh bersih, dan alur empat format serta fitur utama diuji pada SM-A075F Android 16 API 36 dengan data sintetis. GitHub checks tidak dikonfigurasi.
+- PR #73 hanya mengubah dokumentasi; tes aplikasi tidak dijalankan. GitHub checks tidak dikonfigurasi.
+- Ketiadaan GitHub checks bukan hasil lulus. Tidak ada migrasi database, perubahan penyimpanan pengguna, integrasi Billing, atau perubahan versi aplikasi pada PR-PR ini.
 - Google Play Billing belum tersedia. Akses Premium masih berupa grant sementara untuk pengujian.
