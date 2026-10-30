@@ -53,6 +53,9 @@ dependencies:
   flutter_markdown_plus: 1.0.12
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
+
   flutter_test:
     sdk: flutter
 
