@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Release v1.0.4 mencakup analisis statis bersih dan regresi suite 488 tes. Regresi perangkat empat format, Riwayat, Gabung File, Preview, dan Editor sudah diuji dengan data sintetis. TalkBack dan skala teks 1,3 sudah diperiksa pada Home, Riwayat, Settings, konfirmasi/hasil, Preview, dan Editor; audit seluruh dialog/error state, migrasi kunci database, serta verifikasi artifact produksi masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Release v1.0.4 mencakup analisis statis bersih dan regresi suite 488 tes. Regresi perangkat empat format, Riwayat, Gabung File, Preview, dan Editor sudah diuji dengan data sintetis. TalkBack dan skala teks 1,3 sudah diperiksa pada Home, Riwayat, Settings, konfirmasi/hasil, Preview, dan Editor. Satu DOCX rusak menampilkan pesan khusus dan aksi coba lagi tanpa crash. Audit seluruh dialog/error state, migrasi kunci database, serta verifikasi artifact produksi masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -41,9 +41,13 @@ siap.
   Home, Riwayat, Settings, konfirmasi dan hasil konversi, Preview, serta Editor.
   Dua label ganda diperbaiki. Pengguna mengonfirmasi pengumuman terdengar.
   Audit seluruh dialog, alur lain, dan ukuran layar masih perlu dilengkapi.
-- Perluas validasi perangkat untuk seluruh error state dan kondisi gangguan.
-  Sesi ini menguji alur sukses empat format serta gabung, sementara tes
-  otomatis mencakup kontrak error yang tersedia.
+- DOCX rusak diuji pada package validasi terisolasi: pesan khusus file rusak
+  tampil, tombol coba lagi tersedia, dan aplikasi tidak crash. Kasus Preview
+  gagal serta share tanpa penerima memiliki tes kontrak otomatis. Sebanyak 70
+  tes terarah mencakup kontrak error, Preview, share, conversion controller,
+  Convert flow, dan history merge. Matriks error di perangkat belum selesai;
+  penyimpanan penuh dan database rusak belum disimulasikan karena berisiko pada
+  data/perangkat.
 - Bangun artefak produksi sesuai ABI yang ditetapkan arsitektur, ukur ukuran
   hasil final, dan verifikasi APK yang akan dirilis. Ukuran release final belum
   tercatat.

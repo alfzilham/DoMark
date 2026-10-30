@@ -1,16 +1,16 @@
-PR: #77
+PR: #79
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #77
+PR #79
 
 ```md
-# Review Konsolidasi PR #77
+# Review Konsolidasi PR #79
 
-**Issue:** #76
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/77
-**Branch:** `test/phase6-accessibility-manual`
-**Basis review:** `origin/main` pada `63fd64be92d93f39c7349cc4d79b807caab3302e` setelah merge PR #75
+**Issue:** #78
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/79
+**Branch:** `test/phase6-error-state`
+**Basis review:** `origin/main` pada `7ff770227c562153eae1ed53fcf7d9a678a686cb` setelah merge PR #77
 **Status:** Review internal selesai; PR siap ditinjau pemilik proyek dan belum digabung.
 
 ## Ringkasan Eksekutif
@@ -22,51 +22,47 @@ PR #77
 | Sedang | 0 |
 | Rendah | 0 |
 
-**Risiko keseluruhan:** Rendah untuk perubahan semantik yang ditinjau.
+**Risiko keseluruhan:** Rendah untuk perubahan dokumentasi dan bukti QA yang dicatat.
 
 **Rekomendasi:** Dapat ditinjau pemilik proyek.
 
-**Metrik:** 6 berkas ditinjau; 7 commit satu berkas per commit pada branch, termasuk laporan ini.
+**Metrik:** 3 berkas dokumentasi ditinjau; 3 commit satu berkas per commit pada branch, termasuk laporan ini.
 
 ## Perubahan yang ditinjau
 
 | Berkas | Ringkasan | Risiko |
 | --- | --- | --- |
-| `lib/core/navigation/app_shell.dart` | Tab navigasi memiliki satu label semantik dan aksi tap aksesibel. | Rendah |
-| `lib/shared/widgets/app_premium_badge.dart` | Semantik anak badge dikecualikan agar label `Fitur Pro` tidak diumumkan dua kali. | Rendah |
-| `test/accessibility_tap_target_test.dart` | Regresi label tunggal, aksi tap tab, dan badge Premium. | Rendah |
-| `docs/CHECKPOINT.md` | Bukti TalkBack, skala teks, layar yang diperiksa, dan batas audit. | Rendah |
-| `docs/PROJECT_STATUS.md` | Status aksesibilitas Fase 6 diselaraskan dengan hasil sesi. | Rendah |
+| `docs/CHECKPOINT.md` | Mencatat uji DOCX rusak pada perangkat, matriks bukti otomatis, dan batas simulasi. | Rendah |
+| `docs/PROJECT_STATUS.md` | Menggabungkan status aksesibilitas yang sudah merged dengan hasil QA error PR #79. | Rendah |
 | `docs/review/CODE_REVIEW.md` | Laporan review konsolidasi PR ini. | Rendah |
 
 ## Temuan
 
-Tidak ditemukan cacat yang menghalangi perubahan semantik. Pemeriksaan pohon UI pada Samsung SM-A075F menunjukkan tab `Home`, `Riwayat`, `Editor`, dan `Settings`, serta badge `Fitur Pro`, tidak lagi menghasilkan label ganda. Tes regresi memastikan tab memiliki label tunggal beserta aksi tap semantik.
+Tidak ditemukan pertentangan antara bukti yang dicatat dan hasil sesi. Uji perangkat memakai DOCX sintetis yang tidak valid, menampilkan pesan khusus file rusak, menyediakan tombol `Convert lagi`, dan tidak menunjukkan crash pada potongan logcat yang diperiksa. Potongan logcat tersebut tidak membuktikan ketiadaan crash di waktu lain.
 
 ## Status perbaikan
 
-Semua temuan yang tercakup pada PR ini telah diperbaiki. Tidak ada perubahan pada konversi, database, checkpoint runtime, kuota, entitlement, atau penyimpanan aplikasi utama.
+PR ini tidak mengubah kode produksi. PR mencatat bahwa satu kasus error DOCX rusak sudah diperiksa, sementara keseluruhan error state perangkat belum dianggap selesai.
 
 ## Validasi
 
-- `flutter test --no-pub test/accessibility_tap_target_test.dart test/premium_ui_test.dart`: 16 tes lulus.
-- `flutter analyze --no-pub`: `No issues found`.
-- APK debug terisolasi dibangun dan diuji pada Samsung SM-A075F, Android 16/API 36. DOCX sintetis, hasil konversi, Preview, Editor, dan layar pilih Gabung File diperiksa pada skala teks 1,3.
-- Pengguna mengonfirmasi pengumuman TalkBack terdengar.
-- Skala font dipulihkan ke 1,0, TalkBack dikembalikan ke keadaan awal nonaktif, dan fixture lokal dihapus dari perangkat.
-- `graphify update .` selesai; graphify melaporkan satu manifest sementara menghasilkan nol node dan akan dicoba ulang pada pembaruan berikutnya.
+- `flutter test --no-pub test/features/convert/error_contract_test.dart test/preview_page_test.dart test/share_contract_test.dart`: 25 tes lulus.
+- `flutter test --no-pub test/features/convert/conversion_controller_test.dart test/convert_flow_test.dart test/history_merge_page_test.dart`: 45 tes lulus.
+- Uji manual pada Samsung SM-A075F, Android 16/API 36, package validasi terisolasi: error DOCX rusak tampil dengan pesan yang dapat ditindaklanjuti dan tombol ulang.
+- `flutter pub get --offline`: berhasil; `pubspec.yaml` dan `pubspec.lock` tidak berubah.
 - `git diff --check`: bersih.
-- `gh pr checks 77`: tidak ada checks yang dikonfigurasi. Ketiadaan checks bukan hasil lulus.
+- Berkas dokumentasi valid UTF-8 dan tidak mengandung karakter em dash.
+- `gh pr checks 79`: tidak ada checks yang dilaporkan. Ketiadaan checks bukan hasil lulus.
 
 ## Cakupan dan batas verifikasi
 
-Uji skala teks mencakup Home, Riwayat, Settings, konfirmasi dan hasil konversi, Preview, Editor, serta layar pemilihan Gabung File. Konten panjang Preview dan Editor dapat digulir. TalkBack terdengar dan dikonfirmasi pengguna, tetapi pelafalan setiap kontrol tidak direkam satu per satu. Audit belum mencakup semua dialog, ukuran layar, atau seluruh kontrol aplikasi. Layar Gabung File diperiksa melalui pohon UI; penggabungan dua item tidak diulang karena hanya satu fixture tersedia.
+Review mencakup seluruh perubahan dokumentasi PR. Pengujian otomatis terdiri dari 70 tes terarah untuk kontrak error, Preview, share, controller konversi, Convert flow, dan gabung. Uji perangkat hanya mencakup satu file DOCX sintetis rusak. Penyimpanan penuh, database rusak, penghentian proses paksa, dan seluruh kombinasi error belum diuji pada perangkat. Tes otomatis bukan bukti perilaku perangkat untuk semua kondisi tersebut.
 
 ## Dampak data dan risiko tersisa
 
-APK memakai package ID validasi terisolasi sehingga aplikasi utama tidak ditimpa. Tidak ada migrasi database, perubahan checkpoint/kuota, variabel lingkungan, deployment, perubahan versi, atau release. Checks GitHub tidak dikonfigurasi untuk branch ini.
+Tidak ada perubahan database, penyimpanan pengguna, checkpoint, kuota, dependency, variabel lingkungan, versi aplikasi, entitlement, atau deployment. Fixture uji sudah dihapus dari perangkat dan komputer. Cakupan matriks error perangkat belum lengkap. Checks GitHub tidak tersedia untuk branch ini.
 
 ## Rekomendasi
 
-Perubahan semantik dan validasi yang dicatat dapat ditinjau pemilik proyek. PR belum digabung. Status checks GitHub tidak tersedia dan tidak dinilai lulus.
+Dokumentasi sesuai dengan bukti yang dicatat dan dapat ditinjau pemilik proyek. Jangan menafsirkan PR ini sebagai penutupan seluruh QA Fase 6. Status checks GitHub tidak tersedia dan tidak dinilai lulus.
 ```
