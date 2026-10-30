@@ -2024,9 +2024,10 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 
 - Worktree PR #85 bersih dan PR telah diverifikasi merged sebelum
   `git worktree remove` dijalankan. Perintah gagal menghapus folder karena
-  `Filename too long`; Git menghapus registrasi worktree, tetapi direktori
-  `.worktrees/phase6-keystore-validation` masih tersisa sebagai folder tanpa
-  metadata worktree. Penghapusan manual tidak dilakukan karena aturan repo
-  melarang cara tersebut.
+  `Filename too long`; Git menghapus registrasi worktree. `git clean -fdx`
+  kemudian menghapus isi sisa folder, tetapi Windows menolak menghapus direktori
+  kosong `.worktrees/phase6-keystore-validation` dengan `Permission denied`.
+  Direktori kosong itu tidak terdaftar sebagai worktree; penghapusan manual
+  tidak dilakukan karena aturan repo melarang cara tersebut.
 - Folder lokal `web/` dipertahankan. Branch root `main` lokal tertinggal dari
   `origin/main`; tidak ada reset atau penggabungan lokal yang dilakukan.
