@@ -200,6 +200,8 @@ class _NavItem extends StatelessWidget {
         selected: isActive,
         button: true,
         label: tab.label,
+        excludeSemantics: true,
+        onTap: () => onTap(tab),
         child: InkWell(
           key: anchorKey,
           onTap: () => onTap(tab),

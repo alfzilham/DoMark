@@ -1771,3 +1771,51 @@ digabung. Basis worktree adalah `origin/main` pada merge PR #63.
   dokumentasi ini.
 - Temuan aksesibilitas dan batas pengujian perangkat tetap mengacu pada bukti
   sesi sebelumnya di bagian 34 dan 36; tidak diklaim sebagai pengujian ulang.
+
+## 38. AUDIT TALKBACK DAN SKALA TEKS - 29 OKTOBER 2026
+
+### Diverifikasi pada sesi ini
+
+- Issue #76 dan worktree `test/phase6-accessibility-manual` dibuat dari
+  `origin/main` pada commit `3e69cd8`. APK validasi memakai ID paket
+  terisolasi `com.domark.domark.validation.accessibility`; aplikasi utama
+  tidak ditimpa.
+- Pengguna mengonfirmasi pengumuman TalkBack terdengar. Service TalkBack
+  berjalan dan touch exploration aktif selama pemeriksaan.
+- Pengaturan skala font Android diubah sementara dari 1,0 menjadi 1,3. Home,
+  Riwayat, Settings, konfirmasi dan hasil konversi, Preview, Editor, serta
+  layar pemilihan Gabung File dari Riwayat dapat dibuka. Konten
+  panjang Preview dan Editor berada di area yang dapat digulir.
+- Pemeriksaan pohon UI menemukan label ganda pada tab navigasi dan badge
+  Premium. Semantik tab kini mengekspos satu label beserta aksi tap; badge
+  Premium mengekspos satu label. Pohon UI perangkat sesudah perubahan
+  menampilkan `Home`, `Riwayat`, `Editor`, `Settings`, dan `Fitur Pro` masing-
+  masing tanpa label ganda.
+- Fixture DOCX sintetis berhasil dikonversi di perangkat. Layar hasil
+  mengekspos status keberhasilan, metadata ringkas, dan aksi simpan/bagikan.
+  Preview mengekspos tombol Preview, Markdown, salin, bagikan, dan Edit
+  Markdown. Editor mengekspos bidang Markdown serta tombol Bold, Italic,
+  Heading, Tabel, dan Tautan. Layar Gabung File mengekspos instruksi pemilihan,
+  jumlah item terpilih, tombol batal, dan tombol Lanjutkan. Hanya satu fixture
+  tersedia sehingga penggabungan dua item tidak diulang.
+- Skala font dikembalikan ke 1,0, TalkBack dan accessibility service
+  dikembalikan ke keadaan awal nonaktif, dan fixture disingkirkan dari
+  perangkat. Aplikasi utama tidak disentuh.
+
+### Validasi
+
+- `flutter test --no-pub test/accessibility_tap_target_test.dart
+  test/premium_ui_test.dart`: 16 tes lulus setelah perbaikan semantik.
+- APK debug terisolasi berhasil dibangun dan dipasang pada perangkat;
+  konversi DOCX, Preview, dan Editor diperiksa pada skala font 1,3.
+- `git diff --check`: bersih setelah seluruh perubahan disiapkan.
+
+### Batas
+
+- Pengumuman TalkBack didengar dan dikonfirmasi pengguna, tetapi pelafalan
+  setiap kontrol tidak direkam satu per satu. Audit visual pada skala besar
+  mencakup layar yang dicantumkan di atas, bukan setiap dialog atau semua
+  ukuran layar Android. Layar Gabung File diperiksa pada pohon UI; alur merge
+  dua item tidak diulang.
+- Uji perangkat ini hanya memakai fixture DOCX sintetis dan package debug
+  terisolasi.

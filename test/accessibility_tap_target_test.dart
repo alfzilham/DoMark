@@ -10,7 +10,9 @@ import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
 import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
 import 'package:domark/features/subscription/presentation/subscription_page.dart';
 import 'package:domark/shared/widgets/app_empty_state.dart';
+import 'package:domark/shared/widgets/app_premium_badge.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -166,6 +168,58 @@ void main() {
       await unmountApp(tester);
       semantics.dispose();
       await db.close();
+    }
+  });
+
+  testWidgets('tab navigasi punya satu label dan aksi tap aksesibel', (
+    tester,
+  ) async {
+    final db = createTestDatabase();
+    useTallTestSurface(tester);
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        wrapTestApp(const AppShell(), db: db, theme: AppTheme.light()),
+      );
+      await tester.pumpAndSettle();
+
+      final homeTab = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics && widget.properties.label == 'Home',
+      );
+      final node = tester.getSemantics(homeTab);
+
+      expect(homeTab, findsOneWidget);
+      expect(node.label, 'Home');
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    } finally {
+      await unmountApp(tester);
+      semantics.dispose();
+      await db.close();
+    }
+  });
+
+  testWidgets('badge Premium hanya mengumumkan label semantik', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: AppPremiumBadge()),
+        ),
+      );
+
+      final badge = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics && widget.properties.label == 'Fitur Pro',
+      );
+      final node = tester.getSemantics(badge);
+
+      expect(badge, findsOneWidget);
+      expect(node.label, 'Fitur Pro');
+    } finally {
+      semantics.dispose();
     }
   });
 }
