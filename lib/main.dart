@@ -78,18 +78,23 @@ class _FirstLaunchGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
-    final async = ref.watch(onboardingGateProvider);
+    final database = ref.watch(databaseProvider);
 
-    return switch (async) {
-      // Loading: database terenkripsi masih dibuka.
-      AsyncData(:final value) => _LaunchRouter(
-        profileCompleted: value.isCompleted,
-      ),
-      // Error: DB tidak bisa dibuka. Menahan user di sini tanpa jalan keluar
-      // lebih buruk daripada melepas dia ke app yang setengah jadi - tapi
-      // menampilkan error yang jujur + tombol coba lagi, sesuai
-      // SPEC.md section 7.
+    return switch (database) {
+      // Periksa state sumber DB secara langsung. Riverpod 3 dapat membiarkan
+      // provider yang hanya menunggu `.future` tetap loading setelah error;
+      // gate tidak boleh menyamarkan kegagalan pemulihan kunci.
       AsyncError(:final error) => _BootstrapError(error: error),
+      AsyncData() => switch (ref.watch(onboardingGateProvider)) {
+        AsyncData(:final value) => _LaunchRouter(
+          profileCompleted: value.isCompleted,
+        ),
+        AsyncError(:final error) => _BootstrapError(error: error),
+        _ => Scaffold(
+          backgroundColor: colors.background,
+          body: const Center(child: CircularProgressIndicator()),
+        ),
+      },
       _ => Scaffold(
         backgroundColor: colors.background,
         body: const Center(child: CircularProgressIndicator()),
@@ -144,7 +149,10 @@ class _BootstrapError extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
-                onPressed: () => ref.invalidate(onboardingGateProvider),
+                onPressed: () {
+                  ref.invalidate(databaseProvider);
+                  ref.invalidate(onboardingGateProvider);
+                },
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.primary,
                   // Foreground mengikuti token eksplisit per mode.
