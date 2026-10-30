@@ -1,17 +1,17 @@
-PR: #81
+PR: #83
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #81
+PR #83
 
 ```md
-# Review Konsolidasi PR #81
+# Review Konsolidasi PR #83
 
-**Issue:** #80
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/81
-**Branch:** `build/phase6-production-artifact`
-**Basis review:** `origin/main` pada `9a3a0280a22e12243df12d17d85459ca4370c6c8` setelah merge PR #79
-**Status:** Review internal selesai; PR siap ditinjau pemilik proyek dan belum digabung.
+**Issue:** #82
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/83
+**Branch:** `security/sqlcipher-keystore-migration`
+**Basis review:** `origin/main` pada `e65cf64860a8ab5bb1ecd2498612e099d2c3b17c`
+**Status:** Review kode selesai; PR tetap draft sampai validasi runtime dan perangkat dilakukan.
 
 ## Ringkasan Eksekutif
 
@@ -20,53 +20,52 @@ PR #81
 | Kritis | 0 |
 | Tinggi | 0 |
 | Sedang | 0 |
-| Rendah | 1 |
+| Rendah | 0 |
 
-**Risiko keseluruhan:** Sedang
+**Risiko keseluruhan:** Tinggi sampai test, analyzer, build Android, dan validasi perangkat dijalankan.
 
-**Rekomendasi:** Dapat ditinjau dan digabung setelah batas signing release dipahami.
+**Rekomendasi:** Jangan tandai siap review atau merge sebelum validasi yang tertunda dilakukan dan hasilnya diperiksa.
 
-**Metrik:** 4 berkas implementasi/dokumentasi ditinjau; 5 commit satu berkas per commit pada branch, termasuk laporan ini; satu APK per flavor dibangun dan diperiksa.
+**Metrik:** 13 berkas implementasi/dokumentasi ditinjau; 13 commit implementasi, masing-masing satu berkas; satu commit laporan review menyusul.
 
 ## Perubahan yang ditinjau
 
-| Berkas | Ringkasan | Risiko |
+| Area | Ringkasan | Risiko |
 | --- | --- | --- |
-| `android/app/build.gradle.kts` | Memisahkan ABI development tiga arsitektur dan production dua arsitektur sesuai `ARCHITECTURE.md` bagian 7. | Sedang |
-| `android/gradle.properties` | Mencegah Flutter Gradle Plugin menambahkan kembali ABI default di luar filter flavor. | Rendah |
-| `docs/CHECKPOINT.md` | Mencatat perintah build, ukuran, hash, ABI, dan batas verifikasi artifact lokal. | Rendah |
-| `docs/PROJECT_STATUS.md` | Memperbarui progres build artifact dan pekerjaan Fase 6 yang masih terbuka. | Rendah |
+| Android Keystore | Kotlin membungkus dan membuka kunci SQLCipher dengan AES-256-GCM memakai kunci Android Keystore non-exportable. | Tinggi |
+| Migrasi database | Dart mempertahankan kunci lama sampai query `sqlite_master` berhasil, memulihkan envelope rusak dari kunci lama, dan gagal tertutup bila database atau file pendamping ada tanpa kunci yang dapat dipulihkan. | Tinggi |
+| Aturan backup | Manifest menghubungkan aturan backup lama dan Android 12+; aturan mengecualikan database, file pendamping, kunci lama, envelope, dan file sementara dari cloud backup serta transfer perangkat. | Sedang |
+| Tes dan dokumentasi | Menambah tes sintetis migrasi/fail-closed serta memperbarui SPEC, arsitektur, status, checkpoint, dan changelog. | Sedang |
 
 ## Temuan
 
-1. **Rendah, non-blocking untuk perubahan ini: signing release masih memakai sertifikat debug.**
-   `apksigner verify` mengonfirmasi APK production ditandatangani dengan sertifikat `C=US, O=Android, CN=Android Debug`. Ini sudah dinyatakan di konfigurasi build dan tidak diperkenalkan oleh PR ini. APK tersebut tidak dapat dianggap artifact distribusi atau update produksi. PR mencatat batas ini dan tidak mengunggah atau memasang APK pada package utama. Sebelum rilis, pemilik proyek perlu menyediakan konfigurasi signing release dan memvalidasi jalur install/update.
+Tidak ditemukan jalur pada perubahan yang secara sengaja membuat kunci baru ketika database lama ada tanpa kunci yang dapat dipulihkan. Kunci plaintext lama hanya dihapus setelah koneksi membaca katalog SQLite dengan sukses. Kegagalan query menutup koneksi dan mempertahankan file lama.
 
-Tidak ditemukan kesalahan pada filter flavor. Hasil pemeriksaan isi APK cocok dengan konfigurasi: development memuat `armeabi-v7a`, `arm64-v8a`, dan `x86_64`; production memuat `arm64-v8a` dan `x86_64`. Hasil ini sesuai dengan keputusan di `docs/ARCHITECTURE.md` bagian 7. `disable-abi-filtering=true` diperlukan pada mesin ini karena Flutter Gradle Plugin sebelumnya menambahkan ABI default kembali ke `defaultConfig`; kedua build berhasil setelah pengaturan itu ditambahkan.
+Tidak ditemukan perubahan skema, rekey SQLCipher, penulisan data kuota/checkpoint, atau akses ke database pengguna selama implementasi ini.
 
 ## Validasi
 
-- `flutter clean`: berhasil.
-- `flutter build apk --release --flavor production --target-platform android-arm64,android-x64`: berhasil.
-- `flutter build apk --release --flavor development --target-platform android-arm,android-arm64,android-x64`: berhasil.
-- ABI isi APK diperiksa dari ZIP; metadata package/versi diperiksa dengan `aapt dump badging`.
-- `apksigner verify --verbose --print-certs` untuk APK production: skema v2 terverifikasi; sertifikat adalah Android debug.
-- Ukuran/hash tercatat di `docs/CHECKPOINT.md` bagian 40.
-- `git diff --check`: bersih.
-- Audit encoding hook commit: 139 pemeriksaan lulus, 0 gagal.
-- `graphify update .`: selesai; graph dilaporkan berisi 3.905 node, 5.619 edge, dan 271 community.
-- `gh pr checks 81`: tidak ada checks yang dikonfigurasi. Ketiadaan checks bukan hasil lulus.
-- Instalasi APK production di perangkat tidak dijalankan untuk menghindari penggantian aplikasi utama dengan package ID yang sama dan artifact bertanda tangan debug.
+- `git diff --check`: bersih sebelum commit dan setiap commit diperiksa.
+- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal pada setiap commit.
+- XML manifest dan kedua berkas aturan backup diparsing sebagai XML: valid secara sintaks.
+- `graphify update .`: selesai. Satu berkas manifest sementara kosong tidak masuk graph dan dilaporkan akan dicoba ulang.
+- `gh pr checks 83`: tidak ada checks yang dilaporkan; ketiadaan checks bukan hasil lulus.
+- Flutter test, `dart analyze`, build Android, dan validasi perangkat belum dijalankan. Percobaan `dart format` tidak selesai dan tidak menghasilkan konfirmasi format.
+- Tes memakai vault palsu; AES-GCM Android Keystore, migrasi pada database SQLCipher sintetis, pemulihan setelah process death, serta perilaku backup belum dibuktikan pada runtime/perangkat.
 
 ## Cakupan dan batas verifikasi
 
-Review mencakup seluruh perubahan PR terhadap `origin/main` terbaru, konfigurasi Gradle hasil, metadata dan isi dua APK lokal, tanda tangan APK production, serta keputusan ABI yang tercatat di arsitektur. Build berhasil, tetapi tes aplikasi dan pengujian install/update tidak dijalankan sebagai bagian dari perubahan konfigurasi ini. Ukuran yang dicatat adalah ukuran APK lokal, bukan ukuran unduhan Play Store atau ukuran terpasang. Kunci rilis belum tersedia.
+Review mencakup seluruh diff terhadap `origin/main`, kode pembuka database dan bootstrap Riverpod yang memanggilnya, pemanggilan channel native, aturan backup, serta tes baru. `git blame` pada helper kunci lama menunjukkan helper tersebut diperkenalkan pada commit `6da0d2d3`; helper hanya dipanggil dari `openEncryptedDatabase`, dan provider produksi membuka database melalui fungsi itu.
+
+Pemeriksaan XML membuktikan sintaks, bukan perilaku Android Backup Manager. Aturan mencakup domain `file` dan `database` untuk mengantisipasi lokasi aktual path provider, tetapi pemulihan backup dan device transfer belum diuji. Belum ada bukti device untuk versi Android minimum, rotasi/reinstall, atau kehilangan/invalidation key Keystore.
 
 ## Dampak data dan risiko tersisa
 
-Tidak ada perubahan database, checkpoint runtime, kuota, penyimpanan pengguna, dependency, variabel lingkungan, versi aplikasi, atau entitlement. APK build tidak dicommit atau diunggah. Signing key release, validasi install/update pada perangkat, dan konfirmasi tampilan launcher pada artifact bertanda tangan rilis tetap menjadi pekerjaan sebelum distribusi.
+Database dan kunci lama tidak dimodifikasi saat implementasi. Pada migrasi pertama yang berhasil, isi database dan nilai kunci SQLCipher tetap sama; yang berubah adalah penyimpanan kunci menjadi envelope yang dilindungi Keystore, lalu file plaintext dihapus setelah query berhasil. Database, envelope, dan file pendamping dikecualikan dari Android backup; data tersebut tidak dapat dipulihkan lewat backup Android.
+
+Risiko utama yang belum ditutup adalah belum adanya eksekusi tes/build/runtime untuk kode kriptografi dan migrasi. Jangan memasang APK validasi pada package utama atau menggunakan database pengguna sebagai fixture. Jalankan validasi pada package terisolasi dengan database sintetis sebelum PR ditandai siap.
 
 ## Rekomendasi
 
-Perubahan ABI sudah tervalidasi pada APK kedua flavor dan sesuai dengan keputusan arsitektur. PR dapat ditinjau oleh pemilik proyek. Pertahankan batas bahwa APK saat ini memakai sertifikat debug dan belum siap dirilis. Status checks GitHub tidak tersedia dan tidak dinilai lulus.
+Pertahankan PR sebagai draft. Jalankan test baru dan regresi database, analisis Dart, build Android, serta pemeriksaan migrasi pada package dan database sintetis yang terisolasi. Verifikasi aturan cloud backup dan device transfer pada perangkat/alat Android yang sesuai. Tinjau ulang status checks setelah validasi; saat ini GitHub tidak melaporkan checks.
 ```
