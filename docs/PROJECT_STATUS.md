@@ -1,7 +1,7 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 29 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #71 (`f2acbde`)
+**Basis kode:** `origin/main` setelah PR #73 (`3e69cd8`)
 **Issue validasi fitur:** #70
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Analisis statis dan suite penuh 488 tes bersih. Regresi perangkat untuk empat format, Riwayat, Gabung File, Preview, dan akses Editor sudah diuji dengan data sintetis. TalkBack, pembesaran teks, cakupan error state pada perangkat, migrasi kunci database, dan artefak produksi masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | Release v1.0.4 mencakup analisis statis bersih dan regresi suite 488 tes. Regresi perangkat untuk empat format, Riwayat, Gabung File, Preview, dan akses Editor sudah diuji dengan data sintetis. TalkBack, pembesaran teks, cakupan error state pada perangkat, migrasi kunci database, dan artefak produksi masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -111,11 +111,10 @@ siap.
 
 ## Release cadence
 
-Release terbaru yang terdeteksi adalah `v1.0.3` pada 29 Oktober 2026.
-PR #63, #65, #67, #69, dan #71 telah merged setelah release tersebut, jadi
-ambang release berikutnya **5 dari 5** telah tercapai. Changelog sedang
-diselaraskan sebelum release disiapkan. PR terbuka atau ditutup tanpa merge
-tidak dihitung.
+Release terbaru adalah `v1.0.4` pada 29 Oktober 2026, ditag pada commit
+`3e69cd8` setelah PR #73. Hitungan cadence berikutnya dimulai dari **0 dari 5**.
+PR #74 belum merged pada basis dokumen ini dan baru dihitung setelah merge.
+PR terbuka atau ditutup tanpa merge tidak dihitung.
 
 ## Dokumen status
 
