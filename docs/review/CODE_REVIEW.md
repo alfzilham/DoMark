@@ -1,17 +1,17 @@
-PR: #83
+PR: #85
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #83
+PR #85
 
 ```md
-# Review Konsolidasi PR #83
+# Review Konsolidasi PR #85
 
-**Issue:** #82
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/83
-**Branch:** `security/sqlcipher-keystore-migration`
-**Basis review:** `origin/main` pada `e65cf64860a8ab5bb1ecd2498612e099d2c3b17c`
-**Status:** Review kode selesai; PR tetap draft sampai validasi runtime dan perangkat dilakukan.
+**Issue:** #84  
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/85  
+**Branch:** `test/phase6-keystore-validation`  
+**Basis review:** `origin/main` pada `470b3d9` (setelah PR #83)  
+**Status:** Review konsolidasi selesai; PR masih draft.
 
 ## Ringkasan Eksekutif
 
@@ -22,50 +22,55 @@ PR #83
 | Sedang | 0 |
 | Rendah | 0 |
 
-**Risiko keseluruhan:** Tinggi sampai test, analyzer, build Android, dan validasi perangkat dijalankan.
+**Risiko keseluruhan:** Sedang. Skenario migrasi inti telah lulus pada satu perangkat Android dengan database sintetis. Pemulihan backup, perangkat minimum, siklus reinstall/update, dan signing distribusi belum divalidasi.
 
-**Rekomendasi:** Jangan tandai siap review atau merge sebelum validasi yang tertunda dilakukan dan hasilnya diperiksa.
+**Rekomendasi:** Perubahan siap untuk ditinjau manusia. Pertahankan batas bahwa APK bertanda tangan debug hanya untuk validasi lokal; sebelum distribusi, lengkapi signing rilis serta uji install/update dan pemulihan yang relevan.
 
-**Metrik:** 13 berkas implementasi/dokumentasi ditinjau; 13 commit implementasi, masing-masing satu berkas; satu commit laporan review menyusul.
+**Metrik:** 14 berkas dibandingkan dengan basis PR; 19 commit pada branch, setiap commit hanya mengubah satu berkas. Laporan ini ditambahkan sebagai commit satu berkas tersendiri.
 
 ## Perubahan yang ditinjau
 
 | Area | Ringkasan | Risiko |
 | --- | --- | --- |
-| Android Keystore | Kotlin membungkus dan membuka kunci SQLCipher dengan AES-256-GCM memakai kunci Android Keystore non-exportable. | Tinggi |
-| Migrasi database | Dart mempertahankan kunci lama sampai query `sqlite_master` berhasil, memulihkan envelope rusak dari kunci lama, dan gagal tertutup bila database atau file pendamping ada tanpa kunci yang dapat dipulihkan. | Tinggi |
-| Aturan backup | Manifest menghubungkan aturan backup lama dan Android 12+; aturan mengecualikan database, file pendamping, kunci lama, envelope, dan file sementara dari cloud backup serta transfer perangkat. | Sedang |
-| Tes dan dokumentasi | Menambah tes sintetis migrasi/fail-closed serta memperbarui SPEC, arsitektur, status, checkpoint, dan changelog. | Sedang |
+| Migrasi SQLCipher | Tes perangkat memakai entry point produksi `openEncryptedDatabase()`, memigrasikan database sintetis, memverifikasi profil serta kunci tetap sama, dan memeriksa kondisi envelope rusak, retry, dan kunci hilang. | Sedang |
+| Android Keystore | Validasi menjalankan pembungkusan/pembukaan envelope oleh Android Keystore pada perangkat, bukan hanya vault palsu. | Sedang |
+| Bootstrap dan retry | Gate startup menampilkan error pembukaan database dan kegagalan baca profil; retry Riverpod otomatis dinonaktifkan agar UI tidak tertahan pada spinner. Tombol pengguna menginvalidasi provider untuk percobaan ulang. | Rendah |
+| Isolasi perangkat | Flavor `validation` memakai application ID terpisah dan data uji sintetis; package utama serta data pengguna tidak disentuh. | Rendah |
+| Artefak release | Build production multi-ABI berhasil; dependency plugin integrasi hanya ada pada compile classpath dan tidak ditemukan dalam APK. APK menggunakan sertifikat debug. | Sedang |
+| Dokumentasi | Status proyek, changelog, README, dan checkpoint diperbarui dengan hasil dan batas validasi. | Rendah |
 
 ## Temuan
 
-Tidak ditemukan jalur pada perubahan yang secara sengaja membuat kunci baru ketika database lama ada tanpa kunci yang dapat dipulihkan. Kunci plaintext lama hanya dihapus setelah koneksi membaca katalog SQLite dengan sukses. Kegagalan query menutup koneksi dan mempertahankan file lama.
+Tidak ditemukan temuan yang menghalangi review pada diff PR. Pemeriksaan kode dan tes menunjukkan jalur database tanpa kunci lama atau envelope yang dapat dipulihkan gagal tertutup, tidak membuat kunci pengganti, dan mempertahankan byte database sintetis. File kunci lama baru dihapus setelah pembukaan dan query database berhasil.
 
-Tidak ditemukan perubahan skema, rekey SQLCipher, penulisan data kuota/checkpoint, atau akses ke database pengguna selama implementasi ini.
+Kegagalan bootstrap database maupun onboarding gate sekarang menghentikan retry otomatis dan diteruskan ke layar error dengan tombol coba lagi. Kedua jalur memiliki regression test widget; integrasi perangkat memverifikasi layar untuk kondisi kunci hilang.
 
 ## Validasi
 
-- `git diff --check`: bersih sebelum commit dan setiap commit diperiksa.
-- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal pada setiap commit.
-- XML manifest dan kedua berkas aturan backup diparsing sebagai XML: valid secara sintaks.
-- `graphify update .`: selesai. Satu berkas manifest sementara kosong tidak masuk graph dan dilaporkan akan dicoba ulang.
-- `gh pr checks 83`: tidak ada checks yang dilaporkan; ketiadaan checks bukan hasil lulus.
-- Flutter test, `dart analyze`, build Android, dan validasi perangkat belum dijalankan. Percobaan `dart format` tidak selesai dan tidak menghasilkan konfirmasi format.
-- Tes memakai vault palsu; AES-GCM Android Keystore, migrasi pada database SQLCipher sintetis, pemulihan setelah process death, serta perilaku backup belum dibuktikan pada runtime/perangkat.
+- `flutter test`: 496 tes lulus.
+- `flutter analyze`: `No issues found` (42,4 detik).
+- `flutter drive --no-pub --driver=test_driver/integration_test.dart --target=integration_test/database_key_migration_test.dart --flavor validation -d R9RYC0839YH`: seluruh tes migrasi di perangkat lulus.
+- `flutter build apk --release --flavor production --target-platform android-arm64,android-x64 --no-pub`: berhasil; APK production berukuran 96.036.370 byte dengan SHA-256 `87C24623991EBEB9846FC00D497BA5934896642B6B14B22ED98A9790A7AAB3D8`.
+- `apkanalyzer apk summary`: package `com.domark.domark`, version code `1`, version name `1.0.0`.
+- Pemeriksaan DEX APK tidak menemukan `integration_test` maupun `com.google.common`.
+- Sertifikat APK adalah Android Debug, SHA-256 `4bde23823c543285254dc7b7cb9ff9e205dc3fa77568b66e35afbb5beba8fbb2`; APK tidak layak dipakai sebagai artefak distribusi.
+- `graphify update .`: 3.987 node, 5.728 edge, 275 komunitas. Satu manifest temporer menghasilkan nol node dan ditandai akan dicoba ulang.
+- `git diff --check`: bersih. Hook commit menjalankan audit encoding dan self-test 139 pemeriksaan, 0 gagal.
+- `gh pr checks 85`: tidak ada checks yang dilaporkan. Ketiadaan checks bukan hasil lulus.
 
 ## Cakupan dan batas verifikasi
 
-Review mencakup seluruh diff terhadap `origin/main`, kode pembuka database dan bootstrap Riverpod yang memanggilnya, pemanggilan channel native, aturan backup, serta tes baru. `git blame` pada helper kunci lama menunjukkan helper tersebut diperkenalkan pada commit `6da0d2d3`; helper hanya dipanggil dari `openEncryptedDatabase`, dan provider produksi membuka database melalui fungsi itu.
+Review mencakup keseluruhan diff terhadap `origin/main`, konfigurasi flavor/dependency Android, entry point dan provider Riverpod, integration test, regression test, dokumentasi, serta artefak hasil build. Migrasi dan layar error diuji pada Samsung SM-A075F, Android API 36, package `com.domark.domark.validation.keystore`, dengan profil sintetis `Fixture User`.
 
-Pemeriksaan XML membuktikan sintaks, bukan perilaku Android Backup Manager. Aturan mencakup domain `file` dan `database` untuk mengantisipasi lokasi aktual path provider, tetapi pemulihan backup dan device transfer belum diuji. Belum ada bukti device untuk versi Android minimum, rotasi/reinstall, atau kehilangan/invalidation key Keystore.
+Validasi ini tidak menggunakan database, kuota, checkpoint, atau dokumen pribadi dari package utama. Tes kombinasi envelope dan file kunci lama membuktikan jalur retry idempoten, tetapi tidak mematikan proses Android secara paksa di tengah operasi. Satu model perangkat dan satu API Android juga tidak membuktikan kompatibilitas pada versi minimum atau seluruh perangkat.
 
 ## Dampak data dan risiko tersisa
 
-Database dan kunci lama tidak dimodifikasi saat implementasi. Pada migrasi pertama yang berhasil, isi database dan nilai kunci SQLCipher tetap sama; yang berubah adalah penyimpanan kunci menjadi envelope yang dilindungi Keystore, lalu file plaintext dihapus setelah query berhasil. Database, envelope, dan file pendamping dikecualikan dari Android backup; data tersebut tidak dapat dipulihkan lewat backup Android.
+Data pengguna tetap dienkripsi dengan kunci SQLCipher yang sama selama migrasi; pengujian membaca kembali profil sintetis dan membandingkan kunci hasil unwrap. Saat kunci tidak dapat dipulihkan, database sintetis tidak berubah byte demi byte. Package utama tidak dipasang ulang dan datanya tidak dibuka selama validasi.
 
-Risiko utama yang belum ditutup adalah belum adanya eksekusi tes/build/runtime untuk kode kriptografi dan migrasi. Jangan memasang APK validasi pada package utama atau menggunakan database pengguna sebagai fixture. Jalankan validasi pada package terisolasi dengan database sintetis sebelum PR ditandai siap.
+Belum diverifikasi melalui Android Backup Manager adalah perilaku pengecualian backup/transfer perangkat. Belum ada pengujian upgrade/reinstall menggunakan signing key rilis, kehilangan atau invalidasi kunci pada beragam perangkat, maupun pemulihan setelah proses benar-benar mati. Signing key rilis belum tersedia. Hal-hal tersebut membatasi kesiapan distribusi, bukan membatalkan bukti migrasi sintetis yang sudah lulus.
 
 ## Rekomendasi
 
-Pertahankan PR sebagai draft. Jalankan test baru dan regresi database, analisis Dart, build Android, serta pemeriksaan migrasi pada package dan database sintetis yang terisolasi. Verifikasi aturan cloud backup dan device transfer pada perangkat/alat Android yang sesuai. Tinjau ulang status checks setelah validasi; saat ini GitHub tidak melaporkan checks.
+PR dapat ditinjau untuk merge setelah user memeriksa hasil ini. Jangan mendistribusikan APK validasi bertanda tangan debug. Sebelum rilis publik, siapkan signing key dan lakukan validasi install/update serta backup/transfer dengan prosedur yang tidak mengorbankan data pengguna.
 ```
