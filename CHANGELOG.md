@@ -121,7 +121,7 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - **Error state:** mencatat validasi perangkat untuk DOCX rusak dan memperbarui status QA Fase 6. ([PR #79](https://github.com/alfzilham/DoMark-Mobile/pull/79))
 - **Artefak Android:** menyelaraskan ABI flavor dan mencatat hasil build artefak lokal. APK yang diperiksa memakai sertifikat debug. ([PR #81](https://github.com/alfzilham/DoMark-Mobile/pull/81))
 - **Keamanan database:** PR #83 membungkus kunci SQLCipher dengan Android Keystore dan menyiapkan migrasi aman tanpa mengganti kunci database. Validasi migrasi dilanjutkan pada Issue #84.
-- **Validasi migrasi Keystore:** pada worktree Issue #84, seluruh 495 Flutter test lulus, `flutter analyze` bersih, build APK production release berhasil, serta migrasi data profil sintetis dan layar fail-closed diverifikasi di Samsung SM-A075F Android 16/API 36. PR validasi belum dibuat atau merged.
+- **Validasi migrasi Keystore:** pada worktree Issue #84, seluruh 496 Flutter test lulus, `flutter analyze` bersih, build APK production release berhasil, serta migrasi data profil sintetis dan layar fail-closed diverifikasi di Samsung SM-A075F Android 16/API 36. Perubahan validasi tersedia pada PR #85 yang masih draft dan belum merged.
 
 ### Validasi dan batas
 
