@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="database" path="domark.sqlite" />
+    <exclude domain="database" path="domark.sqlite-journal" />
+    <exclude domain="database" path="domark.sqlite-wal" />
+    <exclude domain="database" path="domark.sqlite-shm" />
+    <exclude domain="file" path="domark.sqlite" />
+    <exclude domain="file" path="domark.sqlite-journal" />
+    <exclude domain="file" path="domark.sqlite-wal" />
+    <exclude domain="file" path="domark.sqlite-shm" />
+    <exclude domain="file" path=".domark_db_key" />
+    <exclude domain="file" path=".domark_db_key_v1.json" />
+    <exclude domain="file" path=".domark_db_key_v1.json.tmp" />
+</full-backup-content>
