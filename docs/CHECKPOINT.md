@@ -1927,3 +1927,78 @@ community. Satu file manifest temporer terbaca kosong dan tidak masuk graph.
   kecocokan aturan backup belum boleh dinyatakan lulus.
 - Database pengguna, checkpoint, dan kuota pada instalasi utama tidak dibuka
   atau diubah selama pekerjaan ini.
+
+## 41. VALIDASI MIGRASI KUNCI SQLCIPHER DAN BUILD RELEASE - 30 OKTOBER 2026
+
+### Konteks dan isolasi
+
+- Issue #84 (`test: validasi migrasi SQLCipher Android Keystore`) terbuka.
+  Worktree `.worktrees/phase6-keystore-validation` dan branch
+  `test/phase6-keystore-validation` dibuat dari `origin/main` setelah PR #83,
+  commit dasar `470b3d9`.
+- Perangkat yang dipakai adalah Samsung SM-A075F, Android API 36. Integrasi
+  memakai package `com.domark.domark.validation.keystore`; package utama
+  `com.domark.domark` tidak dipasang ulang atau diubah.
+- Fixture database berisi profil sintetis `Fixture User`. Tidak ada database,
+  kuota, atau dokumen pribadi pengguna yang digunakan.
+
+### Perubahan pada worktree
+
+- Provider database menonaktifkan retry otomatis Riverpod. Sebelum perubahan,
+  Riverpod mempertahankan provider pada `AsyncLoading` dengan status retry,
+  sehingga UI memperlihatkan spinner tanpa batas saat envelope dan kunci lama
+  tidak ada. Tombol `Coba lagi` tetap menginvalidasi database dan gate agar
+  retry dilakukan atas tindakan pengguna.
+- Provider onboarding gate juga menonaktifkan retry otomatis. Kegagalan
+  membaca profil setelah database berhasil dibuka ditampilkan sebagai error,
+  bukan spinner tanpa batas; regression test mencakup kedua jalur kegagalan.
+- Gate startup mengamati state `databaseProvider` secara langsung dan
+  menampilkan error pemulihan database.
+- Tes widget memastikan error bootstrap dan tombol `Coba lagi` terlihat.
+- Integration test memanggil `openEncryptedDatabase()` pada perangkat dan
+  menguji key envelope baru, migrasi kunci plaintext tanpa mengganti kunci,
+  retry ketika envelope dan kunci lama tersedia, pemulihan envelope rusak,
+  serta kondisi kunci hilang yang menjaga byte database. Tes juga memompa app
+  normal pada state kehilangan kunci untuk memastikan pesan error tampil tanpa
+  spinner.
+- Flavor Android `validation` memakai application ID terisolasi dan ABI
+  ARM64. `integration_test` ditambahkan sebagai dependency tes. Build release
+  membutuhkan kelas plugin tes hanya pada compile classpath; dependency
+  `productionCompileOnly` memastikan plugin tes dan Guava tidak masuk ke APK.
+- Tes unit `encryption_key_test.dart` menggunakan string hex literal yang
+  valid, bukan operator perkalian string yang bukan sintaks Dart.
+
+### Validasi pada sesi ini
+
+| Pemeriksaan | Perintah/hasil |
+| --- | --- |
+| Tes penuh | `flutter test`: 496 tes lulus |
+| Analisis | `flutter analyze`: `No issues found` (42,4 detik) |
+| Migrasi dan UI pada perangkat | `flutter drive --no-pub --driver=test_driver/integration_test.dart --target=integration_test/database_key_migration_test.dart --flavor validation -d R9RYC0839YH`: semua tes lulus |
+| APK release | `flutter build apk --release --flavor production --target-platform android-arm64,android-x64 --no-pub`: berhasil |
+| Identitas APK | Package `com.domark.domark`, versionName `1.0.0`, versionCode `1` |
+| Ukuran APK | 96.036.370 byte |
+| ABI APK | `arm64-v8a` dan `x86_64`, termasuk Flutter engine dan Chaquopy |
+| SHA-256 APK | `87C24623991EBEB9846FC00D497BA5934896642B6B14B22ED98A9790A7AAB3D8` |
+| Sertifikat | `Android Debug`, SHA-256 `4bde23823c543285254dc7b7cb9ff9e205dc3fa77568b66e35afbb5beba8fbb2` |
+| Plugin tes pada APK | `apkanalyzer dex packages --defined-only` tidak menemukan `integration_test` atau `com.google.common` |
+| Graph kode | `graphify update .`: 3.987 node, 5.728 edge, 275 komunitas; satu manifest temporer menghasilkan nol node dan ditandai akan dicoba ulang |
+| Diff | `git diff --check`: bersih |
+
+Build release awal gagal karena generated plugin registrant menyebut kelas
+`integration_test` yang tidak ada pada classpath release. Penambahan
+`productionCompileOnly` untuk proyek plugin tes dan Guava memperbaiki build
+tanpa mengemas plugin tes ke APK. APK hasilnya tetap bertanda tangan debug,
+sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
+
+### Status dan batas
+
+- GitHub mengonfirmasi PR #75, #77, #79, #81, dan #83 merged sejak release
+  `v1.0.4`; ambang cadence lima PR tercapai. Issue #84 masih open dan PR #85
+  tersedia sebagai draft. Tidak ada release yang diterbitkan pada sesi ini.
+- Migrasi diuji dengan database dan profil sintetis, bukan salinan data
+  pengguna nyata. Tidak dilakukan install/update APK production di atas app
+  utama. Signing key rilis belum tersedia.
+- Audit seluruh dialog/error state dan audit aksesibilitas untuk semua layar
+  serta ukuran perangkat masih menjadi pekerjaan Fase 6. Google Play Billing
+  tetap ditunda.

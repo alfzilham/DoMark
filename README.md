@@ -19,7 +19,7 @@ dari HP, secara offline.
 | 0-3 | Validasi teknis, fondasi, engine konversi, onboarding dan navigasi | ✅ Selesai |
 | 4 | Home, Convert, Riwayat, error handling dan notifikasi lokal | ✅ Implementasi selesai; resume XLSX memang tidak didukung |
 | 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Alur utama dan gerbang batas 50 MiB sudah diuji; konversi dokumen 50 MiB penuh belum diuji |
-| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Analisis statis dan regresi alur utama selesai; aksesibilitas manual, QA error state, migrasi kunci, dan artefak produksi masih terbuka |
+| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Suite 496 tes, analisis, build produksi, dan validasi migrasi Keystore di perangkat lulus pada worktree; audit menyeluruh, signing rilis, dan install/update masih terbuka |
 
 Google Play Billing ditunda sampai Play Console dan biaya pendaftarannya
 tersedia. Akses Premium tetap dibuka sementara untuk pengujian. Daftar aktif
@@ -31,12 +31,14 @@ tersebut bukan ringkasan status terkini.
 
 ### Pekerjaan Fase 6 yang masih terbuka selain Billing
 
-- Uji TalkBack dan pembesaran teks sistem pada alur utama.
-- Periksa error state dan kondisi gangguan secara manual di perangkat.
-- Migrasikan perlindungan kunci SQLCipher ke Android Keystore dengan menjaga
-  database pengguna yang sudah ada tetap dapat dibuka.
-- Bangun dan verifikasi artefak produksi, termasuk ABI, penandatanganan, dan
-  ukuran hasil.
+- Lengkapi audit TalkBack dan pembesaran teks untuk dialog, alur lain, dan
+  ukuran layar yang belum dicakup.
+- Perluas pemeriksaan error state perangkat di luar DOCX rusak dan kegagalan
+  pemulihan kunci.
+- Tinjau dan merge PR validasi migrasi kunci SQLCipher ke Android Keystore
+  setelah siap; data database lama tetap terjaga pada pengujian sintetis.
+- Siapkan signing key rilis, lalu verifikasi instalasi dan pembaruan APK
+  production. Build lokal saat ini masih memakai sertifikat debug.
 
 ---
 

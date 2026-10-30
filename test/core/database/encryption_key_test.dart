@@ -30,7 +30,7 @@ void main() {
   });
 
   test('migrasi membungkus kunci lama dan menahannya sampai DB tervalidasi', () async {
-    const legacy = 'a' * 64;
+    const legacy = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     await File('${directory.path}/.domark_db_key').writeAsString(legacy);
 
     final key = await loadOrCreateEncryptionKey(
@@ -60,7 +60,7 @@ void main() {
   });
 
   test('kunci lama memulihkan envelope rusak tanpa menghapus sumber migrasi', () async {
-    const legacy = 'b' * 64;
+    const legacy = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
     await File('${directory.path}/.domark_db_key').writeAsString(legacy);
     await File('${directory.path}/.domark_db_key_v1.json').writeAsString('{rusak');
 

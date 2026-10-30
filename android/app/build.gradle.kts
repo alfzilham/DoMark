@@ -52,6 +52,15 @@ android {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
         }
+
+        create("validation") {
+            dimension = "distribution"
+            applicationIdSuffix = ".validation.keystore"
+            ndk {
+                abiFilters.clear()
+                abiFilters += listOf("arm64-v8a")
+            }
+        }
     }
 
     buildTypes {
@@ -71,6 +80,14 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// GeneratedPluginRegistrant tetap memuat plugin development dependency saat
+// compile release. Sediakan kelas integrasi di compile classpath saja supaya
+// build release berhasil tanpa mengemas plugin tes ke APK produksi.
+dependencies {
+    add("productionCompileOnly", project(":integration_test"))
+    add("productionCompileOnly", "com.google.guava:guava:28.1-android")
 }
 
 // FASE 0 spike - Chaquopy DSL (Chaquopy 17 top-level `chaquopy { defaultConfig { } }`).

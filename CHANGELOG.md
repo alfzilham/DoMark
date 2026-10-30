@@ -120,9 +120,10 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - **Aksesibilitas:** memperbaiki semantik tab navigasi dan badge Premium, serta mencatat audit TalkBack pada layar Gabung File. ([PR #77](https://github.com/alfzilham/DoMark-Mobile/pull/77))
 - **Error state:** mencatat validasi perangkat untuk DOCX rusak dan memperbarui status QA Fase 6. ([PR #79](https://github.com/alfzilham/DoMark-Mobile/pull/79))
 - **Artefak Android:** menyelaraskan ABI flavor dan mencatat hasil build artefak lokal. APK yang diperiksa memakai sertifikat debug. ([PR #81](https://github.com/alfzilham/DoMark-Mobile/pull/81))
-- **Keamanan database:** membungkus kunci SQLCipher dengan Android Keystore dan menyiapkan migrasi aman tanpa mengganti kunci database. Pekerjaan ini masih menunggu validasi dan merge Issue #82.
+- **Keamanan database:** PR #83 membungkus kunci SQLCipher dengan Android Keystore dan menyiapkan migrasi aman tanpa mengganti kunci database. Validasi migrasi dilanjutkan pada Issue #84.
+- **Validasi migrasi Keystore:** pada worktree Issue #84, seluruh 496 Flutter test lulus, `flutter analyze` bersih, build APK production release berhasil, serta migrasi data profil sintetis dan layar fail-closed diverifikasi di Samsung SM-A075F Android 16/API 36. Perubahan validasi tersedia pada PR #85 yang masih draft dan belum merged.
 
 ### Validasi dan batas
 
-- Validasi historis PR #75, #77, #79, dan #81 dirangkum pada bagian status Fase 6 di `docs/PROJECT_STATUS.md` dan bukti sesi terkait di `docs/CHECKPOINT.md`.
-- Tes otomatis, analisis, build Android, dan validasi perangkat untuk migrasi Keystore belum dijalankan pada sesi ini.
+- Validasi PR #75, #77, #79, #81, dan #83 dirangkum pada `docs/PROJECT_STATUS.md` dan `docs/CHECKPOINT.md`. Rincian pengujian migrasi terbaru dicatat di checkpoint bagian 41.
+- APK release yang dibangun untuk validasi masih memakai sertifikat debug, tidak didistribusikan, dan tidak dipasang di atas aplikasi utama. Signing key rilis dan pengujian install/update masih terbuka.
