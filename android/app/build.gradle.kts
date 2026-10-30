@@ -27,10 +27,30 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // ARCHITECTURE.md section 7: the three ABIs are required to keep
-        // armeabi-v7a, which Chaquopy only supports on Python 3.11 and older.
+        // ABI default production. Flutter Gradle Plugin otherwise injects
+        // its default platform list, which would re-add armeabi-v7a.
         ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        create("development") {
+            dimension = "distribution"
+            ndk {
+                abiFilters.clear()
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+            }
+        }
+
+        create("production") {
+            dimension = "distribution"
+            ndk {
+                abiFilters.clear()
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
         }
     }
 
