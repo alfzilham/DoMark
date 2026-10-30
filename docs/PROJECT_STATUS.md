@@ -15,7 +15,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | Fase | Status terkini | Bukti dan batas |
 | --- | --- | --- |
 | 0. Validasi teknis | Selesai | Chaquopy, Flutter, dan empat format konversi berjalan di perangkat. Rangkuman historis ada di implementation plan. |
-| 1. Fondasi | Selesai | Tema, Drift/SQLCipher, dan komponen dasar tersedia. Migrasi kunci database ke Android Keystore masih menjadi pekerjaan keamanan tersendiri. |
+| 1. Fondasi | Selesai | Tema, Drift/SQLCipher, dan komponen dasar tersedia. Migrasi perlindungan kunci SQLCipher ke Android Keystore sedang dikerjakan melalui Issue #82; status final menunggu validasi dan merge PR. |
 | 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
@@ -53,10 +53,9 @@ siap.
   hash, dan batas sertifikat debug tercatat di `CHECKPOINT.md` bagian 40.
   Keduanya belum siap didistribusikan. Signing key rilis serta validasi
   install/update di perangkat masih diperlukan.
-- Migrasikan perlindungan kunci SQLCipher ke Android Keystore dengan menjaga
-  agar database pengguna yang sudah ada tetap bisa dibuka. Kode masih memiliki
-  TODO untuk pekerjaan ini. Jangan mengganti atau membuang kunci lama tanpa
-  jalur migrasi dan persetujuan yang sesuai.
+- Migrasi perlindungan kunci SQLCipher ke Android Keystore dikerjakan pada
+  Issue #82. Validasi integrasi, build, dan perangkat belum selesai; jangan
+  menganggap pekerjaan ini siap rilis sampai bukti tersebut tersedia.
 
 ### Tercapai untuk acceptance Fase 5
 
