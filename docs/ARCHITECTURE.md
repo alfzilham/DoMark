@@ -12,6 +12,23 @@ Dokumen ini mencakup **keputusan arsitektur teknis**: bagaimana sistem dibangun,
 
 Prioritas utama: **reliability di atas kemudahan development**. Setiap keputusan di dokumen ini dipilih untuk meminimalkan risiko silent failure atau hasil convert yang rusak/tidak akurat, konsisten dengan syarat keras di `SPEC.md` (heading, bold, italic, tabel, gambar harus termapping benar).
 
+### 1.1 Perlindungan Kunci SQLCipher di Android
+
+- Kunci database acak 256-bit tetap menjadi kunci SQLCipher. Android Keystore
+  menyimpan kunci AES non-exportable yang membungkus kunci database dengan
+  AES-GCM; native Kotlin memiliki operasi kriptografi dan Dart menyimpan
+  envelope versi, nonce, serta ciphertext.
+- Migrasi dari `.domark_db_key` tidak melakukan rekey database. Kunci lama
+  dibungkus, database dibuka dengan kunci yang sama, lalu database dibaca
+  sebelum file plaintext dihapus. Bila proses berhenti sebelum penghapusan,
+  pengulangan migrasi aman.
+- Bila database ada tetapi kunci lama maupun envelope tidak dapat dipulihkan,
+  startup gagal tertutup. Aplikasi tidak boleh menghasilkan kunci pengganti,
+  menghapus database, atau mengubah data kuota/checkpoint.
+- File database termasuk file jurnal/WAL dan file kunci/envelope dikecualikan
+  dari Android cloud backup dan device transfer. Backup selain cakupan tersebut
+  tidak diubah.
+
 ---
 
 ## 2. ADR-001: Komunikasi Flutter ↔ Python (Chaquopy)
