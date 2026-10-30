@@ -38,7 +38,7 @@ final databaseProvider = FutureProvider<AppDatabase>((ref) async {
   // Tutup database kalau provider di-dispose.
   ref.onDispose(db.close);
   return db;
-});
+}, retry: (_, _) => null);
 
 /// Database yang sudah ter-resolve, untuk dipakai di tempat yang butuh nilai
 /// sinkron. Sengaja memakai `requireValue` agar programmer dipaksa menangani
