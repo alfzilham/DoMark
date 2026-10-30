@@ -35,7 +35,7 @@ PR #87
 | `CHANGELOG.md` | Mencatat perubahan PR #75, #77, #79, #81, #83, #85, serta persiapan release PR #87 dalam v1.0.5; menyertakan validasi dan batas artefak. | Rendah |
 | `README.md` | Menghapus instruksi merge PR #85 yang sudah selesai dan mempertahankan backlog Fase 6 yang masih aktif. | Rendah |
 | `docs/PROJECT_STATUS.md` | Mengubah basis status ke merge PR #85, menutup Issue #84, dan memperbarui cadence release. | Rendah |
-| `docs/CHECKPOINT.md` | Menambahkan bukti merge PR #85, jumlah PR sejak release, dan status pembersihan worktree. | Rendah |
+| `docs/CHECKPOINT.md` | Menambahkan bukti merge PR #85, jumlah PR sejak release, dan hasil pembersihan Git; sisa direktori kosong dijelaskan dengan akurat. | Rendah |
 
 ## Temuan
 
