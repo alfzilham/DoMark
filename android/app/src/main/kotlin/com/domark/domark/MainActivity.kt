@@ -67,6 +67,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result -> handle(call, result) }
+        DatabaseKeyVault.attach(flutterEngine.dartExecutor.binaryMessenger)
         ProgressBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
         // `this`, BUKAN `applicationContext`. Chooser share butuh Activity
         // supaya muncul di task yang benar; `applicationContext` bukan
