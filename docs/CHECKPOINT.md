@@ -2002,3 +2002,32 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Audit seluruh dialog/error state dan audit aksesibilitas untuk semua layar
   serta ukuran perangkat masih menjadi pekerjaan Fase 6. Google Play Billing
   tetap ditunda.
+
+## 42. PR #85 MERGED DAN PERSIAPAN RELEASE v1.0.5 - 30 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- GitHub menyatakan PR #85 merged pada 30 Oktober 2026 dengan merge commit
+  `9963fd84c4e7f5603320602fc54bdccd5a6401c0`. Fetch memperbarui
+  `origin/main` dan pemeriksaan ancestry memastikan merge commit tersebut ada
+  di `origin/main`. Issue #84 ditutup oleh PR.
+- Sejak GitHub Release `v1.0.4`, PR merged yang tercatat adalah #75, #77, #79,
+  #81, #83, dan #85. Ambang release lima PR terpenuhi.
+- Bagian `Belum dirilis` pada `CHANGELOG.md` berisi ringkasan perubahan dan
+  validasi enam PR tersebut.
+  Issue #86 menyiapkan pemindahan ringkasan ke release `v1.0.5` serta
+  penyelarasan README dan status proyek. Tag dan GitHub Release belum dibuat.
+- Tidak ada perubahan kode aplikasi atau versi aplikasi pada persiapan
+  changelog. APK migrasi tetap ditandatangani debug dan tidak disertakan.
+
+### Pembersihan worktree
+
+- Worktree PR #85 bersih dan PR telah diverifikasi merged sebelum
+  `git worktree remove` dijalankan. Perintah gagal menghapus folder karena
+  `Filename too long`; Git menghapus registrasi worktree. `git clean -fdx`
+  kemudian menghapus isi sisa folder, tetapi Windows menolak menghapus direktori
+  kosong `.worktrees/phase6-keystore-validation` dengan `Permission denied`.
+  Direktori kosong itu tidak terdaftar sebagai worktree; penghapusan manual
+  tidak dilakukan karena aturan repo melarang cara tersebut.
+- Folder lokal `web/` dipertahankan. Branch root `main` lokal tertinggal dari
+  `origin/main`; tidak ada reset atau penggabungan lokal yang dilakukan.

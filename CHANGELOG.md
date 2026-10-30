@@ -1,6 +1,6 @@
 # Changelog
 
-Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari perubahan yang masih menunggu release. Bagian `Belum dirilis` belum memiliki nomor versi atau tanggal publikasi.
+Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikasi tidak otomatis berubah mengikuti tag release.
 
 ## v1.0.0 - 26 Oktober 2026
 
@@ -112,18 +112,31 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 - Release ini menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah. Tidak ada migrasi database atau perubahan penyimpanan pengguna.
 - Google Play Billing belum tersedia. Akses Premium masih berupa grant sementara untuk pengujian.
 
-## Belum dirilis
+## v1.0.5 - 30 Oktober 2026
 
-### Perubahan
+### Keamanan dan keandalan
 
-- **Status Fase 6:** memperbarui backlog dan baseline pasca-v1.0.4. ([PR #75](https://github.com/alfzilham/DoMark-Mobile/pull/75))
-- **Aksesibilitas:** memperbaiki semantik tab navigasi dan badge Premium, serta mencatat audit TalkBack pada layar Gabung File. ([PR #77](https://github.com/alfzilham/DoMark-Mobile/pull/77))
-- **Error state:** mencatat validasi perangkat untuk DOCX rusak dan memperbarui status QA Fase 6. ([PR #79](https://github.com/alfzilham/DoMark-Mobile/pull/79))
-- **Artefak Android:** menyelaraskan ABI flavor dan mencatat hasil build artefak lokal. APK yang diperiksa memakai sertifikat debug. ([PR #81](https://github.com/alfzilham/DoMark-Mobile/pull/81))
-- **Keamanan database:** PR #83 membungkus kunci SQLCipher dengan Android Keystore dan menyiapkan migrasi aman tanpa mengganti kunci database. Validasi migrasi dilanjutkan pada Issue #84.
-- **Validasi migrasi Keystore:** pada worktree Issue #84, seluruh 496 Flutter test lulus, `flutter analyze` bersih, build APK production release berhasil, serta migrasi data profil sintetis dan layar fail-closed diverifikasi di Samsung SM-A075F Android 16/API 36. Perubahan validasi tersedia pada PR #85 yang masih draft dan belum merged.
+- Melindungi kunci SQLCipher dengan envelope Android Keystore dan memigrasikan kunci lama tanpa mengganti kunci database. Migrasi gagal tertutup bila kunci tidak dapat dipulihkan. ([PR #83](https://github.com/alfzilham/DoMark-Mobile/pull/83))
+- Menambahkan validasi migrasi pada perangkat dan memperbaiki tampilan error startup untuk kegagalan database maupun pembacaan profil. Tanpa kunci yang dapat dipulihkan, database sintetis tetap tidak berubah. ([PR #85](https://github.com/alfzilham/DoMark-Mobile/pull/85))
+
+### Aksesibilitas dan QA
+
+- Memperbaiki semantik aksesibilitas tab navigasi dan badge Premium serta mencatat audit TalkBack di layar Gabung File. ([PR #77](https://github.com/alfzilham/DoMark-Mobile/pull/77))
+- Mencatat validasi perangkat untuk DOCX rusak dan memperbarui status QA error state Fase 6. ([PR #79](https://github.com/alfzilham/DoMark-Mobile/pull/79))
+- Menyelaraskan status Fase 6 pasca-v1.0.4. ([PR #75](https://github.com/alfzilham/DoMark-Mobile/pull/75))
+
+### Build Android
+
+- Menyelaraskan ABI flavor development dan production serta memverifikasi APK lokal. Artefak memakai sertifikat debug. ([PR #81](https://github.com/alfzilham/DoMark-Mobile/pull/81))
+
+### Dokumentasi release
+
+- Menyelaraskan changelog dan status Fase 6 setelah validasi migrasi Keystore. ([PR #87](https://github.com/alfzilham/DoMark-Mobile/pull/87))
 
 ### Validasi dan batas
 
-- Validasi PR #75, #77, #79, #81, dan #83 dirangkum pada `docs/PROJECT_STATUS.md` dan `docs/CHECKPOINT.md`. Rincian pengujian migrasi terbaru dicatat di checkpoint bagian 41.
-- APK release yang dibangun untuk validasi masih memakai sertifikat debug, tidak didistribusikan, dan tidak dipasang di atas aplikasi utama. Signing key rilis dan pengujian install/update masih terbuka.
+- Suite penuh: 496 Flutter test lulus dan `flutter analyze` tidak menemukan masalah.
+- Migrasi Keystore dan layar error diuji pada Samsung SM-A075F, Android 16/API 36, menggunakan database serta profil sintetis pada package validasi terisolasi.
+- APK production multi-ABI berhasil dibangun dan diperiksa. APK tidak memuat plugin `integration_test` atau kelas Guava, tetapi ditandatangani debug dan tidak disertakan untuk distribusi.
+- Belum diuji: Android Backup Manager/device transfer, perangkat pada versi Android minimum, proses benar-benar dihentikan di tengah migrasi, serta install/update dengan signing key rilis.
+- Release ini menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah. Google Play Billing tetap ditunda dan akses Premium masih berupa grant sementara untuk pengujian.
