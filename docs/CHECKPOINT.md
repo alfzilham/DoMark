@@ -1949,6 +1949,9 @@ community. Satu file manifest temporer terbaca kosong dan tidak masuk graph.
   sehingga UI memperlihatkan spinner tanpa batas saat envelope dan kunci lama
   tidak ada. Tombol `Coba lagi` tetap menginvalidasi database dan gate agar
   retry dilakukan atas tindakan pengguna.
+- Provider onboarding gate juga menonaktifkan retry otomatis. Kegagalan
+  membaca profil setelah database berhasil dibuka ditampilkan sebagai error,
+  bukan spinner tanpa batas; regression test mencakup kedua jalur kegagalan.
 - Gate startup mengamati state `databaseProvider` secara langsung dan
   menampilkan error pemulihan database.
 - Tes widget memastikan error bootstrap dan tombol `Coba lagi` terlihat.
@@ -1969,17 +1972,17 @@ community. Satu file manifest temporer terbaca kosong dan tidak masuk graph.
 
 | Pemeriksaan | Perintah/hasil |
 | --- | --- |
-| Tes penuh | `flutter test`: 495 tes lulus |
-| Analisis | `flutter analyze`: `No issues found` (43,0 detik) |
+| Tes penuh | `flutter test`: 496 tes lulus |
+| Analisis | `flutter analyze`: `No issues found` (42,4 detik) |
 | Migrasi dan UI pada perangkat | `flutter drive --no-pub --driver=test_driver/integration_test.dart --target=integration_test/database_key_migration_test.dart --flavor validation -d R9RYC0839YH`: semua tes lulus |
 | APK release | `flutter build apk --release --flavor production --target-platform android-arm64,android-x64 --no-pub`: berhasil |
 | Identitas APK | Package `com.domark.domark`, versionName `1.0.0`, versionCode `1` |
 | Ukuran APK | 96.036.370 byte |
 | ABI APK | `arm64-v8a` dan `x86_64`, termasuk Flutter engine dan Chaquopy |
-| SHA-256 APK | `D3666D9326E37D1DB6B0E84C7E8526AEAA405C84DF12A80EE22269BF37B9BC03` |
+| SHA-256 APK | `87C24623991EBEB9846FC00D497BA5934896642B6B14B22ED98A9790A7AAB3D8` |
 | Sertifikat | `Android Debug`, SHA-256 `4bde23823c543285254dc7b7cb9ff9e205dc3fa77568b66e35afbb5beba8fbb2` |
 | Plugin tes pada APK | `apkanalyzer dex packages --defined-only` tidak menemukan `integration_test` atau `com.google.common` |
-| Graph kode | `graphify update .`: 3.979 node, 5.717 edge, 277 komunitas; satu manifest temporer menghasilkan nol node dan ditandai akan dicoba ulang |
+| Graph kode | `graphify update .`: 3.987 node, 5.728 edge, 275 komunitas; satu manifest temporer menghasilkan nol node dan ditandai akan dicoba ulang |
 | Diff | `git diff --check`: bersih |
 
 Build release awal gagal karena generated plugin registrant menyebut kelas
@@ -1991,8 +1994,8 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 ### Status dan batas
 
 - GitHub mengonfirmasi PR #75, #77, #79, #81, dan #83 merged sejak release
-  `v1.0.4`; ambang cadence lima PR tercapai. Issue #84 masih open. PR validasi
-  belum dibuat, dan tidak ada release yang diterbitkan pada sesi ini.
+  `v1.0.4`; ambang cadence lima PR tercapai. Issue #84 masih open dan PR #85
+  tersedia sebagai draft. Tidak ada release yang diterbitkan pada sesi ini.
 - Migrasi diuji dengan database dan profil sintetis, bukan salinan data
   pengguna nyata. Tidak dilakukan install/update APK production di atas app
   utama. Signing key rilis belum tersedia.
