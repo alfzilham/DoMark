@@ -7,10 +7,10 @@ PR #85
 ```md
 # Review Konsolidasi PR #85
 
-**Issue:** #84  
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/85  
-**Branch:** `test/phase6-keystore-validation`  
-**Basis review:** `origin/main` pada `470b3d9` (setelah PR #83)  
+**Issue:** #84
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/85
+**Branch:** `test/phase6-keystore-validation`
+**Basis review:** `origin/main` pada `470b3d9` (setelah PR #83)
 **Status:** Review konsolidasi selesai; PR masih draft.
 
 ## Ringkasan Eksekutif
