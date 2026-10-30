@@ -115,6 +115,7 @@ final onboardingFormProvider =
 final onboardingGateProvider =
     AsyncNotifierProvider<OnboardingGateNotifier, OnboardingGateState>(
       OnboardingGateNotifier.new,
+      retry: (_, _) => null,
     );
 
 class OnboardingGateState {
