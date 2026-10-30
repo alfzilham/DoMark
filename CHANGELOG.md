@@ -129,6 +129,10 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 
 - Menyelaraskan ABI flavor development dan production serta memverifikasi APK lokal. Artefak memakai sertifikat debug. ([PR #81](https://github.com/alfzilham/DoMark-Mobile/pull/81))
 
+### Dokumentasi release
+
+- Menyelaraskan changelog dan status Fase 6 setelah validasi migrasi Keystore. ([PR #87](https://github.com/alfzilham/DoMark-Mobile/pull/87))
+
 ### Validasi dan batas
 
 - Suite penuh: 496 Flutter test lulus dan `flutter analyze` tidak menemukan masalah.
