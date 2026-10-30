@@ -114,4 +114,15 @@ Catatan ini memisahkan perubahan pada release yang sudah diterbitkan dari peruba
 
 ## Belum dirilis
 
-Belum ada perubahan yang dirilis setelah v1.0.4.
+### Perubahan
+
+- **Status Fase 6:** memperbarui backlog dan baseline pasca-v1.0.4. ([PR #75](https://github.com/alfzilham/DoMark-Mobile/pull/75))
+- **Aksesibilitas:** memperbaiki semantik tab navigasi dan badge Premium, serta mencatat audit TalkBack pada layar Gabung File. ([PR #77](https://github.com/alfzilham/DoMark-Mobile/pull/77))
+- **Error state:** mencatat validasi perangkat untuk DOCX rusak dan memperbarui status QA Fase 6. ([PR #79](https://github.com/alfzilham/DoMark-Mobile/pull/79))
+- **Artefak Android:** menyelaraskan ABI flavor dan mencatat hasil build artefak lokal. APK yang diperiksa memakai sertifikat debug. ([PR #81](https://github.com/alfzilham/DoMark-Mobile/pull/81))
+- **Keamanan database:** membungkus kunci SQLCipher dengan Android Keystore dan menyiapkan migrasi aman tanpa mengganti kunci database. Pekerjaan ini masih menunggu validasi dan merge Issue #82.
+
+### Validasi dan batas
+
+- Validasi historis PR #75, #77, #79, dan #81 dirangkum pada bagian status Fase 6 di `docs/PROJECT_STATUS.md` dan bukti sesi terkait di `docs/CHECKPOINT.md`.
+- Tes otomatis, analisis, build Android, dan validasi perangkat untuk migrasi Keystore belum dijalankan pada sesi ini.

@@ -718,9 +718,22 @@ DateTime utcDayStart(DateTime any) {
 Future<AppDatabase> openEncryptedDatabase() async {
   final dir = await getApplicationDocumentsDirectory();
   final file = File(p.join(dir.path, 'domark.sqlite'));
-  final key = await loadOrCreateEncryptionKey();
+  final databaseFiles = [
+    file,
+    File('${file.path}-journal'),
+    File('${file.path}-wal'),
+    File('${file.path}-shm'),
+  ];
+  var databaseExists = false;
+  for (final databaseFile in databaseFiles) {
+    if (await databaseFile.exists()) {
+      databaseExists = true;
+      break;
+    }
+  }
+  final key = await loadOrCreateEncryptionKey(databaseExists: databaseExists);
 
-  return AppDatabase(
+  final database = AppDatabase(
     NativeDatabase(
       file,
       setup: (db) {
@@ -729,4 +742,14 @@ Future<AppDatabase> openEncryptedDatabase() async {
       },
     ),
   );
+  try {
+    // Drift membuka koneksi secara lazy. Query ini memastikan kunci benar dan
+    // skema SQLite dapat dibaca sebelum kunci plaintext lama dihapus.
+    await database.customSelect('SELECT count(*) FROM sqlite_master').getSingle();
+    await confirmEncryptionKeyMigration();
+    return database;
+  } catch (_) {
+    await database.close();
+    rethrow;
+  }
 }

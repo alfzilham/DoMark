@@ -1905,3 +1905,25 @@ community. Satu file manifest temporer terbaca kosong dan tidak masuk graph.
 - Ukuran adalah ukuran APK lokal per flavor, bukan ukuran unduhan Play Store
   atau ukuran instalasi perangkat.
 - Nomor versi belum dinaikkan dan tidak boleh dianggap siap rilis.
+
+## 39. MIGRASI KUNCI DATABASE KE ANDROID KEYSTORE - 30 OKTOBER 2026
+
+### Perubahan pada worktree Issue #82
+
+- Implementasi sedang menambahkan envelope AES-GCM untuk kunci SQLCipher,
+  migrasi dari `.domark_db_key`, pemeriksaan baca database sebelum penghapusan
+  file lama, serta kegagalan tertutup bila database ada tanpa kunci yang dapat
+  dipulihkan.
+- Aturan backup Android mengecualikan database, file pendamping SQLite, dan
+  kunci/envelope untuk cloud backup serta device transfer.
+- Tes unit sintetis ditambahkan untuk migrasi, fail-closed, dan pemulihan kunci
+  dari envelope.
+- Dokumen spesifikasi, arsitektur, status proyek, dan changelog diperbarui.
+
+### Belum diverifikasi pada saat catatan ini ditulis
+
+- Tes Flutter, analisis, build Android, pemeriksaan XML manifest, dan validasi
+  perangkat belum dijalankan. Keamanan operasi kriptografi native dan
+  kecocokan aturan backup belum boleh dinyatakan lulus.
+- Database pengguna, checkpoint, dan kuota pada instalasi utama tidak dibuka
+  atau diubah selama pekerjaan ini.

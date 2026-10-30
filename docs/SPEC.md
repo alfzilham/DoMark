@@ -137,6 +137,7 @@ disetujui user dan ditulis di Fase 4, item 4.
 ## 6. Keamanan & Validasi Kuota
 
 - **Database:** Drift (SQLite) dengan enkripsi via SQLCipher
+- **Perlindungan kunci database:** di Android, kunci SQLCipher dibungkus AES-GCM dengan kunci AES non-exportable di Android Keystore. Saat migrasi dari file kunci lama, database yang sudah ada harus tetap memakai kunci yang sama; file lama hanya boleh dihapus setelah database berhasil dibuka dan dibaca. Jika database ada tetapi kunci tidak dapat dipulihkan, aplikasi harus gagal tertutup dan tidak boleh membuat kunci baru atau mengubah database. Database dan seluruh envelope kunci dikecualikan dari cloud backup dan device transfer.
 - **Anti-cheat reset kuota harian:**
   - Reset berbasis **UTC 00:00**, bukan local time device
   - Timestamp `last_reset_at` & `usage_count` tersimpan di DB terenkripsi, tidak bisa diedit manual dari luar app
