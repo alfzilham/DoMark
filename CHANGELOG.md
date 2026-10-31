@@ -140,3 +140,31 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - APK production multi-ABI berhasil dibangun dan diperiksa. APK tidak memuat plugin `integration_test` atau kelas Guava, tetapi ditandatangani debug dan tidak disertakan untuk distribusi.
 - Belum diuji: Android Backup Manager/device transfer, perangkat pada versi Android minimum, proses benar-benar dihentikan di tengah migrasi, serta install/update dengan signing key rilis.
 - Release ini menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah. Google Play Billing tetap ditunda dan akses Premium masih berupa grant sementara untuk pengujian.
+
+
+## v1.0.6 - 31 Oktober 2026
+
+### Aksesibilitas
+
+- Membuat sheet detail subscription dapat digulir pada skala teks besar dan menambah pemeriksaan semantik serta target sentuh untuk dialog/sheet. ([PR #91](https://github.com/alfzilham/DoMark-Mobile/pull/91))
+- Memperluas tes alur onboarding, konversi, Preview, dan Editor pada viewport kecil serta skala teks 1,3 dan 1,5. ([PR #95](https://github.com/alfzilham/DoMark-Mobile/pull/95))
+
+### Keandalan dan keamanan
+
+- Memvalidasi error state dokumen pada perangkat dan memperluas pemetaan PDF terenkripsi serta rusak melalui API konversi. ([PR #93](https://github.com/alfzilham/DoMark-Mobile/pull/93), [PR #97](https://github.com/alfzilham/DoMark-Mobile/pull/97))
+- Memvalidasi persistensi database terenkripsi setelah proses berhenti, perilaku fail-closed saat envelope rusak, bootstrap setelah data aplikasi dihapus, dan kontrak pengecualian backup Android. Data yang dipakai sintetis; backup/restore nyata belum diuji. ([PR #99](https://github.com/alfzilham/DoMark-Mobile/pull/99))
+
+### Dokumentasi proyek
+
+- Menyelaraskan status Fase 6 setelah release v1.0.5. ([PR #89](https://github.com/alfzilham/DoMark-Mobile/pull/89))
+
+### Validasi dan batas
+
+- PR #89 hanya mengubah dokumentasi; tes aplikasi tidak dijalankan.
+- PR #91: 499 tes Flutter lulus, `flutter analyze --no-pub` bersih, build validation ARM64 berhasil, dan sheet Premium/subscription diperiksa pada SM-A075F Android 16 dengan skala teks 1,3. Pengumuman TalkBack per aksi modal belum diverifikasi.
+- PR #93: 499 tes Flutter, analyzer, dan matriks error pada SM-A075F Android 16/API 36 dilaporkan lulus.
+- PR #95: 21 tes terarah lulus dan analyzer bersih. Build APK validation gagal sebelum instalasi karena `GeneratedPluginRegistrant` mereferensikan `IntegrationTestPlugin` yang tidak tersedia pada variant aplikasi reguler; suara TalkBack tidak diverifikasi.
+- PR #97: 51 tes Flutter terarah, dua tes API Python, analyzer, dan build validation ARM64 lulus. Suite Flutter penuh berhenti setelah tidak menghasilkan progres.
+- PR #99: enam tes Flutter terarah, tiga tes kebijakan backup, analyzer, build validation ARM64, dan empat mode lifecycle pada SM-A075F Android 16/API 36 lulus. Lock/unlock layar, backup/restore nyata, transfer perangkat, dan install/update dengan signing key produksi belum diuji.
+- GitHub tidak melaporkan checks untuk PR #89, #91, #93, #95, #97, atau #99. Ketiadaan checks bukan hasil lulus.
+- Release ini menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah; Google Play Billing tetap ditunda dan akses Premium tetap berupa grant sementara untuk pengujian.

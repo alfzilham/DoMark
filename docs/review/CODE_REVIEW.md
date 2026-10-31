@@ -1,17 +1,17 @@
-PR: #99
+PR: #101
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #99
+PR #101
 
 ```md
-# Review Konsolidasi PR #99
+# Review Konsolidasi PR #101
 
-**Issue:** #98
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/99
-**Branch:** `test/phase6-keystore-lifecycle`
-**Basis review:** `origin/main` setelah PR #97 (`8b315e5`)
-**Cakupan:** 5 berkas perubahan utama, 6 commit implementasi/dokumentasi satu berkas per commit, di luar commit laporan review.
+**Issue:** #100
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/101
+**Branch:** `docs/release-v1.0.6`
+**Basis review:** `origin/main` setelah PR #99 (`8ee635c`)
+**Cakupan:** 4 berkas dokumentasi, 4 commit satu berkas per commit.
 
 ## Ringkasan Eksekutif
 
@@ -22,46 +22,40 @@ PR #99
 | Sedang | 0 |
 | Rendah | 0 |
 
-**Risiko keseluruhan:** Sedang. Lifecycle proses dan kegagalan pemulihan diuji pada perangkat dengan data sintetis. Lock/unlock layar, transport backup/restore nyata, dan install/update dengan signing produksi belum teruji.
+**Risiko keseluruhan:** Sedang. Catatan mencakup validasi yang gagal atau terbatas, dan tidak ada checks GitHub yang dilaporkan. Release belum diterbitkan.
 
-**Rekomendasi:** Siap untuk review manusia. GitHub melaporkan tidak ada checks pada branch; ketiadaan checks bukan hasil lulus.
+**Rekomendasi:** Siap untuk review manusia. Periksa kembali tanggal changelog dan tag terakhir saat publikasi setelah PR ini merged. Ketiadaan checks bukan hasil lulus.
 
 ## Perubahan yang ditinjau
 
 | Berkas | Ringkasan | Risiko |
 | --- | --- | --- |
-| `android/app/build.gradle.kts` | Mengisolasi flavor validation ke application ID `.validation.keystore.lifecycle`, menjaga package tes Keystore sebelumnya tetap terpisah. | Rendah |
-| `integration_test/database_key_lifecycle_test.dart` | Menguji bootstrap data sintetis, persistensi setelah proses berhenti, fail-closed saat envelope rusak tanpa perubahan byte database, dan pembukaan database baru setelah data aplikasi dibersihkan. | Sedang |
-| `tools/tests/test_keystore_backup_policy.py` | Memeriksa manifest serta pengecualian database, jurnal, WAL/SHM, envelope, dan kunci lama di aturan backup legacy dan Android 12+. | Rendah |
-| `docs/PROJECT_STATUS.md` | Memperbarui basis status, Issue aktif, cakupan lifecycle, batas verifikasi, dan hitungan release. | Rendah |
-| `docs/CHECKPOINT.md` | Merekam bukti command/perangkat serta batas dan kegagalan awal fixture yang diperbaiki. | Rendah |
+| `CHANGELOG.md` | Menyiapkan catatan v1.0.6 dari enam PR merged sesudah v1.0.5 dengan batas validasi tiap PR. | Sedang |
+| `README.md` | Memperbarui status Fase 6 dan daftar QA yang masih terbuka. | Rendah |
+| `docs/PROJECT_STATUS.md` | Menyelaraskan basis ke PR #99, Issue #100, backlog, dan cadence enam PR. | Rendah |
+| `docs/CHECKPOINT.md` | Merekam sumber bukti, hasil validasi, batas, serta status publikasi. | Rendah |
 
 ## Temuan dan tindak lanjut
 
-- Tidak ditemukan cacat tambahan yang menghalangi review pada diff. Tes memakai package validasi tersendiri dan tidak mengakses database aplikasi utama.
-- Tes fail-closed merusak ciphertext envelope sintetis, memastikan `EncryptionKeyRecoveryException`, membandingkan byte database sebelum/sesudah, lalu memulihkan envelope agar fixture tetap dapat dibuka.
-- Skenario `verify-fresh` memverifikasi bootstrap setelah data package validation dibersihkan. Tes tidak membuktikan bahwa alias Android Keystore yang dibuat sesudah penghapusan data berbeda dari alias sebelumnya.
-- Pemeriksaan backup bersifat statis terhadap manifest/XML. Ini tidak membuktikan bagaimana implementasi backup vendor menangani cloud restore atau transfer antarperangkat.
-- Tidak ada perubahan pada aturan backup produksi, migrasi database, quota, entitlement, atau akses Premium.
+- Tidak ditemukan ketidaksesuaian material antara ringkasan perubahan dan body PR #89, #91, #93, #95, #97, dan #99 yang diperiksa.
+- Catatan membedakan keberhasilan tes terarah dari validasi yang belum dilakukan. Secara khusus, kegagalan build pada PR #95 dan suite penuh yang terhenti pada PR #97 tetap dicatat.
+- Keenam PR tidak memiliki checks yang dilaporkan GitHub. Dokumen tidak menyatakan checks lulus.
+- Changelog menyebut tanggal 31 Oktober 2026 sebagai tanggal v1.0.6. Jika publikasi terjadi di tanggal berbeda, tanggal heading perlu diselaraskan sebelum release dibuat.
+- Release disiapkan tanpa APK dan tanpa menaikkan versi aplikasi, sesuai pola `v1.0.5`.
 
 ## Validasi
 
-- `flutter analyze --no-pub`: `No issues found`.
-- `flutter test --no-pub test/core/database/encryption_key_test.dart test/app_bootstrap_test.dart`: 6 lulus.
-- `python tools/tests/test_keystore_backup_policy.py`: 3 lulus.
-- Build APK validation release ARM64 berhasil; package ID dan referensi kedua format aturan backup diperiksa dari manifest APK.
-- Integration test mode `seed`, `verify-reopen`, `verify-fail-closed`, dan `verify-fresh` lulus pada Samsung SM-A075F, Android 16/API 36.
-- `git diff --check` dan `python tools/check_text_encoding.py` untuk berkas perubahan: bersih. Hook commit menjalankan audit encoding/self-test 139 pemeriksaan, semuanya lulus.
-- `graphify update .` dijalankan. Graphify melaporkan satu manifest sementara tanpa node; tidak ada berkas graph yang berubah dalam status Git.
-- Full Flutter suite dan seluruh suite Python tidak dijalankan. `gh pr checks 99` melaporkan tidak ada checks pada branch.
+- `git diff origin/main...HEAD --check`: bersih.
+- `python tools/check_text_encoding.py CHANGELOG.md README.md docs/PROJECT_STATUS.md docs/CHECKPOINT.md`: bersih.
+- Pemindaian `?` dan `?` pada berkas perubahan: tidak ditemukan.
+- Tes/analyzer/build aplikasi tidak dijalankan karena perubahan hanya dokumentasi.
+- `gh pr checks 101`: tidak ada checks yang dilaporkan.
 
 ## Dampak data dan batas verifikasi
 
-Tidak ada migrasi database atau perubahan penyimpanan produksi. Pengujian hanya memakai profil/database sintetis dalam package validation terisolasi. Perintah `pm clear` dibatasi pada `com.domark.domark.validation.keystore.lifecycle`; package validation lama dan package utama tidak disentuh. Data fixture lifecycle dibersihkan setelah tes.
-
-Belum diuji: lock/unlock layar, backup cloud nyata, restore, transfer perangkat, serta install/update memakai signing key produksi. APK validasi bukan build distribusi.
+Tidak ada perubahan kode aplikasi, database, penyimpanan pengguna, dependency, konfigurasi, kuota, entitlement, atau versi aplikasi. Perubahan ini hanya menyiapkan dokumentasi release. Annotated tag dan GitHub Release `v1.0.6` belum dibuat.
 
 ## Rekomendasi
 
-PR dapat ditinjau dan digabung oleh pemilik proyek setelah mempertimbangkan batas verifikasi di atas. Jangan menganggap tidak adanya GitHub checks sebagai validasi lulus.
+PR dapat ditinjau dan digabung oleh pemilik proyek. Setelah merge, verifikasi ulang commit `main`, tanggal release yang akan dipakai, changelog, tag, dan release terakhir sebelum membuat annotated tag serta GitHub Release. Jangan menganggap tidak adanya checks sebagai validasi lulus.
 ```
