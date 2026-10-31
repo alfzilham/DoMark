@@ -2343,3 +2343,35 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Release direncanakan menerbitkan sumber dan catatan saja, tanpa APK, mengikuti
   `v1.0.5`. Google Play Billing tetap ditunda; akses Premium tetap terbuka
   sementara untuk pengujian.
+
+
+## 50. PUBLIKASI RELEASE v1.0.6 - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- PR #101 terverifikasi merged pada 31 Oktober 2026 pukul 14:07:58 UTC dengan
+  merge commit `2f54698d87219bbf4e2bc84657988abbc44e1f44`. `origin/main` di-fetch
+  ke commit tersebut.
+- Annotated tag `v1.0.6` dibuat dan didorong ke origin. Perintah
+  `git cat-file -t v1.0.6` mengembalikan `tag`; objek tag menunjuk ke commit
+  merge PR #101.
+- GitHub Release `v1.0.6` terverifikasi terbit pada `2026-10-31T14:09:51Z`.
+  Release tidak memiliki asset; tidak ada APK yang diunggah dan versi aplikasi
+  tidak diubah.
+- Catatan rilis mencakup enam PR sesudah `v1.0.5`: #89, #91, #93, #95, #97,
+  dan #99. PR #101 dicatat sebagai persiapan dokumentasi release. Batas tes,
+  analyzer, build, perangkat, dan checks yang tidak tersedia disebutkan di
+  catatan.
+- Issue #100 tertutup setelah PR #101 merged. Worktree
+  `docs/release-v1.0.6` tidak lagi terdaftar setelah pembersihan.
+- Perubahan lokal root pada aset branding dan folder `web/` tetap ada; tidak
+  diubah oleh pembuatan tag maupun publikasi.
+
+### Status setelah publikasi
+
+- Cadence release dimulai kembali dari nol setelah `v1.0.6`.
+- README dan `docs/PROJECT_STATUS.md` diselaraskan di Issue #102. Pengumuman
+  TalkBack per aksi modal, backup/restore nyata, signing produksi, dan
+  install/update tetap menjadi pekerjaan Fase 6 yang belum selesai.
+- Google Play Billing tetap ditunda. Akses Premium tetap terbuka sementara
+  untuk pengujian.
