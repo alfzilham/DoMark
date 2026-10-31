@@ -31,16 +31,11 @@ tersebut bukan ringkasan status terkini.
 
 ### Pekerjaan Fase 6 yang masih terbuka selain Billing
 
-- Audit skala teks, semantik, dan target sentuh pada dialog hapus riwayat serta
-  sheet Premium/subscription sudah ditambahkan; variasi layar dan pengumuman
-  TalkBack per kontrol masih perlu dituntaskan.
-- Perluas pemeriksaan error state perangkat di luar DOCX rusak dan kegagalan
-  pemulihan kunci.
-- Migrasi kunci SQLCipher ke Android Keystore sudah divalidasi dengan data
-  sintetis; pengujian pada data pengguna nyata tidak dilakukan.
-- GitHub Release `v1.0.5` terbit tanpa asset APK; build distribusi belum tersedia.
-- Siapkan signing key rilis, lalu verifikasi instalasi dan pembaruan APK
-  production. Build lokal saat ini masih memakai sertifikat debug.
+- Audit teks besar dan semantik telah diperluas untuk alur utama serta dialog/sheet. Pengumuman TalkBack per aksi modal dan variasi perangkat tambahan masih perlu diverifikasi.
+- Matriks error perangkat telah mencakup format tidak didukung, file hilang, dokumen rusak, PDF kosong/terenkripsi, dan retry; penyimpanan penuh serta database rusak belum disimulasikan.
+- Lifecycle Keystore telah diuji dengan data sintetis dan package terisolasi. Lock/unlock layar, backup/restore nyata, dan transfer antarperangkat belum diuji.
+- Catatan release `v1.0.6` sedang disiapkan dari enam PR sejak `v1.0.5`; belum dipublikasikan dan tidak menyiapkan APK.
+- Siapkan signing key rilis, lalu verifikasi instalasi dan pembaruan APK production. Build lokal sebelumnya memakai sertifikat debug.
 
 ---
 
