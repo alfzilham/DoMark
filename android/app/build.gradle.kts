@@ -82,12 +82,14 @@ flutter {
     source = "../.."
 }
 
-// GeneratedPluginRegistrant tetap memuat plugin development dependency saat
-// compile release. Sediakan kelas integrasi di compile classpath saja supaya
-// build release berhasil tanpa mengemas plugin tes ke APK produksi.
+// GeneratedPluginRegistrant tetap memuat plugin integration_test saat compile
+// release. Production hanya perlu kelasnya di compile classpath, sedangkan
+// flavor validation memerlukan plugin saat runtime untuk melaporkan hasil tes.
 dependencies {
     add("productionCompileOnly", project(":integration_test"))
     add("productionCompileOnly", "com.google.guava:guava:28.1-android")
+    add("validationImplementation", project(":integration_test"))
+    add("validationImplementation", "com.google.guava:guava:28.1-android")
 }
 
 // FASE 0 spike - Chaquopy DSL (Chaquopy 17 top-level `chaquopy { defaultConfig { } }`).
