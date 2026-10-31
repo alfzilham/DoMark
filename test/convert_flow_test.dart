@@ -473,6 +473,8 @@ void main() {
       expect(ok, isFalse);
       expect(await usageToday(), 0,
           reason: 'dokumen gagal tidak boleh menghabiskan kuota user');
+      expect(await db.recentConversions(), isEmpty,
+          reason: 'dokumen gagal tidak boleh masuk riwayat');
       expect(c.read(convertFlowProvider).message, isNotNull);
     });
 
