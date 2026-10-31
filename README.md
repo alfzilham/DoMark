@@ -37,7 +37,7 @@ tersebut bukan ringkasan status terkini.
   pemulihan kunci.
 - Migrasi kunci SQLCipher ke Android Keystore sudah divalidasi dengan data
   sintetis; pengujian pada data pengguna nyata tidak dilakukan.
-- Tag sumber `v1.0.5` tersedia. Asset APK pada GitHub Release belum diverifikasi.
+- GitHub Release `v1.0.5` terbit tanpa asset APK; build distribusi belum tersedia.
 - Siapkan signing key rilis, lalu verifikasi instalasi dan pembaruan APK
   production. Build lokal saat ini masih memakai sertifikat debug.
 
