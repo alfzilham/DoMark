@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.6` terbit pada 31 Oktober 2026 tanpa APK. PR #91, #93, #95, #97, dan #99 memperluas aksesibilitas, matriks error, serta pemeriksaan lifecycle Keystore dengan data sintetis. TalkBack per aksi modal, backup/restore nyata, signing rilis, dan install/update masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.6` terbit tanpa APK. APK production dua ABI dibangun dan diperiksa secara statis pada Issue #104; APK masih memakai sertifikat Android Debug. Signing produksi, smoke test perangkat, TalkBack per aksi modal, backup/restore nyata, dan install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -76,8 +76,12 @@ siap.
   nyata atau pengujian install/update dengan signing key rilis.
 - `flutter test`: 496 tes lulus. `flutter analyze`: `No issues found`.
 - APK production release dengan ABI `arm64-v8a` dan `x86_64` berhasil dibuat
-  lokal. Ukuran, hash, package, versi, dan sertifikat debug dicatat pada
-  checkpoint bagian 41. Plugin tes tidak dikemas ke APK production.
+  lokal pada checkpoint bagian 41. Validasi statis ulang di Issue #104
+  mencatat ukuran, hash, metadata, permission, library native, dan signature
+  pada checkpoint bagian 51. APK tetap ditandatangani debug dan tidak siap
+  distribusi; smoke test perangkat, signing produksi, dan install/update belum
+  terverifikasi. Pemeriksaan kelas DEX tidak menemukan definisi plugin tes
+  integration_test atau kelas Guava.
 - GitHub Release `v1.0.5` terbit pada 30 Oktober 2026 pukul 12:06:41 UTC
   tanpa asset APK. Tag menunjuk ke commit `8d0850980074e7143335a40782a6328367128fe7`.
   Issue #86 dan PR #87 menghasilkan sinkronisasi changelog sebelum tag.
