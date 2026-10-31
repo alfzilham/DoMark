@@ -2375,3 +2375,63 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   install/update tetap menjadi pekerjaan Fase 6 yang belum selesai.
 - Google Play Billing tetap ditunda. Akses Premium tetap terbuka sementara
   untuk pengujian.
+
+
+## 51. VALIDASI STATIS APK PRODUCTION - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- `origin/main` pada `2fb6600` setelah PR #103. Issue #104 dan worktree
+  `test/phase6-production-apk-validation` dibuat dari basis tersebut.
+- `flutter test --no-pub`: 502 tes lulus. `flutter analyze --no-pub`:
+  `No issues found`. `python tools/tests/test_keystore_backup_policy.py`:
+  tiga tes lulus.
+- Perintah build:
+  `flutter build apk --release --flavor production
+  --target-platform android-arm64,android-x64 --no-pub` berhasil dalam 138,7
+  detik. APK lokal berada di
+  `build/app/outputs/flutter-apk/app-production-release.apk`, berukuran
+  96.036.794 byte (91,6 MB), SHA-256
+  `B54043DCB0093449AD50EF372401C84D663546E40C336BDBAD1D58AC7BD4BD88`.
+- `apkanalyzer` dan `aapt dump badging` melaporkan package
+  `com.domark.domark`, versionCode `1`, versionName `1.0.0`, minSdk `24`, dan
+  targetSdk `36`. Native ABI yang ditemukan di ZIP APK adalah `arm64-v8a` dan
+  `x86_64`. Library `libdartjni.so`, `libflutter.so`, `libpython3.11.so`, dan
+  `libsqlcipher.so` tersedia pada kedua ABI.
+- Manifest APK tidak meminta `INTERNET`; permission yang terdaftar adalah
+  `POST_NOTIFICATIONS` dan permission receiver internal. Manifest merujuk ke
+  `fullBackupContent` serta `dataExtractionRules`; tes kebijakan backup pada
+  source/XML lulus, tetapi backup vendor nyata tidak diuji.
+- `apkanalyzer manifest debuggable` menyatakan `false`. `zipalign -c -v 4`
+  berhasil. `apksigner verify --verbose --print-certs` lulus dengan skema v2.
+  Signer adalah `Android Debug`, SHA-256 sertifikat
+  `4bde23823c543285254dc7b7cb9ff9e205dc3fa77568b66e35afbb5beba8fbb2`.
+  Karena itu APK bukan artefak distribusi dan tidak membuktikan signing release.
+- Pemindaian kelas terdefinisi dengan `apkanalyzer dex packages --defined-only`
+  tidak menemukan definisi kelas `IntegrationTestPlugin` atau Guava. String
+  referensi `IntegrationTestPlugin` tetap ada di DEX, konsisten dengan
+  GeneratedPluginRegistrant yang perlu compile; tidak ada kelas plugin tes
+  yang didefinisikan dalam output production.
+- Path lokal standar `android/key.properties`, `android/app/upload-keystore.jks`,
+  dan `android/app/release-key.jks` tidak ditemukan. Gradle production masih
+  memakai debug signing. Tidak ada key baru dibuat atau secret yang dibaca.
+- ADB elevated menemukan Samsung SM-A075F (serial `R9RYC0839YH`), Android API
+  36, dengan user aktif `0`. Package `com.domark.domark` tidak terdaftar untuk
+  user 0; dua package validation terpisah terdaftar. Pemeriksaan package
+  melaporkan user 11 dan 150 tidak dapat diakses oleh shell. APK tidak dipasang
+  karena keadaan package pada user tersebut tidak bisa dipastikan.
+- Build hanya menghasilkan artefak ignored di worktree; tidak ada APK yang
+  distage atau unggah. Akses Premium, database pengguna, kuota, dan entitlement
+  tidak disentuh.
+
+### Belum terverifikasi
+
+- Signing menggunakan keystore release milik pemilik proyek, APK production
+  yang dapat didistribusikan, dan update install di atas versi bertanda tangan
+  sama belum diuji karena key tidak tersedia di lokasi standar.
+- Smoke test startup pada perangkat belum dijalankan: perintah ADB tanpa izin
+  elevated gagal membuat `\.android`; setelah akses ADB tersedia, status
+  package production tidak dapat diperiksa untuk user 11 dan 150. Tidak ada
+  install, uninstall, penghapusan data, atau overwrite dilakukan.
+- APK tidak dilampirkan ke GitHub Release `v1.0.6`. Ukuran 96.036.794 byte
+  adalah APK lokal universal arm64+x86_64, bukan ukuran unduhan Play Store.
