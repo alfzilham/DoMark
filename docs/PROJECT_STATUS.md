@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | Release sumber `v1.0.5` ditag pada commit `8d08509` setelah PR #87. Bukti QA dan migrasi Keystore sebelumnya tetap berlaku, dengan batas data sintetis dan APK bertanda tangan debug. Audit seluruh dialog/error state, signing rilis, dan validasi install/update masih terbuka. Keberadaan asset APK pada GitHub Release belum diverifikasi sesi ini. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK setelah PR #87. Bukti QA dan migrasi Keystore sebelumnya tetap berlaku, dengan batas data sintetis dan APK bertanda tangan debug. Audit seluruh dialog/error state, signing rilis, dan validasi install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -63,11 +63,11 @@ siap.
 - APK production release dengan ABI `arm64-v8a` dan `x86_64` berhasil dibuat
   lokal. Ukuran, hash, package, versi, dan sertifikat debug dicatat pada
   checkpoint bagian 41. Plugin tes tidak dikemas ke APK production.
-- Release sumber `v1.0.5` memiliki tag lokal yang menunjuk ke commit
-  `8d0850980074e7143335a40782a6328367128fe7`. Issue #86 dan PR #87 telah
-  menghasilkan sinkronisasi changelog sebelum tag. Status publikasi release,
-  asset APK, dan hitungan PR merged setelah release belum dapat dicek melalui
-  GitHub pada sesi ini.
+- GitHub Release `v1.0.5` terbit pada 30 Oktober 2026 pukul 12:06:41 UTC
+  tanpa asset APK. Tag menunjuk ke commit `8d0850980074e7143335a40782a6328367128fe7`.
+  Issue #86 dan PR #87 menghasilkan sinkronisasi changelog sebelum tag.
+- Tidak ada PR yang merged setelah waktu publikasi `v1.0.5`; hitungan cadence
+  release saat ini dimulai dari nol.
 
 ### Tercapai untuk acceptance Fase 5
 
@@ -129,11 +129,11 @@ siap.
 
 ## Release cadence
 
-Tag lokal terbaru yang diperiksa adalah `v1.0.5` pada commit
-`8d0850980074e7143335a40782a6328367128fe7`, setelah PR #87. Changelog
-`v1.0.5` telah diperbarui. Publikasi GitHub Release, asset yang menyertainya,
-dan jumlah PR merged sejak tanggal publikasi harus diverifikasi langsung di
-GitHub sebelum menyatakan cadence release berikutnya.
+GitHub Release terbaru adalah `v1.0.5`, terbit 30 Oktober 2026 pukul
+12:06:41 UTC pada tag commit `8d0850980074e7143335a40782a6328367128fe7`,
+tanpa asset APK. Berdasarkan daftar PR merged GitHub yang diperiksa, belum ada
+PR yang merged setelah publikasi tersebut. Hitungan menuju release berikutnya
+dimulai kembali dari nol.
 
 ## Dokumen status
 
