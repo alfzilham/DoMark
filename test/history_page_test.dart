@@ -98,15 +98,29 @@ void main() {
   Future<void> pumpHistory(
     WidgetTester tester, {
     bool premium = false,
+    TextScaler? textScaler,
+    Size surface = const Size(400, 900),
   }) async {
-    useTallTestSurface(tester);
+    tester.view.physicalSize = surface;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
           premiumAccessProvider.overrideWith((ref) => premium),
         ],
-        child: const MaterialApp(home: Scaffold(body: HistoryPage())),
+        child: MaterialApp(
+          builder: (context, child) {
+            final scaler = textScaler;
+            if (scaler == null) return child!;
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: scaler),
+              child: child!,
+            );
+          },
+          home: const Scaffold(body: HistoryPage()),
+        ),
       ),
     );
     // Menunggu `w is ListView` saja tidak lagi cukup: panel filter
@@ -207,6 +221,36 @@ void main() {
   });
 
   group('Swipe to delete', () {
+    testWidgets('dialog hapus tetap muat pada skala teks 1,3', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await seed('Laporan akhir semester.docx', output: '/data/hasil.md');
+      await pumpHistory(
+        tester,
+        textScaler: TextScaler.linear(1.3),
+        surface: const Size(360, 640),
+      );
+
+      await tester.drag(
+        find.text('Laporan akhir semester.docx'),
+        const Offset(-500, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Hapus dari riwayat?'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
+      expect(find.text('Hapus'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+      final actionRect = tester.getRect(find.text('Hapus'));
+      expect(actionRect.top, greaterThanOrEqualTo(0));
+      expect(actionRect.bottom, lessThanOrEqualTo(640));
+      expect(deletedFiles, isEmpty);
+
+      await unmountApp(tester);
+      semantics.dispose();
+    });
+
     testWidgets('minta konfirmasi, batal -> entry tetap ada',
         (tester) async {
       await seed('Tidak_di_hapus.docx', output: '/data/a.md');

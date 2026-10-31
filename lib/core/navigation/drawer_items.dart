@@ -165,6 +165,7 @@ class AppDrawer extends StatelessWidget {
     final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
         decoration: BoxDecoration(
@@ -176,31 +177,35 @@ class AppDrawer extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Subscription Detail',
-                style: AppTypography.h2.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Paket gratis: 2 file per hari, maksimal 10 MB per file.',
-                style: AppTypography.body.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Pembayaran lewat Google Play Billing akan aktif di Fase 5.',
-                style: AppTypography.body.copyWith(color: colors.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppButton(
-                label: 'Tutup',
-                variant: AppButtonVariant.secondary,
-                onPressed: () => Navigator.of(sheetContext).pop(),
-              ),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Subscription Detail',
+                  style: AppTypography.h2.copyWith(color: colors.textPrimary),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Paket gratis: 2 file per hari, maksimal 10 MB per file.',
+                  style: AppTypography.body.copyWith(color: colors.textPrimary),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Pembayaran lewat Google Play Billing akan aktif di Fase 5.',
+                  style: AppTypography.body.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppButton(
+                  label: 'Tutup',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                ),
+              ],
+            ),
           ),
         ),
       ),

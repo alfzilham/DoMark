@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 31 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #87 (`8d08509`)
-**Issue aktif:** #88 (sinkronisasi status setelah release `v1.0.5`)
+**Basis kode:** `origin/main` setelah PR #89 (`01d87f3`)
+**Issue aktif:** #90 (audit aksesibilitas dialog dan sheet Fase 6)
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK setelah PR #87. Bukti QA dan migrasi Keystore sebelumnya tetap berlaku, dengan batas data sintetis dan APK bertanda tangan debug. Audit seluruh dialog/error state, signing rilis, dan validasi install/update masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. PR #90 menambahkan audit skala teks, semantik, dan target sentuh untuk dialog hapus serta sheet Premium/subscription. Variasi layar dan pengumuman TalkBack per kontrol, matriks error, signing rilis, dan validasi install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -37,10 +37,13 @@ siap.
 
 ### Fase 6: QA dan kesiapan rilis
 
-- Audit TalkBack dan skala font 1,3 telah dijalankan pada perangkat untuk
-  Home, Riwayat, Settings, konfirmasi dan hasil konversi, Preview, serta Editor.
-  Dua label ganda diperbaiki. Pengguna mengonfirmasi pengumuman terdengar.
-  Audit seluruh dialog, alur lain, dan ukuran layar masih perlu dilengkapi.
+- Audit TalkBack dan skala font 1,3 sebelumnya mencakup Home, Riwayat,
+  Settings, konfirmasi dan hasil konversi, Preview, serta Editor; pengguna
+  mengonfirmasi pengumuman terdengar dan dua label ganda telah diperbaiki.
+  PR #90 menambah tes semantik/target sentuh dan skala teks 1,3 pada dialog
+  hapus riwayat, sheet Premium, dan sheet subscription. Perangkat Samsung
+  SM-A075F diuji pada font scale 1,3 untuk kedua sheet. Pengumuman suara
+  TalkBack untuk tiap aksi modal dan variasi ukuran layar lain belum diverifikasi.
 - DOCX rusak diuji pada package validasi terisolasi: pesan khusus file rusak
   tampil, tombol coba lagi tersedia, dan aplikasi tidak crash. Kasus Preview
   gagal serta share tanpa penerima memiliki tes kontrak otomatis. Sebanyak 70
