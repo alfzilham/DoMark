@@ -2299,3 +2299,47 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Ambang release tercapai setelah lima PR merged sejak `v1.0.5`: #89, #91,
   #93, #95, dan #97. Release berikutnya belum diterbitkan; changelog dan
   validasi perlu diperiksa sebelum menyiapkannya.
+
+
+## 49. PERSIAPAN CATATAN RELEASE v1.0.6 - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- Status root diperiksa sebelum perubahan. Perubahan lokal branding dan folder
+  `web/` tetap dipertahankan. `origin/main` berada pada `8ee635c` setelah PR
+  #99; Issue #100 dan worktree `docs/release-v1.0.6` dibuat dari basis itu.
+- Release GitHub terbaru adalah `v1.0.5`, diterbitkan pada
+  `2026-10-30T12:06:41Z`, tanpa asset APK. Tidak ada Issue atau PR terbuka saat
+  Issue #100 dibuat.
+- Enam PR merged sesudah release tersebut: #89 (dokumentasi status), #91
+  (aksesibilitas sheet/dialog), #93 (matriks error perangkat), #95 (tes
+  aksesibilitas alur dan skala teks), #97 (pemetaan error PDF dan matriks), dan
+  #99 (lifecycle Keystore). Enam PR ini menjadi cakupan catatan v1.0.6.
+- `gh pr checks` tidak melaporkan checks untuk #89, #91, #93, #95, #97, dan
+  #99. Ketiadaan checks bukan hasil lulus.
+- Validasi PR #91: 499 tes Flutter, analyzer bersih, build validation ARM64,
+  dan pemeriksaan sheet pada SM-A075F Android 16/font scale 1,3; TalkBack per
+  aksi modal belum diverifikasi.
+- Validasi PR #93: 499 tes, analyzer, serta matriks error perangkat pada
+  SM-A075F Android 16/API 36 dilaporkan lulus.
+- Validasi PR #95: 21 tes terarah dan analyzer lulus; build validation gagal
+  sebelum instalasi karena class `IntegrationTestPlugin` tidak tersedia pada
+  variant aplikasi reguler. Suara TalkBack tidak terverifikasi.
+- Validasi PR #97: 51 tes Flutter terarah, dua tes API Python, analyzer, dan
+  build validation ARM64 lulus. Suite Flutter penuh tidak menghasilkan progres
+  dan dihentikan.
+- Validasi PR #99: enam tes Flutter terarah, tiga tes kebijakan backup,
+  analyzer, build validation ARM64, dan empat mode lifecycle pada SM-A075F
+  Android 16/API 36 lulus. Backup/restore nyata, lock/unlock, dan signing
+  produksi belum diuji.
+- Changelog mencatat keenam PR dan keterbatasan di atas. Tidak ada APK yang
+  disiapkan dan versi aplikasi tidak dinaikkan.
+
+### Status publikasi dan batas
+
+- Annotated tag serta GitHub Release `v1.0.6` belum dibuat. Publikasi menunggu
+  PR changelog ini di-merge, lalu verifikasi ulang `origin/main`, changelog,
+  dan tag/release terakhir.
+- Release direncanakan menerbitkan sumber dan catatan saja, tanpa APK, mengikuti
+  `v1.0.5`. Google Play Billing tetap ditunda; akses Premium tetap terbuka
+  sementara untuk pengujian.
