@@ -126,11 +126,11 @@ disetujui user dan ditulis di Fase 4, item 4.
 ## 5. Model Bisnis & Pricing
 
 - **Model:** Freemium
-- **Harga reguler:** Rp12.500/bulan (harga resmi di Google Play Console)
-- **Introductory price:** Rp6.500/bulan untuk 3 bulan pertama (fitur native Google Play Billing), otomatis naik ke harga reguler setelahnya
+- **Harga normal:** Rp34.999/bulan, ditampilkan tercoret.
+- **Harga diskon:** Rp13.999/bulan. Tidak menggunakan periode introductory tiga bulan.
 - **Payment:** Google Play Billing (subscription, auto-renewing)
-  - Potongan Google: ~15% (10% service fee + 5% billing fee, untuk developer <$1M/tahun)
-  - Net per periode introductory (Rp6.500): ~Rp5.525
+  - Integrasi dan entitlement pembelian ditunda sampai pemilik proyek siap menggunakan Play Console.
+  - Biaya layanan dan nilai bersih belum ditetapkan; tentukan saat produk Billing dikonfigurasi.
 
 ---
 
@@ -247,7 +247,7 @@ tabrakan nama, dan determinisme urutan.
    - Jika bukan "Lainnya" → field tambahan bidang/jurusan (opsional) muncul, tombol Submit aktif begitu Role dipilih
    - Jika "Lainnya" → 2 field: Role (diketik manual) + bidang/jurusan (opsional), tombol Submit aktif begitu Role (teks) terisi
 3. **App Tour** — interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
-4. **Modal bottom-sheet penawaran premium** — judul + 3-4 bullet fitur premium + harga (Rp6.500/bulan introductory, dicoret dari Rp12.500) + tombol "Berlangganan" / "Nanti saja"
+4. **Modal bottom-sheet penawaran premium** — judul + 3-4 bullet fitur premium + harga diskon Rp13.999/bulan dengan harga normal Rp34.999 dicoret + tombol "Berlangganan" / "Nanti saja"
 
 ---
 
@@ -344,7 +344,7 @@ berikutnya - padahal user sudah menekan "Abaikan".
 - User Profile (Account): nama, role/bidang (dari onboarding, bisa diedit)
 
 ### 10.7 Subscription Page
-- Halaman custom dalam app: perbandingan tabel fitur Gratis vs Premium, harga (Rp6.500 introductory / Rp12.500 reguler)
+- Halaman custom dalam app: perbandingan tabel fitur Gratis vs Premium, harga diskon Rp13.999/bulan dari harga normal Rp34.999/bulan yang dicoret
 - Tombol "Subscribe" → memicu Google Play Billing dialog native
 
 ---
