@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Warna latar untuk adaptive icon.
 
-     Krem #F3F3E7 diambil dari warna artwork flat icon. Ini menjadi latar
+     Krem #F8F0E2 diambil dari warna artwork logo baru. Ini menjadi latar
      untuk adaptive icon berwarna. One UI dapat mengganti warna layer saat
      themed icon aktif; hasil visualnya mengikuti palet perangkat.
 
@@ -9,5 +9,5 @@
      ia warna datar, jadi PNG hanya akan menambah ukuran tanpa
      menambah kualitas. -->
 <resources>
-    <color name="ic_launcher_background">#F3F3E7</color>
+    <color name="ic_launcher_background">#F8F0E2</color>
 </resources>

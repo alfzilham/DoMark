@@ -1,4 +1,8 @@
-# DoMark Mobile
+<h1 align="center">DoMark</h1>
+
+<p align="center">
+  <img src="assets/branding/logo-lockup.webp" alt="Logo DoMark" width="560">
+</p>
 
 > **Save your AI token with 0 AI**
 

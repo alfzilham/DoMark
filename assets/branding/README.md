@@ -1,60 +1,70 @@
 # Branding DoMark
 
-Aset resmi DoMark sudah dipakai pada Splash, halaman Onboarding, dan launcher Android. Artwork baru memakai kombinasi biru, navy, dan krem.
+Logo resmi DoMark memakai simbol dokumen biru dengan huruf M navy dan biru muda. Artwork menggunakan biru royal, biru muda, navy, putih, dan krem.
 
-## Isi file dan sumber
+## Variasi sumber
 
-| File | Ukuran | Mode | Alpha | Keterangan |
+| File | Ukuran | Mode/alpha | SHA256 | Pemakaian |
 |---|---:|---|---|---|
-| domark_symbol_master.png | 1254x1254 | RGBA | Ada | Master flat icon, disalin dari flat-icon.png |
-| logo.png | 1254x1254 | RGBA | Ada | Simbol 3D untuk Splash dan Onboarding, disalin dari main-logo.png |
-| logo_square_3000.png | 3000x3000 | RGBA | Ada | Logo 3D diskalakan dari logo.png; sumber sudah persegi, jadi tidak perlu crop atau padding |
-| logo_lockup.png | 2164x727 | RGBA | Ada | Lockup simbol dan tulisan DoMark |
-| logo.svg | Tidak diubah | SVG dengan raster base64 | - | Placeholder raster, bukan vektor asli |
-| logo.ico | Multiukuran | ICO | Ada | Favicon dibuat ulang dari logo.png |
-| _old/ | - | - | - | Salinan aset lama yang ditimpa pada pembaruan ini |
+| `app-icon.webp` | 1254x1341 | RGBA, alpha | `056aa577e9f0b4bb9ec5142cadf163f75e53d89602a41d420544a16bec905fbc` | Ikon penuh dengan bidang krem; untuk identitas aplikasi dan preview. |
+| `png/app-icon.png` | 1254x1341 | RGBA, alpha | `083f5d848ec24b96c087c0e61df95eccf28156af5d7b733eef1b47b1e7b23075` | Ekspor PNG dari app-icon WebP; piksel hasil decode sama. |
+| `logo-mark.webp` | 1254x1254 | RGBA, alpha | `20b6794727ce1b1d84270bb4b249ca225091c8cc63f3bdf6a04af30988825ad4` | Simbol transparan untuk Splash dan Onboarding. |
+| `png/logo-mark.png` | 1254x1254 | RGBA, alpha | `9041eeab2f3f45668b672b4f3030cec2f5dd80c965c3c2aa4c6eb18f7a893546` | Ekspor PNG dari logo-mark WebP; piksel hasil decode sama. |
+| `logo-lockup.webp` | 2172x724 | RGBA, alpha | `91969765fb4d3fe9c0f8f4530d11129356159b13685b5559029ab6fdab50cf64` | Simbol dan nama DoMark horizontal; digunakan di README root. |
+| `png/logo-lockup.png` | 2172x724 | RGBA, alpha | `5b3ae289184d07b1545eeeb31fc908b807dace1be87e4388b168d88800755907` | Ekspor PNG dari logo-lockup WebP; piksel hasil decode sama. |
+| `svg/app-icon.svg` | viewBox 1254x1254 | SVG berisi raster | `60060e9e5c4a1b1aee2e8b502d622cfc9af2d0f7bf3062362dc45754a327645c` | Ekspor SVG dengan satu elemen image raster. |
+| `svg/logo-mark.svg` | viewBox 1254x1254 | SVG berisi raster | `f0b90bc928b4c4bc006fb7be8ac635d367dfb406b17e0ed5b419cbd39e47d017` | Ekspor SVG dengan satu elemen image raster. |
+| `svg/logo-lockup.svg` | viewBox 2172x724 | SVG berisi raster | `6e1dbe35a3c61fd982349a716899f3b1145ed6d5969597fd0ffa52d962bdea8a` | Ekspor SVG dengan satu elemen image raster. |
+| `icon.ico` | 16 sampai 256 px | ICO RGBA | `50b1eab0f7cd92fc33722dd87eb6ae9e7686ddec641ee501a8e0d452d174294c` | Ikon multiukuran. Salinan kompatibilitas tersedia sebagai `logo.ico`. |
 
-Sumber baru: C:\Users\LENOVO\Downloads\DoMark\.
+## Nama kompatibilitas aplikasi
 
-| Sumber | SHA256 | Bounding box alpha seluruh piksel | Bounding box alpha >= 128 |
-|---|---|---|---|
-| flat-icon.png | daba7bce1de3e166d982a95e60ba3b95c00a2eeb4124b11f5e1d85b4e49ea116 | (111,152)-(1212,1234) | (196,155)-(1059,1125) |
-| logo-lockup.png | 4d8c275b8b8c4a1a77d82b819cb7e05604b8b54a453dadf4e70409fb218b62ec | (107,23)-(2066,646) | (113,128)-(2060,581) |
-| main-logo.png | f3a5b5bd450ade4e37754f10dc9158f6799d49bfbf0d4f69f9cf84dc5f4bcdd0 | (0,19)-(1240,1214) | (188,155)-(1068,1132) |
+Nama file lama dipertahankan agar referensi aplikasi tetap berlaku:
 
-BBox alpha seluruh piksel mencakup halo transparan tipis. Ukuran mark visual diukur juga pada ambang alpha 128 agar titik alpha yang sangat tipis di tepi tidak dianggap sebagai batas mark.
-
-## Framing dan ikon launcher
-
-| Aset | Framing terukur | Pemakaian |
+| File kompatibilitas | Sumber baru | Pemakaian |
 |---|---|---|
-| logo.png | Mark alpha >=128 sekitar 70,2% x 77,9% dari kanvas | Gambar logo pada Splash dan dua layar Onboarding |
-| logo_square_3000.png | RGBA persegi 3000x3000, dibuat dengan Lanczos dari logo.png | Master resolusi tinggi |
-| domark_symbol_master.png | Mark alpha >=128 sekitar 68,8% x 77,4% dari kanvas | Master sumber launcher |
-| logo_lockup.png | Mark alpha >=128 sekitar 90,0% x 62,3% dari kanvas | Lockup branding horizontal |
+| `logo.png` | `png/logo-mark.png` | Splash dan dua halaman Onboarding melalui `AppLineArtLogo`. |
+| `logo_square_3000.png` | `png/logo-mark.png`, diskalakan Lanczos ke 3000x3000 | Master simbol transparan resolusi tinggi. Sumber persegi, tanpa crop atau padding. |
+| `domark_symbol_master.png` | `png/logo-mark.png` | Master simbol untuk ikon launcher. |
+| `logo_lockup.png` | `png/logo-lockup.png` | Lockup PNG dengan nama file kompatibilitas lama. |
+| `logo.ico` | `icon.ico` | Ikon multiukuran dengan nama file kompatibilitas lama. |
+| `logo.svg` | `svg/logo-mark.svg` | SVG berisi raster untuk menjaga referensi nama lama. |
 
-Ikon launcher berwarna dibuat dari domark_symbol_master.png. Alpha mark terlihat dicrop dengan ambang 128, dipusatkan, lalu diskalakan sehingga sisi terpanjang berukuran 72/108 (66,7%) pada adaptive foreground. Ikon legacy memakai sisi terpanjang 85,4% dari kanvas.
+## Framing terukur
 
-Layer monochrome dibuat sebagai siluet putih dari channel alpha aset flat. Warna asli logo tidak dipakai untuk membentuk siluet. Launcher Android memberi warna siluet menurut aksen tema perangkat; hasilnya dapat berbeda antar perangkat dan bukan warna biru yang dipaksakan oleh DoMark.
+Bounding box alpha `>=128` dipakai untuk mengukur artwork yang terlihat, sehingga piksel transparan tipis di tepi tidak memperbesar ukuran mark.
 
-Latar adaptive icon berwarna memakai krem #F3F3E7 dari artwork. Pada launcher Samsung dengan themed icon aktif, One UI mengendalikan pewarnaan monochrome; mengganti latar adaptive tidak mengubah render themed dan ikon tetap sangat redup pada wallpaper gelap. Batas ini dicatat untuk pengujian visual perangkat, sementara ikon berwarna memakai layer foreground berwarna.
+| Aset | Kanvas | Bounding box alpha penuh | Bounding box alpha `>=128` | Ukuran visual |
+|---|---:|---|---|---:|
+| `app-icon` | 1254x1341 | (31,136)-(1254,1286) | (45,146)-(1202,1274) | 92,3% x 84,1% |
+| `logo-mark` | 1254x1254 | (60,6)-(1254,1238) | (221,105)-(1040,1155) | 65,3% x 83,7% |
+| `logo-lockup` | 2172x724 | (25,16)-(2147,692) | (92,101)-(2094,639) | 92,2% x 74,3% |
 
-## Palet warna terukur
+`logo_square_3000.png` berukuran 3000x3000 RGBA. Karena `logo-mark.png` sudah persegi, proses hanya mengubah ukuran dengan Lanczos tanpa crop atau padding.
 
-| Warna | Nilai | Asal dan pemakaian |
+## Ikon launcher Android
+
+- Foreground adaptif berwarna berasal dari alpha `logo-mark.png`. Artwork dipotong pada bounding box alpha `>=128`, dipusatkan, dan sisi terpanjang mengisi 72 dari 108 dp agar masuk safe zone.
+- Ikon legacy memakai simbol pada latar krem. Ikon adaptive memakai warna latar `#F8F0E2`.
+- `mipmap-anydpi-v26` dan `mipmap-anydpi-v33` memakai foreground berwarna. `mipmap-anydpi-v33` sengaja tidak mendaftarkan layer monochrome.
+- Layer monochrome tidak dipakai karena One UI dapat mengganti warna logo dengan tint tema perangkat yang gelap dan nyaris tak terlihat pada app drawer. Dengan tidak mendaftarkan layer tersebut, Android menampilkan foreground warna DoMark meski themed icons aktif.
+
+## Warna artwork
+
+Warna sampel dominan yang diukur dari aset baru:
+
+| Warna | Nilai | Penggunaan pada artwork |
 |---|---|---|
-| Biru royal | #1E65F3 | Warna biru dominan flat-icon.png; primary light |
-| Biru langit | #2885FC | Median warna biru logo-lockup.png; primary dark |
-| Navy | #0E2B61 | Median piksel navy flat-icon.png |
-| Krem | #F3F3E7 | Median piksel krem flat-icon.png |
-| Latar gelap aplikasi | #0D1117 | Token background dark mode |
+| Biru royal | `#1C63F0` | Bidang utama simbol. |
+| Biru muda | `#57A0FC` | Sisi kanan huruf M dan lipatan dokumen. |
+| Navy | `#0C1320` | Sisi kiri huruf M dan tulisan `Do`. |
+| Krem | `#F8F0E2` | Latar app-icon dan latar adaptive launcher. |
+| Putih | `#FDFDFD` | Garis dokumen dan pemisah simbol. |
 
-Logo DoMark sekarang berwarna biru. Tema memakai dua sampel biru dari aset: #2885FC pada mode gelap dan #1E65F3 pada mode terang. Foreground tombol dipilih eksplisit untuk lolos kontras teks normal. Rasio aktual dan tes dicatat pada docs/DESIGN.md dan test/design_contrast_test.dart.
+## Arsip dan format
 
-## Catatan themed icon di perangkat Samsung
+Aset branding sebelum pembaruan disimpan di `_old/2026-10-31-before-refresh/`. Arsip `_old/` yang lebih lama tetap dipertahankan.
 
-Launcher Android mewarnai layer monochrome memakai aksen tema perangkat. Jangan mengubah overlay aksen sistem One UI untuk mencoba memaksa warna DoMark: pengujian terdahulu menyebabkan ikon aplikasi lain di launcher ikut berubah menjadi monochrome, dan pemulihan nilai setelan tidak memulihkan tampilan launcher. Gunakan pengaturan Theme icons perangkat bila ingin memilih layer berwarna atau monochrome; jangan mengubah aksen sistem secara global.
+File SVG dalam paket ini masing-masing berisi satu elemen raster tertanam dan tidak mempunyai path vektor. Gunakan PNG atau WebP untuk tampilan aplikasi. Jangan menganggap SVG tersebut sebagai artwork vektor yang dapat diedit.
 
-## Batasan format
-
-logo.svg tetap placeholder yang berisi raster base64. File itu tidak dibuat ulang karena sumber vektor asli tidak tersedia. Semua logo PNG dan ikon launcher dibundel lokal; aplikasi tidak mengunduh aset saat runtime.
+Semua aset dibundel lokal. Aplikasi tidak mengunduh logo saat runtime.
