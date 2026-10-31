@@ -2143,3 +2143,52 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   tombol dan tampilan perangkat DOCX rusak sudah tercatat sebelumnya.
 - Tes ini menggunakan package validasi dan tidak mewakili signing atau data
   aplikasi distribusi.
+
+## 46. AUDIT ALUR AKSESIBILITAS DAN TEKS BESAR - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- Issue #94 dibuat untuk menuntaskan cakupan aksesibilitas Fase 6. Worktree
+  `test/phase6-accessibility-completion` dibuat dari `origin/main` setelah PR
+  #93 (`c29480c`).
+- Tes widget baru `test/accessibility_flow_scaling_test.dart` menguji empat
+  viewport/skala: 320x568 dan 360x640 pada skala teks 1,3 dan 1,5. Cakupan
+  meliputi pemilihan role onboarding dan tombol Mulai, tombol Convert, tampilan
+  error dan aksi Convert lagi, isi Preview, aksi Edit Markdown, serta toolbar
+  Bold, Italic, Heading, Tabel, dan Tautan pada Editor. Semua 3 tes grup lulus.
+- Verifikasi gabungan dijalankan dengan
+  `flutter test --no-pub test/accessibility_flow_scaling_test.dart
+  test/accessibility_tap_target_test.dart
+  test/accessibility_modal_scaling_test.dart test/history_page_test.dart`;
+  21 tes lulus, meliputi alur dan skala teks, target sentuh, dialog hapus,
+  sheet modal, dan layar riwayat. Dari jumlah itu, tiga grup berasal dari tes
+  baru dan 18 tes dari suite yang sudah ada.
+- `flutter analyze --no-pub` awal menemukan tiga warning/info pada tes baru;
+  import dan helper yang tidak dipakai dihapus serta cascade tunggal
+  dirapikan. Setelah perbaikan, `flutter analyze --no-pub` menyatakan
+  `No issues found`.
+- Pemeriksaan ADB awal menunjukkan `accessibility_enabled=0`, layanan TalkBack
+  tidak aktif, dan font scale sistem 1,0. Dengan izin pengguna, TalkBack
+  sementara diaktifkan; `dumpsys accessibility` mengonfirmasi service
+  `com.samsung.android.marvin.talkback.TalkBackService` terikat dengan
+  `FEEDBACK_SPOKEN`. Setelah pemeriksaan, nilai awal dipulihkan: service tidak
+  terdaftar dan `accessibility_enabled=0`.
+- Build APK validasi ARM64 dicoba dengan
+  `flutter build apk --no-pub --flavor validation --target-platform
+  android-arm64`, tetapi gagal pada `compileValidationReleaseJavaWithJavac`:
+  `GeneratedPluginRegistrant.java` mereferensikan
+  `dev.flutter.plugins.integration_test.IntegrationTestPlugin` sementara class
+  tidak tersedia pada classpath variant reguler. Tidak ada perubahan tracked
+  pada dependency atau file registrant. Karena APK validasi tidak tersedia,
+  fokus TalkBack dan pengumuman suara pada kontrol DoMark tidak bisa diuji
+  langsung pada layar perangkat sesi ini.
+
+### Batas verifikasi
+
+- Pengumuman suara TalkBack untuk kontrol modal belum diverifikasi ulang pada
+  sesi ini karena build APK validasi gagal sebelum instalasi aplikasi.
+- Cakupan ini menguji semantik aksi dan layout melalui Flutter widget test;
+  tidak mengukur kualitas pelafalan TalkBack atau seluruh bahasa/variasi
+  perangkat Android.
+- Root lokal memiliki perubahan branding dan folder `web/` yang tidak terkait;
+  tidak diubah oleh pekerjaan ini.
