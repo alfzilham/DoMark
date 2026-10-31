@@ -1,25 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon untuk Android 13 (API 33) dan seterusnya.
+<!-- Android 13 memakai foreground berwarna yang sama dengan API 26.
 
-     Bedanya dari mipmap-anydpi-v26 hanya satu: ada <monochrome>.
-     Tag itu hanya dibaca mulai API 33, jadi harus ada di folder v33.
-     Launcher mewarnai layer ini dengan warna tema, jadi isinya harus
-     benar-benar silhouette - bentuk pekat, tanpa warna.
-
-     Bentuk monochrome diambil dari channel alpha artworks, bukan dari
-     filter otomatis atas logo berwarna. Alpha channel memang geometry
-     itu sendiri, jadi tidak ada detail yang bisa hilang: sudut
-     lipatan, tanda pagar, dan dua garis semuanya ikut, dan rongga di
-     dalamnya tetap rongga. Filter dari warna justru BERBAHAYA,
-     karena rongga bisa ikut terisi dan berubah jadi gumpalan solid
-     yang tidak terbaca.
-
-     Logo baru berisi beberapa warna (biru, navy, dan krem). Monochrome
-     memakai siluet dari alpha aset flat, bukan filter warna. Android
-     mewarnai siluet itu menggunakan aksen tema perangkat.
+     Layer monochrome sengaja tidak dideklarasikan agar launcher tidak
+     mengganti palet logo menjadi warna themed icon yang gelap dan sulit
+     terlihat pada drawer One UI. Logo mark transparan dirender di atas
+     latar krem adaptive.
  -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>
