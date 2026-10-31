@@ -1,7 +1,7 @@
 // SPEC.md section 10.7 - Subscription Page.
 //
 // Halaman custom dalam app: perbandingan tabel fitur Gratis vs Premium
-// plus harga (Rp6.500 introductory / Rp12.500 reguler).
+// plus harga (harga diskon Rp13.999/bulan dari harga normal Rp34.999).
 //
 // KENAPA "Subscribe" TIDAK AKTIF
 // ------------------------------
@@ -16,8 +16,8 @@
 // lagi - pengguna mengira sudah berlangganan. Tombol nonaktif yang
 // jujur lebih baik daripada tombol yang menipu.
 //
-// Angka harga TIDAK ditulis di sini: diambil dari `PricingPlan` supaya
-// SPEC.md section 5 tetap satu-satunya sumber angka.
+// Harga diambil dari `PricingPlan` agar konsisten dengan modal Premium.
+// Keputusan harga produk dicatat di SPEC.md section 5.
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -407,7 +407,7 @@ class _PriceCard extends StatelessWidget {
                   runSpacing: 0,
                   children: [
                     Text(
-                      plan.formattedIntroductory,
+                      plan.formattedDiscounted,
                       style: AppTypography.h2.copyWith(color: colors.premium),
                     ),
                     Text(
@@ -417,7 +417,7 @@ class _PriceCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      plan.formattedRegular,
+                      plan.formattedOriginal,
                       style: AppTypography.caption.copyWith(
                         color: colors.textSecondary,
                         decoration: TextDecoration.lineThrough,
@@ -428,9 +428,8 @@ class _PriceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Harga ${plan.formattedIntroductory} selama '
-                  '${plan.introductoryMonths} bulan pertama, lalu '
-                  '${plan.formattedRegular}/bulan.',
+                  'Harga diskon ${plan.formattedDiscounted}/bulan dari '
+                  'harga normal ${plan.formattedOriginal}.',
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
