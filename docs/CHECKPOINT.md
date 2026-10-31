@@ -2192,3 +2192,59 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   perangkat Android.
 - Root lokal memiliki perubahan branding dan folder `web/` yang tidak terkait;
   tidak diubah oleh pekerjaan ini.
+
+
+## 47. PERLUASAN MATRIKS ERROR STATE FASE 6 - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- `origin/main` diverifikasi pada `22b783a` (merge PR #95). Issue #96 dan
+  worktree `test/phase6-error-matrix-completion` dibuat dari basis tersebut.
+- Matriks integrasi memanggil `ConversionController`, MethodChannel Kotlin,
+  Chaquopy, dan `api.convert_document` melalui package validation
+  `com.domark.domark.validation.keystore` pada Samsung SM-A075F (Android 16,
+  API 36). Sembilan skenario masing-masing dicoba dua kali untuk memeriksa
+  state kegagalan dan retry.
+- Kasus mencakup format `.txt` tak didukung, `.xls` lama, file sumber hilang,
+  DOCX/PPTX/XLSX/PDF rusak, PDF kosong, dan PDF terenkripsi. Pesan pengguna
+  diperiksa untuk tiap kasus. Fixture seluruhnya sintetis; konversi memakai
+  `writeOutput: false`. Recorder tes tidak membuka database. ID checkpoint
+  Python dari tiap percobaan dihapus melalui kanal sebelum fixture sumber
+  dibersihkan.
+- Tes perangkat gagal dengan asumsi status PDF terenkripsi sebelum perbaikan:
+  pypdf melempar `FileNotDecryptedError`, tetapi pipeline memetakannya sebagai
+  kegagalan umum. `pipeline.py` kini memetakannya menjadi `ENCRYPTED_PDF` dan
+  `PdfStreamError` menjadi `CORRUPT_DOCUMENT`. Dua tes Python memanggil
+  `api.convert_document` dan memastikan kode, pesan, serta tidak adanya output.
+- `flutter drive --no-pub --driver=test_driver/integration_test.dart
+  --target=integration_test/phase6_error_state_test.dart --flavor validation
+  -d R9RYC0839YH`: semua tes perangkat lulus. APK debug validation ARM64
+  berhasil dibuat dan diinstal. Runner mencoba menghapus package default
+  `com.domark.domark` dan menerima `DELETE_FAILED_INTERNAL_ERROR`; pemeriksaan
+  package menunjukkan APK terpasang adalah package validation terisolasi,
+  bukan package `com.domark.domark`. Penghapusan package validation belum
+  terverifikasi.
+- Tes Flutter terarah: 51 lulus. `flutter analyze --no-pub`: `No issues found`.
+  Build APK validation release ARM64 berhasil dibuat sebelum tes perangkat.
+  Tes Python `pytests/pipeline_error_mapping_test.py`: 2 lulus.
+- Gradle validation diberi dependency runtime `integration_test` dan Guava;
+  dependency ini terbatas pada flavor validation. Compile-only dependency
+  production tetap dipertahankan agar plugin tes tidak dikemas ke produksi.
+- Kegagalan konversi dalam flow test juga memeriksa bahwa kuota tetap nol dan
+  riwayat tetap kosong. Premium, database pengguna, dan data aplikasi utama
+  tidak diubah.
+
+### Batas verifikasi
+
+- Full Flutter suite dan seluruh suite Python belum dijalankan setelah
+  perubahan. APK release produksi tidak dibangun pada task ini.
+- Penghapusan aplikasi validation dari perangkat belum terverifikasi karena
+  runner memakai package default yang berbeda. Pemanggilan adb uninstall
+  manual ditolak oleh pemeriksaan otomatis karena perintah menyertakan
+  penimpaan variabel umum `HOME`; tidak ada upaya alternatif untuk melewati
+  penolakan tersebut. Pemeriksaan package tidak menemukan package utama pada
+  user perangkat yang dapat diakses.
+- Penyimpanan penuh, database rusak, dan dokumen berukuran sangat besar tidak
+  disimulasikan demi menghindari risiko pada data/perangkat. `writeOutput: false`
+  dan pembersihan checkpoint menghindari hasil konversi/checkpoint yang
+  tertinggal dari setiap kasus tes.
