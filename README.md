@@ -19,7 +19,7 @@ dari HP, secara offline.
 | 0-3 | Validasi teknis, fondasi, engine konversi, onboarding dan navigasi | ✅ Selesai |
 | 4 | Home, Convert, Riwayat, error handling dan notifikasi lokal | ✅ Implementasi selesai; resume XLSX memang tidak didukung |
 | 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Alur utama dan gerbang batas 50 MiB sudah diuji; konversi dokumen 50 MiB penuh belum diuji |
-| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | Release `v1.0.6` terbit tanpa APK; TalkBack per aksi modal, backup/restore nyata, signing rilis, dan install/update masih terbuka |
+| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | Belum selesai. APK production dua ABI sudah divalidasi statis melalui PR #105, tetapi masih ditandatangani Android Debug. TalkBack per aksi modal, backup/restore nyata, signing produksi, smoke test perangkat, dan install/update belum terverifikasi. |
 
 Google Play Billing ditunda sampai Play Console dan biaya pendaftarannya
 tersedia. Akses Premium tetap dibuka sementara untuk pengujian. Daftar aktif
@@ -31,11 +31,11 @@ tersebut bukan ringkasan status terkini.
 
 ### Pekerjaan Fase 6 yang masih terbuka selain Billing
 
-- Audit teks besar dan semantik telah diperluas untuk alur utama serta dialog/sheet. Pengumuman TalkBack per aksi modal dan variasi perangkat tambahan masih perlu diverifikasi.
-- Matriks error perangkat telah mencakup format tidak didukung, file hilang, dokumen rusak, PDF kosong/terenkripsi, dan retry; penyimpanan penuh serta database rusak belum disimulasikan.
-- Lifecycle Keystore telah diuji dengan data sintetis dan package terisolasi. Lock/unlock layar, backup/restore nyata, dan transfer antarperangkat belum diuji.
-- GitHub Release `v1.0.6` terbit pada 31 Oktober 2026 tanpa APK; signing produksi serta validasi install/update masih terbuka.
-- Siapkan signing key rilis, lalu verifikasi instalasi dan pembaruan APK production. Build lokal sebelumnya memakai sertifikat debug.
+- Audit aksesibilitas otomatis dan skala teks mencakup alur utama serta dialog/sheet. Pengumuman TalkBack per aksi modal dan verifikasi pada variasi perangkat masih terbuka.
+- Matriks error perangkat mencakup format tidak didukung, file hilang, dokumen rusak, PDF kosong/terenkripsi, dan retry. Penyimpanan penuh serta database rusak belum disimulasikan; hasilnya tidak boleh dianggap lulus.
+- Lifecycle Keystore telah diuji dengan data sintetis dan package terisolasi. Lock/unlock layar, backup/restore nyata, dan transfer antarperangkat belum diverifikasi.
+- PR #105 memvalidasi APK production dua ABI secara statis, termasuk metadata, permission, library native, alignment, dan signature. APK menggunakan sertifikat Android Debug, tidak dipasang pada perangkat, dan tidak diunggah ke Release `v1.0.6`.
+- Signing produksi, smoke test startup, serta install/update APK dengan identitas signing produksi masih terbuka. Jangan distribusikan APK validasi PR #105.
 
 ---
 
