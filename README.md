@@ -19,7 +19,7 @@ dari HP, secara offline.
 | 0-3 | Validasi teknis, fondasi, engine konversi, onboarding dan navigasi | ✅ Selesai |
 | 4 | Home, Convert, Riwayat, error handling dan notifikasi lokal | ✅ Implementasi selesai; resume XLSX memang tidak didukung |
 | 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Alur utama dan gerbang batas 50 MiB sudah diuji; konversi dokumen 50 MiB penuh belum diuji |
-| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Release `v1.0.5` terbit; audit dialog dan sheet pada skala teks besar diperluas di PR #90, sementara matriks error, audit seluruh variasi layar, signing rilis, dan install/update masih terbuka |
+| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | Release `v1.0.6` terbit tanpa APK; TalkBack per aksi modal, backup/restore nyata, signing rilis, dan install/update masih terbuka |
 
 Google Play Billing ditunda sampai Play Console dan biaya pendaftarannya
 tersedia. Akses Premium tetap dibuka sementara untuk pengujian. Daftar aktif
@@ -34,7 +34,7 @@ tersebut bukan ringkasan status terkini.
 - Audit teks besar dan semantik telah diperluas untuk alur utama serta dialog/sheet. Pengumuman TalkBack per aksi modal dan variasi perangkat tambahan masih perlu diverifikasi.
 - Matriks error perangkat telah mencakup format tidak didukung, file hilang, dokumen rusak, PDF kosong/terenkripsi, dan retry; penyimpanan penuh serta database rusak belum disimulasikan.
 - Lifecycle Keystore telah diuji dengan data sintetis dan package terisolasi. Lock/unlock layar, backup/restore nyata, dan transfer antarperangkat belum diuji.
-- Catatan release `v1.0.6` sedang disiapkan dari enam PR sejak `v1.0.5`; belum dipublikasikan dan tidak menyiapkan APK.
+- GitHub Release `v1.0.6` terbit pada 31 Oktober 2026 tanpa APK; signing produksi serta validasi install/update masih terbuka.
 - Siapkan signing key rilis, lalu verifikasi instalasi dan pembaruan APK production. Build lokal sebelumnya memakai sertifikat debug.
 
 ---
