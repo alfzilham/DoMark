@@ -2041,12 +2041,17 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   annotated `v1.0.5`.
 - `CHANGELOG.md` memuat bagian release `v1.0.5`; PR #87 tercatat sebagai merge
   terakhir pada riwayat lokal checkout.
-- GitHub API tidak dapat dijangkau pada sesi ini. Publikasi release, asset
-  unduhan, dan hitungan PR merged setelah tanggal publikasi belum diverifikasi
-  ulang dari GitHub.
+- GitHub mengonfirmasi release `v1.0.5` terbit pada 30 Oktober 2026 pukul
+  12:06:41 UTC tanpa asset APK. Tag mengarah ke commit yang sama dengan basis
+  worktree ini.
+- Daftar PR merged GitHub tidak menunjukkan PR yang merged setelah waktu
+  publikasi tersebut; hitungan cadence release baru masih nol.
 - Issue #88 dibuat untuk sinkronisasi README, status proyek, dan checkpoint.
   Perubahan ini dokumentasi saja; tidak mengubah kode aplikasi, data, atau
   versi aplikasi.
+- PR #89 untuk Issue #88 terbuka sebagai draft dan dinyatakan mergeable.
+  `gh pr checks 89` melaporkan tidak ada checks; ketiadaan checks bukan hasil
+  lulus.
 
 ### Sisa Fase 6 yang masih terbuka
 
