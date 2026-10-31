@@ -55,7 +55,7 @@ android {
 
         create("validation") {
             dimension = "distribution"
-            applicationIdSuffix = ".validation.keystore"
+            applicationIdSuffix = ".validation.keystore.lifecycle"
             ndk {
                 abiFilters.clear()
                 abiFilters += listOf("arm64-v8a")

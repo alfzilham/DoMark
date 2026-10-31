@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 31 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #95 (`22b783a`)
-**Issue aktif:** #94 (audit aksesibilitas Fase 6), #96 (matriks error state)
+**Basis kode:** `origin/main` setelah PR #97 (`8b315e5`)
+**Issue aktif:** #98 (lifecycle Android Keystore)
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. PR #90 dan #91 menambahkan audit skala teks, semantik, dan target sentuh untuk dialog hapus serta sheet Premium/subscription. Issue #94 menambah cakupan widget onboarding, konfirmasi/hasil konversi, Preview, dan Editor pada viewport kecil dengan skala teks besar. Issue #96 memperluas matriks error state lewat fixture sintetis pada perangkat. Pengumuman TalkBack per kontrol modal, signing rilis, serta validasi install/update masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. Audit aksesibilitas dan matriks error state telah diperluas melalui PR #95 dan #97. Issue #98 menguji persistensi proses, fail-closed, bootstrap database setelah data aplikasi dibersihkan, dan aturan backup Android Keystore. Pengumuman TalkBack per kontrol modal, signing rilis, validasi install/update, serta uji transport backup/restore fisik masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -81,8 +81,7 @@ siap.
 - GitHub Release `v1.0.5` terbit pada 30 Oktober 2026 pukul 12:06:41 UTC
   tanpa asset APK. Tag menunjuk ke commit `8d0850980074e7143335a40782a6328367128fe7`.
   Issue #86 dan PR #87 menghasilkan sinkronisasi changelog sebelum tag.
-- Tidak ada PR yang merged setelah waktu publikasi `v1.0.5`; hitungan cadence
-  release saat ini dimulai dari nol.
+- Setelah `v1.0.5`, PR #89, #91, #93, #95, dan #97 telah merged. Ambang lima PR untuk release berikutnya tercapai; release belum diterbitkan dan harus menunggu pemeriksaan changelog serta validasi setelah pekerjaan PR #98 selesai.
 
 ### Tercapai untuk acceptance Fase 5
 
@@ -146,9 +145,7 @@ siap.
 
 GitHub Release terbaru adalah `v1.0.5`, terbit 30 Oktober 2026 pukul
 12:06:41 UTC pada tag commit `8d0850980074e7143335a40782a6328367128fe7`,
-tanpa asset APK. Berdasarkan daftar PR merged GitHub yang diperiksa, belum ada
-PR yang merged setelah publikasi tersebut. Hitungan menuju release berikutnya
-dimulai kembali dari nol.
+tanpa asset APK. Lima PR (#89, #91, #93, #95, dan #97) telah merged setelah release tersebut, sehingga ambang cadence berikutnya tercapai. Release belum diterbitkan; changelog dan validasi perlu diperiksa sebelum menyiapkannya.
 
 ## Dokumen status
 

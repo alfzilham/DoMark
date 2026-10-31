@@ -2248,3 +2248,54 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   disimulasikan demi menghindari risiko pada data/perangkat. `writeOutput: false`
   dan pembersihan checkpoint menghindari hasil konversi/checkpoint yang
   tertinggal dari setiap kasus tes.
+
+
+## 48. LIFECYCLE ANDROID KEYSTORE - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- `origin/main` diverifikasi pada `8b315e5` (setelah PR #97). Issue #98 dan
+  worktree `test/phase6-keystore-lifecycle` dibuat dari basis tersebut.
+- APK tes memakai application ID terisolasi
+  `com.domark.domark.validation.keystore.lifecycle`. Package validasi lama
+  `com.domark.domark.validation.keystore` tidak diubah; package utama
+  `com.domark.domark` tidak ditemukan pada user perangkat yang dapat diakses.
+- Integration test membuat database dan profil sintetis, memeriksa envelope
+  kunci v1 serta hasil unwrap 32 byte, lalu memverifikasi data profil bertahan
+  setelah proses aplikasi dihentikan paksa dan dibuka ulang pada Samsung
+  SM-A075F, Android 16/API 36.
+- Skenario fail-closed merusak ciphertext envelope sintetis, memastikan
+  pembukaan database menghasilkan `EncryptionKeyRecoveryException`, byte
+  database tidak berubah dan tidak ada kunci plaintext legacy. Envelope
+  dipulihkan setelah assertion dan database kembali dapat dibuka.
+- Skenario data baru dijalankan setelah `adb shell pm clear` hanya pada package
+  validasi lifecycle. Tes memastikan database, envelope, dan kunci legacy tidak
+  ada sebelum bootstrap; database baru kosong dan envelope baru berhasil
+  dibuat. Setelah selesai, `pm clear` kembali berhasil pada package yang sama.
+- Tes kebijakan backup memeriksa manifest serta empat berkas database/jurnal
+  dan tiga berkas kunci untuk aturan cloud backup dan device transfer pada
+  format legacy dan Android 12+. Tidak ada perubahan aturan backup aplikasi.
+- `flutter analyze --no-pub`: `No issues found`. Tes Flutter terarah
+  `test/core/database/encryption_key_test.dart` dan
+  `test/app_bootstrap_test.dart`: 6 lulus. Tes Python kebijakan backup:
+  3 lulus. APK validation release ARM64 berhasil dibangun dan package serta
+  referensi aturan backup diperiksa dari manifest APK.
+- Tes perangkat menjalankan mode `seed`, `verify-reopen`,
+  `verify-fail-closed`, dan `verify-fresh`; semuanya lulus. Pada percobaan
+  fail-closed awal fixture database tidak tersedia saat test mulai. Tes dibuat
+  mandiri dengan menyiapkan fixture sintetis bila kosong, lalu skenario
+  dijalankan ulang dan lulus.
+- `flutter pub get --offline` tidak mengubah berkas tracked. Akses Premium,
+  database aplikasi utama, kuota, dan riwayat pengguna tidak disentuh.
+
+### Batas verifikasi
+
+- Lock/unlock layar, backup cloud nyata, transfer perangkat nyata, dan
+  pemulihan backup tidak diuji. Tes kebijakan hanya memeriksa XML/manifest;
+  hasilnya tidak membuktikan perilaku transport backup oleh vendor.
+- APK validation release bukan artefak bertanda tangan rilis. Install/update
+  dengan kunci signing produksi belum diuji. Full Flutter suite dan seluruh
+  suite Python tidak dijalankan.
+- Ambang release tercapai setelah lima PR merged sejak `v1.0.5`: #89, #91,
+  #93, #95, dan #97. Release berikutnya belum diterbitkan; changelog dan
+  validasi perlu diperiksa sebelum menyiapkannya.
