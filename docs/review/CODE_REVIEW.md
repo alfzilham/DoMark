@@ -1,17 +1,18 @@
-PR: #95
+PR: #97
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #95
+PR #97
 
 ```md
-# Review Konsolidasi PR #95
+# Review Konsolidasi PR #97
 
-**Issue:** #94
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/95
-**Branch:** `test/phase6-accessibility-completion`
-**Basis review:** `origin/main` pada `c29480c` (setelah PR #93)
-**Status:** Review konsolidasi selesai; tidak ditemukan temuan kode terbuka yang menghalangi review manusia.
+**Issue:** #96
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/97
+**Branch:** `test/phase6-error-matrix-completion`
+**Basis review:** `origin/main` pada `22b783a` (setelah PR #95)
+**Cakupan:** 7 berkas, 7 commit satu berkas per commit.
+**Status:** Review konsolidasi selesai. Tidak ditemukan cacat tambahan yang menghalangi review manusia.
 
 ## Ringkasan Eksekutif
 
@@ -22,42 +23,49 @@ PR #95
 | Sedang | 0 |
 | Rendah | 0 |
 
-**Risiko keseluruhan:** Sedang. Tes widget dan dokumentasi lulus pemeriksaan. Validasi suara TalkBack pada aplikasi belum dilakukan karena build APK validation gagal sebelum instalasi.
+**Risiko keseluruhan:** Sedang, karena suite Flutter penuh tidak selesai dan package validation masih terpasang setelah runner mencoba menghapus ID package yang berbeda.
 
-**Rekomendasi:** PR #95 siap untuk review manusia dengan batas perangkat yang disebutkan. Issue #94 tetap terbuka sampai pemeriksaan TalkBack perangkat selesai. PR ditandai siap setelah laporan ini dipush dan status checks ditinjau. GitHub tidak melaporkan checks pada branch ini; ketiadaan checks bukan hasil lulus.
+**Rekomendasi:** PR siap untuk review manusia dengan batas validasi tersebut. Tidak ada GitHub checks yang dilaporkan pada branch ini; ketiadaan checks bukan hasil lulus. PR tetap draft sampai laporan ini dipush dan hasil pemeriksaan ditinjau.
 
 ## Perubahan yang ditinjau
 
 | Berkas | Ringkasan | Risiko |
 | --- | --- | --- |
-| `test/accessibility_flow_scaling_test.dart` | Menguji onboarding, konfirmasi/hasil Convert, Preview, dan Editor di viewport 320x568 dan 360x640 dengan skala teks 1,3 dan 1,5. Memeriksa jangkauan kontrol, posisi di layar, dan aksi tap pada semantics. | Rendah |
-| `docs/PROJECT_STATUS.md` | Memperbarui basis kode dan Issue aktif, lalu mencatat cakupan baru serta batas TalkBack. | Rendah |
-| `docs/CHECKPOINT.md` | Mencatat hasil tes, analyzer, status TalkBack, kegagalan build perangkat, dan batas validasi. | Rendah |
+| `android/app/build.gradle.kts` | Menambahkan plugin `integration_test` dan Guava sebagai dependency runtime khusus flavor validation. Dependency compile-only production tetap dipertahankan. | Rendah |
+| `android/app/src/main/python/domark/pipeline.py` | Mengarahkan `FileNotDecryptedError` ke `ENCRYPTED_PDF` dan `PdfStreamError` ke `CORRUPT_DOCUMENT`. | Sedang |
+| `integration_test/phase6_error_state_test.dart` | Memperluas matriks perangkat menjadi sembilan skenario dan mengulang tiap skenario untuk memeriksa state retry; memakai fixture sintetis dan membersihkan checkpoint. | Rendah |
+| `pytests/pipeline_error_mapping_test.py` | Menguji API konversi langsung untuk PDF terenkripsi dan rusak, termasuk kode, pesan, dan ketiadaan output. | Rendah |
+| `test/convert_flow_test.dart` | Memastikan kegagalan konversi tidak menambah entri riwayat selain menjaga kuota. | Rendah |
+| `docs/PROJECT_STATUS.md` | Menyelaraskan status fase, cakupan error, Issue aktif, dan batas validasi. | Rendah |
+| `docs/CHECKPOINT.md` | Mencatat bukti perangkat, tes, risiko, serta pekerjaan yang belum tervalidasi. | Rendah |
 
 ## Temuan dan tindak lanjut
 
-- Tidak ditemukan cacat pada perubahan tes atau dokumentasi setelah meninjau seluruh diff.
-- Build APK validation ARM64 gagal di `compileValidationReleaseJavaWithJavac`: `GeneratedPluginRegistrant.java` mereferensikan `IntegrationTestPlugin`, tetapi class tidak tersedia pada classpath variant reguler. Tidak ada tracked dependency atau registrant yang diubah untuk mengatasi masalah tersebut.
-- TalkBack sempat aktif dan terikat sebagai layanan suara, kemudian dikembalikan ke kondisi awal. Aplikasi DoMark tidak terpasang dari branch ini karena APK validation gagal; pengumuman suara untuk kontrol DoMark tetap belum diverifikasi.
+- Tidak ditemukan cacat pada diff setelah meninjau perubahan dan konteks pemetaan exception. Kode exception tetap melewati kontrak pesan yang sudah ada di `MESSAGES`.
+- Dependency runtime tes hanya dipasang pada flavor validation. Build production mempertahankan dependency compile-only agar plugin tes tidak ikut menjadi dependency runtime produksi.
+- Tes perangkat mencakup format `.txt`, `.xls` lama, file hilang, DOCX/PPTX/XLSX/PDF rusak, PDF kosong, dan PDF terenkripsi. Setiap kasus diulang melalui controller dan kanal native.
+- Full Flutter suite tidak mengeluarkan progres selama beberapa menit dan dihentikan. Ini bukan hasil lulus dan perlu ditinjau bila penyebabnya masih ada pada lingkungan berikutnya.
+- Runner gagal menghapus `com.domark.domark` dengan `DELETE_FAILED_INTERNAL_ERROR`. Package validation terisolasi teridentifikasi di perangkat; penghapusannya belum terverifikasi.
+- Tidak ada perubahan database, kuota, entitlement, atau konversi selain pemetaan dua jenis exception PDF. Tes menggunakan `writeOutput: false` dan fixture sintetis.
 
 ## Validasi
 
-- `flutter test --no-pub test/accessibility_flow_scaling_test.dart test/accessibility_tap_target_test.dart test/accessibility_modal_scaling_test.dart test/history_page_test.dart`: 21 tes lulus.
+- `flutter drive --no-pub --driver=test_driver/integration_test.dart --target=integration_test/phase6_error_state_test.dart --flavor validation -d R9RYC0839YH`: lulus pada Samsung SM-A075F, Android 16/API 36.
+- Tes Flutter terarah `test/features/convert/error_contract_test.dart`, `test/features/convert/conversion_controller_test.dart`, dan `test/convert_flow_test.dart`: 51 lulus.
+- `python pytests/pipeline_error_mapping_test.py`: 2 lulus.
 - `flutter analyze --no-pub`: `No issues found`.
-- `python tools/check_text_encoding.py test/accessibility_flow_scaling_test.dart docs/PROJECT_STATUS.md docs/CHECKPOINT.md`: bersih.
+- `flutter build apk --no-pub --flavor validation --target-platform android-arm64`: berhasil.
+- `flutter test --no-pub`: dihentikan setelah tidak menghasilkan progres; suite penuh belum terverifikasi.
 - `git diff --check`: bersih.
-- Hook commit menjalankan audit encoding seluruh repo dan self-test: 139 pemeriksaan, 0 gagal.
-- Build APK validation ARM64: gagal sebelum instalasi karena class IntegrationTestPlugin tidak ditemukan.
-- TalkBack service diuji aktif melalui `dumpsys accessibility`, kemudian setelan dipulihkan ke nilai awal: tidak ada layanan aktif, `accessibility_enabled=0`.
-- `gh pr checks 95`: tidak ada checks yang dilaporkan.
+- `python tools/check_text_encoding.py` untuk semua berkas perubahan: bersih. Hook tiap commit menjalankan 139 pemeriksaan encoding dan self-test, semuanya lulus.
+- `graphify update .`: berhasil memperbarui graph di worktree.
+- `gh pr checks 97`: tidak ada checks yang dilaporkan.
 
 ## Dampak data dan batas verifikasi
 
-Tidak ada perubahan database, konversi, penyimpanan produksi, kuota, entitlement, konfigurasi lingkungan, atau versi. Premium tetap terbuka untuk pengujian. Tes memakai database sintetis yang dibersihkan oleh helper test; tidak ada database atau data pengguna pada perangkat yang dipakai.
-
-Pengumuman suara TalkBack untuk kontrol DoMark belum diuji pada aplikasi karena APK tidak berhasil dibangun. Build error perlu ditangani terpisah sebelum validasi perangkat. Perubahan di PR ini hanya tes dan dokumentasi. Tidak ada CI checks yang dikonfigurasi atau dilaporkan.
+Tidak ada migrasi database, perubahan penyimpanan, variabel lingkungan aplikasi, kuota, entitlement, atau tindakan deployment. Akses Premium tetap terbuka untuk pengujian. Tidak ada data package utama yang dipakai oleh tes. APK validation sementara terpasang pada perangkat; status penghapusannya belum terverifikasi. Simulasi penyimpanan penuh, database rusak, dan dokumen sangat besar tidak dilakukan.
 
 ## Rekomendasi
 
-Review manual dapat dilanjutkan untuk cakupan otomatis yang tersedia. Jangan menandai Issue #94 selesai sampai pengumuman TalkBack pada perangkat diverifikasi. Penggabungan PR tetap dilakukan pemilik proyek.
+Review manusia dapat dilanjutkan. Pertimbangkan suite Flutter penuh belum tervalidasi dan package validation yang masih terpasang saat menilai PR. Jangan menggabungkan PR sebelum pemilik proyek meninjau dan menyetujuinya.
 ```
