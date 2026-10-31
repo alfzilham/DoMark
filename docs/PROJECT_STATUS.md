@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 31 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #89 (`01d87f3`)
-**Issue aktif:** #90 (audit aksesibilitas dialog dan sheet Fase 6)
+**Basis kode:** `origin/main` setelah PR #91 (`1e1c0f5`)
+**Issue aktif:** #92 (matriks error state Fase 6 di perangkat)
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. PR #90 menambahkan audit skala teks, semantik, dan target sentuh untuk dialog hapus serta sheet Premium/subscription. Variasi layar dan pengumuman TalkBack per kontrol, matriks error, signing rilis, dan validasi install/update masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. PR #90 dan #91 menambahkan audit skala teks, semantik, dan target sentuh untuk dialog hapus serta sheet Premium/subscription. Matriks error sedang diuji di perangkat; variasi layar dan pengumuman TalkBack per kontrol, signing rilis, serta validasi install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -44,13 +44,17 @@ siap.
   hapus riwayat, sheet Premium, dan sheet subscription. Perangkat Samsung
   SM-A075F diuji pada font scale 1,3 untuk kedua sheet. Pengumuman suara
   TalkBack untuk tiap aksi modal dan variasi ukuran layar lain belum diverifikasi.
-- DOCX rusak diuji pada package validasi terisolasi: pesan khusus file rusak
-  tampil, tombol coba lagi tersedia, dan aplikasi tidak crash. Kasus Preview
-  gagal serta share tanpa penerima memiliki tes kontrak otomatis. Sebanyak 70
-  tes terarah mencakup kontrak error, Preview, share, conversion controller,
-  Convert flow, dan history merge. Matriks error di perangkat belum selesai;
-  penyimpanan penuh dan database rusak tidak disimulasikan karena berisiko pada
-  data/perangkat.
+- DOCX rusak sebelumnya diuji pada package validasi terisolasi. Tes integrasi
+  perangkat untuk Issue #92 kini memanggil controller dan MethodChannel produksi
+  dengan fixture internal sintetis: format `.txt` ditolak, DOCX rusak mendapat
+  pesan file rusak, dan PDF kosong mendapat pesan dokumen kosong. Setiap kasus
+  dijalankan ulang untuk memeriksa retry; suite integrasi lulus. Tes ini tidak
+  membuka database atau menulis output. Kasus password-protected belum masuk
+  karena fixture deterministik belum tersedia. Penyimpanan penuh dan database
+  rusak tidak disimulasikan karena berisiko pada data/perangkat.
+- Kasus Preview gagal serta share tanpa penerima memiliki tes kontrak otomatis.
+  Tes penuh Flutter setelah perubahan: 499 lulus. `flutter analyze --no-pub`:
+  `No issues found`.
 - Build flavor development tiga ABI dan production dua ABI sesuai
   `ARCHITECTURE.md` bagian 7 berhasil. Ukuran APK lokal masing-masing flavor,
   hash, dan batas sertifikat debug tercatat di `CHECKPOINT.md` bagian 40.
