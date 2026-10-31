@@ -2066,3 +2066,40 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   Build debug bukan bukti distribusi.
 - Google Play Billing tetap ditunda sesuai keputusan pemilik proyek dan tidak
   termasuk penyelesaian Fase 6 saat ini.
+
+## 44. AUDIT SKALA TEKS DIALOG DAN SHEET - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- PR #89 telah diverifikasi merged; Issue #88 ditutup. `origin/main` diperbarui
+  ke merge commit `01d87f34070dd5be50bf60c6a13ebc9fdeeebc7e` sebelum worktree
+  baru dibuat.
+- Issue #90 dan worktree `test/phase6-accessibility-dialog-audit` dibuat dari
+  `origin/main`. Tidak ada perubahan pada database, data pengguna, kuota,
+  Billing, atau branding.
+- Cakupan UI yang ditelusuri di kode mencakup dialog konfirmasi hapus riwayat,
+  sheet detail subscription, dan sheet Premium.
+- Tes pada viewport ringkas dengan skala teks 1,3 mereproduksi overflow 183 px
+  pada sheet detail subscription. Sheet diperbaiki agar memakai scroll
+  terkontrol. Dialog hapus dan sheet Premium tidak menunjukkan overflow.
+- Tes modal memeriksa semantik dan panduan target sentuh Android; tombol
+  `Batal`, `Hapus`, `Tutup`, serta `Nanti saja` tetap tersedia.
+- APK `validation` dengan application ID terisolasi
+  `com.domark.domark.validation.keystore` dibangun dan dipasang pada Samsung
+  SM-A075F, Android 16/API 36. Pada font scale 1,3, hierarki UI menunjukkan
+  tombol sheet Premium dan `Tutup` pada sheet subscription di dalam layar.
+  Font scale dikembalikan ke 1,0, app validation dihapus, dan dump UI sementara
+  di perangkat dibersihkan.
+- Tes penuh: 499 tes lulus. `flutter analyze --no-pub`: `No issues found`.
+  Build `validation` ARM64 berhasil. `git diff --check` bersih.
+
+### Batas dan tindak lanjut
+
+- Suara TalkBack untuk setiap aksi modal tidak direkam atau dikonfirmasi satu
+  per satu. Audit ini memeriksa label/semantik melalui tes dan hierarki UI,
+  bukan kualitas pelafalan.
+- Pengujian perangkat dilakukan pada satu ukuran fisik. Cakupan viewport
+  320x568 dan 360x640 diuji melalui widget test; variasi ukuran perangkat lain
+  masih terbuka.
+- APK lokal hanya untuk validasi dan bertanda tangan debug. Tidak ada APK yang
+  diterbitkan.
