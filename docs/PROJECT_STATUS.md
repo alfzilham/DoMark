@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 31 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #99 (`8ee635c`)
-**Issue aktif:** #100 (persiapan changelog release v1.0.6)
+**Basis kode:** `origin/main` setelah PR #101 (`2f54698`)
+**Issue aktif:** #102 (sinkronisasi status pasca-release v1.0.6)
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | PR #91, #93, #95, #97, dan #99 memperluas aksesibilitas, matriks error, serta pemeriksaan lifecycle Keystore dengan data sintetis. TalkBack per aksi modal, backup/restore nyata, signing rilis, dan install/update masih terbuka. Catatan v1.0.6 untuk enam PR sejak v1.0.5 sedang disiapkan; belum diterbitkan. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.6` terbit pada 31 Oktober 2026 tanpa APK. PR #91, #93, #95, #97, dan #99 memperluas aksesibilitas, matriks error, serta pemeriksaan lifecycle Keystore dengan data sintetis. TalkBack per aksi modal, backup/restore nyata, signing rilis, dan install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -81,7 +81,8 @@ siap.
 - GitHub Release `v1.0.5` terbit pada 30 Oktober 2026 pukul 12:06:41 UTC
   tanpa asset APK. Tag menunjuk ke commit `8d0850980074e7143335a40782a6328367128fe7`.
   Issue #86 dan PR #87 menghasilkan sinkronisasi changelog sebelum tag.
-- Setelah `v1.0.5`, PR #89, #91, #93, #95, #97, dan #99 telah merged. Ambang lima PR terlampaui; enam PR ini masuk cakupan release v1.0.6. Changelog dan bukti validasi disiapkan pada Issue #100 sebelum tag/release.
+- Setelah `v1.0.5`, PR #89, #91, #93, #95, #97, dan #99 masuk cakupan release
+  `v1.0.6`. PR #101 menyiapkan changelog dan status release.
 
 ### Tercapai untuk acceptance Fase 5
 
@@ -143,9 +144,10 @@ siap.
 
 ## Release cadence
 
-GitHub Release terbaru adalah `v1.0.5`, terbit 30 Oktober 2026 pukul
-12:06:41 UTC pada tag commit `8d0850980074e7143335a40782a6328367128fe7`,
-tanpa asset APK. Enam PR (#89, #91, #93, #95, #97, dan #99) telah merged setelah release tersebut. Ambang cadence tercapai; catatan v1.0.6 disiapkan pada Issue #100. Release belum diterbitkan.
+GitHub Release terbaru adalah `v1.0.6`, terbit 31 Oktober 2026 pukul
+14:09:51 UTC pada annotated tag commit
+`2f54698d87219bbf4e2bc84657988abbc44e1f44`, tanpa asset APK. Cadence telah
+di-reset setelah publikasi; hitungan saat ini 0 dari 5 PR merged.
 
 ## Dokumen status
 
