@@ -24,7 +24,7 @@ PR #95
 
 **Risiko keseluruhan:** Sedang. Tes widget dan dokumentasi lulus pemeriksaan. Validasi suara TalkBack pada aplikasi belum dilakukan karena build APK validation gagal sebelum instalasi.
 
-**Rekomendasi:** Siap untuk review manusia dengan batas perangkat yang disebutkan. Issue #94 tetap terbuka sampai pemeriksaan TalkBack perangkat selesai. PR #95 masih draft saat laporan ini disusun. GitHub tidak melaporkan checks pada branch ini; ketiadaan checks bukan hasil lulus.
+**Rekomendasi:** PR #95 siap untuk review manusia dengan batas perangkat yang disebutkan. Issue #94 tetap terbuka sampai pemeriksaan TalkBack perangkat selesai. PR ditandai siap setelah laporan ini dipush dan status checks ditinjau. GitHub tidak melaporkan checks pada branch ini; ketiadaan checks bukan hasil lulus.
 
 ## Perubahan yang ditinjau
 
