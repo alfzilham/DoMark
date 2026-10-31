@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
-**Diperiksa:** 30 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #85 (`9963fd8`)
-**Issue validasi:** #84 (ditutup oleh PR #85)
+**Diperiksa:** 31 Oktober 2026
+**Basis kode:** `origin/main` setelah PR #87 (`8d08509`)
+**Issue aktif:** #88 (sinkronisasi status setelah release `v1.0.5`)
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | PR #85 merged setelah 496 tes lulus, `flutter analyze` bersih, build APK production berhasil, serta migrasi dan fail-closed UI lulus di Samsung SM-A075F Android 16/API 36 dengan data sintetis. APK ditandatangani debug. Audit seluruh dialog/error state, signing rilis, dan validasi install/update masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK setelah PR #87. Bukti QA dan migrasi Keystore sebelumnya tetap berlaku, dengan batas data sintetis dan APK bertanda tangan debug. Audit seluruh dialog/error state, signing rilis, dan validasi install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -63,9 +63,11 @@ siap.
 - APK production release dengan ABI `arm64-v8a` dan `x86_64` berhasil dibuat
   lokal. Ukuran, hash, package, versi, dan sertifikat debug dicatat pada
   checkpoint bagian 41. Plugin tes tidak dikemas ke APK production.
-- PR #75, #77, #79, #81, #83, dan #85 sudah merged sejak release v1.0.4;
-  cadence release melampaui ambang lima PR. Persiapan changelog v1.0.5 berjalan
-  pada Issue #86; tag dan GitHub Release belum diterbitkan.
+- GitHub Release `v1.0.5` terbit pada 30 Oktober 2026 pukul 12:06:41 UTC
+  tanpa asset APK. Tag menunjuk ke commit `8d0850980074e7143335a40782a6328367128fe7`.
+  Issue #86 dan PR #87 menghasilkan sinkronisasi changelog sebelum tag.
+- Tidak ada PR yang merged setelah waktu publikasi `v1.0.5`; hitungan cadence
+  release saat ini dimulai dari nol.
 
 ### Tercapai untuk acceptance Fase 5
 
@@ -127,11 +129,11 @@ siap.
 
 ## Release cadence
 
-Release terbaru adalah `v1.0.4` pada 29 Oktober 2026, ditag pada commit
-`3e69cd8` setelah PR #73. Enam PR berikutnya (#75, #77, #79, #81, #83, dan
-#85) terverifikasi merged di GitHub, sehingga ambang release berikutnya
-tercapai. Penyelarasan akhir changelog dan status release berjalan pada Issue
-#86. Tag dan GitHub Release dibuat setelah PR dokumentasi tersebut merged.
+GitHub Release terbaru adalah `v1.0.5`, terbit 30 Oktober 2026 pukul
+12:06:41 UTC pada tag commit `8d0850980074e7143335a40782a6328367128fe7`,
+tanpa asset APK. Berdasarkan daftar PR merged GitHub yang diperiksa, belum ada
+PR yang merged setelah publikasi tersebut. Hitungan menuju release berikutnya
+dimulai kembali dari nol.
 
 ## Dokumen status
 
