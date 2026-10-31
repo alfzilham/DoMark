@@ -19,7 +19,7 @@ dari HP, secara offline.
 | 0-3 | Validasi teknis, fondasi, engine konversi, onboarding dan navigasi | ✅ Selesai |
 | 4 | Home, Convert, Riwayat, error handling dan notifikasi lokal | ✅ Implementasi selesai; resume XLSX memang tidak didukung |
 | 5 | Preview, Editor, Gabung File, multi-file dan akses Premium sementara | 🔄 Alur utama dan gerbang batas 50 MiB sudah diuji; konversi dokumen 50 MiB penuh belum diuji |
-| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Release sumber `v1.0.5` sudah ditag; audit menyeluruh, matriks error perangkat, signing rilis, dan validasi install/update masih terbuka |
+| 6 | Aksesibilitas, QA menyeluruh dan kesiapan rilis | 🔄 Release `v1.0.5` terbit; audit dialog dan sheet pada skala teks besar diperluas di PR #90, sementara matriks error, audit seluruh variasi layar, signing rilis, dan install/update masih terbuka |
 
 Google Play Billing ditunda sampai Play Console dan biaya pendaftarannya
 tersedia. Akses Premium tetap dibuka sementara untuk pengujian. Daftar aktif
@@ -31,8 +31,9 @@ tersebut bukan ringkasan status terkini.
 
 ### Pekerjaan Fase 6 yang masih terbuka selain Billing
 
-- Lengkapi audit TalkBack dan pembesaran teks untuk dialog, alur lain, dan
-  ukuran layar yang belum dicakup.
+- Audit skala teks, semantik, dan target sentuh pada dialog hapus riwayat serta
+  sheet Premium/subscription sudah ditambahkan; variasi layar dan pengumuman
+  TalkBack per kontrol masih perlu dituntaskan.
 - Perluas pemeriksaan error state perangkat di luar DOCX rusak dan kegagalan
   pemulihan kunci.
 - Migrasi kunci SQLCipher ke Android Keystore sudah divalidasi dengan data
