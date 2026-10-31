@@ -2031,3 +2031,33 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   tidak dilakukan karena aturan repo melarang cara tersebut.
 - Folder lokal `web/` dipertahankan. Branch root `main` lokal tertinggal dari
   `origin/main`; tidak ada reset atau penggabungan lokal yang dilakukan.
+
+## 43. STATUS FASE 6 SETELAH TAG v1.0.5 - 31 OKTOBER 2026
+
+### Terverifikasi di checkout pada sesi ini
+
+- Worktree dokumentasi dibuat dari `origin/main` pada commit
+  `8d0850980074e7143335a40782a6328367128fe7`, yang juga ditunjuk tag lokal
+  annotated `v1.0.5`.
+- `CHANGELOG.md` memuat bagian release `v1.0.5`; PR #87 tercatat sebagai merge
+  terakhir pada riwayat lokal checkout.
+- GitHub API tidak dapat dijangkau pada sesi ini. Publikasi release, asset
+  unduhan, dan hitungan PR merged setelah tanggal publikasi belum diverifikasi
+  ulang dari GitHub.
+- Issue #88 dibuat untuk sinkronisasi README, status proyek, dan checkpoint.
+  Perubahan ini dokumentasi saja; tidak mengubah kode aplikasi, data, atau
+  versi aplikasi.
+
+### Sisa Fase 6 yang masih terbuka
+
+- Lengkapi audit TalkBack dan skala teks untuk dialog, alur, dan ukuran layar
+  yang belum dicakup; catat temuan dan perbaikan yang terverifikasi.
+- Perluas matriks error state perangkat di luar DOCX rusak dan pemulihan kunci,
+  dengan fixture aman dan tanpa merusak data aplikasi utama.
+- Selesaikan pemeriksaan lifecycle Keystore yang belum dicakup pada data
+  sintetis dan perangkat, tanpa memakai atau memodifikasi data pribadi.
+- Validasi instalasi dan pembaruan APK production memerlukan signing key milik
+  pemilik proyek dan persetujuan eksplisit atas perubahan versi bila diperlukan.
+  Build debug bukan bukti distribusi.
+- Google Play Billing tetap ditunda sesuai keputusan pemilik proyek dan tidak
+  termasuk penyelesaian Fase 6 saat ini.
