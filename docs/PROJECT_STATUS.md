@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. PR #90 dan #91 menambahkan audit skala teks, semantik, dan target sentuh untuk dialog hapus serta sheet Premium/subscription. Matriks error sedang diuji di perangkat; variasi layar dan pengumuman TalkBack per kontrol, signing rilis, serta validasi install/update masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Sedang berjalan | GitHub Release `v1.0.5` terbit tanpa asset APK. PR #90 dan #91 menambahkan audit skala teks, semantik, dan target sentuh untuk dialog hapus serta sheet Premium/subscription. Matriks perangkat mencakup format tak didukung, DOCX rusak, dan PDF kosong; variasi layar dan pengumuman TalkBack per kontrol, signing rilis, serta validasi install/update masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
