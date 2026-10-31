@@ -14,7 +14,12 @@ void main() {
     tester,
   ) async {
     final support = await getApplicationSupportDirectory();
-    final fixtureDirectory = Directory(p.join(support.path, 'error-fixtures'));
+    final fixtureDirectory = Directory(
+      p.join(
+        support.path,
+        'phase6-error-fixtures-${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    );
     await fixtureDirectory.create(recursive: true);
 
     final unsupported = File(p.join(fixtureDirectory.path, 'unsupported.txt'));
