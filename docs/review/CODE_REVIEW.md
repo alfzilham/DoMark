@@ -1,17 +1,16 @@
-PR: #107
+PR: #111
 Repo: alfzilham/DoMark-Mobile
 Status: [ ] dicopas
 
-PR #107
+PR #111
 
 ```md
-# Review Konsolidasi PR #107
+# Review Konsolidasi PR #111
 
-**Issue:** #106
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/107
-**Branch:** `docs/phase6-final-status`
-**Basis review:** `origin/main` setelah PR #105 (`3e90d68`)
-**Cakupan:** 3 berkas dokumentasi, 3 commit satu berkas per commit sebelum laporan review.
+**Issue:** #110
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/111
+**Branch:** `feat/premium-pricing-update`
+**Cakupan:** 6 berkas aplikasi, tes, dan dokumentasi. Setiap commit implementasi memuat satu berkas.
 
 ## Ringkasan Eksekutif
 
@@ -22,40 +21,43 @@ PR #107
 | Sedang | 0 |
 | Rendah | 0 |
 
-**Risiko keseluruhan:** Rendah. Perubahan menyelaraskan dokumentasi dan tidak mengubah aplikasi, data, atau konfigurasi rilis.
+**Risiko keseluruhan:** Rendah. PR menyelaraskan angka dan label harga Premium di dua layar, tes, dan dokumentasi.
 
-**Rekomendasi:** Siap untuk review manusia. GitHub melaporkan tidak ada checks pada branch; ketiadaan checks bukan hasil lulus.
+**Rekomendasi:** Siap untuk review manusia. GitHub tidak melaporkan checks untuk branch ini; ketiadaan checks bukan hasil lulus.
 
 ## Perubahan yang ditinjau
 
 | Berkas | Ringkasan | Risiko |
 | --- | --- | --- |
-| `README.md` | Memperbarui status Fase 6, bukti validasi statis APK, dan acceptance yang masih terbuka. | Rendah |
-| `docs/PROJECT_STATUS.md` | Memperbarui basis setelah PR #105, status Fase 6, bukti APK, cadence release 2/5, serta kriteria penutupan. | Rendah |
-| `docs/CHECKPOINT.md` | Mencatat verifikasi merge, release, Issue #104/#106, batas APK, dan dasar rekonsiliasi status. | Rendah |
+| `docs/SPEC.md` | Menetapkan harga normal Rp34.999/bulan dan diskon Rp13.999/bulan, tanpa introductory tiga bulan. | Rendah |
+| `docs/IMPLEMENTATION_PLAN.md` | Menyelaraskan catatan harga onboarding dan status Billing yang ditunda. | Rendah |
+| `lib/features/onboarding/presentation/premium_sheet.dart` | Mengubah model `PricingPlan` dan tampilan modal agar menunjukkan harga diskon serta harga normal tercoret. | Rendah |
+| `lib/features/subscription/presentation/subscription_page.dart` | Menggunakan nilai `PricingPlan` yang sama di halaman langganan. | Rendah |
+| `test/onboarding_widget_test.dart` | Memeriksa kedua nilai, tombol, dan dekorasi coret pada harga normal. | Rendah |
+| `test/premium_ui_test.dart` | Memeriksa harga dan dekorasi coret pada halaman langganan. | Rendah |
 
 ## Temuan dan tindak lanjut
 
-- Referensi Issue aktif #102 dan basis setelah PR #101 telah diganti dengan status setelah PR #105.
-- Status release `v1.0.6` diverifikasi tanpa asset APK. PR #103 dan #105 adalah dua PR merged setelah release, jadi cadence 2/5 pada basis ini; Issue #106 belum dihitung sebagai PR merged.
-- Dokumen tidak menyatakan Fase 6 selesai. TalkBack per aksi modal, backup/restore nyata, signing produksi, smoke test perangkat, serta install/update masih disebut terbuka.
-- Sertifikat Android Debug dicatat jelas dan APK tidak direkomendasikan untuk distribusi.
-- Skenario penyimpanan penuh dan database rusak tetap disebut belum diuji, bukan dianggap lulus.
-- Tidak ada perubahan kode aplikasi, versi, database, konfigurasi signing, atau release.
+- Tidak ditemukan angka harga lama atau field model introductory yang dihapus pada sumber `docs`, `lib`, dan `test`.
+- Kedua layar membaca harga dari `PricingPlan.current`, menghindari nilai berbeda antarhalaman.
+- Harga normal memiliki `TextDecoration.lineThrough` dan diperiksa oleh tes untuk kedua tampilan.
+- Google Play Billing dan entitlement tetap ditunda; PR tidak mengaktifkan pembayaran.
+- Tidak ada temuan yang memerlukan tindak lanjut sebelum review manusia.
 
 ## Validasi
 
+- Tes target: 44 lulus melalui `flutter test --no-pub test/premium_ui_test.dart test/onboarding_widget_test.dart test/subscription_layout_test.dart`.
+- `flutter analyze --no-pub`: tidak ada masalah.
 - `git diff --check`: bersih.
-- `python tools/check_text_encoding.py README.md docs/PROJECT_STATUS.md docs/CHECKPOINT.md`: bersih.
-- Metadata merge PR #105, Issue #104 dan #106, release `v1.0.6`, serta PR merged setelah release diperiksa melalui GitHub.
-- Tes, analyzer, dan build aplikasi tidak dijalankan karena perubahan dokumentasi saja.
-- `gh pr checks 107`: tidak ada checks yang dilaporkan.
+- `python tools/check_text_encoding.py` pada enam berkas perubahan: bersih.
+- Audit encoding dan self-test hook commit: 139 pemeriksaan, 0 gagal.
+- `gh pr checks 111`: tidak ada checks yang dilaporkan.
 
 ## Dampak data dan batas verifikasi
 
-Tidak ada perubahan kode, database, penyimpanan, kuota, entitlement, versi aplikasi, dependency, konfigurasi signing, atau artefak release. Penutupan Fase 6 tetap menunggu acceptance yang ditulis pada status proyek atau keputusan eksplisit pemilik proyek untuk menundanya.
+Tidak ada perubahan database, data lokal, penyimpanan, kuota, entitlement, dependency, versi aplikasi, atau konfigurasi rilis. Nilai harga telah tampil di UI, tetapi konfigurasi harga dan pembelian Google Play belum dibuat atau diuji.
 
 ## Rekomendasi
 
-PR dapat ditinjau dan digabung oleh pemilik proyek. Jangan menganggap tidak adanya checks sebagai hasil validasi lulus dan jangan menganggap fase selesai dari perubahan dokumentasi ini.
+PR dapat ditinjau dan digabung oleh pemilik proyek. Tidak ada checks CI yang dapat ditafsirkan sebagai lulus.
 ```
