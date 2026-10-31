@@ -225,7 +225,7 @@ Struktur output diverifikasi dengan menarik `.zip` hasil dari device lalu membuk
 - [x] Splash screen (logo + tagline typewriter animation, `DESIGN.md` section 5)
 - [x] Onboarding step 1-2 (nama, role dengan logic conditional field `SPEC.md` section 9)
 - [x] Onboarding step 3 (App Tour — interactive walkthrough/spotlight)
-- [x] Onboarding step 4 (modal premium — harga introductory vs reguler)
+- [x] Onboarding step 4 (modal premium — harga diskon vs harga normal tercoret)
 - [x] Bottom navigation 4 tab + sidebar/drawer (`SPEC.md` section 8)
 - [x] Skeleton loader component (`DESIGN.md` section 4.5)
 
@@ -244,7 +244,7 @@ Alur first-launch dijalankan berulang di device sungguhan. `flutter analyze` ber
 | Step 2 Role | dropdown 4 opsi, hint role, "Mulai" nonaktif sebelum role dipilih | ✅ |
 | **AC 2** "Lainnya" | 2 field muncul (role manual + bidang/jurusan), "Mulai" **aktif** setelah role teks terisi | ✅ |
 | App Tour | 4 step, sorotan menyorot CTA Convert lalu tab Riwayat/Editor/Settings, "Lewati" per step | ✅ |
-| Modal Premium | mahkota gold, 4 bullet, **Rp6.500 dicoret dari Rp12.500**, tombol Berlangganan / Nanti saja | ✅ |
+| Modal Premium | mahkota gold, 4 bullet, **Rp13.999/bulan dengan Rp34.999 dicoret**, tombol Berlangganan / Nanti saja | ✅ |
 | Gate reopen | app dibuka ulang → langsung Home, tanpa splash/onboarding | ✅ |
 | Home shell | 4 tab, greeting "Halo, Alfiz!" + role "Freelancer" | ✅ |
 | Drawer | profil, Subscription Detail, Tentang/Bantuan/Kebijakan (non-interaktif), catatan privasi | ✅ |
@@ -5657,7 +5657,7 @@ termasuk lingkup validasi ini. Batas Premium 50 MB, komposisi toolbar, dan
 entitlement pembelian masih belum dinyatakan selesai.
 
 ### Task
-- [ ] Integrasi Google Play Billing (subscription, introductory price Rp6.500/3 bulan → Rp12.500 reguler)
+- [ ] Integrasi Google Play Billing (subscription dengan harga diskon Rp13.999/bulan dan harga normal Rp34.999/bulan yang dicoret; konfigurasi produk belum dibuat)
 - [x] Halaman Subscription custom (perbandingan Gratis vs Premium)
 - [ ] Unlock Preview untuk pelanggan Premium: Preview terbuka melalui grant sementara pada SM-A075F (Issue #21); entitlement Billing belum tersedia atau diuji
 - [ ] Unlock Editor untuk pelanggan Premium (syntax highlighting, auto-save, floating pill bottom bar untuk toolbar formatting sesuai `SPEC.md` section 10.5): edit/autosave bertahan setelah restart pada SM-A075F (Issue #27); syntax highlighting, floating pill, dan lima tombol terlihat pada Issue #29; komposisi aksi berurutan menghasilkan delimiter tidak seimbang dan perlu perbaikan terpisah; entitlement Billing belum tersedia atau diuji
@@ -6171,7 +6171,7 @@ Dua hal yang tidak boleh dilupakan saat membaca tabel di atas:
 - **[Engineering]** Skema checkpoint/resume — granularity per-halaman atau per-elemen? (`ARCHITECTURE.md` section 8)
     - **✅ Terjawab — per elemen besar, bukan per halaman.** Ditetapkan di Fase 4 Batch 2 dan sudah diimplementasikan di tabel `ConversionCheckpoints` (schemaVersion 3). Alasannya baseline terukur: docx 50 MB text-heavy butuh 71 detik, jadi checkpoint per file saja membuat user yang kehilangan progres di menit ke-9 mengulang 9 menit penuh. Granularitasnya mengikuti `ProgressReporter` persis (docx per 250 paragraf, pptx per slide, xlsx per sheet, pdf per halaman) supaya checkpoint jatuh di tempat yang sudah ada event-nya, tanpa menambah panggilan JNI.
     - Catatan: resume yang benar-benar melanjutkan parse masih belum didukung (`kResumeParseSupported = false`). `ProgressReporter` hanya melaporkan indeks elemen selesai, tidak menyerahkan state internal parser. Checkpoint sekarang berfungsi sebagai pencatat posisi dan display progres tersimpan.
-- **[Product]** Apakah harga/limit (2 file/hari, 10MB/50MB, Rp6.500/Rp12.500) perlu diuji ke calon user sebelum rilis, atau langsung dipakai sebagai default v1?
+- **[Product]** Harga Premium v1 ditetapkan pemilik proyek pada 31 Oktober 2026: Rp13.999/bulan sebagai harga diskon, dari harga normal Rp34.999/bulan yang ditampilkan tercoret. Harga tidak memakai periode introductory tiga bulan.
 
 - **[Tooling] Gerbang teks korup tidak pernah memindai berkas yang belum di-commit. TERBUKA, menunggu keputusan user.**
     - **Ditemukan 6 Okt 2026, saat menambahkan berkas tes baru.** Gejalanya: gerbang keluar `exit 2` dengan "berkas wajib tidak punya marker" untuk berkas yang marker-nya ADA dan benar. Penyebabnya bukan marker - `berkas_ter_track()` memakai `git ls-files`, yang hanya mengembalikan berkas **tracked**. Konsekuensinya: seluruh isi repo yang belum di-commit tidak pernah dipindai sama sekali, dan gerbang diam saja. Itu berarti "gerbang hijau" di working tree bisa menyembunyikan isi yang belum pernah diperiksa.

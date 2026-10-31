@@ -1,11 +1,11 @@
 // SPEC.md section 9 step 4 - modal bottom-sheet penawaran premium.
 //
 // Isi sesuai dokumen: judul + 3-4 bullet fitur premium + harga
-// (Rp6.500/bulan introductory, dicoret dari Rp12.500) + tombol
+// diskon Rp13.999/bulan, dicoret dari harga normal Rp34.999 + tombol
 // "Berlangganan" / "Nanti saja".
 //
-// Harga TIDAK ditulis hardcode di widget: diambil dari PricingPlan supaya
-// SPEC.md section 5 jadi satu-satunya sumber angka.
+// Kedua tampilan Premium mengambil harga dari PricingPlan agar nilainya
+// konsisten. Keputusan harga produk dicatat di SPEC.md section 5.
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,28 +19,23 @@ import '../../../shared/widgets/app_premium_badge.dart';
 /// SPEC.md section 5 - model bisnis & harga.
 class PricingPlan {
   const PricingPlan({
-    required this.introductoryPrice,
-    required this.regularPrice,
-    required this.introductoryMonths,
+    required this.discountedPrice,
+    required this.originalPrice,
   });
 
-  /// Harga bulan pertama s.d. bulan ke-3.
-  final int introductoryPrice;
+  /// Harga diskon per bulan.
+  final int discountedPrice;
 
-  /// Harga setelah periode introductory, otomatis naik oleh Google Play.
-  final int regularPrice;
-
-  /// Berapa bulan harga introductory berlaku.
-  final int introductoryMonths;
+  /// Harga normal per bulan yang ditampilkan tercoret.
+  final int originalPrice;
 
   static const current = PricingPlan(
-    introductoryPrice: 6500,
-    regularPrice: 12500,
-    introductoryMonths: 3,
+    discountedPrice: 13999,
+    originalPrice: 34999,
   );
 
-  String get formattedIntroductory => 'Rp${_thousands(introductoryPrice)}';
-  String get formattedRegular => 'Rp${_thousands(regularPrice)}';
+  String get formattedDiscounted => 'Rp${_thousands(discountedPrice)}';
+  String get formattedOriginal => 'Rp${_thousands(originalPrice)}';
 
   static String _thousands(int value) {
     final s = value.toString();
@@ -166,7 +161,7 @@ class PremiumSheet extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        plan.formattedIntroductory,
+                        plan.formattedDiscounted,
                         style: AppTypography.h1.copyWith(color: colors.premium),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -178,7 +173,7 @@ class PremiumSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Text(
-                        plan.formattedRegular,
+                        plan.formattedOriginal,
                         style: AppTypography.caption.copyWith(
                           color: colors.textSecondary,
                           decoration: TextDecoration.lineThrough,
@@ -192,9 +187,8 @@ class PremiumSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Center(
                 child: Text(
-                  'Harga ${plan.formattedIntroductory} selama '
-                  '${plan.introductoryMonths} bulan pertama, lalu naik ke '
-                  '${plan.formattedRegular}/bulan.',
+                  'Harga diskon ${plan.formattedDiscounted}/bulan dari '
+                  'harga normal ${plan.formattedOriginal}.',
                   textAlign: TextAlign.center,
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,

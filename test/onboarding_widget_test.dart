@@ -230,17 +230,20 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('harga introductory dicoret dari harga reguler', (tester) async {
-      await openSheet(tester);
+    testWidgets(
+      'harga diskon ditampilkan dengan harga normal tercoret',
+      (tester) async {
+        await openSheet(tester);
 
-      expect(find.text('Rp6.500'), findsOneWidget);
-      expect(find.text('Rp12.500'), findsOneWidget);
-      expect(find.text('Berlangganan'), findsOneWidget);
-      expect(find.text('Nanti saja'), findsOneWidget);
+        expect(find.text('Rp13.999'), findsOneWidget);
+        expect(find.text('Rp34.999'), findsOneWidget);
+        expect(find.text('Berlangganan'), findsOneWidget);
+        expect(find.text('Nanti saja'), findsOneWidget);
 
-      final strike = tester.widget<Text>(find.text('Rp12.500'));
-      expect(strike.style?.decoration, TextDecoration.lineThrough);
-    });
+        final strike = tester.widget<Text>(find.text('Rp34.999'));
+        expect(strike.style?.decoration, TextDecoration.lineThrough);
+      },
+    );
 
     testWidgets('"Nanti saja" menutup sheet dan mengembalikan false', (
       tester,

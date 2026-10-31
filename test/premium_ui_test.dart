@@ -42,8 +42,10 @@ void main() {
       await pumpSubscription(tester);
       expect(find.text('DoMark Premium'), findsWidgets);
       // Angka diambil dari PricingPlan, tidak ditulis ulang di test ini.
-      expect(find.text('Rp6.500'), findsOneWidget);
-      expect(find.text('Rp12.500'), findsOneWidget);
+      expect(find.text('Rp13.999'), findsOneWidget);
+      expect(find.text('Rp34.999'), findsOneWidget);
+      final originalPrice = tester.widget<Text>(find.text('Rp34.999'));
+      expect(originalPrice.style?.decoration, TextDecoration.lineThrough);
     });
 
     testWidgets('header kolom Gratis dan Premium tampil', (tester) async {
