@@ -11,7 +11,7 @@ PR #99
 **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/99
 **Branch:** `test/phase6-keystore-lifecycle`
 **Basis review:** `origin/main` setelah PR #97 (`8b315e5`)
-**Cakupan:** 5 berkas perubahan utama, 6 commit satu berkas per commit.
+**Cakupan:** 5 berkas perubahan utama, 7 commit satu berkas per commit.
 
 ## Ringkasan Eksekutif
 
