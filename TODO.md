@@ -1,0 +1,21 @@
+# TODO DoMark Mobile
+
+**Basis status:** `origin/main` setelah PR #107 (`dc565ce`)
+**Status Fase 6:** Belum selesai
+**Issue pencatatan:** #108
+
+Daftar ini hanya memuat acceptance Fase 6 yang belum diverifikasi atau keputusan cakupan yang masih perlu dicatat. Status tugas hanya boleh diubah setelah ada bukti validasi yang sesuai.
+
+## Fase 6: aksesibilitas dan QA akhir
+
+- [ ] **Verifikasi TalkBack pada dialog dan sheet.** Periksa pengumuman untuk setiap aksi dan kontrol yang difokuskan, termasuk label, state, dan hasil setelah aksi. Catat layar/perangkat yang diuji serta hasil yang didengar.
+- [ ] **Lengkapi validasi aksesibilitas perangkat.** Periksa variasi ukuran layar dan skala teks yang belum tercakup oleh tes otomatis; catat overflow, keterjangkauan kontrol, dan hasilnya. Jangan mengulang cakupan yang sudah memiliki bukti tanpa alasan.
+- [ ] **Validasi lifecycle Android Keystore pada kondisi nyata yang aman.** Uji backup/restore dan perilaku saat perangkat terkunci lalu dibuka menggunakan data uji sintetis. Jangan memakai atau menghapus database pengguna untuk pengujian.
+- [ ] **Siapkan signing produksi.** Pemilik proyek perlu menyediakan keystore produksi dan konfigurasi signing melalui penyimpanan lokal yang aman. Jangan commit keystore, password, atau secret ke repository. APK validasi PR #105 bertanda Android Debug dan tidak boleh didistribusikan.
+- [ ] **Validasi APK production di perangkat.** Setelah signing produksi tersedia, verifikasi startup, instalasi baru, dan update dengan identitas signing yang sama pada perangkat dengan status package yang diketahui. Jangan uninstall, clear data, atau menimpa instalasi yang status datanya belum dipastikan.
+- [ ] **Tentukan distribusi artefak.** Catat apakah release akan menyertakan APK production yang telah ditandatangani dan divalidasi atau hanya catatan/sumber. Jangan menerbitkan APK debug sebagai artefak distribusi.
+- [ ] **Tutup keputusan untuk error state berisiko.** Penyimpanan penuh dan database rusak belum disimulasikan karena berisiko pada data. Uji hanya dengan lingkungan sintetis terisolasi yang aman; jika tidak, catat penundaannya secara eksplisit. Jangan tandai kasus ini lulus tanpa pengujian.
+
+## Di luar daftar ini
+
+Google Play Billing dan entitlement pembelian tetap ditunda sampai pemilik proyek siap menggunakan Play Console. Billing tidak termasuk acceptance Fase 6 di daftar ini.
