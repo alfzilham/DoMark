@@ -2103,3 +2103,43 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   masih terbuka.
 - APK lokal hanya untuk validasi dan bertanda tangan debug. Tidak ada APK yang
   diterbitkan.
+
+## 45. MATRIKS ERROR STATE FASE 6 DI PERANGKAT - 31 OKTOBER 2026
+
+### Terverifikasi pada sesi ini
+
+- PR #91 diverifikasi merged di GitHub sebelum Issue #92 dan worktree
+  `test/phase6-error-device-matrix` dibuat dari `origin/main`.
+- Tes integrasi memakai package validation terisolasi
+  `com.domark.domark.validation.keystore` dan fixture sintetis di direktori
+  internal app support. Jalur yang diuji adalah ConversionController,
+  MethodChannel Kotlin, Chaquopy, lalu `api.convert_document`.
+- Format `.txt` ditolak dengan pesan format tidak didukung. DOCX berisi byte
+  non-arsip mendapat pesan file rusak. PDF kosong mendapat pesan dokumen
+  kosong (`EMPTY_DOCUMENT`), bukan pesan file rusak. Masing-masing diulang
+  sekali melalui controller untuk memeriksa bahwa error retry tetap terkelola.
+- Percobaan pertama pada PDF kosong menunjukkan perbedaan ekspektasi tes:
+  implementasi memberi pesan dokumen kosong. Ekspektasi diperbaiki menurut
+  hasil runtime perangkat; tidak ada perubahan pada kode produksi.
+- `flutter drive --no-pub --driver=test_driver/integration_test.dart
+  --target=integration_test/phase6_error_state_test.dart --flavor validation
+  -d R9RYC0839YH`: semua tes integrasi lulus pada Samsung SM-A075F,
+  Android 16/API 36. APK validation ARM64 berhasil dibuat.
+- `flutter test --no-pub`: 499 tes lulus. `flutter analyze --no-pub`:
+  `No issues found`. `git diff --check` bersih.
+- Recorder checkpoint dinonaktifkan pada test controller, sehingga tes tidak
+  membuka database, menulis kuota/riwayat, atau menyentuh data package utama.
+  `writeOutput: false` mencegah file hasil dibuat. Fixture dihapus dalam blok
+  `finally` setelah tes.
+
+### Batas verifikasi
+
+- Kasus password-protected tidak diuji karena fixture deterministik belum
+  dibuat. Kasus ukuran terlalu besar diuji terpisah pada gerbang import, bukan
+  melalui parse dokumen penuh. Simulasi penyimpanan penuh dan database rusak
+  tetap dihindari karena dampaknya pada data/perangkat.
+- Tes mengulang controller untuk memverifikasi state error retry; aksi tombol
+  pada layar hasil tidak diklik secara manual dalam sesi ini. Verifikasi UX
+  tombol dan tampilan perangkat DOCX rusak sudah tercatat sebelumnya.
+- Tes ini menggunakan package validasi dan tidak mewakili signing atau data
+  aplikasi distribusi.
