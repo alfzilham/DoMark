@@ -63,7 +63,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Hapus dari riwayat?'), findsOneWidget);
 
-      expect(find.text('Hapus dari riwayat?'), findsOneWidget);
       expect(
         find.textContaining('Tindakan ini tidak bisa dibatalkan.'),
         findsOneWidget,
