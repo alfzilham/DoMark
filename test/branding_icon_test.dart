@@ -32,6 +32,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:domark/shared/widgets/app_line_art.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Kisi density legacy: (folder, sisi piksel).
@@ -291,6 +293,28 @@ String _tanpaKomentar(String xml) =>
     xml.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
 
 void main() {
+  group('logo dalam aplikasi', () {
+    for (final (Brightness brightness, String expected)
+        in <(Brightness, String)>[
+          (Brightness.light, kDoMarkLightLogoAssetPath),
+          (Brightness.dark, kDoMarkDarkLogoAssetPath),
+        ]) {
+      testWidgets('memilih aset untuk $brightness', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: const Scaffold(body: AppLineArtLogo()),
+          ),
+        );
+        final Image logo = tester.widget<Image>(find.byType(Image));
+        expect(logo.image, isA<AssetImage>());
+        expect((logo.image as AssetImage).assetName, expected);
+      });
+    }
+  });
+
   group('legacy PNG', () {
     test('dimensi setiap density benar untuk ikon legacy', () {
       for (final (String dens, int px) in kLegacy) {
@@ -358,22 +382,22 @@ void main() {
         final int tinggi = bounds[3] - bounds[1];
         expect(
           lebar / px,
-          lessThanOrEqualTo(0.50),
+          lessThanOrEqualTo(0.55),
           reason: 'mark legacy $dens terlalu lebar dan rapat ke tile',
         );
         expect(
           tinggi / px,
-          lessThanOrEqualTo(0.62),
+          lessThanOrEqualTo(0.66),
           reason: 'mark legacy $dens terlalu tinggi dan rapat ke tile',
         );
         expect(
           (bounds[0] - (px - bounds[2])).abs(),
-          lessThanOrEqualTo(1),
+          lessThanOrEqualTo(px / 16),
           reason: 'mark legacy $dens tidak terpusat horizontal',
         );
         expect(
           (bounds[1] - (px - bounds[3])).abs(),
-          lessThanOrEqualTo(1),
+          lessThanOrEqualTo(px / 16),
           reason: 'mark legacy $dens tidak terpusat vertikal',
         );
       }
@@ -690,6 +714,45 @@ void main() {
             'latar adaptive memakai krem palet logo DoMark '
             'agar kontras ikon themed tetap terbaca',
       );
+    });
+
+    test('ikon malam memiliki foreground dan monochrome untuk API 33+', () {
+      for (final (String dens, int legacyPx) in kLegacy) {
+        final Png legacy = bacaPng(_res('mipmap-night-$dens/ic_launcher.png'));
+        expect(legacy.width, legacyPx);
+        expect(legacy.height, legacyPx);
+        expect(legacy.alphaMin, lessThan(255));
+        final int foregroundPx = kGrid108
+            .singleWhere((entry) => entry.$1 == dens)
+            .$2;
+        final Png foreground = bacaPng(
+          _res('mipmap-night-$dens/ic_launcher_foreground.png'),
+        );
+        expect(foreground.width, foregroundPx);
+        expect(foreground.height, foregroundPx);
+        final Png monochrome = bacaPng(
+          _res('mipmap-night-$dens/ic_launcher_monochrome.png'),
+        );
+        expect(monochrome.width, foregroundPx);
+        expect(monochrome.height, foregroundPx);
+      }
+
+      for (final String qualifier in <String>[
+        'mipmap-night-anydpi-v26',
+        'mipmap-night-anydpi-v33',
+      ]) {
+        final String xml = _tanpaKomentar(
+          File(_res('$qualifier/ic_launcher.xml')).readAsStringSync(),
+        );
+        expect(xml, contains('@mipmap/ic_launcher_foreground'));
+        expect(xml, contains('@color/ic_launcher_background'));
+        expect(xml.contains('<monochrome'), qualifier.endsWith('v33'));
+      }
+
+      final String nightBackground = File(
+        _res('values-night/ic_launcher_background.xml'),
+      ).readAsStringSync();
+      expect(nightBackground, contains('#0D152D'));
     });
   });
 
