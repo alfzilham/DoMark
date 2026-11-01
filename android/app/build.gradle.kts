@@ -1,9 +1,66 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
     // Applied last so it sees the final minSdk/abiFilters from the block below.
     id("com.chaquo.python")
+}
+
+val productionSigningPropertiesFile =
+    System.getenv("DOMARK_SIGNING_PROPERTIES")
+        ?.takeIf(String::isNotBlank)
+        ?.let(::File)
+        ?: rootProject.file("key.properties")
+val productionSigningProperties = Properties().apply {
+    if (productionSigningPropertiesFile.isFile) {
+        productionSigningPropertiesFile.inputStream().use(::load)
+    }
+}
+val requiredProductionSigningProperties =
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val missingProductionSigningProperties = requiredProductionSigningProperties.filter {
+    productionSigningProperties.getProperty(it).isNullOrBlank()
+}
+val productionKeystorePath = productionSigningProperties.getProperty("storeFile")
+val productionSigningConfigured =
+    missingProductionSigningProperties.isEmpty() &&
+        productionKeystorePath != null &&
+        File(productionKeystorePath).let { it.isAbsolute && it.isFile }
+
+val verifyProductionSigning = tasks.register("verifyProductionSigning") {
+    group = "verification"
+    description = "Memastikan signing release production memakai keystore lokal."
+    doLast {
+        check(productionSigningPropertiesFile.isFile) {
+            "File konfigurasi signing tidak ditemukan. Atur DOMARK_SIGNING_PROPERTIES " +
+                "atau sediakan android/key.properties lokal."
+        }
+        check(missingProductionSigningProperties.isEmpty()) {
+            "Properti signing belum lengkap: " +
+                missingProductionSigningProperties.joinToString(", ")
+        }
+        val keystorePath = productionKeystorePath.orEmpty()
+        check(File(keystorePath).isAbsolute) {
+            "storeFile harus menunjuk ke path absolut di luar repository."
+        }
+        val keystoreFile = File(keystorePath).canonicalFile
+        val repositoryRoot = rootProject.projectDir.parentFile.canonicalFile.toPath()
+        check(!keystoreFile.toPath().startsWith(repositoryRoot)) {
+            "Keystore production harus disimpan di luar repository."
+        }
+        check(keystoreFile.isFile) {
+            "File keystore pada path lokal yang dikonfigurasi tidak ditemukan."
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "packageProductionRelease" || name == "bundleProductionRelease") {
+        dependsOn(verifyProductionSigning)
+    }
 }
 
 android {
@@ -36,9 +93,21 @@ android {
 
     flavorDimensions += "distribution"
 
+    signingConfigs {
+        create("production") {
+            if (productionSigningConfigured) {
+                storeFile = File(productionKeystorePath!!)
+                storePassword = productionSigningProperties.getProperty("storePassword")
+                keyAlias = productionSigningProperties.getProperty("keyAlias")
+                keyPassword = productionSigningProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     productFlavors {
         create("development") {
             dimension = "distribution"
+            signingConfig = signingConfigs.getByName("debug")
             ndk {
                 abiFilters.clear()
                 abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
@@ -47,6 +116,9 @@ android {
 
         create("production") {
             dimension = "distribution"
+            if (productionSigningConfigured) {
+                signingConfig = signingConfigs.getByName("production")
+            }
             ndk {
                 abiFilters.clear()
                 abiFilters += listOf("arm64-v8a", "x86_64")
@@ -56,6 +128,7 @@ android {
         create("validation") {
             dimension = "distribution"
             applicationIdSuffix = ".validation.keystore.lifecycle"
+            signingConfig = signingConfigs.getByName("debug")
             ndk {
                 abiFilters.clear()
                 abiFilters += listOf("arm64-v8a")
@@ -65,6 +138,7 @@ android {
         create("validationBackupRestore") {
             dimension = "distribution"
             applicationIdSuffix = ".validation.keystore.backuprestore"
+            signingConfig = signingConfigs.getByName("debug")
             ndk {
                 abiFilters.clear()
                 abiFilters += listOf("arm64-v8a")
@@ -74,9 +148,7 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signing ditentukan per flavor agar production tidak memakai debug key.
         }
     }
 }
