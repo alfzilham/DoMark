@@ -37,6 +37,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../application/checkpoint_service.dart';
@@ -188,6 +189,7 @@ class _ResumeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     // Satu kartu untuk satu pekerjaan. Kalau ternyata butuh beberapa,
     // daftar penuh adalah pekerjaan terpisah, dan tampilan untuk beberapa
     // kartu sekaligus bisa dikerjakan terpisah.
@@ -204,7 +206,7 @@ class _ResumeCard extends ConsumerWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'Konversi belum selesai',
+                  l10n.resumeTitle,
                   style: AppTypography.body.copyWith(
                     color: colors.textPrimary,
                     fontWeight: FontWeight.w600,
@@ -215,15 +217,16 @@ class _ResumeCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '${job.sourceName} - ${job.elementSummary}, '
-            '${job.displayPercent}% selesai',
-            style: AppTypography.caption.copyWith(
-              color: colors.textSecondary,
+            l10n.resumeJobSummary(
+              job.sourceName,
+              job.elementSummary,
+              job.displayPercent,
             ),
+            style: AppTypography.caption.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: 'Lanjutkan',
+            label: l10n.actionContinue,
             icon: LucideIcons.play,
             // NON-AKTIF selama resume berjalan. Tombol yang bisa ditekan
             // tanpa efek apa pun adalah penyebab user menekan 31 kali:
@@ -233,7 +236,7 @@ class _ResumeCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           AppButton(
-            label: 'Abaikan',
+            label: l10n.resumeAbandon,
             variant: AppButtonVariant.secondary,
             onPressed: busy ? null : () => _abandon(context, ref, job),
           ),
@@ -248,13 +251,14 @@ class _ResumeCard extends ConsumerWidget {
     ResumableJob job,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       // Dipanggil lewat provider alur, bukan langsung ke native, supaya
       // progress, validasi, kuota, dan Riwayat tetap lewat satu jalur.
       await ref.read(resumeLauncherProvider)(job);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Gagal melanjutkan: $e')),
+        SnackBar(content: Text(l10n.resumeFailed(e.toString()))),
       );
     }
   }
@@ -265,6 +269,7 @@ class _ResumeCard extends ConsumerWidget {
     ResumableJob job,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       // Logikanya ada di `abandonJobProvider`, bukan di sini. Widget
       // tidak boleh tahu bahwa ada dua sisi yang harus dibuang - kalau
@@ -273,7 +278,7 @@ class _ResumeCard extends ConsumerWidget {
       await ref.read(abandonJobProvider)(job);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Gagal membuang pekerjaan: $e')),
+        SnackBar(content: Text(l10n.resumeAbandonFailed(e.toString()))),
       );
     }
   }
@@ -322,5 +327,6 @@ class _HomeResumeInFlight extends Notifier<bool> {
   void markBusy(bool value) => state = value;
 }
 
-final homeResumeInFlightProvider =
-    NotifierProvider<_HomeResumeInFlight, bool>(_HomeResumeInFlight.new);
+final homeResumeInFlightProvider = NotifierProvider<_HomeResumeInFlight, bool>(
+  _HomeResumeInFlight.new,
+);
