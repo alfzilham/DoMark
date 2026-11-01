@@ -2618,14 +2618,16 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   ditolak dengan `Size quota exceeded`.
 - Pengukuran metadata package validasi menunjukkan `app_flutter` berukuran
   69.991 KiB, `files/chaquopy` 11.207 KiB, dan total direktori data 81.263 KiB.
-  Kedua direktori adalah aset Flutter/runtime Python yang dibundel di APK.
+  Isi `app_flutter/flutter_assets` dan `files/chaquopy` adalah aset Flutter dan
+  runtime Python yang dibundel di APK.
 - Aturan backup lama, cloud backup, dan device transfer sekarang mengecualikan
-  `root/app_flutter` serta `file/chaquopy`, selain database SQLite, jurnal,
-  envelope, dan kunci legacy yang sudah dikecualikan.
-- Setelah perubahan aturan, tes kebijakan backup kembali lulus, mode
-  `verify-reopen` lulus, dan `bmgr backupnow --monitor` pada
-  `com.android.localtransport/.LocalTransport` melaporkan hasil package
-  `Success`. `bmgr list sets` menunjukkan restore set `1 : Local disk image`.
+  `root/app_flutter/flutter_assets` serta `file/chaquopy`, selain database
+  SQLite, jurnal, envelope, dan kunci legacy yang sudah dikecualikan.
+- Pada putaran pertama dengan pengecualian seluruh `root/app_flutter`, tes
+  kebijakan backup kembali lulus, mode `verify-reopen` lulus, dan
+  `bmgr backupnow --monitor` pada `com.android.localtransport/.LocalTransport`
+  melaporkan hasil package `Success`. `bmgr list sets` menunjukkan restore set
+  `1 : Local disk image`.
 - Hash fixture sebelum uninstall sintetis:
   - `app_flutter/domark.sqlite`:
     `9afc800823747c3e963b81aa383a6cb6ab010b043b8078bb33d7455ca084bf74`
@@ -2641,11 +2643,24 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
     `b720de082258c49fb785b9b80650b1439da515b0b75ce247ed06ef28bcf4bf0b`
   - `files/.domark_db_key_v1.json`:
     `372c448157095a202f0f897b6571e8eb014cad0a7d3639e841bb00fa898121ab`
-- Backup set LocalTransport untuk package uji dihapus, lalu hanya package
-  validasi baru tersebut di-uninstall. Transport dipulihkan ke
+- Review menemukan bahwa mengecualikan hanya `root/app_flutter/flutter_assets`
+  masih membiarkan database di `root/app_flutter/domark.sqlite` ikut dipulihkan;
+  mode `verify-fresh` gagal tepat pada pemeriksaan file database. Aturan
+  backup lama, cloud backup, dan device transfer kemudian ditambah pengecualian
+  root spesifik untuk database SQLite dan jurnalnya, tanpa mengecualikan seluruh
+  direktori dokumen Flutter.
+- Verifikasi final dengan aturan root spesifik: tes kebijakan backup lulus
+  (3 tes), flavor `validationBackupRestore` ARM64 berhasil dibangun dan mode
+  `seed` lulus, snapshot LocalTransport package validasi berstatus `Success`,
+  restore selesai dengan `restoreFinished: 0`, lalu mode `verify-fresh` lulus
+  setelah restore. Bootstrap menghasilkan database kosong dan envelope baru
+  yang berhasil di-unwrap menjadi kunci 32 byte.
+- Setelah verifikasi final, backup set LocalTransport untuk package uji
+  dihapus, lalu hanya package validasi tersebut di-uninstall. Transport
+  dipulihkan ke
   `com.google.android.gms/.backup.BackupTransportService`; parameter
   `backup_local_transport_parameters` kembali `null`, dan Backup Manager tetap
-  enabled.
+  enabled. `pm path com.domark.domark` tidak menemukan APK package produksi.
 - Flavor validation ARM64 berhasil dibangun dan tes integrasinya lulus.
   Analyzer Dart terarah pada `encryption_key.dart` dan test lifecycle selesai
   dengan exit code 0. `flutter analyze --no-pub` penuh tidak selesai setelah
@@ -2656,7 +2671,7 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   package produksi. Percobaan berikutnya memakai `--keep-app-running`.
 - `flutter pub get --offline` tidak mengubah `pubspec.lock`. Flutter mengubah
   apostrof pada `lib/l10n/generated/app_localizations.dart`; file generated itu
-  dipulihkan persis ke blob `HEAD` dan tidak masuk diff.
+  dipulihkan persis ke blob `HEAD` setelah setiap build dan tidak masuk diff.
 
 ### Batas verifikasi
 
