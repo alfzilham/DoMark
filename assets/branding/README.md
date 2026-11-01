@@ -44,10 +44,16 @@ Bounding box alpha `>=128` dipakai untuk mengukur artwork yang terlihat, sehingg
 
 ## Ikon launcher Android
 
-- Foreground adaptif berwarna berasal dari alpha `logo-mark.png`. Artwork dipotong pada bounding box alpha `>=128`, dipusatkan, dan sisi terpanjang mengisi 72 dari 108 dp agar masuk safe zone.
-- Ikon legacy memakai simbol pada latar krem. Ikon adaptive memakai warna latar `#F8F0E2`.
-- `mipmap-anydpi-v26` dan `mipmap-anydpi-v33` memakai foreground berwarna. `mipmap-anydpi-v33` sengaja tidak mendaftarkan layer monochrome.
-- Layer monochrome tidak dipakai karena One UI dapat mengganti warna logo dengan tint tema perangkat yang gelap dan nyaris tak terlihat pada app drawer. Dengan tidak mendaftarkan layer tersebut, Android menampilkan foreground warna DoMark meski themed icons aktif.
+- Foreground adaptif berwarna berasal dari alpha `logo-mark.png`. Artwork dipotong pada bounding box alpha `>=128`, dipusatkan, dan sisi terpanjang mengisi 56 dari 108 dp. Safe zone Android tetap 72 dari 108 dp, jadi logo memiliki margin tambahan.
+- Ikon legacy menggunakan tile krem bersudut bulat dengan mark sekitar 28 dari 48 dp. Sudut di luar tile transparan. Foreground adaptive dan ikon legacy menggunakan palet logo yang sama.
+- Ikon adaptive memakai warna latar `#F8F0E2`. `mipmap-anydpi-v26` memakai foreground berwarna. `mipmap-anydpi-v33` menyediakan foreground berwarna dan layer monochrome.
+- Layer monochrome adalah siluet putih dengan alpha yang berasal dari logo mark, bukan versi logo berwarna yang diberi filter. Android/One UI memakai alpha siluet untuk menerapkan palet tema ketika themed app icons aktif. Saat fitur itu nonaktif atau tidak didukung, launcher memakai warna asli DoMark.
+
+## Ikon notifikasi
+
+- Status bar menggunakan `ic_notification_domark.png` pada kisi 24 dp di lima densitas. Isinya siluet putih transparan yang dibentuk dari alpha logo mark, sesuai format ikon kecil notifikasi Android.
+- Ikon kecil status bar memang dirender monokrom oleh sistem. Kartu notifikasi tetap menampilkan ikon aplikasi DoMark berwarna.
+- Jalankan `flutter test --no-pub test/branding_icon_test.dart` dan `python tools/tests/check_icon_xml.py` setelah mengubah aset atau konfigurasi ikon. Uji perangkat juga mencakup themed app icons aktif dan nonaktif.
 
 ## Warna artwork
 
