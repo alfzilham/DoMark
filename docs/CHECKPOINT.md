@@ -2683,3 +2683,57 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - APK yang dipakai adalah debug flavor khusus pengujian, bukan APK bertanda
   tangan produksi. Signing produksi, smoke test production, install/update,
   serta keputusan distribusi artefak tetap terbuka.
+
+## 56. PERSIAPAN KONFIGURASI SIGNING PRODUCTION - 1 NOVEMBER 2026
+
+### Terverifikasi pada sesi ini
+
+- Root `main` bersih tetapi tertinggal 105 commit dari `origin/main`. Ref
+  `origin/main` diperbarui pada `d717ddb`, merge PR #133. Worktree task dibuat
+  dari commit itu pada branch `chore/production-signing`; Issue #134 dibuat.
+- Tidak ada Issue atau PR terbuka saat task dimulai. Worktree web yang terdaftar
+  prunable tidak disentuh.
+- Lokasi signing standar yang diperiksa, `android/key.properties`,
+  `android/app/key.properties`, `android/app/release-key.jks`, dan
+  `android/app/upload-keystore.jks`, tidak ditemukan. Pemilik proyek
+  mengonfirmasi keystore belum tersedia.
+- Tidak ada keystore dibuat, isi file rahasia dibaca, atau kredensial diminta
+  melalui chat.
+- Konfigurasi Gradle dan template lokal pada branch ini menerima file
+  properties dari `DOMARK_SIGNING_PROPERTIES` atau `android/key.properties`.
+  Template hanya berisi nilai placeholder. Build production release memiliki
+  pemeriksaan konfigurasi; flavor development dan validation tetap memakai
+  debug signing.
+- `git check-ignore -v --no-index` mengonfirmasi `android/key.properties`,
+  `*.jks`, dan `*.keystore` diabaikan Git. Template `key.properties.example`
+  tidak diabaikan dan hanya berisi placeholder.
+- Evaluasi awal Gradle berhenti karena metadata project `integration_test`
+  belum ada pada worktree baru. `flutter pub get --offline` menyiapkan metadata;
+  `pubspec.lock` tidak berubah. Flutter mengubah apostrof pada
+  `lib/l10n/generated/app_localizations.dart`; file itu dipulihkan persis ke
+  blob `HEAD` dan tidak masuk diff.
+- `:app:tasks --all --offline` dan `:app:signingReport --offline --console=plain`
+  lulus. Laporan menunjukkan `productionRelease` tanpa signing config saat
+  keystore belum ada, sedangkan development dan validation tetap memakai
+  debug config.
+- `:app:verifyProductionSigning` gagal sesuai harapan dengan pesan bahwa file
+  konfigurasi lokal belum ditemukan; pemeriksaan ini tidak menampilkan nilai
+  kredensial. `:app:packageProductionRelease --dry-run --offline --console=plain`
+  lulus dan memperlihatkan `verifyProductionSigning` sebagai dependency
+  package task. Dry-run tidak menjalankan packaging dan tidak menghasilkan
+  APK.
+- Gradle membuat cache/report lokal yang diabaikan. Status Git diperiksa
+  setelahnya; tidak ada file tracked tambahan dari Gradle.
+- Status TODO tetap belum selesai. Build dengan sertifikat produksi menunggu
+  keystore dan kredensial lokal pemilik proyek.
+- `android/local.properties` yang diabaikan Git dibuat pada worktree ini hanya
+  untuk menunjuk Flutter SDK dan Android SDK lokal. Tidak ada rahasia di file
+  tersebut.
+
+### Belum diverifikasi
+
+- APK production bertanda tangan, fingerprint sertifikat, smoke test startup,
+  serta install/update belum diuji.
+- File secret lokal tidak dibuat di worktree. Untuk build bertanda tangan
+  setelah keystore tersedia, pemilik perlu menyediakan file konfigurasi lokal
+  dengan path keystore absolut di luar repository.
