@@ -1,0 +1,7 @@
+# Salin ke android/key.properties lokal atau simpan di luar repository.
+# Untuk file eksternal, atur DOMARK_SIGNING_PROPERTIES ke path file ini.
+# Path storeFile harus absolut dan menunjuk ke keystore di luar repository.
+storeFile=C:/path/outside/repository/domark-production.jks
+storePassword=ISI_PASSWORD_LOKAL
+keyAlias=ISI_ALIAS_LOKAL
+keyPassword=ISI_PASSWORD_LOKAL
