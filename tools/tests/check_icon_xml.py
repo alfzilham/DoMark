@@ -20,7 +20,7 @@ Yang diperiksa:
   * setiap berkas XML ikon bisa di-parse (well-formed);
   * struktur adaptive-icon benar: background, foreground, monochrome;
   * rujukan drawable menunjuk ke berkas yang benar-benar ada;
-  * warna latar sesuai token background mode dark di DESIGN.md.
+  * warna latar sesuai palet branding ikon adaptive.
 """
 
 import os
@@ -33,7 +33,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(
 RES = os.path.join(REPO, "android", "app", "src", "main", "res")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
-LATAR_HARUS = "#0D1117"
+LATAR_HARUS = "#F8F0E2"
 
 BERKAS = [
     ("mipmap-anydpi-v26/ic_launcher.xml", False),
@@ -121,7 +121,7 @@ def color():
     cek("name adalah ic_launcher_background",
         warna[0].get("name") == "ic_launcher_background",
         repr(warna[0].get("name")))
-    cek("warna sama dengan token DESIGN.md",
+    cek("warna sesuai latar branding adaptive",
         warna[0].text.strip().upper() == LATAR_HARUS,
         "%s, diharapkan %s" % (warna[0].text.strip(), LATAR_HARUS))
 
