@@ -2,6 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="app_flutter/flutter_assets" />
+        <exclude domain="root" path="app_flutter/domark.sqlite" />
+        <exclude domain="root" path="app_flutter/domark.sqlite-journal" />
+        <exclude domain="root" path="app_flutter/domark.sqlite-wal" />
+        <exclude domain="root" path="app_flutter/domark.sqlite-shm" />
         <exclude domain="file" path="chaquopy" />
         <exclude domain="database" path="domark.sqlite" />
         <exclude domain="database" path="domark.sqlite-journal" />
@@ -17,6 +21,10 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="app_flutter/flutter_assets" />
+        <exclude domain="root" path="app_flutter/domark.sqlite" />
+        <exclude domain="root" path="app_flutter/domark.sqlite-journal" />
+        <exclude domain="root" path="app_flutter/domark.sqlite-wal" />
+        <exclude domain="root" path="app_flutter/domark.sqlite-shm" />
         <exclude domain="file" path="chaquopy" />
         <exclude domain="database" path="domark.sqlite" />
         <exclude domain="database" path="domark.sqlite-journal" />
