@@ -63,42 +63,55 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppPageHeader(title: l10n.navHistory, menuIcon: LucideIcons.history),
-        // Panel filter sengaja DI LUAR `Expanded`, jadi tetap terlihat
-        // saat daftar kosong. Kalau ikut disembunyikan bersama
-        // empty state, user yang sedang menyaring tidak punya cara
-        // membatalkanfilter selain menutup dan membuka tab lagi.
-        const _HistoryFilterPanel(),
-        _GabungkanPremiumBar(
-          selectionMode: _selectionMode,
-          selectedCount: _selected.length,
-          onPressed: () => _onMergePressed(hasPremiumAccess),
-          onCancel: _selectionMode ? _cancelSelection : null,
-          onMerge: _selected.length >= 2 ? _openMergePage : null,
-        ),
         Expanded(
-          child: switch (async) {
-            // Loading: shimmer (DESIGN.md section 4.5).
-            AsyncData(:final value) when value.isEmpty => AppEmptyState(
-              title: l10n.emptyHistoryTitle,
-              tip: l10n.emptyHistoryTip,
-              ctaLabel: l10n.actionConvertFileNow,
-              onCtaPressed: () =>
-                  AppShellState.goToTab(context, AppTab.convert),
-            ),
-            AsyncData(:final value) => _HistoryList(
-              entries: filter.apply(value),
-              totalCount: value.length,
-              filter: filter,
-              selectionMode: _selectionMode,
-              selectedIds: _selected.keys.toSet(),
-              onToggleSelection: _toggleSelection,
-            ),
-            AsyncError(:final error) => _ErrorState(error: error),
-            _ => const Padding(
-              padding: EdgeInsets.all(20),
-              child: AppSkeletonList(),
-            ),
-          },
+          child: CustomScrollView(
+            slivers: [
+              // Filter dan tindakan gabung ikut dapat digulir pada layar
+              // pendek atau saat skala teks sistem diperbesar.
+              const SliverToBoxAdapter(child: _HistoryFilterPanel()),
+              SliverToBoxAdapter(
+                child: _GabungkanPremiumBar(
+                  selectionMode: _selectionMode,
+                  selectedCount: _selected.length,
+                  onPressed: () => _onMergePressed(hasPremiumAccess),
+                  onCancel: _selectionMode ? _cancelSelection : null,
+                  onMerge: _selected.length >= 2 ? _openMergePage : null,
+                ),
+              ),
+              switch (async) {
+                AsyncData(:final value) when value.isEmpty =>
+                  SliverFillRemaining(
+                    hasScrollBody: true,
+                    child: AppEmptyState(
+                      title: l10n.emptyHistoryTitle,
+                      tip: l10n.emptyHistoryTip,
+                      ctaLabel: l10n.actionConvertFileNow,
+                      onCtaPressed: () =>
+                          AppShellState.goToTab(context, AppTab.convert),
+                    ),
+                  ),
+                AsyncData(:final value) => _HistoryListSliver(
+                  entries: filter.apply(value),
+                  totalCount: value.length,
+                  filter: filter,
+                  selectionMode: _selectionMode,
+                  selectedIds: _selected.keys.toSet(),
+                  onToggleSelection: _toggleSelection,
+                ),
+                AsyncError(:final error) => SliverFillRemaining(
+                  hasScrollBody: true,
+                  child: _ErrorState(error: error),
+                ),
+                _ => const SliverFillRemaining(
+                  hasScrollBody: true,
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: AppSkeletonList(),
+                  ),
+                ),
+              },
+            ],
+          ),
         ),
       ],
     );
@@ -409,8 +422,8 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-class _HistoryList extends ConsumerWidget {
-  const _HistoryList({
+class _HistoryListSliver extends ConsumerWidget {
+  const _HistoryListSliver({
     required this.entries,
     required this.totalCount,
     required this.filter,
@@ -437,23 +450,30 @@ class _HistoryList extends ConsumerWidget {
     // tersaring 0 akan membuat user menyimpulkan datanya hilang - persis
     // risiko yang yang dicatat di catatan Batch 4 soal search/filter.
     if (entries.isEmpty && totalCount > 0) {
-      return _NoFilterMatch(filter: filter);
+      return SliverFillRemaining(
+        hasScrollBody: true,
+        child: _NoFilterMatch(filter: filter),
+      );
     }
 
-    return ListView.separated(
+    return SliverPadding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         0,
         AppSpacing.md,
         AppSpacing.md,
       ),
-      itemCount: entries.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-      itemBuilder: (context, i) => _HistoryRow(
-        entry: entries[i],
-        selectionMode: selectionMode,
-        selected: selectedIds.contains(entries[i].id),
-        onToggleSelection: () => onToggleSelection(entries[i]),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate((context, i) {
+          if (i.isOdd) return const SizedBox(height: AppSpacing.sm);
+          final entry = entries[i ~/ 2];
+          return _HistoryRow(
+            entry: entry,
+            selectionMode: selectionMode,
+            selected: selectedIds.contains(entry.id),
+            onToggleSelection: () => onToggleSelection(entry),
+          );
+        }, childCount: entries.isEmpty ? 0 : entries.length * 2 - 1),
       ),
     );
   }
