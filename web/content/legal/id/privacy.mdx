@@ -1,0 +1,54 @@
+---
+title: "Kebijakan Privasi"
+version: "Draf"
+effectiveDate: "Belum ditentukan"
+---
+
+## Status dan cakupan
+
+Dokumen ini masih draf dan belum berlaku. Identitas hukum pengelola, tanggal berlaku, masa penyimpanan data, dan beberapa praktik backup masih menunggu keputusan. Jangan menganggap halaman ini sebagai kebijakan final.
+
+Draf ini mencakup situs DoMark dan aplikasi Android DoMark. Keduanya memproses data dengan cara yang berbeda.
+
+## Aplikasi Android
+
+### Dokumen dan konversi
+
+Aplikasi menyalin dokumen yang Anda pilih ke penyimpanan internal aplikasi, lalu mengonversinya di perangkat. Pipeline konversi yang ditinjau tidak mengirim dokumen ke layanan konversi DoMark dan tidak memakai AI. Aplikasi Android mengizinkan backup sistem. Folder salinan dokumen impor belum tercantum dalam aturan pengecualian backup, sehingga Android dapat menyertakannya dalam backup bila fitur backup perangkat aktif. Kebijakan backup ini masih perlu diputuskan.
+
+### Data yang tersimpan di perangkat
+
+Database aplikasi memakai SQLCipher. Source yang ditinjau menunjukkan kategori data berikut:
+
+- Riwayat konversi: nama dan format dokumen sumber, path hasil, waktu, ukuran sumber, jumlah karakter, dan jumlah aset.
+- Penggunaan harian: tanggal, jumlah file, dan waktu reset kuota.
+- Profil lokal dari onboarding: nama tampilan dan peran, dengan peran kustom serta jurusan sebagai isian opsional.
+- Checkpoint konversi: status dan progres, Markdown parsial, serta daftar nama aset gambar.
+
+Aplikasi juga membuat salinan dokumen impor dan file hasil di penyimpanan aplikasi. Masa penyimpanan salinan sumber belum dipastikan. Menghapus satu item Riwayat menghapus baris riwayat dan meminta aplikasi menghapus file hasilnya; source yang ditinjau belum membuktikan bahwa salinan dokumen sumber ikut dihapus.
+
+### Akun, izin, dan jaringan
+
+Source aplikasi yang ditinjau tidak menunjukkan alur pembuatan akun atau login. Profil onboarding tersimpan lokal dan bukan akun online.
+
+Manifest utama mendeklarasikan izin notifikasi. Manifest `debug` dan `profile` juga meminta izin jaringan untuk tooling Flutter. Manifest gabungan dari APK rilis belum diverifikasi, jadi draf ini belum menyatakan status izin jaringan pada artefak rilis.
+
+## Situs DoMark
+
+Situs tidak meminta akun atau unggahan dokumen pada source yang ditinjau. Pilihan bahasa menggunakan cookie `NEXT_LOCALE`; preferensi tema menggunakan penyimpanan lokal browser dengan kunci `theme`.
+
+Server situs mengambil catatan rilis publik dari GitHub untuk halaman Changelog. Webhook GitHub hanya memicu pembaruan cache. Source yang ditinjau tidak memuat integrasi analytics atau pelacak iklan. Penyedia hosting dapat mencatat permintaan situs, tetapi penyedia, isi log, dan masa penyimpanannya belum diverifikasi.
+
+Sinkronisasi rating dan ulasan Google Play belum tersedia pada source situs yang ditinjau. Situs tidak memiliki data ulasan nyata untuk ditampilkan saat ini.
+
+## Penghapusan dan masa penyimpanan
+
+Masa penyimpanan salinan dokumen impor, checkpoint, dan log hosting belum ditetapkan. Aplikasi menyediakan penghapusan item Riwayat beserta file hasil, tetapi perilaku penghapusan dokumen sumber masih perlu diverifikasi.
+
+## Kontak
+
+Untuk pertanyaan privasi, hubungi [alfizilham@gmail.com](mailto:alfizilham@gmail.com). Informasi WhatsApp dan GitHub tersedia di footer situs.
+
+## Perubahan kebijakan
+
+Versi dan tanggal berlaku akan diisi setelah pemilik menetapkan identitas pengelola dan menyetujui praktik yang belum diputuskan. Teks final perlu ditinjau pemilik produk dan penasihat hukum sebelum berlaku.
