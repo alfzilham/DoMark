@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 const MethodChannel _converter = MethodChannel('com.domark/converter');
 const MethodChannel _output = MethodChannel('com.domark/output');
 
@@ -24,7 +26,7 @@ void main() {
   });
 
   Widget buildPreview() => ProviderScope(
-    child: MaterialApp(
+    child: LocalizedTestApp(
       theme: AppTheme.light(),
       home: const PreviewPage(outputPath: '/local/sample-result.md'),
     ),
@@ -137,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('File hasilnya terbaca, tetapi tidak berisi teks Markdown.'),
+      find.text('File hasil terbaca, tetapi tidak berisi teks Markdown.'),
       findsOneWidget,
     );
     expect(find.text('Coba muat ulang'), findsNothing);
