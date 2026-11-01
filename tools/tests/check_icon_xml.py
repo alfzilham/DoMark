@@ -1,174 +1,108 @@
 # -*- coding: utf-8 -*-
-"""Validasi XML ikon dengan parser sungguhan.
-
-    python tools/tests/check_icon_xml.py
-
-MENGAPA INI ADA
-----------------------
-`dart:xml` tidak bisa dipakai di `flutter test`. Flutter test berjalan
-di flutter_tester, yang tidak menyertakan pustaka itu, sehingga
-`import 'dart:xml'` gagal dikompilasi. Tes Dart karena itu memakai
-pola yang terarah.
-
-Pola regex bisa salah diam-diam: dia tidak tahu kalau tag-nya tidak
-tertutup, atau ada dua elemen root, atau atributnya ejaan salah.
-Parser bisa. Jadi kelengkapan XML dibuktikan di sini, dan tes Dart
-menyebut berkas ini sebagai lengkap.
-
-Yang diperiksa:
-
-  * setiap berkas XML ikon bisa di-parse (well-formed);
-  * struktur adaptive-icon benar: background, foreground, monochrome;
-  * rujukan drawable menunjuk ke berkas yang benar-benar ada;
-  * warna latar sesuai palet branding ikon adaptive.
-"""
+"""Periksa struktur adaptive launcher icon untuk mode terang dan gelap."""
 
 import os
 import re
 import sys
 import xml.etree.ElementTree as ET
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RES = os.path.join(REPO, "android", "app", "src", "main", "res")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
-
-LATAR_HARUS = "#F8F0E2"
-
-BERKAS = [
-    ("mipmap-anydpi-v26/ic_launcher.xml", False),
-    ("mipmap-anydpi-v33/ic_launcher.xml", True),
-    ("values/ic_launcher_background.xml", None),
-]
-
 FAILS = []
-N = [0]
+COUNT = 0
 
 
-def cek(label, ok, detail=""):
-    N[0] += 1
-    if ok:
-        print("  ok   %s" % label)
-    else:
-        print("  FAIL %s  %s" % (label, detail))
+def check(label, condition, detail=""):
+    global COUNT
+    COUNT += 1
+    print("  %s %s%s" % ("ok  " if condition else "FAIL", label,
+                        " (%s)" % detail if detail else ""))
+    if not condition:
         FAILS.append(label)
 
 
-def adaptive(rel, mau_monochrome):
-    path = os.path.join(RES, rel.replace("/", os.sep))
-    print("")
-    print("  %s" % rel)
-    cek("berkas ada", os.path.isfile(path), path)
+def adaptive(folder, has_monochrome):
+    path = os.path.join(RES, folder, "ic_launcher.xml")
+    print("\n%s" % folder)
+    check("berkas ada", os.path.isfile(path), path)
     if not os.path.isfile(path):
         return
-
     try:
         root = ET.parse(path).getroot()
     except ET.ParseError as exc:
-        cek("XML well-formed", False, str(exc))
+        check("XML well-formed", False, str(exc))
         return
-    cek("XML well-formed", True)
-
-    if root.tag != "adaptive-icon":
-        cek("root adalah adaptive-icon", False, root.tag)
-        return
-    cek("root adalah adaptive-icon", True)
-
-    bg = root.findall("background")
-    fg = root.findall("foreground")
-    mono = root.findall("monochrome")
-    cek("tepat satu <background>", len(bg) == 1, "ditemukan %d" % len(bg))
-    cek("tepat satu <foreground>", len(fg) == 1, "ditemukan %d" % len(fg))
-    cek("tepat satu <monochrome>", len(mono) == 1 if mau_monochrome
-        else len(mono) == 0, "ditemukan %d" % len(mono))
-
+    check("XML well-formed", True)
+    check("root adaptive-icon", root.tag == "adaptive-icon", root.tag)
+    bg, fg, mono = (root.findall(name) for name in
+                    ("background", "foreground", "monochrome"))
+    check("satu background", len(bg) == 1)
+    check("satu foreground", len(fg) == 1)
+    check("monochrome sesuai API", len(mono) == (1 if has_monochrome else 0))
     if bg:
-        cek("background menunjuk color resource",
-            bg[0].get(ANDROID + "drawable") == "@color/ic_launcher_background",
-            repr(bg[0].get(ANDROID + "drawable")))
+        check("background resource benar",
+              bg[0].get(ANDROID + "drawable") == "@color/ic_launcher_background")
     if fg:
-        cek("foreground menunjuk mipmap 108dp",
-            fg[0].get(ANDROID + "drawable")
-            == "@mipmap/ic_launcher_foreground",
-            repr(fg[0].get(ANDROID + "drawable")))
+        check("foreground resource benar",
+              fg[0].get(ANDROID + "drawable") == "@mipmap/ic_launcher_foreground")
     if mono:
-        cek("monochrome menunjuk silhouette",
-            mono[0].get(ANDROID + "drawable")
-            == "@mipmap/ic_launcher_monochrome",
-            repr(mono[0].get(ANDROID + "drawable")))
+        check("monochrome resource benar",
+              mono[0].get(ANDROID + "drawable") == "@mipmap/ic_launcher_monochrome")
 
 
-def color():
-    rel = "values/ic_launcher_background.xml"
-    path = os.path.join(RES, rel.replace("/", os.sep))
-    print("")
-    print("  %s" % rel)
-    cek("berkas ada", os.path.isfile(path), path)
+def colors(folder, expected):
+    path = os.path.join(RES, folder, "ic_launcher_background.xml")
+    print("\n%s" % folder)
+    check("berkas ada", os.path.isfile(path), path)
     if not os.path.isfile(path):
         return
     try:
         root = ET.parse(path).getroot()
     except ET.ParseError as exc:
-        cek("XML well-formed", False, str(exc))
+        check("XML well-formed", False, str(exc))
         return
-    cek("XML well-formed", True)
-    cek("root adalah resources", root.tag == "resources", root.tag)
-
-    warna = root.findall("color")
-    cek("tepat satu <color>", len(warna) == 1, "ditemukan %d" % len(warna))
-    if not warna:
-        return
-    cek("name adalah ic_launcher_background",
-        warna[0].get("name") == "ic_launcher_background",
-        repr(warna[0].get("name")))
-    cek("warna sesuai latar branding adaptive",
-        warna[0].text.strip().upper() == LATAR_HARUS,
-        "%s, diharapkan %s" % (warna[0].text.strip(), LATAR_HARUS))
+    items = root.findall("color")
+    check("root resources dan satu color", root.tag == "resources" and len(items) == 1)
+    if items:
+        check("nama resource benar", items[0].get("name") == "ic_launcher_background")
+        check("warna cocok tema", (items[0].text or "").strip().upper() == expected,
+              (items[0].text or "").strip())
 
 
-def rujukan_ada():
-    """Setiap drawable yang dirujuk harus benar-benar ada di res/."""
-    print("")
-    print("  rujukan drawable")
-    pola = re.compile(r'android:drawable\s*=\s*"@(\w+)/([\w.]+)"')
-    for rel, _ in BERKAS[:2]:
-        path = os.path.join(RES, rel.replace("/", os.sep))
+def drawable_references():
+    print("\nrujukan resource drawable")
+    pattern = re.compile(r'android:drawable\s*=\s*"@(\w+)/([\w.]+)"')
+    for folder in ("mipmap-anydpi-v26", "mipmap-anydpi-v33",
+                   "mipmap-night-anydpi-v26", "mipmap-night-anydpi-v33"):
+        path = os.path.join(RES, folder, "ic_launcher.xml")
         if not os.path.isfile(path):
             continue
-        with open(path, encoding="utf-8") as fh:
-            isi = fh.read()
-        for jenis, nama in pola.findall(isi):
-            if jenis == "color":
+        with open(path, encoding="utf-8") as stream:
+            xml = stream.read()
+        for kind, name in pattern.findall(xml):
+            if kind == "color":
                 continue
-            ada = False
-            for folder in os.listdir(RES):
-                d = os.path.join(RES, folder)
-                if not os.path.isdir(d):
-                    continue
-                for f in os.listdir(d):
-                    if f == nama + ".png":
-                        ada = True
-                        break
-                if ada:
-                    break
-            cek("@%s/%s benar-benar ada di res/" % (jenis, nama), ada)
+            exists = any(os.path.isfile(os.path.join(RES, entry, name + ".png"))
+                         for entry in os.listdir(RES)
+                         if os.path.isdir(os.path.join(RES, entry)))
+            check("@%s/%s ada" % (kind, name), exists)
 
 
 def main():
-    print("Validasi XML ikon launcher")
-    print("=" * 72)
-    adaptive("mipmap-anydpi-v26/ic_launcher.xml", False)
-    adaptive("mipmap-anydpi-v33/ic_launcher.xml", True)
-    color()
-    rujukan_ada()
-
-    print("")
-    print("=" * 72)
-    print("TOTAL: %d pemeriksaan, %d gagal" % (N[0], len(FAILS)))
+    print("Validasi adaptive icon light/dark")
+    for folder, mono in (("mipmap-anydpi-v26", False),
+                         ("mipmap-anydpi-v33", True),
+                         ("mipmap-night-anydpi-v26", False),
+                         ("mipmap-night-anydpi-v33", True)):
+        adaptive(folder, mono)
+    colors("values", "#F8F0E2")
+    colors("values-night", "#0D152D")
+    drawable_references()
+    print("\nTOTAL: %d pemeriksaan, %d gagal" % (COUNT, len(FAILS)))
     if FAILS:
-        print("GAGAL:")
-        for f in FAILS:
-            print("  - %s" % f)
+        for failure in FAILS:
+            print("  - %s" % failure)
         return 1
     print("SEMUA LOLOS")
     return 0
