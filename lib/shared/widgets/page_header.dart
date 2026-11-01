@@ -24,6 +24,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
@@ -45,6 +46,7 @@ class AppPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final hasDrawer = Scaffold.maybeOf(context)?.hasDrawer ?? false;
     final showMenu = menuIcon != null && hasDrawer;
 
@@ -65,7 +67,7 @@ class AppPageHeader extends StatelessWidget {
               child: IconButton(
                 onPressed: onBack,
                 icon: Icon(LucideIcons.arrowLeft, color: colors.textPrimary),
-                tooltip: 'Kembali',
+                tooltip: l10n.back,
               ),
             ),
           Expanded(
@@ -79,7 +81,7 @@ class AppPageHeader extends StatelessWidget {
               builder: (context) => IconButton(
                 onPressed: Scaffold.of(context).openDrawer,
                 icon: Icon(menuIcon, color: colors.textPrimary),
-                tooltip: 'Menu',
+                tooltip: l10n.menu,
                 constraints: const BoxConstraints(
                   minWidth: AppSpacing.minTapTarget,
                   minHeight: AppSpacing.minTapTarget,
