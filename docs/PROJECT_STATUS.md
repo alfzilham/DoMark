@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Belum selesai | TalkBack per aksi pada dialog hapus, Premium Sheet, dan Subscription Detail telah diverifikasi di perangkat pada 1 November 2026; tes modal dan aksi Riwayat lulus. Lifecycle Keystore saat lock/unlock serta backup/restore Android melalui LocalTransport lulus memakai fixture sintetis pada package terisolasi; database dan envelope tidak dipulihkan. GMS cloud backup dan transfer D2D belum diuji. PR #105 memvalidasi APK production dua ABI secara statis; APK masih memakai sertifikat Android Debug dan tidak didistribusikan. Signing produksi, smoke test perangkat, install/update, serta keputusan distribusi artefak masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Belum selesai | TalkBack per aksi pada dialog hapus, Premium Sheet, dan Subscription Detail telah diverifikasi di perangkat pada 1 November 2026; tes modal dan aksi Riwayat lulus. Lifecycle Keystore saat lock/unlock serta backup/restore Android melalui LocalTransport lulus memakai fixture sintetis pada package terisolasi; database dan envelope tidak dipulihkan. GMS cloud backup dan transfer D2D belum diuji. PR #105 memvalidasi APK production dua ABI secara statis; APK masih memakai sertifikat Android Debug dan tidak didistribusikan. Konfigurasi Gradle lokal untuk signing production disiapkan pada Issue #134, tetapi keystore pemilik belum tersedia untuk build bertanda tangan. Smoke test perangkat, install/update, serta keputusan distribusi artefak masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -178,9 +178,10 @@ eksplisit:
   LocalTransport telah diverifikasi memakai data sintetis; lihat checkpoint
   55. GMS cloud backup dan transfer D2D belum diuji dan tidak termasuk bukti
   sesi ini.
-- APK production ditandatangani dengan keystore produksi yang disediakan
-  pemilik proyek, lalu smoke test startup dan install/update dilakukan pada
-  perangkat dengan kondisi package yang diketahui.
+- Konfigurasi signing production disiapkan pada Issue #134. Pemilik proyek
+  masih perlu menyediakan keystore dan kredensial lokal sebelum APK bertanda
+  tangan dapat divalidasi. Setelah itu, lakukan smoke test startup serta
+  install/update pada perangkat dengan kondisi package yang diketahui.
 - Keputusan distribusi artefak dicatat. APK validasi bertanda Android Debug
   tidak boleh dianggap artefak release.
 
