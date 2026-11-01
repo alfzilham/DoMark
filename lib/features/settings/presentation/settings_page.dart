@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -37,47 +38,53 @@ class SettingsPage extends ConsumerWidget {
     final colors = context.colors;
     final profile = ref.watch(currentProfileProvider).value;
     final themeMode = ref.watch(themeModeProvider);
+    final language = ref.watch(appLanguageProvider);
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       key: tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppPageHeader(title: 'Settings', menuIcon: LucideIcons.settings),
+        AppPageHeader(title: l10n.navSettings, menuIcon: LucideIcons.settings),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              const SectionHeader('Profil'),
+              SectionHeader(l10n.settingsProfile),
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _Row(
-                      label: 'Nama',
-                      value: profile?.displayName ?? '-',
+                      label: l10n.settingsName,
+                      value: profile?.displayName ?? l10n.unknownValue,
                     ),
                     _Row(
-                      label: 'Role',
-                      value: _roleLabel(profile?.role, profile?.customRole),
+                      label: l10n.settingsRole,
+                      value: _roleLabel(
+                        profile?.role,
+                        profile?.customRole,
+                        l10n,
+                      ),
                     ),
                     _Row(
-                      label: 'Bidang / jurusan',
+                      label: l10n.settingsMajor,
                       value: (profile?.major?.trim().isNotEmpty ?? false)
                           ? profile!.major!.trim()
-                          : '-',
+                          : l10n.unknownValue,
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
 
-              const SectionHeader('Tampilan'),
+              SectionHeader(l10n.settingsAppearance),
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Tema',
+                      l10n.settingsTheme,
                       style: AppTypography.caption.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -90,9 +97,9 @@ class SettingsPage extends ConsumerWidget {
                         for (final mode in ThemeMode.values)
                           ChoiceChip(
                             label: Text(switch (mode) {
-                              ThemeMode.system => 'System',
-                              ThemeMode.light => 'Light',
-                              ThemeMode.dark => 'Dark',
+                              ThemeMode.system => l10n.settingsThemeSystem,
+                              ThemeMode.light => l10n.settingsThemeLight,
+                              ThemeMode.dark => l10n.settingsThemeDark,
                             }),
                             selected: themeMode == mode,
                             onSelected: (_) => ref
@@ -106,7 +113,51 @@ class SettingsPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
 
-              const SectionHeader('Onboarding'),
+              Text(
+                l10n.settingsLanguage,
+                style: AppTypography.caption.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              DropdownButtonFormField<AppLanguage>(
+                initialValue: language.asData?.value ?? AppLanguage.system,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: colors.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.sm),
+                    borderSide: BorderSide(color: colors.border),
+                  ),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: AppLanguage.system,
+                    child: Text(l10n.settingsLanguageSystem),
+                  ),
+                  DropdownMenuItem(
+                    value: AppLanguage.indonesian,
+                    child: Text(l10n.settingsLanguageIndonesian),
+                  ),
+                  DropdownMenuItem(
+                    value: AppLanguage.english,
+                    child: Text(l10n.settingsLanguageEnglish),
+                  ),
+                ],
+                onChanged: language.isLoading
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          ref
+                              .read(appLanguageProvider.notifier)
+                              .setLanguage(value);
+                        }
+                      },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              SectionHeader(l10n.settingsOnboarding),
               AppCard(
                 onTap: () async {
                   await ref.read(onboardingGateProvider.notifier).restart();
@@ -118,30 +169,26 @@ class SettingsPage extends ConsumerWidget {
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Text(
-                        'Ulangi onboarding',
+                        l10n.settingsRepeatOnboarding,
                         style: AppTypography.body.copyWith(
                           color: colors.textPrimary,
                         ),
                       ),
                     ),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      color: colors.textSecondary,
-                    ),
+                    Icon(LucideIcons.chevronRight, color: colors.textSecondary),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
 
-              const SectionHeader('Notifikasi'),
+              SectionHeader(l10n.settingsNotifications),
               const _NotificationCard(),
               const SizedBox(height: AppSpacing.lg),
 
-              const SectionHeader('Segera'),
+              SectionHeader(l10n.settingsComingSoon),
               AppCard(
                 child: Text(
-                  'Kuota harian dan reset data menunggu integrasi Google '
-                  'Play Billing.',
+                  l10n.settingsBillingPending,
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -154,14 +201,19 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  String _roleLabel(String? key, String? custom) {
-    if (key == null) return '-';
+  String _roleLabel(String? key, String? custom, AppLocalizations l10n) {
+    if (key == null) return l10n.unknownValue;
     final role = UserRole.fromStorageKey(key);
     if (role == UserRole.lainnya) {
       final c = custom?.trim();
-      return (c == null || c.isEmpty) ? role.label : c;
+      return (c == null || c.isEmpty) ? l10n.roleOther : c;
     }
-    return role.label;
+    return switch (role) {
+      UserRole.mahasiswa => l10n.roleStudent,
+      UserRole.dosen => l10n.roleTeacher,
+      UserRole.profesional => l10n.roleProfessional,
+      UserRole.lainnya => l10n.roleOther,
+    };
   }
 }
 
@@ -217,13 +269,13 @@ class _NotificationCardState extends State<_NotificationCard> {
       if (!mounted) return;
       if (!opened) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               // Nama di sini HARUS sama persis dengan `android:label`.
               // Setelan sistem menampilkan nama aplikasi dari label itu,
               // jadi kalau keduanya berbeda user tidak akan menemukan
               // toggle-nya. Dikunci oleh `branding_identity_test.dart`.
-              'Buka setelan sistem > Notifikasi > DoMark untuk mengaktifkan.',
+              AppLocalizations.of(context).settingsNotificationHelp,
             ),
           ),
         );
@@ -246,18 +298,18 @@ class _NotificationCardState extends State<_NotificationCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Notifikasi konversi selesai',
-                  style: AppTypography.body.copyWith(
-                    color: colors.textPrimary,
-                  ),
+                  AppLocalizations.of(context).settingsNotificationTitle,
+                  style: AppTypography.body.copyWith(color: colors.textPrimary),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   _loading
-                      ? 'Memuat status...'
+                      ? AppLocalizations.of(context).settingsNotificationLoading
                       : (_granted
-                          ? 'Aktif. Kamu diberi tahu tiap dokumen selesai.'
-                          : 'Belum diizinkan. Tekan untuk mengaktifkan.'),
+                            ? AppLocalizations.of(context)
+                                  .settingsNotificationEnabled
+                            : AppLocalizations.of(context)
+                                  .settingsNotificationDisabled),
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -291,7 +343,9 @@ class _Row extends StatelessWidget {
             width: 130,
             child: Text(
               label,
-              style: AppTypography.caption.copyWith(color: colors.textSecondary),
+              style: AppTypography.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ),
           Expanded(

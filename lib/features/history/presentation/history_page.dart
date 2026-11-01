@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/navigation/app_routes.dart';
 import '../../../core/navigation/app_shell.dart';
@@ -55,12 +56,13 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final async = ref.watch(recentConversionsProvider);
     final filter = ref.watch(historyFilterProvider);
     final hasPremiumAccess = ref.watch(premiumAccessProvider);
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       key: widget.tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AppPageHeader(title: 'Riwayat', menuIcon: LucideIcons.history),
+        AppPageHeader(title: l10n.navHistory, menuIcon: LucideIcons.history),
         // Panel filter sengaja DI LUAR `Expanded`, jadi tetap terlihat
         // saat daftar kosong. Kalau ikut disembunyikan bersama
         // empty state, user yang sedang menyaring tidak punya cara
@@ -77,9 +79,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           child: switch (async) {
             // Loading: shimmer (DESIGN.md section 4.5).
             AsyncData(:final value) when value.isEmpty => AppEmptyState(
-              title: 'Belum ada riwayat konversi',
-              tip: 'Convert dokumenmu dan hemat token AI',
-              ctaLabel: 'Convert File Sekarang',
+              title: l10n.emptyHistoryTitle,
+              tip: l10n.emptyHistoryTip,
+              ctaLabel: l10n.actionConvertFileNow,
               onCtaPressed: () =>
                   AppShellState.goToTab(context, AppTab.convert),
             ),
@@ -182,8 +184,8 @@ class _GabungkanPremiumBar extends StatelessWidget {
                       Flexible(
                         child: Text(
                           selectionMode
-                              ? 'Pilih file untuk digabung'
-                              : 'Gabungkan file',
+                              ? AppLocalizations.of(context).historyMergeChoose
+                              : AppLocalizations.of(context).historyMergeTitle,
                           style: AppTypography.body.copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w600,
@@ -197,8 +199,9 @@ class _GabungkanPremiumBar extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     selectionMode
-                        ? '$selectedCount dipilih. Pilih minimal 2 hasil.'
-                        : 'Gabungkan beberapa hasil Markdown menjadi satu.',
+                        ? AppLocalizations.of(context)
+                              .historyMergeSelected(selectedCount)
+                        : AppLocalizations.of(context).historyMergeDescription,
                     style: AppTypography.caption.copyWith(
                       color: colors.textSecondary,
                     ),
@@ -209,18 +212,18 @@ class _GabungkanPremiumBar extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             if (selectionMode) ...[
               IconButton(
-                tooltip: 'Batal memilih',
+                tooltip: AppLocalizations.of(context).historyChooseCancel,
                 onPressed: onCancel,
                 icon: const Icon(Icons.close),
               ),
               IconButton(
-                tooltip: 'Lanjutkan',
+                tooltip: AppLocalizations.of(context).historyChooseContinue,
                 onPressed: onMerge,
                 icon: const Icon(Icons.arrow_forward),
               ),
             ] else
               IconButton(
-                tooltip: 'Pilih file',
+                tooltip: AppLocalizations.of(context).historyChooseFiles,
                 onPressed: onPressed,
                 icon: const Icon(Icons.library_add_check),
               ),
@@ -240,6 +243,7 @@ class _HistoryFilterPanel extends ConsumerWidget {
     final colors = context.colors;
     final filter = ref.watch(historyFilterProvider);
     final notifier = ref.read(historyFilterProvider.notifier);
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -264,7 +268,7 @@ class _HistoryFilterPanel extends ConsumerWidget {
             style: AppTypography.body.copyWith(color: colors.textPrimary),
             cursorColor: colors.primary,
             decoration: InputDecoration(
-              hintText: 'Cari nama file',
+              hintText: l10n.historySearchHint,
               hintStyle: AppTypography.body.copyWith(
                 color: colors.textSecondary,
               ),
@@ -281,7 +285,7 @@ class _HistoryFilterPanel extends ConsumerWidget {
                         size: 18,
                         color: colors.textSecondary,
                       ),
-                      tooltip: 'Bersihkan pencarian',
+                      tooltip: l10n.historyClearSearch,
                       onPressed: () => notifier.setQuery(''),
                     ),
               isDense: true,
@@ -315,7 +319,9 @@ class _HistoryFilterPanel extends ConsumerWidget {
               for (final f in HistoryFormat.values) ...[
                 _FilterChip(
                   key: ValueKey('chip-format-${f.storageValue}'),
-                  label: f.label,
+                  label: f == HistoryFormat.merge
+                      ? l10n.historyFormatCombined
+                      : f.label,
                   selected: filter.format == f,
                   onTap: () =>
                       notifier.setFormat(filter.format == f ? null : f),
@@ -325,7 +331,12 @@ class _HistoryFilterPanel extends ConsumerWidget {
               for (final p in HistoryPeriod.values) ...[
                 _FilterChip(
                   key: ValueKey('chip-period-${p.name}'),
-                  label: p.label,
+                  label: switch (p) {
+                    HistoryPeriod.all => l10n.historyPeriodAll,
+                    HistoryPeriod.today => l10n.historyPeriodToday,
+                    HistoryPeriod.week => l10n.historyPeriodWeek,
+                    HistoryPeriod.month => l10n.historyPeriodMonth,
+                  },
                   selected: filter.period == p,
                   onTap: () => notifier.setPeriod(p),
                 ),
@@ -457,6 +468,7 @@ class _NoFilterMatch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(historyFilterProvider.notifier);
 
     return Center(
@@ -468,22 +480,20 @@ class _NoFilterMatch extends ConsumerWidget {
             Icon(LucideIcons.searchX, size: 44, color: colors.textSecondary),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Tidak ada yang cocok',
+              l10n.historyNoFilterMatch,
               style: AppTypography.h2.copyWith(color: colors.textPrimary),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               filter.activeCount == 1
-                  ? 'Riwayatmu ada, tapi tidak ada entri yang cocok dengan '
-                        'filter ini.'
-                  : 'Riwayatmu ada, tapi tidak ada entri yang cocok dengan '
-                        'filter yang aktif.',
+                  ? l10n.historyNoFilterMatchSingular
+                  : l10n.historyNoFilterMatchPlural,
               textAlign: TextAlign.center,
               style: AppTypography.body.copyWith(color: colors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppButton(
-              label: 'Bersihkan filter',
+              label: l10n.historyClearFilter,
               icon: LucideIcons.filterX,
               variant: AppButtonVariant.secondary,
               expand: false,
@@ -595,22 +605,20 @@ class _HistoryRowState extends ConsumerState<_HistoryRow> {
   /// Konfirmasi dulu. Menghapus entry tidak bisa dibatalkan - file
   /// hasilnya ikut terhapus, dan tidak ada tempat memulihkannya.
   Future<bool> _confirm(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus dari riwayat?'),
-        content: Text(
-          'File hasil untuk "${widget.entry.sourceFileName}" juga akan '
-          'dihapus dari perangkat. Tindakan ini tidak bisa dibatalkan.',
-        ),
+        title: Text(l10n.historyDeleteTitle),
+        content: Text(l10n.historyDeleteMessage(widget.entry.sourceFileName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.actionCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Hapus'),
+            child: Text(l10n.actionDelete),
           ),
         ],
       ),

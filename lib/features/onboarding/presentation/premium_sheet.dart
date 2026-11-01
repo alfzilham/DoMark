@@ -12,6 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_line_art.dart';
 import '../../../shared/widgets/app_premium_badge.dart';
@@ -68,16 +69,16 @@ class PremiumSheet extends StatelessWidget {
 
   /// 4 bullet, sesuai "3-4 bullet fitur premium" (SPEC.md section 9).
   /// Isinya berasal dari tabel fitur di SPEC.md section 4.
-  static const List<(IconData, String)> _features = <(IconData, String)>[
-    (LucideIcons.infinity, 'Konversi unlimited, tanpa batas 2 file per hari'),
-    (LucideIcons.layers, 'File sampai 50 MB, multi-file sekaligus'),
-    (LucideIcons.eye, 'Preview hasil sebelum disimpan'),
-    (LucideIcons.merge, 'Gabung beberapa file jadi satu Markdown'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final features = <(IconData, String)>[
+      (LucideIcons.infinity, l10n.premiumFeatureUnlimited),
+      (LucideIcons.layers, l10n.premiumFeatureLargeFiles),
+      (LucideIcons.eye, l10n.premiumFeaturePreview),
+      (LucideIcons.merge, l10n.premiumFeatureMerge),
+    ];
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Container(
@@ -118,18 +119,18 @@ class PremiumSheet extends StatelessWidget {
               const Center(child: AppPremiumBadge()),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'DoMark Premium',
+                l10n.premiumTitle,
                 textAlign: TextAlign.center,
                 style: AppTypography.h2.copyWith(color: colors.textPrimary),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Hemat token AI kamu, konversi tanpa batas.',
+                l10n.premiumSummary,
                 textAlign: TextAlign.center,
                 style: AppTypography.body.copyWith(color: colors.textSecondary),
               ),
               const SizedBox(height: AppSpacing.lg),
-              for (final (icon, text) in _features)
+              for (final (icon, text) in features)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: Row(
@@ -166,7 +167,7 @@ class PremiumSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Text(
-                        '/bulan',
+                        l10n.perMonth,
                         style: AppTypography.caption.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -187,8 +188,10 @@ class PremiumSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Center(
                 child: Text(
-                  'Harga diskon ${plan.formattedDiscounted}/bulan dari '
-                  'harga normal ${plan.formattedOriginal}.',
+                  l10n.discountPriceNote(
+                    plan.formattedDiscounted,
+                    plan.formattedOriginal,
+                  ),
                   textAlign: TextAlign.center,
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
@@ -197,13 +200,13 @@ class PremiumSheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: 'Berlangganan',
+                label: l10n.premiumSubscribe,
                 variant: AppButtonVariant.premium,
                 onPressed: () => Navigator.of(context).pop(true),
               ),
               const SizedBox(height: AppSpacing.sm),
               AppButton(
-                label: 'Nanti saja',
+                label: l10n.premiumLater,
                 variant: AppButtonVariant.secondary,
                 onPressed: () => Navigator.of(context).pop(false),
               ),

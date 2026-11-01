@@ -10,8 +10,34 @@ import 'package:domark/core/providers.dart';
 import 'package:domark/core/theme/app_colors.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+
+/// MaterialApp untuk fixture widget yang membutuhkan string lokalisasi.
+class LocalizedTestApp extends StatelessWidget {
+  const LocalizedTestApp({super.key, this.home, this.theme, this.builder});
+
+  final Widget? home;
+  final ThemeData? theme;
+  final TransitionBuilder? builder;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    locale: const Locale('id'),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: home,
+    theme: theme,
+    builder: builder,
+  );
+}
 
 /// Ukuran layar logical yang dipakai test: 400x900, cukup tinggi supaya
 /// bottom sheet premium (tombol "Nanti saja" di paling bawah) tidak keluar
@@ -19,15 +45,20 @@ import 'package:flutter_test/flutter_test.dart';
 const Size kTestSurface = Size(400, 900);
 
 /// Bungkus [child] dengan MaterialApp + ProviderScope + database in-memory.
-Widget wrapTestApp(
-  Widget child, {
-  required AppDatabase db,
-  ThemeData? theme,
-}) {
+Widget wrapTestApp(Widget child, {required AppDatabase db, ThemeData? theme}) {
   return ProviderScope(
     overrides: [databaseProvider.overrideWith((ref) async => db)],
     child: MaterialApp(
-      theme: theme ??
+      locale: const Locale('id'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme:
+          theme ??
           ThemeData(
             extensions: const <ThemeExtension<dynamic>>[AppColors.light],
           ),
@@ -47,15 +78,17 @@ Widget wrapTestApp(
 /// Menambah lebar hanya untuk menguji "berapakah isi daftar ini" adalah
 /// cara yang jujur: yang diuji adalah isi daftar, bukan perilaku lazy-nya.
 void useTallTestSurface(WidgetTester tester, {double? width}) {
-  tester.view.physicalSize =
-      Size(width ?? kTestSurface.width, kTestSurface.height);
+  tester.view.physicalSize = Size(
+    width ?? kTestSurface.width,
+    kTestSurface.height,
+  );
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }
 
 /// Database in-memory untuk test.
-AppDatabase createTestDatabase() => AppDatabase.forTesting(NativeDatabase.memory());
-
+AppDatabase createTestDatabase() =>
+    AppDatabase.forTesting(NativeDatabase.memory());
 
 /// Pompa berulang sampai [finder] menemukan sesuatu.
 ///

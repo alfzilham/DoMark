@@ -44,23 +44,23 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(outputChannel, (call) async {
-      if (call.method == 'deleteIfExists') {
-        final p = (call.arguments as Map)['path'] as String?;
-        if (p != null) deletedFiles.add(p);
-        return true;
-      }
-      if (call.method == 'shareFile') return '';
-      return null;
-    });
+          if (call.method == 'deleteIfExists') {
+            final p = (call.arguments as Map)['path'] as String?;
+            if (p != null) deletedFiles.add(p);
+            return true;
+          }
+          if (call.method == 'shareFile') return '';
+          return null;
+        });
 
     // Halaman detail memanggil ini saat dibuka.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(converterChannel, (call) async {
-      if (call.method == 'readResultMarkdown') {
-        return '{"ok":true,"markdown":"# Judul\\n\\nIsi.","assets":[]}';
-      }
-      return null;
-    });
+          if (call.method == 'readResultMarkdown') {
+            return '{"ok":true,"markdown":"# Judul\\n\\nIsi.","assets":[]}';
+          }
+          return null;
+        });
   });
 
   tearDown(() async {
@@ -110,7 +110,7 @@ void main() {
           databaseProvider.overrideWith((ref) async => db),
           premiumAccessProvider.overrideWith((ref) => premium),
         ],
-        child: MaterialApp(
+        child: LocalizedTestApp(
           builder: (context, child) {
             final scaler = textScaler;
             if (scaler == null) return child!;
@@ -138,8 +138,7 @@ void main() {
   }
 
   group('Daftar Riwayat', () {
-    testWidgets('kosong -> empty state DESIGN.md section 6.1',
-        (tester) async {
+    testWidgets('kosong -> empty state DESIGN.md section 6.1', (tester) async {
       await pumpHistory(tester);
 
       expect(find.text('Belum ada riwayat konversi'), findsOneWidget);
@@ -148,8 +147,9 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('entry tampil dengan nama ASLI, format, dan tanggal',
-        (tester) async {
+    testWidgets('entry tampil dengan nama ASLI, format, dan tanggal', (
+      tester,
+    ) async {
       // Nama asli yang harus tampil, BUKAN `1790..._Laporan.pdf`
       // yang ada di disk.
       await seed('Laporan_Q1.pdf', format: 'pdf', chars: 43);
@@ -174,8 +174,7 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('daftar REAKTIF: entry baru langsung muncul',
-        (tester) async {
+    testWidgets('daftar REAKTIF: entry baru langsung muncul', (tester) async {
       // Ini yang paling mudah hilang. Dengan FutureProvider, daftar yang
       // sudah terbuka tidak akan pernah menampilkan konversi berikutnya
       // sampai app dibuka ulang.
@@ -183,7 +182,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWith((ref) async => db)],
-          child: const MaterialApp(home: Scaffold(body: HistoryPage())),
+          child: const LocalizedTestApp(home: Scaffold(body: HistoryPage())),
         ),
       );
       await pumpUntilFound(tester, find.byType(AppEmptyState));
@@ -200,8 +199,7 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('beberapa entry terurut terbaru lebih dulu',
-        (tester) async {
+    testWidgets('beberapa entry terurut terbaru lebih dulu', (tester) async {
       await seed('Lama.docx', at: DateTime(2026, 9, 1, 10));
       await seed('Baru.docx', at: DateTime(2026, 9, 29, 10));
       await pumpHistory(tester);
@@ -251,12 +249,14 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('minta konfirmasi, batal -> entry tetap ada',
-        (tester) async {
+    testWidgets('minta konfirmasi, batal -> entry tetap ada', (tester) async {
       await seed('Tidak_di_hapus.docx', output: '/data/a.md');
       await pumpHistory(tester);
 
-      await tester.drag(find.text('Tidak_di_hapus.docx'), const Offset(-500, 0));
+      await tester.drag(
+        find.text('Tidak_di_hapus.docx'),
+        const Offset(-500, 0),
+      );
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('Hapus dari riwayat?'), findsOneWidget);
@@ -274,8 +274,9 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('konfirmasi -> entry hilang DAN file ikut terhapus',
-        (tester) async {
+    testWidgets('konfirmasi -> entry hilang DAN file ikut terhapus', (
+      tester,
+    ) async {
       // Menghapus baris tanpa file hasilnya meninggalkan file yatim:
       // tidak terlihat, tidak bisa dibuka, hanya memakan storage.
       await seed('Dihapus.docx', output: '/data/keluaran.md');
@@ -296,8 +297,11 @@ void main() {
       );
 
       expect(find.text('Dihapus.docx'), findsNothing);
-      expect(deletedFiles, contains('/data/keluaran.md'),
-          reason: 'file hasil harus ikut terhapus, kalau tidak jadi yatim');
+      expect(
+        deletedFiles,
+        contains('/data/keluaran.md'),
+        reason: 'file hasil harus ikut terhapus, kalau tidak jadi yatim',
+      );
       expect(await db.recentConversions(), isEmpty);
 
       await unmountApp(tester);
@@ -305,8 +309,9 @@ void main() {
   });
 
   group('Halaman detail', () {
-    testWidgets('tap entry -> halaman detail terbuka dengan Copy + Share',
-        (tester) async {
+    testWidgets('tap entry -> halaman detail terbuka dengan Copy + Share', (
+      tester,
+    ) async {
       await seed('Detail.docx', output: '/data/detail.md', chars: 90);
       await pumpHistory(tester);
 
@@ -331,7 +336,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(HistoryDetailPage),
-          matching: find.text('Copy teks Markdown'),
+          matching: find.text('Salin teks Markdown'),
         ),
         findsOneWidget,
       );
@@ -346,8 +351,9 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('free tier: markdown TIDAK dirender, paywall ditampilkan',
-        (tester) async {
+    testWidgets('free tier: markdown TIDAK dirender, paywall ditampilkan', (
+      tester,
+    ) async {
       // Inti paywall: isi markdown tidak boleh bocor lewat jalur Riwayat.
       await seed('Rahasia.docx', output: '/data/rahasia.md');
       await pumpHistory(tester);
@@ -358,7 +364,7 @@ void main() {
       expect(find.textContaining('# Judul'), findsNothing);
       expect(find.textContaining('Isi.'), findsNothing);
       expect(
-        find.textContaining('Preview mode tersedia di paket premium'),
+        find.textContaining('Preview tersedia di paket Premium'),
         findsOneWidget,
       );
 
@@ -373,7 +379,7 @@ void main() {
       await pumpUntilFound(tester, find.byType(HistoryDetailPage));
 
       expect(
-        find.textContaining('Preview mode tersedia di paket premium'),
+        find.textContaining('Preview tersedia di paket Premium'),
         findsNothing,
       );
       expect(find.text('Buka Preview Premium'), findsOneWidget);

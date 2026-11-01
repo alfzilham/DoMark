@@ -39,9 +39,9 @@ void main() {
   // pada database terenkripsi.
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-    const MethodChannel('com.domark/converter'),
-    (call) async => '{}',
-  );
+        const MethodChannel('com.domark/converter'),
+        (call) async => '{}',
+      );
 
   setUp(() {
     db = createTestDatabase();
@@ -77,7 +77,7 @@ void main() {
           databaseProvider.overrideWith((ref) async => db),
           premiumAccessProvider.overrideWith((ref) => false),
         ],
-        child: const MaterialApp(home: Scaffold(body: ConvertPage())),
+        child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
       ),
     );
     // Berhenti saat bagian quick-access muncul ATAU saat jelas tidak ada.
@@ -85,14 +85,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
   }
 
-  testWidgets('riwayat kosong -> bagian quick-access TIDAK dirender',
-      (tester) async {
+  testWidgets('riwayat kosong -> bagian quick-access TIDAK dirender', (
+    tester,
+  ) async {
     await pumpHome(tester);
 
     expect(find.text('Terakhir dikonversi'), findsNothing);
     // Home tetap utuh: CTA dan penjelasan format masih ada.
     expect(find.text('Convert File'), findsOneWidget);
-    expect(find.text('Yang bisa dikonversi'), findsOneWidget);
+    expect(find.text('Format yang didukung'), findsOneWidget);
 
     await unmountApp(tester);
   });
@@ -119,8 +120,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('entry keempat yang baru muncul TANPA restart',
-      (tester) async {
+  testWidgets('entry keempat yang baru muncul TANPA restart', (tester) async {
     // Yang dikunci di sini: quick-access HARUS live-update.
     useTallTestSurface(tester);
     await tester.pumpWidget(
@@ -129,7 +129,7 @@ void main() {
           databaseProvider.overrideWith((ref) async => db),
           premiumAccessProvider.overrideWith((ref) => false),
         ],
-        child: const MaterialApp(home: Scaffold(body: ConvertPage())),
+        child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
       ),
     );
     await tester.pump(const Duration(milliseconds: 200));
@@ -179,7 +179,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('Preview mode tersedia di paket premium'),
+      find.textContaining('Preview tersedia di paket Premium'),
       findsOneWidget,
     );
 

@@ -43,30 +43,29 @@ ResumableJob _job({
   double workMs = 4000,
   int elementIndex = 40,
   int elementTotal = 100,
-}) =>
-    ResumableJob.fromJson(<String, dynamic>{
-      'id': id,
-      'format': format,
-      'source_path': '/internal/$id.pdf',
-      'source_name': '$id.pdf',
-      'element_index': elementIndex,
-      'element_total': elementTotal,
-      'permille': elementIndex * 1000 ~/ elementTotal,
-      'work_ms': workMs,
-    })!;
+}) => ResumableJob.fromJson(<String, dynamic>{
+  'id': id,
+  'format': format,
+  'source_path': '/internal/$id.pdf',
+  'source_name': '$id.pdf',
+  'element_index': elementIndex,
+  'element_total': elementTotal,
+  'permille': elementIndex * 1000 ~/ elementTotal,
+  'work_ms': workMs,
+})!;
 
 ResumePlan _plan(String id) => ResumePlan(
-      jobId: id,
-      sourceName: '$id.pdf',
-      format: 'pdf',
-      stage: 'parse',
-      permille: 400,
-      elementIndex: 40,
-      elementTotal: 100,
-      markdownSoFar: '',
-      assets: const <String>[],
-      updatedAt: DateTime(2026, 1, 1),
-    );
+  jobId: id,
+  sourceName: '$id.pdf',
+  format: 'pdf',
+  stage: 'parse',
+  permille: 400,
+  elementIndex: 40,
+  elementTotal: 100,
+  markdownSoFar: '',
+  assets: const <String>[],
+  updatedAt: DateTime(2026, 1, 1),
+);
 
 class _MemoryStore implements CheckpointStore {
   _MemoryStore(this.plans);
@@ -153,10 +152,9 @@ Future<ProviderContainer> _pump(
         checkpointListingProvider.overrideWith((ref) async => listing),
         if (onLaunch != null)
           resumeLauncherProvider.overrideWithValue(onLaunch),
-        if (onDrop != null)
-          checkpointDropProvider.overrideWithValue(onDrop),
+        if (onDrop != null) checkpointDropProvider.overrideWithValue(onDrop),
       ],
-      child: MaterialApp(
+      child: LocalizedTestApp(
         home: Scaffold(
           body: buildCard ? const ResumeSection() : const SizedBox.shrink(),
         ),
@@ -166,9 +164,8 @@ Future<ProviderContainer> _pump(
   return ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
 }
 
-ResumeListing _listing(List<ResumableJob> jobs) => jobs.isEmpty
-    ? const ResumeListingEmpty()
-    : ResumeListingItems(jobs);
+ResumeListing _listing(List<ResumableJob> jobs) =>
+    jobs.isEmpty ? const ResumeListingEmpty() : ResumeListingItems(jobs);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -185,7 +182,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
-          checkpointStoreProvider.overrideWith((ref) async => DriftCheckpointStore(db)),
+          checkpointStoreProvider.overrideWith(
+            (ref) async => DriftCheckpointStore(db),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -294,8 +293,9 @@ void main() {
       );
     });
 
-    testWidgets('ambang: kerja di bawah ambang -> tidak tampil',
-        (tester) async {
+    testWidgets('ambang: kerja di bawah ambang -> tidak tampil', (
+      tester,
+    ) async {
       // Sengaja test TERPISAH dari yang di atas, bukan satu test dengan
       // dua `_pump`. Alasannya teknis dan mudah terlewat: memompa
       // `ProviderScope` kedua dengan tipe yang sama ME-REUSE `State`-nya,
@@ -336,8 +336,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(ResumeSection), findsOneWidget,
-          reason: 'kartu harus benar-benar ada di pohon widget');
+      expect(
+        find.byType(ResumeSection),
+        findsOneWidget,
+        reason: 'kartu harus benar-benar ada di pohon widget',
+      );
       expect(find.text('Lanjutkan'), findsNothing);
       expect(find.text('Konversi belum selesai'), findsNothing);
     });
@@ -347,9 +350,9 @@ void main() {
       await _pump(
         tester,
         drift: <ResumePlan>[_plan('a')],
-        listing: _listing(
-          <ResumableJob>[_job(id: 'a', elementIndex: 40, elementTotal: 100)],
-        ),
+        listing: _listing(<ResumableJob>[
+          _job(id: 'a', elementIndex: 40, elementTotal: 100),
+        ]),
         buildCard: true,
         onLaunch: (job) async => launched.add(job.id),
       );
@@ -366,8 +369,9 @@ void main() {
       expect(launched, <String>['a']);
     });
 
-    testWidgets('Drift ada tapi Python hilang -> kartu TIDAK muncul',
-        (tester) async {
+    testWidgets('Drift ada tapi Python hilang -> kartu TIDAK muncul', (
+      tester,
+    ) async {
       // Kontrol negatif di level WIDGET, bukan cuma di level provider.
       //
       // Tes provider di atas sudah membuktikan daftar kosongnya benar.
@@ -395,8 +399,9 @@ void main() {
       expect(find.text('Konversi belum selesai'), findsNothing);
     });
 
-    testWidgets('Abaikan membuang kedua sisi, bukan hanya yang di Drift',
-        (tester) async {
+    testWidgets('Abaikan membuang kedua sisi, bukan hanya yang di Drift', (
+      tester,
+    ) async {
       // Kalau hanya baris SQLite yang dihapus, syarat pertama provider
       // tetap terpenuhi dan kartunya muncul lagi di build berikutnya -
       // padahal user sudah menekan "Abaikan". Bug yang hanya terlihat
@@ -414,8 +419,9 @@ void main() {
       await tester.tap(find.text('Abaikan'));
       await tester.pumpAndSettle();
 
-      expect(dropped, <String>['a'],
-          reason: 'folder checkpoint di Python juga harus dibuang');
+      expect(dropped, <String>[
+        'a',
+      ], reason: 'folder checkpoint di Python juga harus dibuang');
       // Syarat pertama ikut hilang karena store ikut diubah, jadi
       // kartu tidak muncul lagi setelah build ulang.
       expect(find.text('Lanjutkan'), findsNothing);
@@ -437,8 +443,7 @@ void main() {
       'resumeJob': 'Future<bool> resumeJob({',
     };
 
-    test('setiap jalur sukses membuang checkpoint sebelum menagih kuota',
-        () {
+    test('setiap jalur sukses membuang checkpoint sebelum menagih kuota', () {
       final src = File(
         'lib/features/convert/application/convert_flow_controller.dart',
       ).readAsStringSync();
@@ -450,12 +455,14 @@ void main() {
       // kodenya `Future<bool>`. Akibatnya blok "convert" menelan dua
       // jalur sekaligus dan urutannya terlihat terbalik.
       final mulai = <String, int>{
-        for (final e in targets.entries)
-          e.key: src.indexOf(e.value),
+        for (final e in targets.entries) e.key: src.indexOf(e.value),
       };
       for (final e in mulai.entries) {
-        expect(e.value, greaterThan(-1),
-            reason: '${e.key} tidak ada di berkas');
+        expect(
+          e.value,
+          greaterThan(-1),
+          reason: '${e.key} tidak ada di berkas',
+        );
       }
 
       var diperiksa = 0;
@@ -477,20 +484,30 @@ void main() {
 
         final buang = blok.indexOf('await _dropCheckpoint();');
         final tagih = blok.indexOf('recordSuccess()');
-        expect(buang, greaterThan(-1),
-            reason: '${entry.key} tidak membuang checkpoint');
-        expect(tagih, greaterThan(-1),
-            reason: '${entry.key} tidak menagih kuota');
+        expect(
+          buang,
+          greaterThan(-1),
+          reason: '${entry.key} tidak membuang checkpoint',
+        );
+        expect(
+          tagih,
+          greaterThan(-1),
+          reason: '${entry.key} tidak menagih kuota',
+        );
         expect(
           buang,
           lessThan(tagih),
-          reason: '${entry.key}: checkpoint harus dibuang sebelum kuota '
+          reason:
+              '${entry.key}: checkpoint harus dibuang sebelum kuota '
               'ditagih, kalau tidak ada jendela dobel-tagih',
         );
         diperiksa++;
       }
-      expect(diperiksa, targets.length,
-          reason: 'semua jalur sukses harus ikut diperiksa');
+      expect(
+        diperiksa,
+        targets.length,
+        reason: 'semua jalur sukses harus ikut diperiksa',
+      );
     });
 
     test('helper pembuangan tidak pernah melempar ke jalur sukses', () {
@@ -500,7 +517,9 @@ void main() {
       final src = File(
         'lib/features/convert/application/convert_flow_controller.dart',
       ).readAsStringSync();
-      final helper = src.substring(src.indexOf('Future<void> _dropCheckpoint()'));
+      final helper = src.substring(
+        src.indexOf('Future<void> _dropCheckpoint()'),
+      );
       expect(helper, contains('try {'));
       expect(helper, contains('catch'));
     });

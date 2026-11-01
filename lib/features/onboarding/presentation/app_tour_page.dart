@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import '../../../core/navigation/app_shell.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_line_art.dart';
 
@@ -44,22 +45,6 @@ class AppTourPage extends StatefulWidget {
 class _AppTourPageState extends State<AppTourPage> {
   int _index = 0;
 
-  static const List<String> _titles = <String>[
-    'Mulai dari tombol Convert',
-    'Hasilmu tersimpan di Riwayat',
-    'Buka Editor kapan saja',
-    'Atur semuanya di Settings',
-  ];
-
-  static const List<String> _bodies = <String>[
-    'Pilih file docx, pptx, xlsx, atau pdf. Semua diproses di HP kamu - '
-        'tanpa kirim ke server.',
-    'Setiap hasil konversi tersimpan di tab Riwayat, lengkap dengan file '
-        'gambarnya kalau ada.',
-    'Edit hasil Markdown di dalam app, lalu salin atau bagikan ke mana saja.',
-    'Ganti tema terang/gelap, cek kuota harian, dan atur langganan di sini.',
-  ];
-
   static const List<String?> _anchorKeys = <String?>[
     'convertCta',
     'tabHistory',
@@ -68,7 +53,7 @@ class _AppTourPageState extends State<AppTourPage> {
   ];
 
   void _next() {
-    if (_index == _titles.length - 1) {
+    if (_index == _anchorKeys.length - 1) {
       Navigator.of(context).pop(true);
       return;
     }
@@ -80,6 +65,7 @@ class _AppTourPageState extends State<AppTourPage> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final anchorKey = _anchorKeys[_index] == null
         ? null
         : widget.anchors[_anchorKeys[_index]!];
@@ -128,21 +114,31 @@ class _AppTourPageState extends State<AppTourPage> {
                           const AppLineArtPointer(size: 72),
                           const SizedBox(height: AppSpacing.md),
                           Text(
-                            'App Tour',
+                            l10n.tourTitle,
                             style: AppTypography.caption.copyWith(
                               color: colors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            _titles[_index],
+                            switch (_index) {
+                              0 => l10n.tourConvertTitle,
+                              1 => l10n.tourHistoryTitle,
+                              2 => l10n.tourEditorTitle,
+                              _ => l10n.tourSettingsTitle,
+                            },
                             style: AppTypography.h2.copyWith(
                               color: colors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           Text(
-                            _bodies[_index],
+                            switch (_index) {
+                              0 => l10n.tourConvertBody,
+                              1 => l10n.tourHistoryBody,
+                              2 => l10n.tourEditorBody,
+                              _ => l10n.tourSettingsBody,
+                            },
                             style: AppTypography.body.copyWith(
                               color: colors.textSecondary,
                             ),
@@ -159,7 +155,7 @@ class _AppTourPageState extends State<AppTourPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (var i = 0; i < _titles.length; i++)
+                        for (var i = 0; i < _anchorKeys.length; i++)
                           Container(
                             width: i == _index ? 20 : 8,
                             height: 8,
@@ -196,14 +192,14 @@ class _AppTourPageState extends State<AppTourPage> {
                               AppSpacing.minTapTarget,
                             ),
                           ),
-                          child: const Text('Lewati'),
+                          child: Text(l10n.tourSkip),
                         ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: AppButton(
-                            label: _index == _titles.length - 1
-                                ? 'Selesai'
-                                : 'Lanjut',
+                            label: _index == _anchorKeys.length - 1
+                                ? l10n.tourFinished
+                                : l10n.actionContinue,
                             onPressed: _next,
                           ),
                         ),
@@ -256,9 +252,12 @@ class _SpotlightOverlayState extends State<_SpotlightOverlay> {
   void _scheduleResolve() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final box = widget.anchorKey?.currentContext?.findRenderObject() as RenderBox?;
+      final box =
+          widget.anchorKey?.currentContext?.findRenderObject() as RenderBox?;
       setState(() {
-        _hole = box == null ? null : (box.localToGlobal(Offset.zero) & box.size);
+        _hole = box == null
+            ? null
+            : (box.localToGlobal(Offset.zero) & box.size);
       });
     });
   }
@@ -279,7 +278,11 @@ class _SpotlightOverlayState extends State<_SpotlightOverlay> {
 }
 
 class _SpotlightPainter extends CustomPainter {
-  _SpotlightPainter({required this.scrim, required this.stroke, required this.hole});
+  _SpotlightPainter({
+    required this.scrim,
+    required this.stroke,
+    required this.hole,
+  });
 
   final Color scrim;
   final Color stroke;
@@ -296,7 +299,10 @@ class _SpotlightPainter extends CustomPainter {
     }
 
     // Lubang sorotan: sisi luar (even-odd) supaya lubang tetap transparan.
-    final rrect = RRect.fromRectAndRadius(hole!.inflate(8), const Radius.circular(16));
+    final rrect = RRect.fromRectAndRadius(
+      hole!.inflate(8),
+      const Radius.circular(16),
+    );
     canvas.drawPath(
       Path.combine(
         PathOperation.difference,
@@ -317,5 +323,7 @@ class _SpotlightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SpotlightPainter oldDelegate) =>
-      oldDelegate.scrim != scrim || oldDelegate.stroke != stroke || oldDelegate.hole != hole;
+      oldDelegate.scrim != scrim ||
+      oldDelegate.stroke != stroke ||
+      oldDelegate.hole != hole;
 }

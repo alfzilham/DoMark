@@ -42,11 +42,7 @@ void main() {
     await db.close();
   });
 
-  Future<int> seed(
-    String name, {
-    String format = 'docx',
-    DateTime? at,
-  }) {
+  Future<int> seed(String name, {String format = 'docx', DateTime? at}) {
     return db.addConversion(
       sourceFileName: name,
       sourceFormat: format,
@@ -82,7 +78,7 @@ void main() {
           if (filter != null)
             historyFilterProvider.overrideWith(() => _FixedFilter(filter)),
         ],
-        child: const MaterialApp(home: Scaffold(body: HistoryPage())),
+        child: const LocalizedTestApp(home: Scaffold(body: HistoryPage())),
       ),
     );
     await pumpUntilFound(tester, find.text('Cari nama file'));
@@ -94,7 +90,9 @@ void main() {
   }
 
   group('Daftar kosong vs tidak ada yang cocok', () {
-    testWidgets('tanpa riwayat: empty state "Belum ada riwayat"', (tester) async {
+    testWidgets('tanpa riwayat: empty state "Belum ada riwayat"', (
+      tester,
+    ) async {
       await pumpHistory(tester);
 
       expect(find.text('Belum ada riwayat konversi'), findsOneWidget);
@@ -118,21 +116,21 @@ void main() {
       },
     );
 
-    testWidgets(
-      'pesan "tidak ada yang cocok" menyatakan riwayat itu ADA',
-      (tester) async {
-        await seed('Laporan_Q1.pdf', format: 'pdf');
-        await pumpHistory(tester, filter: const HistoryFilter(query: 'zzz'));
+    testWidgets('pesan "tidak ada yang cocok" menyatakan riwayat itu ADA', (
+      tester,
+    ) async {
+      await seed('Laporan_Q1.pdf', format: 'pdf');
+      await pumpHistory(tester, filter: const HistoryFilter(query: 'zzz'));
 
-        // Kalau kalimat ini hilang, user kembali bisa salahsimpulkan
-        // datanya hilang - persis risiko yang dicatat di Batch 4.
-        expect(find.textContaining('Riwayatmu ada'), findsOneWidget);
-        await unmountApp(tester);
-      },
-    );
+      // Kalau kalimat ini hilang, user kembali bisa salahsimpulkan
+      // datanya hilang - persis risiko yang dicatat di Batch 4.
+      expect(find.textContaining('Riwayat Anda ada'), findsOneWidget);
+      await unmountApp(tester);
+    });
 
-    testWidgets('tombol "Bersihkan filter" ada di kondisi tidak cocok',
-        (tester) async {
+    testWidgets('tombol "Bersihkan filter" ada di kondisi tidak cocok', (
+      tester,
+    ) async {
       await seed('Laporan_Q1.pdf', format: 'pdf');
       await pumpHistory(tester, filter: const HistoryFilter(query: 'zzz'));
 
@@ -140,8 +138,9 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('tombol "Bersihkan filter" mengembalikan daftar penuh',
-        (tester) async {
+    testWidgets('tombol "Bersihkan filter" mengembalikan daftar penuh', (
+      tester,
+    ) async {
       await seed('Laporan_Q1.pdf', format: 'pdf');
       await seed('Memo_Rapat.docx', format: 'docx');
       await pumpHistory(tester, filter: const HistoryFilter(query: 'zzz'));
@@ -206,8 +205,9 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('chip yang dipilih bisa diketuk dan mengubah filter',
-        (tester) async {
+    testWidgets('chip yang dipilih bisa diketuk dan mengubah filter', (
+      tester,
+    ) async {
       // Ini yang membuktikan chip-nya BERKERJA, bukan cuma ada. Mengetuk
       // chip DOCX harus menyaring daftar jadi hanya entri docx.
       await seed('Laporan_Q1.pdf', format: 'pdf');

@@ -24,6 +24,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../features/onboarding/presentation/premium_sheet.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -79,13 +80,13 @@ const List<FeatureRow> kFeatureComparison = <FeatureRow>[
     gratis: true,
     premium: true,
   ),
+  FeatureRow(label: 'Jumlah file per hari', gratis: false, premium: true),
+  FeatureRow(label: 'Ukuran maksimum file', gratis: false, premium: true),
   FeatureRow(
-    label: 'Jumlah file per hari',
+    label: 'Gabung beberapa file jadi satu',
     gratis: false,
     premium: true,
   ),
-  FeatureRow(label: 'Ukuran maksimum file', gratis: false, premium: true),
-  FeatureRow(label: 'Gabung beberapa file jadi satu', gratis: false, premium: true),
   FeatureRow(label: 'Preview sebelum disimpan', gratis: false, premium: true),
   FeatureRow(label: 'Editor hasil Markdown', gratis: false, premium: true),
   FeatureRow(
@@ -109,12 +110,6 @@ const String kFreeLimitNote =
     'Paket gratis: 2 file per hari, maksimal 10 MB per file, '
     '1 file per proses.';
 
-String _limitNoteFor(FeatureRow row) => switch (row.label) {
-      'Jumlah file per hari' => '2 file per hari',
-      'Ukuran maksimum file' => '10 MB per file',
-      _ => '',
-    };
-
 class SubscriptionPage extends StatelessWidget {
   const SubscriptionPage({super.key, this.plan = PricingPlan.current});
 
@@ -123,6 +118,7 @@ class SubscriptionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       body: Column(
@@ -133,7 +129,7 @@ class SubscriptionPage extends StatelessWidget {
           // `onBack` di sini, satu-satunya jalan keluar hanya back
           // sistem Android yang tidak terlihat di layar.
           AppPageHeader(
-            title: 'Premium',
+            title: l10n.subscriptionPremium,
             onBack: () => Navigator.of(context).maybePop(),
           ),
           Expanded(
@@ -151,7 +147,7 @@ class SubscriptionPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Konversi tanpa batas, gabung file, preview, dan editor.',
+                  l10n.premiumSummary,
                   textAlign: TextAlign.center,
                   style: AppTypography.body.copyWith(
                     color: colors.textSecondary,
@@ -159,16 +155,16 @@ class SubscriptionPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                const SectionHeader('Perbandingan fitur'),
+                SectionHeader(l10n.subscriptionComparison),
                 _ComparisonTable(plan: plan),
 
                 const SizedBox(height: AppSpacing.lg),
-                const SectionHeader('Harga'),
+                SectionHeader(l10n.subscriptionPrice),
                 _PriceCard(plan: plan),
 
                 const SizedBox(height: AppSpacing.lg),
                 AppButton(
-                  label: 'Subscribe',
+                  label: l10n.premiumSubscribe,
                   variant: AppButtonVariant.premium,
                   // Sengaja null: Billing belum ada (Fase 5). Lihat catatan
                   // di kepala berkas.
@@ -211,6 +207,7 @@ class _ComparisonTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
 
     return AppCard(
       child: Column(
@@ -220,7 +217,7 @@ class _ComparisonTable extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Fitur',
+                  l10n.subscriptionFeature,
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -230,13 +227,13 @@ class _ComparisonTable extends StatelessWidget {
               const SizedBox(width: _columnGap),
               _ColumnHead(
                 width: _gratisColumnWidth,
-                label: 'Gratis',
+                label: l10n.subscriptionFree,
                 color: colors.textSecondary,
               ),
               const SizedBox(width: _columnGap),
               _ColumnHead(
                 width: _premiumColumnWidth,
-                label: 'Premium',
+                label: l10n.subscriptionPremium,
                 color: colors.premium,
               ),
             ],
@@ -251,7 +248,7 @@ class _ComparisonTable extends StatelessWidget {
           Divider(height: 1, color: colors.border),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            kFreeLimitNote,
+            l10n.subscriptionFreeLimitNote,
             style: AppTypography.caption.copyWith(color: colors.textSecondary),
           ),
         ],
@@ -306,7 +303,24 @@ class _FeatureRowLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final limit = _limitNoteFor(row);
+    final l10n = AppLocalizations.of(context);
+    final localizedLabel = switch (row.label) {
+      'Konversi DOCX, PPTX, XLSX, dan PDF' =>
+        l10n.subscriptionFeatureConversion,
+      'Jumlah file per hari' => l10n.subscriptionFeatureDailyCount,
+      'Ukuran maksimum file' => l10n.subscriptionFeatureMaxSize,
+      'Gabung beberapa file jadi satu' => l10n.subscriptionFeatureMerge,
+      'Preview sebelum disimpan' => l10n.subscriptionFeaturePreview,
+      'Editor hasil Markdown' => l10n.subscriptionFeatureEditor,
+      'Notifikasi saat konversi selesai' =>
+        l10n.subscriptionFeatureNotifications,
+      _ => l10n.subscriptionFeatureResume,
+    };
+    final limit = switch (row.label) {
+      'Jumlah file per hari' => l10n.subscriptionDailyLimit,
+      'Ukuran maksimum file' => l10n.subscriptionFileLimit,
+      _ => '',
+    };
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +330,7 @@ class _FeatureRowLine extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                row.label,
+                localizedLabel,
                 style: AppTypography.body.copyWith(color: colors.textPrimary),
               ),
               // Batas gratis ditulis apa adanya, bukan disembunyikan di balik
@@ -368,11 +382,7 @@ class _Mark extends StatelessWidget {
         color: premium ? colors.premium : colors.primary,
       );
     }
-    return Icon(
-      LucideIcons.minus,
-      size: 18,
-      color: colors.textSecondary,
-    );
+    return Icon(LucideIcons.minus, size: 18, color: colors.textSecondary);
   }
 }
 
@@ -384,6 +394,7 @@ class _PriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       child: Row(
         children: [
@@ -411,7 +422,7 @@ class _PriceCard extends StatelessWidget {
                       style: AppTypography.h2.copyWith(color: colors.premium),
                     ),
                     Text(
-                      '/bulan',
+                      l10n.perMonth,
                       style: AppTypography.caption.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -428,8 +439,10 @@ class _PriceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Harga diskon ${plan.formattedDiscounted}/bulan dari '
-                  'harga normal ${plan.formattedOriginal}.',
+                  l10n.discountPriceNote(
+                    plan.formattedDiscounted,
+                    plan.formattedOriginal,
+                  ),
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -452,21 +465,19 @@ class _BillingNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            LucideIcons.info,
-            size: 18,
-            color: colors.textSecondary,
-          ),
+          Icon(LucideIcons.info, size: 18, color: colors.textSecondary),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Pembayaran lewat Google Play belum tersedia di versi ini. '
-              'Tombol Subscribe aktif setelah integrasi billing selesai.',
-              style: AppTypography.caption.copyWith(color: colors.textSecondary),
+              l10n.subscriptionBillingNotice,
+              style: AppTypography.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ),
         ],

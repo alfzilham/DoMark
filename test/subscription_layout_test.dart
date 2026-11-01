@@ -23,6 +23,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 /// Lebar layar yang diuji: 320 (ponsel kecil), 360 (umum), 384 (device
 /// saat verifikasi), 412 (ponsel besar).
 const List<double> kScreenWidths = <double>[320, 360, 384, 412];
@@ -72,15 +74,19 @@ List<String> midWordBreaks(String label, TextStyle style, double maxWidth) {
   final out = <String>[];
   for (var i = 1; i < boxes.length; i++) {
     final box = boxes[i];
-    final start = painter.getPositionForOffset(
-      Offset(box.left + 0.5, (box.top + box.bottom) / 2),
-    ).offset;
+    final start = painter
+        .getPositionForOffset(
+          Offset(box.left + 0.5, (box.top + box.bottom) / 2),
+        )
+        .offset;
     // Baris yang dimulai dengan spasi adalah patah yang sah.
     if (label[start] == ' ') continue;
     final word = painter.getWordBoundary(TextPosition(offset: start));
     if (start == word.start || start == word.end) continue;
-    out.add('${label.substring(word.start, start)}'
-        '|${label.substring(start, word.end)}');
+    out.add(
+      '${label.substring(word.start, start)}'
+      '|${label.substring(start, word.end)}',
+    );
   }
   return out;
 }
@@ -112,7 +118,7 @@ Future<void> pumpSubscription(
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-      child: const MaterialApp(home: SubscriptionPage()),
+      child: const LocalizedTestApp(home: SubscriptionPage()),
     ),
   );
   await tester.pumpAndSettle();
@@ -135,7 +141,8 @@ void main() {
       expect(
         broken,
         isEmpty,
-        reason: 'label patah di dalam kata pada lebar: $broken\n'
+        reason:
+            'label patah di dalam kata pada lebar: $broken\n'
             'Konsekuensinya lebar kolom tidak bisa dianggap perbaikannya. '
             'Lebar yang lebih besar hanya menukar lebar yang bermasalah.',
       );
@@ -148,15 +155,17 @@ void main() {
           expect(
             allMidWordBreaks(w, scale),
             isEmpty,
-            reason: 'patah di dalam kata pada lebar $w dp '
+            reason:
+                'patah di dalam kata pada lebar $w dp '
                 '(layar ${screen.toInt()}dp, skala font $scale)',
           );
         }
       }
     });
 
-    testWidgets('label yang dirender halaman nyata tidak pernah terpotong',
-        (tester) async {
+    testWidgets('label yang dirender halaman nyata tidak pernah terpotong', (
+      tester,
+    ) async {
       // Lebar diambil dari widget yang benar-benar dirender, bukan
       // dihitung ulang. Kalau lebar kolom diubah di kemudian hari, tes
       // ini ikut menangkapnya.
@@ -169,7 +178,8 @@ void main() {
             expect(
               finder,
               findsOneWidget,
-              reason: 'label "${row.label}" harus ada di layar '
+              reason:
+                  'label "${row.label}" harus ada di layar '
                   '${screen.toInt()}dp',
             );
             final width = tester.getSize(finder).width;
@@ -179,7 +189,8 @@ void main() {
             expect(
               midWordBreaks(row.label, style, width),
               isEmpty,
-              reason: '"${row.label}" patah di dalam kata pada lebar '
+              reason:
+                  '"${row.label}" patah di dalam kata pada lebar '
                   '${width.toStringAsFixed(1)}dp, layar '
                   '${screen.toInt()}dp, skala font $scale',
             );
@@ -197,13 +208,15 @@ void main() {
       expect(
         RegExp(r'\.[a-z]', caseSensitive: false).hasMatch(label),
         isFalse,
-        reason: 'label format tidak boleh memuat ".docx" dan sejenisnya, '
+        reason:
+            'label format tidak boleh memuat ".docx" dan sejenisnya, '
             'tapi mendapat "$label"',
       );
     });
 
-    testWidgets('judul kolom tanda tidak pernah jadi dua baris',
-        (tester) async {
+    testWidgets('judul kolom tanda tidak pernah jadi dua baris', (
+      tester,
+    ) async {
       // "Premium" pada skala font 1.5 tidak muat di lebar kolomnya.
       // Kalau `FittedBox` di `_ColumnHead` hilang, tabel jadi dua baris
       // judul - cacat baru yang muncul justru saat memperbaiki yang
@@ -233,24 +246,27 @@ void main() {
       );
     });
 
-    testWidgets('tidak ada widget yang meluber di layar sempit dan font besar',
-        (tester) async {
-      // Menangkap kelas cacat yang berbeda: label terpotong sudah di atas,
-      // tapi ada widget yang lebarnya lebih besar dari ruangnya sehingga
-      // sebagian isinya tidak terlihat sama sekali. Before fix, baris
-      // harga meluber 28px pada 320dp dengan font 1.5.
-      for (final scale in <double>[1.0, 1.3, 1.5]) {
-        for (final screen in kScreenWidths) {
-          await pumpSubscription(tester, screen, scale);
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: 'ada widget yang meluber pada layar '
-                '${screen.toInt()}dp, skala font $scale',
-          );
+    testWidgets(
+      'tidak ada widget yang meluber di layar sempit dan font besar',
+      (tester) async {
+        // Menangkap kelas cacat yang berbeda: label terpotong sudah di atas,
+        // tapi ada widget yang lebarnya lebih besar dari ruangnya sehingga
+        // sebagian isinya tidak terlihat sama sekali. Before fix, baris
+        // harga meluber 28px pada 320dp dengan font 1.5.
+        for (final scale in <double>[1.0, 1.3, 1.5]) {
+          for (final screen in kScreenWidths) {
+            await pumpSubscription(tester, screen, scale);
+            expect(
+              tester.takeException(),
+              isNull,
+              reason:
+                  'ada widget yang meluber pada layar '
+                  '${screen.toInt()}dp, skala font $scale',
+            );
+          }
         }
-      }
-    });
+      },
+    );
   });
 
   group('Bug 32: tombol kembali di halaman yang di-push', () {
@@ -260,7 +276,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -281,8 +297,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('tombol kembali terlihat dan tap target-nya legal',
-        (tester) async {
+    testWidgets('tombol kembali terlihat dan tap target-nya legal', (
+      tester,
+    ) async {
       await pushSubscription(tester);
       final back = find.byTooltip('Kembali');
       expect(back, findsOneWidget, reason: 'tombol kembali harus terlihat');
@@ -308,8 +325,9 @@ void main() {
       expect(find.text('buka premium'), findsOneWidget);
     });
 
-    testWidgets('halaman tanpa drawer tidak menampilkan tombol menu',
-        (tester) async {
+    testWidgets('halaman tanpa drawer tidak menampilkan tombol menu', (
+      tester,
+    ) async {
       // Crown lama di header diberi tooltip "Menu" dan memanggil
       // `Scaffold.openDrawer`. Halaman ini di-push dan tidak punya
       // drawer, jadi tombolnya kelihatan bisa ditekan lalu tidak terjadi
@@ -324,31 +342,34 @@ void main() {
   });
 
   group('AppPageHeader: satu komponen, dua bentuk halaman', () {
-    testWidgets('halaman tab menampilkan tombol menu dan tidak ada tombol back',
-        (tester) async {
-      tester.view.physicalSize = const Size(384, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+    testWidgets(
+      'halaman tab menampilkan tombol menu dan tidak ada tombol back',
+      (tester) async {
+        tester.view.physicalSize = const Size(384, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            drawer: const Drawer(),
-            body: const AppPageHeader(
-              title: 'Riwayat',
-              menuIcon: Icons.history,
+        await tester.pumpWidget(
+          LocalizedTestApp(
+            home: Scaffold(
+              drawer: const Drawer(),
+              body: const AppPageHeader(
+                title: 'Riwayat',
+                menuIcon: Icons.history,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Menu'), findsOneWidget);
-      expect(find.byTooltip('Kembali'), findsNothing);
-    });
+        expect(find.byTooltip('Menu'), findsOneWidget);
+        expect(find.byTooltip('Kembali'), findsNothing);
+      },
+    );
 
-    testWidgets('Scaffold tanpa drawer tidak menampilkan tombol menu',
-        (tester) async {
+    testWidgets('Scaffold tanpa drawer tidak menampilkan tombol menu', (
+      tester,
+    ) async {
       // Penjaga di dalam komponen, bukan disiplin pemanggil: halaman
       // pushed yang salah laluan `menuIcon` akan diam-diam kehilangan
       // tombolnya, bukan memunculkan tombol yang tidak berfungsi.
@@ -357,7 +378,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        const MaterialApp(
+        const LocalizedTestApp(
           home: Scaffold(
             body: AppPageHeader(title: 'Premium', menuIcon: Icons.star),
           ),
@@ -375,12 +396,9 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           home: Scaffold(
-            body: AppPageHeader(
-              title: 'Konfirmasi',
-              onBack: () => popped++,
-            ),
+            body: AppPageHeader(title: 'Konfirmasi', onBack: () => popped++),
           ),
         ),
       );

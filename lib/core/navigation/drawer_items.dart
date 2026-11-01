@@ -17,6 +17,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../../features/onboarding/domain/user_role.dart';
 import '../../shared/widgets/app_button.dart';
 
@@ -26,15 +27,20 @@ class AppDrawer extends StatelessWidget {
   final UserProfileEntry? profile;
   final VoidCallback? onProfileTap;
 
-  String get _roleLabel {
+  String _roleLabel(AppLocalizations l10n) {
     final p = profile;
-    if (p == null) return 'Belum diatur';
+    if (p == null) return l10n.drawerUnconfigured;
     final role = UserRole.fromStorageKey(p.role);
     if (role == UserRole.lainnya) {
       final custom = p.customRole?.trim();
-      return (custom == null || custom.isEmpty) ? role.label : custom;
+      return (custom == null || custom.isEmpty) ? l10n.roleOther : custom;
     }
-    return role.label;
+    return switch (role) {
+      UserRole.mahasiswa => l10n.roleStudent,
+      UserRole.dosen => l10n.roleTeacher,
+      UserRole.profesional => l10n.roleProfessional,
+      UserRole.lainnya => l10n.roleOther,
+    };
   }
 
   String get _majorLabel {
@@ -45,6 +51,7 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final p = profile;
 
     return Drawer(
@@ -78,7 +85,10 @@ class AppDrawer extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: colors.border),
                         ),
-                        child: Icon(LucideIcons.user, color: colors.textSecondary),
+                        child: Icon(
+                          LucideIcons.user,
+                          color: colors.textSecondary,
+                        ),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
@@ -86,7 +96,7 @@ class AppDrawer extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              p?.displayName ?? 'Pengguna',
+                              p?.displayName ?? l10n.drawerUser,
                               style: AppTypography.body.copyWith(
                                 color: colors.textPrimary,
                                 fontWeight: FontWeight.w600,
@@ -95,7 +105,9 @@ class AppDrawer extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              _majorLabel.isEmpty ? _roleLabel : _roleLabel,
+                              _majorLabel.isEmpty
+                                  ? _roleLabel(l10n)
+                                  : _majorLabel,
                               style: AppTypography.caption.copyWith(
                                 color: colors.textSecondary,
                               ),
@@ -115,40 +127,41 @@ class AppDrawer extends StatelessWidget {
 
             _DrawerItem(
               icon: LucideIcons.crown,
-              label: 'Subscription Detail',
+              label: l10n.drawerSubscriptionDetail,
               subtitle: p == null
-                  ? 'Belum berlangganan'
-                  : 'Cek paket & status langganan',
+                  ? l10n.drawerNotSubscribed
+                  : l10n.drawerCheckSubscription,
               onTap: () => _showSubscription(context),
             ),
             Divider(color: colors.border, height: 1),
             const SizedBox(height: AppSpacing.sm),
 
-            const _DrawerItem(
+            _DrawerItem(
               icon: LucideIcons.info,
-              label: 'Tentang Aplikasi',
-              subtitle: 'Segera hadir',
+              label: l10n.drawerAbout,
+              subtitle: l10n.drawerComingSoon,
               enabled: false,
             ),
-            const _DrawerItem(
+            _DrawerItem(
               icon: LucideIcons.helpCircle,
-              label: 'Bantuan / FAQ',
-              subtitle: 'Segera hadir',
+              label: l10n.drawerHelp,
+              subtitle: l10n.drawerComingSoon,
               enabled: false,
             ),
-            const _DrawerItem(
+            _DrawerItem(
               icon: LucideIcons.shield,
-              label: 'Kebijakan Privasi',
-              subtitle: 'Segera hadir',
+              label: l10n.drawerPrivacy,
+              subtitle: l10n.drawerComingSoon,
               enabled: false,
             ),
             const SizedBox(height: AppSpacing.lg),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Text(
-                'Semua konversi berjalan di perangkat ini. '
-                'Dokumen kamu tidak pernah diunggah ke server.',
-                style: AppTypography.caption.copyWith(color: colors.textSecondary),
+                l10n.drawerOfflineNote,
+                style: AppTypography.caption.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -163,6 +176,7 @@ class AppDrawer extends StatelessWidget {
   /// halaman yang belum ada.
   void _showSubscription(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -183,24 +197,24 @@ class AppDrawer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Subscription Detail',
+                  l10n.drawerSubscriptionDetail,
                   style: AppTypography.h2.copyWith(color: colors.textPrimary),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Paket gratis: 2 file per hari, maksimal 10 MB per file.',
+                  l10n.drawerFreePlan,
                   style: AppTypography.body.copyWith(color: colors.textPrimary),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Pembayaran lewat Google Play Billing akan aktif di Fase 5.',
+                  l10n.drawerBillingPending,
                   style: AppTypography.body.copyWith(
                     color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppButton(
-                  label: 'Tutup',
+                  label: l10n.close,
                   variant: AppButtonVariant.secondary,
                   onPressed: () => Navigator.of(sheetContext).pop(),
                 ),
@@ -239,15 +253,14 @@ class _DrawerItem extends StatelessWidget {
       // DESIGN.md section 7: ListTile harus >= 48dp.
       minVerticalPadding: 12,
       leading: Icon(icon, color: color),
-      title: Text(
-        label,
-        style: AppTypography.body.copyWith(color: color),
-      ),
+      title: Text(label, style: AppTypography.body.copyWith(color: color)),
       subtitle: subtitle == null
           ? null
           : Text(
               subtitle!,
-              style: AppTypography.caption.copyWith(color: colors.textSecondary),
+              style: AppTypography.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
     );
   }

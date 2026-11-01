@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 void main() {
   testWidgets(
     'drag-reorder, judul custom, dan daftar isi diteruskan saat merge',
@@ -26,7 +28,7 @@ void main() {
           overrides: [
             historyMergeControllerProvider.overrideWith((ref) => controller),
           ],
-          child: MaterialApp(
+          child: LocalizedTestApp(
             theme: AppTheme.dark(),
             home: HistoryMergePage(entries: entries),
           ),
@@ -66,7 +68,7 @@ void main() {
         overrides: [
           historyMergeControllerProvider.overrideWith((ref) => controller),
         ],
-        child: MaterialApp(
+        child: LocalizedTestApp(
           theme: AppTheme.dark(),
           home: HistoryMergePage(
             entries: [_entry(1, 'Materi A.docx'), _entry(2, 'Materi B.docx')],

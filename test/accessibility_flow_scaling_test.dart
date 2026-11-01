@@ -87,7 +87,7 @@ Widget _scaledApp(
       databaseProvider.overrideWith((ref) async => database),
     ...overrides,
   ],
-  child: MaterialApp(
+  child: LocalizedTestApp(
     theme: AppTheme.dark(),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context)
@@ -218,9 +218,7 @@ void main() {
     }
   });
 
-  testWidgets('Preview dan Editor tetap terakses', (
-    tester,
-  ) async {
+  testWidgets('Preview dan Editor tetap terakses', (tester) async {
     final db = createTestDatabase();
     addTearDown(db.close);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -272,7 +270,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
-      for (final label in ['Bold', 'Italic', 'Heading', 'Tabel', 'Tautan']) {
+      for (final label in ['Tebal', 'Miring', 'Heading', 'Tabel', 'Tautan']) {
         final action = find.byTooltip(label);
         expect(action, findsOneWidget, reason: label);
         _expectOnScreen(tester, action, surface.size);

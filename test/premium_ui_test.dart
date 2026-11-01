@@ -34,7 +34,7 @@ void main() {
       tester.view.physicalSize = const Size(420, 2600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const MaterialApp(home: SubscriptionPage()));
+      await tester.pumpWidget(const LocalizedTestApp(home: SubscriptionPage()));
       await tester.pumpAndSettle();
     }
 
@@ -59,13 +59,17 @@ void main() {
       // Tabel adalah data, bukan teks yang ditulis per-widget. Kalau ada
       // baris yang hilang dari widget, daftar ini tidak akan cocok.
       for (final row in kFeatureComparison) {
-        expect(find.text(row.label), findsOneWidget,
-            reason: 'baris "${row.label}" harus tampil');
+        expect(
+          find.text(row.label),
+          findsOneWidget,
+          reason: 'baris "${row.label}" harus tampil',
+        );
       }
     });
 
-    testWidgets('batas paket gratis ditulis terbuka, bukan disembunyikan',
-        (tester) async {
+    testWidgets('batas paket gratis ditulis terbuka, bukan disembunyikan', (
+      tester,
+    ) async {
       // Batas dan "tidak tersedia" itu dua hal berbeda bagi user. Tabel yang
       // hanya menaruh tanda silang tanpa batasnya berbohong.
       await pumpSubscription(tester);
@@ -73,11 +77,12 @@ void main() {
       expect(find.text('10 MB per file'), findsOneWidget);
     });
 
-    testWidgets('tombol Subscribe NONAKTIF karena Billing belum ada',
-        (tester) async {
+    testWidgets('tombol Subscribe NONAKTIF karena Billing belum ada', (
+      tester,
+    ) async {
       await pumpSubscription(tester);
       final btn = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Subscribe'),
+        find.widgetWithText(AppButton, 'Berlangganan'),
       );
       // null, bukan closure kosong. Closure kosong akan jadi tombol yang
       // bisa ditekan lalu tidak terjadi apa-apa - persis pola yang
@@ -90,8 +95,9 @@ void main() {
       expect(find.textContaining('belum tersedia'), findsOneWidget);
     });
 
-    testWidgets('fitur Premium utama dari SPEC section 4 ikut tampil',
-        (tester) async {
+    testWidgets('fitur Premium utama dari SPEC section 4 ikut tampil', (
+      tester,
+    ) async {
       await pumpSubscription(tester);
       expect(find.text('Gabung beberapa file jadi satu'), findsOneWidget);
       expect(find.text('Preview sebelum disimpan'), findsOneWidget);
@@ -130,7 +136,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWith((ref) async => db)],
-          child: const MaterialApp(home: Scaffold(body: HistoryPage())),
+          child: const LocalizedTestApp(home: Scaffold(body: HistoryPage())),
         ),
       );
       // `pumpAndSettle` tidak bisa dipakai: skeleton shimmer memakai

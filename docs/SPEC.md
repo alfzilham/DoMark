@@ -1,4 +1,4 @@
-# SPEC.md — DoMark Mobile
+# SPEC.md - DoMark Mobile
 
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
@@ -17,12 +17,12 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - **Sekunder:** Developer/knowledge worker umum
 
 ### 1.2 Use Case Utama
-1. Konversi cepat sekali pakai — sebelum paste ke AI, hemat token
-2. Kumpulan knowledge base Markdown — dipakai berulang (misal semua materi 1 semester)
+1. Konversi cepat sekali pakai - sebelum paste ke AI, hemat token
+2. Kumpulan knowledge base Markdown - dipakai berulang (misal semua materi 1 semester)
 
 ### 1.3 Prinsip Arsitektur Inti
 - **0 AI**: konversi murni berbasis library parsing per format, tanpa model AI/ML
-- **0 Server**: seluruh proses konversi berjalan on-device (Python dibundel ke APK via Chaquopy/Python-for-Android/BeeWare — bukan didownload saat runtime, sehingga sesuai kebijakan Google Play soal dynamic code loading)
+- **0 Server**: seluruh proses konversi berjalan on-device (Python dibundel ke APK via Chaquopy/Python-for-Android/BeeWare - bukan didownload saat runtime, sehingga sesuai kebijakan Google Play soal dynamic code loading)
 - **Privasi**: dokumen user tidak pernah meninggalkan device untuk proses konversi
 
 ---
@@ -41,7 +41,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - **.docx** → `python-docx`
 - **.pptx** → `python-pptx`
 - **.xlsx/.xls** → `openpyxl`
-- **.pdf** → `pypdf` (tervalidasi Fase 0: bekerja di 3 ABI, memenuhi kedua jalur mapping — baca outline/bookmark dan ekstraksi teks untuk fallback heuristik font-size)
+- **.pdf** → `pypdf` (tervalidasi Fase 0: bekerja di 3 ABI, memenuhi kedua jalur mapping - baca outline/bookmark dan ekstraksi teks untuk fallback heuristik font-size)
 
 ---
 
@@ -61,8 +61,8 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - `## <Nama Sheet>` sebagai heading pemisah antar sheet
 
 ### 3.4 PDF
-- Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia — banyak PDF hasil export Word/Docs/LaTeX punya ini
-- Fallback ke heuristik font-size relatif jika outline kosong (misal PDF hasil scan) — font size per span diambil lewat `reader.pages[i].extract_text(visitor_text=...)` yang melaporkan ukuran font tiap potongan teks, lalu dibandingkan secara relatif terhadap ukuran font badan teks
+- Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya ini
+- Fallback ke heuristik font-size relatif jika outline kosong (misal PDF hasil scan) - font size per span diambil lewat `reader.pages[i].extract_text(visitor_text=...)` yang melaporkan ukuran font tiap potongan teks, lalu dibandingkan secara relatif terhadap ukuran font badan teks
 
 ### 3.5 Gambar → Assets → Wikilink
 - Semua gambar dalam dokumen diekstrak ke folder `assets/`
@@ -142,9 +142,9 @@ disetujui user dan ditulis di Fase 4, item 4.
   - Reset berbasis **UTC 00:00**, bukan local time device
   - Timestamp `last_reset_at` & `usage_count` tersimpan di DB terenkripsi, tidak bisa diedit manual dari luar app
   - Deteksi anomali: jika device time mundur drastis dibanding `last_reset_at` tersimpan, kuota TIDAK direset (anggap indikasi kecurangan)
-  - Perbandingan rollback memakai kolom `date` yang tersimpan, bukan jam device. Kalau memakai jam device, jam yang dimundurkan justru akan mencari baris kosong — dan cheat-nya berhasil justru karena mekanisme anti-cheat.
+  - Perbandingan rollback memakai kolom `date` yang tersimpan, bukan jam device. Kalau memakai jam device, jam yang dimundurkan justru akan mencari baris kosong - dan cheat-nya berhasil justru karena mekanisme anti-cheat.
   - Toleransi 5 menit untuk selisih milidetik dari sinkronisasi NTP sistem, supaya penyimpangan normal tidak salah terbaca sebagai cheat
-  - **Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan): DITUNDA ke v2 / roadmap — tidak untuk MVP.** Alasannya: kuota gratis (2 file/hari) tidak sepadan dengan kompleksitas dan risiko tambahan (dependency eksternal, pemilihan endpoint, perilaku saat offline/gagal). MVP memakai deteksi rollback berbasis device-clock (antarmuka `TrustedClock`, sudah divalidasi di Fase 4 Batch 2) sebagai mitigasi yang cukup untuk skala kuota gratis. Proteksi ini berguna untuk **mencegah cheat kasual**, bukan keamanan kritis seperti payment. NTP dipertimbangkan kembali jika data pasca-rilis menunjukkan eksploitasi signifikan.
+  - **Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan): DITUNDA ke v2 / roadmap - tidak untuk MVP.** Alasannya: kuota gratis (2 file/hari) tidak sepadan dengan kompleksitas dan risiko tambahan (dependency eksternal, pemilihan endpoint, perilaku saat offline/gagal). MVP memakai deteksi rollback berbasis device-clock (antarmuka `TrustedClock`, sudah divalidasi di Fase 4 Batch 2) sebagai mitigasi yang cukup untuk skala kuota gratis. Proteksi ini berguna untuk **mencegah cheat kasual**, bukan keamanan kritis seperti payment. NTP dipertimbangkan kembali jika data pasca-rilis menunjukkan eksploitasi signifikan.
 
 ---
 
@@ -152,7 +152,7 @@ disetujui user dan ditulis di Fase 4, item 4.
 
 | Skenario | Penanganan |
 |---|---|
-| File corrupt/tidak bisa dibuka | Pesan jelas: "File tidak dapat dibaca — mungkin rusak atau bukan format yang valid", tidak crash |
+| File corrupt/tidak bisa dibuka | Pesan jelas: "File tidak dapat dibaca - mungkin rusak atau bukan format yang valid", tidak crash |
 | File password-protected | Deteksi sebelum proses, minta input password (jika library support) atau pesan "File terkunci password" |
 | Format tidak didukung | Validasi ekstensi sebelum convert, tolak di awal + list format didukung |
 | Melebihi limit ukuran file | Pesan limit + ukuran dokumen vs batas + tawaran upgrade premium |
@@ -230,11 +230,14 @@ tabrakan nama, dan determinisme urutan.
 
 ## 8. Struktur Navigasi
 
-**Bottom Navigation (4 tab):**
+**Bottom Navigation (4 tab dan 1 aksi utama):**
 1. Home/Convert
 2. Riwayat
 3. Editor
 4. Settings
+
+FAB di tengah navigasi bawah memulai alur Convert File yang sama dengan CTA
+di Home, termasuk izin notifikasi, pemilih berkas, dan konfirmasi.
 
 **Sidebar/Drawer (item sekunder):** profil/akun, subscription detail, tentang aplikasi, bantuan/FAQ, kebijakan privasi
 
@@ -242,19 +245,19 @@ tabrakan nama, dan determinisme urutan.
 
 ## 9. Alur Onboarding (First Launch)
 
-1. **Input nama** — untuk personalisasi
+1. **Input nama** - untuk personalisasi
 2. **Pilih role** (dropdown: Mahasiswa, Dosen/Pengajar, Profesional/Pekerja, Lainnya)
    - Jika bukan "Lainnya" → field tambahan bidang/jurusan (opsional) muncul, tombol Submit aktif begitu Role dipilih
    - Jika "Lainnya" → 2 field: Role (diketik manual) + bidang/jurusan (opsional), tombol Submit aktif begitu Role (teks) terisi
-3. **App Tour** — interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
-4. **Modal bottom-sheet penawaran premium** — judul + 3-4 bullet fitur premium + harga diskon Rp13.999/bulan dengan harga normal Rp34.999 dicoret + tombol "Berlangganan" / "Nanti saja"
+3. **App Tour** - interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
+4. **Modal bottom-sheet penawaran premium** - judul + 3-4 bullet fitur premium + harga diskon Rp13.999/bulan dengan harga normal Rp34.999 dicoret + tombol "Berlangganan" / "Nanti saja"
 
 ---
 
 ## 10. Spesifikasi Halaman
 
 ### 10.1 Home/Convert
-1. Tombol besar "Convert File" → langsung membuka picker sistem (SAF — Storage Access Framework) yang menampilkan Files serta Google Drive/OneDrive secara otomatis jika terpasang di device. Action sheet terpisah tidak diperlukan karena picker SAF sudah mencakup semua sumber file yang relevan (docx/pptx/xlsx/pdf) — Camera dan Photos tidak relevan karena aplikasi ini menerima dokumen terstruktur, bukan gambar (divalidasi Fase 4 Batch 3b).
+1. Tombol besar "Convert File" → langsung membuka picker sistem (SAF - Storage Access Framework) yang menampilkan Files serta Google Drive/OneDrive secara otomatis jika terpasang di device. Action sheet terpisah tidak diperlukan karena picker SAF sudah mencakup semua sumber file yang relevan (docx/pptx/xlsx/pdf) - Camera dan Photos tidak relevan karena aplikasi ini menerima dokumen terstruktur, bukan gambar (divalidasi Fase 4 Batch 3b).
 2. Pilih file → **halaman konfirmasi**:
    - Validasi otomatis: ukuran file, format didukung, sisa kuota harian (tombol "Convert" disabled + pesan error jika gagal validasi)
    - Preview singkat (thumbnail halaman/slide pertama)
@@ -324,7 +327,7 @@ berikutnya - padahal user sudah menekan "Abaikan".
 
 ### 10.4 Gabung File (Premium)
 1. Pilih beberapa riwayat via checkbox → tap "Gabungkan"
-2. Halaman preview urutan — drag-reorder file
+2. Halaman preview urutan - drag-reorder file
 3. Opsi: judul custom untuk file gabungan, toggle Table of Contents otomatis
 4. Dipisah `---` antar file asal
 5. Tap "Gabungkan" final → hasil masuk sebagai entry baru di Riwayat
@@ -338,7 +341,8 @@ berikutnya - padahal user sudah menekan "Abaikan".
 - Toggle format wikilink gambar (default: Markdown standar)
 - Status subscription + tombol upgrade/manage
 - Tentang aplikasi (versi, link GitHub DoMark), kebijakan privasi
-- Tema (Light/Dark/System), bahasa aplikasi (ID/EN)
+- Tema (Light/Dark/System), bahasa aplikasi (System/ID/EN). Pilihan awal
+  mengikuti bahasa perangkat dan pilihan eksplisit disimpan secara lokal.
 - Hapus semua riwayat (clear data)
 - Statistik penggunaan (total file dikonversi, kuota terpakai bulan ini)
 - User Profile (Account): nama, role/bidang (dari onboarding, bisa diedit)
@@ -351,23 +355,23 @@ berikutnya - padahal user sudah menekan "Abaikan".
 
 ## 11. Autentikasi
 
-- **Tanpa login/sign up** — subscription divalidasi langsung via Google Play Billing (terikat ke Google Play Account user)
+- **Tanpa login/sign up** - subscription divalidasi langsung via Google Play Billing (terikat ke Google Play Account user)
 - Tidak ada sinkronisasi data lintas device di MVP (konsisten dengan platform Android-only)
 
 ---
 
 ## 12. Kebijakan Platform (Validated)
 
-Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat build (bukan didownload dinamis setelah install). Ini sesuai dengan kebijakan update Google Play soal larangan memodifikasi diri sendiri di luar mekanisme update resmi dan larangan download kode executable dari luar Google Play — pengecualian berlaku untuk kode yang berjalan di virtual machine/interpreter yang dibundel bersama app.
+Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat build (bukan didownload dinamis setelah install). Ini sesuai dengan kebijakan update Google Play soal larangan memodifikasi diri sendiri di luar mekanisme update resmi dan larangan download kode executable dari luar Google Play - pengecualian berlaku untuk kode yang berjalan di virtual machine/interpreter yang dibundel bersama app.
 
-**Batasan ke depan:** Tidak boleh menambahkan fitur "download plugin/library tambahan setelah install" — ini akan melanggar kebijakan di atas.
+**Batasan ke depan:** Tidak boleh menambahkan fitur "download plugin/library tambahan setelah install" - ini akan melanggar kebijakan di atas.
 
 ---
 
 ## 13. Roadmap Masa Depan (Out of Scope MVP)
 
 - Graph view ala Obsidian
-- Versi iOS (perlu riset ulang pendekatan teknis — Chaquopy tidak tersedia untuk iOS)
+- Versi iOS (perlu riset ulang pendekatan teknis - Chaquopy tidak tersedia untuk iOS)
 - Versi Desktop
 - Sinkronisasi akun/lintas device
 
@@ -376,6 +380,6 @@ Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat bu
 ## 14. Celah Terbuka untuk Implementation Plan
 
 Hal-hal berikut disepakati secara prinsip namun detail teknisnya perlu divalidasi/diputuskan saat penyusunan implementation plan:
-- ~~Validasi final kelayakan library Python (python-docx, python-pptx, openpyxl, pypdf) berjalan stabil di Chaquopy/Python-for-Android dari sisi ukuran APK dan performa di device low-end~~ — **SELESAI (Fase 0)**. Terverifikasi di Galaxy A07 (Android 16, 3 ABI): `python-docx`, `python-pptx`, `openpyxl`, `pypdf` berjalan stabil di `armeabi-v7a`/`arm64-v8a`/`x86_64`. `PyMuPDF` dan `pdfplumber` tidak dapat dipakai — tidak ada wheel Android untuk `PyMuPDF`, dan `pypdfium2` (dependency `pdfplumber`) tidak punya wheel `x86_64`. Dokumen 50 MB text-heavy: ~71 detik, peak RSS 700 MB, tanpa OOM. Detail di `IMPLEMENTATION_PLAN.md` Fase 0.
+- ~~Validasi final kelayakan library Python (python-docx, python-pptx, openpyxl, pypdf) berjalan stabil di Chaquopy/Python-for-Android dari sisi ukuran APK dan performa di device low-end~~ - **SELESAI (Fase 0)**. Terverifikasi di Galaxy A07 (Android 16, 3 ABI): `python-docx`, `python-pptx`, `openpyxl`, `pypdf` berjalan stabil di `armeabi-v7a`/`arm64-v8a`/`x86_64`. `PyMuPDF` dan `pdfplumber` tidak dapat dipakai - tidak ada wheel Android untuk `PyMuPDF`, dan `pypdfium2` (dependency `pdfplumber`) tidak punya wheel `x86_64`. Dokumen 50 MB text-heavy: ~71 detik, peak RSS 700 MB, tanpa OOM. Detail di `IMPLEMENTATION_PLAN.md` Fase 0.
 - Endpoint/mekanisme time-server untuk sinkronisasi anti-cheat kuota
 - Skema detail resume proses gagal (checkpoint granularity)

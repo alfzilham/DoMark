@@ -114,6 +114,18 @@ class UserProfile extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
+/// Preferensi aplikasi yang tidak berhubungan dengan data konversi.
+/// Disimpan di database terenkripsi yang sama agar tetap lokal dan mengikuti
+/// lifecycle penyimpanan DoMark.
+@DataClassName('AppPreferenceEntry')
+class AppPreferences extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// Status satu pekerjaan konversi yang sedang berjalan atau yang sudah
 /// berhenti di tengah jalan.
 ///
@@ -142,9 +154,9 @@ enum CheckpointState {
   final String stored;
 
   static CheckpointState fromStored(String value) => values.firstWhere(
-        (s) => s.stored == value,
-        orElse: () => CheckpointState.failed,
-      );
+    (s) => s.stored == value,
+    orElse: () => CheckpointState.failed,
+  );
 }
 
 /// Checkpoint resume proses konversi (Fase 4 Batch 2).
@@ -209,8 +221,7 @@ class ConversionCheckpoints extends Table {
 
   /// Berapa elemen besar total yang harus diproses, kalau diketahui.
   /// 0 berarti belum diketahui (beberapa format memberi tahu belakangan).
-  IntColumn get elementTotal =>
-      integer().withDefault(const Constant(0))();
+  IntColumn get elementTotal => integer().withDefault(const Constant(0))();
 
   /// Tahap terakhir yang dilaporkan: buka / parse / gambar / rakit /
   /// tulis / selesai. Persis sama dengan `ProgressReporter.STAGE_WEIGHTS`
@@ -239,8 +250,7 @@ class ConversionCheckpoints extends Table {
   TextColumn get markdownSoFar => text().withDefault(const Constant(''))();
 
   /// Salah satu nilai [CheckpointState.stored].
-  TextColumn get state =>
-      text().withDefault(const Constant('running'))();
+  TextColumn get state => text().withDefault(const Constant('running'))();
 
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -251,6 +261,7 @@ class ConversionCheckpoints extends Table {
     ConversionHistory,
     DailyUsage,
     UserProfile,
+    AppPreferences,
     ConversionCheckpoints,
   ],
 )
@@ -261,7 +272,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -285,8 +296,13 @@ class AppDatabase extends _$AppDatabase {
         // berubah tiap impor.
         //
         // Kolom BARU dengan default 0, jadi baris lama tetap terbaca.
-        await m.addColumn(conversionCheckpoints,
-            conversionCheckpoints.sourceSize);
+        await m.addColumn(
+          conversionCheckpoints,
+          conversionCheckpoints.sourceSize,
+        );
+      }
+      if (from < 5) {
+        await m.createTable(appPreferences);
       }
     },
     beforeOpen: (details) async {
@@ -295,6 +311,23 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('SELECT count(*) FROM sqlite_master;');
     },
   );
+
+  Future<String?> readPreference(String key) async {
+    final row = await (select(
+      appPreferences,
+    )..where((t) => t.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writePreference(String key, String value) async {
+    await into(appPreferences).insertOnConflictUpdate(
+      AppPreferencesCompanion.insert(key: key, value: value),
+    );
+  }
+
+  Future<void> deletePreference(String key) async {
+    await (delete(appPreferences)..where((t) => t.key.equals(key))).go();
+  }
 
   // ------------------------------------------------------- checkpoint queries
 
@@ -324,16 +357,15 @@ class AppDatabase extends _$AppDatabase {
         await into(conversionCheckpoints).insert(entry);
         return;
       }
-      await (update(conversionCheckpoints)
-            ..where((t) => t.jobId.equals(jobId)))
+      await (update(conversionCheckpoints)..where((t) => t.jobId.equals(jobId)))
           .write(entry.copyWith(createdAt: Value(existing.createdAt)));
     });
   }
 
   Future<ConversionCheckpointEntry?> checkpointFor(String jobId) {
-    return (select(conversionCheckpoints)
-          ..where((t) => t.jobId.equals(jobId)))
-        .getSingleOrNull();
+    return (select(
+      conversionCheckpoints,
+    )..where((t) => t.jobId.equals(jobId))).getSingleOrNull();
   }
 
   /// Checkpoint yang masih layak dilanjutkan: masih `running` atau
@@ -344,9 +376,12 @@ class AppDatabase extends _$AppDatabase {
   /// paling butuh resume.
   Future<List<ConversionCheckpointEntry>> resumableCheckpoints() {
     return (select(conversionCheckpoints)
-          ..where((t) =>
-              t.state.isIn([CheckpointState.running.stored,
-                CheckpointState.failed.stored]))
+          ..where(
+            (t) => t.state.isIn([
+              CheckpointState.running.stored,
+              CheckpointState.failed.stored,
+            ]),
+          )
           ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
         .get();
   }
@@ -362,31 +397,36 @@ class AppDatabase extends _$AppDatabase {
     // `Value.absent()` untuk kolom yang tidak diubah. Bentuk `if (x != null)
     // kolom: Value(x)` TIDAK bisa dipakai di daftar named argument Dart,
     // jadi kondisinya ditulis eksplisit di dalam setiap `Value`.
-    return (update(conversionCheckpoints)..where((t) => t.jobId.equals(jobId)))
-        .write(ConversionCheckpointsCompanion(
-      state: Value(state.stored),
-      updatedAt: Value(now),
-      stage: stage == null ? const Value.absent() : Value(stage),
-      permille: permille == null ? const Value.absent() : Value(permille),
-      elementIndex:
-          elementIndex == null ? const Value.absent() : Value(elementIndex),
-    ));
+    return (update(
+      conversionCheckpoints,
+    )..where((t) => t.jobId.equals(jobId))).write(
+      ConversionCheckpointsCompanion(
+        state: Value(state.stored),
+        updatedAt: Value(now),
+        stage: stage == null ? const Value.absent() : Value(stage),
+        permille: permille == null ? const Value.absent() : Value(permille),
+        elementIndex: elementIndex == null
+            ? const Value.absent()
+            : Value(elementIndex),
+      ),
+    );
   }
 
   /// Buang checkpoint. Dipanggil setelah hasil masuk Riwayat, supaya
   /// tabel ini tidak menumpuk baris yang tidak akan pernah dipakai lagi.
   Future<void> deleteCheckpoint(String jobId) {
-    return (delete(conversionCheckpoints)
-          ..where((t) => t.jobId.equals(jobId)))
-        .go();
+    return (delete(
+      conversionCheckpoints,
+    )..where((t) => t.jobId.equals(jobId))).go();
   }
 
   Future<int> countCheckpoints() async {
     // Tabel ini tidak punya kolom `id` - primary key-nya `jobId`. Jadi
     // yang dihitung adalah jumlah nilai jobId yang tidak NULL.
     final count = conversionCheckpoints.jobId.count();
-    final row = await (selectOnly(conversionCheckpoints)..addColumns([count]))
-        .getSingle();
+    final row = await (selectOnly(
+      conversionCheckpoints,
+    )..addColumns([count])).getSingle();
     return row.read(count) ?? 0;
   }
 
@@ -394,15 +434,16 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// Dipanggil saat app dibuka supaya app yang sering dipakai tidak
   /// menyimpan history checkpoint selamanya.
-  Future<int> pruneCheckpoints({
-    Duration maxAge = const Duration(days: 7),
-  }) {
+  Future<int> pruneCheckpoints({Duration maxAge = const Duration(days: 7)}) {
     final cutoff = DateTime.now().subtract(maxAge);
-    return (delete(conversionCheckpoints)
-          ..where((t) =>
-              t.state.isIn([CheckpointState.done.stored,
-                CheckpointState.cancelled.stored]) &
-              t.updatedAt.isSmallerThanValue(cutoff)))
+    return (delete(conversionCheckpoints)..where(
+          (t) =>
+              t.state.isIn([
+                CheckpointState.done.stored,
+                CheckpointState.cancelled.stored,
+              ]) &
+              t.updatedAt.isSmallerThanValue(cutoff),
+        ))
         .go();
   }
 
@@ -437,25 +478,33 @@ class AppDatabase extends _$AppDatabase {
     // akan membersihkannya begitu payload-nya hilang. Asimetri ini tidak bisa
     // dibantah.
     final unknown = all.where((r) => r.sourceSize <= 0).toList();
-    final unknownSize =
-        unknown.map((r) => '${r.sourceName}' '\u0000' '${r.sourceSize}')
-            .toSet();
+    final unknownSize = unknown
+        .map(
+          (r) =>
+              '${r.sourceName}'
+              '\u0000'
+              '${r.sourceSize}',
+        )
+        .toSet();
 
     final newest = <String, ConversionCheckpointEntry>{};
     for (final row in all) {
       final key = '${row.sourceName}\u0000${row.sourceSize}';
       final current = newest[key];
-      if (current == null ||
-          row.updatedAt.isAfter(current.updatedAt)) {
+      if (current == null || row.updatedAt.isAfter(current.updatedAt)) {
         newest[key] = row;
       }
     }
     final drop = all
-        .where((row) => !unknownSize
-            .contains('${row.sourceName}\u0000${row.sourceSize}'))
-        .where((row) => newest['${row.sourceName}\u0000${row.sourceSize}']
-                ?.jobId !=
-            row.jobId)
+        .where(
+          (row) =>
+              !unknownSize.contains('${row.sourceName}\u0000${row.sourceSize}'),
+        )
+        .where(
+          (row) =>
+              newest['${row.sourceName}\u0000${row.sourceSize}']?.jobId !=
+              row.jobId,
+        )
         .map((row) => row.jobId)
         .toList();
     if (unknown.isNotEmpty) {
@@ -467,8 +516,9 @@ class AppDatabase extends _$AppDatabase {
       );
     }
     if (drop.isEmpty) return 0;
-    return (delete(conversionCheckpoints)..where((t) => t.jobId.isIn(drop)))
-        .go();
+    return (delete(
+      conversionCheckpoints,
+    )..where((t) => t.jobId.isIn(drop))).go();
   }
 
   /// Buang baris checkpoint yang TIDAK punya payload Python lagi.
@@ -515,17 +565,17 @@ class AppDatabase extends _$AppDatabase {
     DateTime? createdAt,
   }) {
     return into(conversionHistory).insert(
-          ConversionHistoryCompanion(
-            sourceFileName: Value(sourceFileName),
-            sourceFormat: Value(sourceFormat),
-            outputPath: Value(outputPath ?? ''),
-            outputType: Value(outputType),
-            characterCount: Value(characterCount),
-            assetCount: Value(assetCount),
-            sourceSizeBytes: Value(sourceSizeBytes),
-            createdAt: Value(createdAt ?? DateTime.now()),
-          ),
-        );
+      ConversionHistoryCompanion(
+        sourceFileName: Value(sourceFileName),
+        sourceFormat: Value(sourceFormat),
+        outputPath: Value(outputPath ?? ''),
+        outputType: Value(outputType),
+        characterCount: Value(characterCount),
+        assetCount: Value(assetCount),
+        sourceSizeBytes: Value(sourceSizeBytes),
+        createdAt: Value(createdAt ?? DateTime.now()),
+      ),
+    );
   }
 
   /// Riwayat terbaru lebih dulu (SPEC.md section 10.3).
@@ -555,8 +605,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<ConversionHistoryEntry?> findById(int id) {
-    return (select(conversionHistory)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    return (select(
+      conversionHistory,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   /// Sinkronkan jumlah karakter riwayat setelah Markdown diedit user.
@@ -577,8 +628,9 @@ class AppDatabase extends _$AppDatabase {
   /// Ambil (atau buat) baris kuota untuk tanggal UTC tertentu.
   Future<DailyUsageEntry> usageForUtcDate(DateTime utcNow) async {
     final key = utcDateKey(utcNow);
-    final existing = await (select(dailyUsage)..where((t) => t.date.equals(key)))
-        .getSingleOrNull();
+    final existing = await (select(
+      dailyUsage,
+    )..where((t) => t.date.equals(key))).getSingleOrNull();
     if (existing != null) return existing;
 
     final fresh = DailyUsageEntry(
@@ -621,21 +673,23 @@ class AppDatabase extends _$AppDatabase {
   /// anomali terdeteksi. Fungsi ini hanya menyimpan apa yang diminta.
   Future<void> setLastResetAt(String date, DateTime utcNow) {
     return (update(dailyUsage)..where((t) => t.date.equals(date))).write(
-          DailyUsageCompanion(lastResetAt: Value(utcNow)),
-        );
+      DailyUsageCompanion(lastResetAt: Value(utcNow)),
+    );
   }
 
   Future<int> totalConvertedFiles() async {
     final count = conversionHistory.id.count();
-    final row = await (selectOnly(conversionHistory)..addColumns([count]))
-        .getSingle();
+    final row = await (selectOnly(
+      conversionHistory,
+    )..addColumns([count])).getSingle();
     return row.read(count) ?? 0;
   }
 
   Future<int> totalCharactersConverted() async {
     final sum = conversionHistory.characterCount.sum();
-    final row = await (selectOnly(conversionHistory)..addColumns([sum]))
-        .getSingle();
+    final row = await (selectOnly(
+      conversionHistory,
+    )..addColumns([sum])).getSingle();
     return row.read(sum) ?? 0;
   }
 
@@ -745,7 +799,9 @@ Future<AppDatabase> openEncryptedDatabase() async {
   try {
     // Drift membuka koneksi secara lazy. Query ini memastikan kunci benar dan
     // skema SQLite dapat dibaca sebelum kunci plaintext lama dihapus.
-    await database.customSelect('SELECT count(*) FROM sqlite_master').getSingle();
+    await database
+        .customSelect('SELECT count(*) FROM sqlite_master')
+        .getSingle();
     await confirmEncryptionKeyMigration();
     return database;
   } catch (_) {

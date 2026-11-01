@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -36,6 +37,7 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     if (!ref.watch(premiumAccessProvider)) {
       return const SubscriptionPage();
     }
@@ -43,7 +45,7 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        title: const Text('Gabung file'),
+        title: Text(l10n.mergePageTitle),
         backgroundColor: colors.background,
       ),
       body: SafeArea(
@@ -53,10 +55,10 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  Text('Urutan dokumen', style: AppTypography.h2),
+                  Text(l10n.mergeOrderTitle, style: AppTypography.h2),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Tekan dan tahan ikon untuk mengubah urutan.',
+                    l10n.mergeReorderHint,
                     style: AppTypography.caption.copyWith(
                       color: colors.textSecondary,
                     ),
@@ -104,22 +106,22 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
                     },
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Judul hasil', style: AppTypography.h2),
+                  Text(l10n.mergeOutputTitle, style: AppTypography.h2),
                   const SizedBox(height: AppSpacing.xs),
                   TextField(
                     controller: _titleController,
                     enabled: !_saving,
                     maxLength: 120,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      hintText: 'Contoh: Catatan kuliah',
+                    decoration: InputDecoration(
+                      hintText: l10n.mergeTitleHint,
                       border: OutlineInputBorder(),
                     ),
                   ),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Sertakan daftar isi otomatis'),
-                    subtitle: const Text('Daftar isi ditambahkan di awal.'),
+                    title: Text(l10n.mergeIncludeToc),
+                    subtitle: Text(l10n.mergeTocDescription),
                     value: _includeToc,
                     onChanged: _saving
                         ? null
@@ -134,7 +136,7 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
                   ],
                   const SizedBox(height: AppSpacing.md),
                   AppButton(
-                    label: 'Gabungkan',
+                    label: l10n.mergeAction,
                     icon: LucideIcons.merge,
                     variant: AppButtonVariant.premium,
                     isLoading: _saving,

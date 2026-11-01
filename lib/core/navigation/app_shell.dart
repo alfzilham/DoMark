@@ -17,8 +17,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../providers.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../../features/convert/presentation/convert_page.dart';
@@ -75,6 +77,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
+  final _convertPageKey = GlobalKey<ConvertPageState>();
 
   /// Dipanggil dari dalam tab (misal tombol CTA empty state Riwayat) untuk
   /// pindah tab tanpa memunculkan navigator baru.
@@ -96,7 +99,7 @@ class AppShellState extends ConsumerState<AppShell> {
     // DESIGN.md section 4.4: transisi navigasi lain di luar liquid fill
     // TIDAK dikustomisasi, jadi pakai fade bawaan IndexedStack.
     final pages = <Widget>[
-      ConvertPage(tourAnchorKey: anchors?.convertCta),
+      ConvertPage(key: _convertPageKey, tourAnchorKey: anchors?.convertCta),
       HistoryPage(tourAnchorKey: anchors?.tabHistory),
       EditorPage(tourAnchorKey: anchors?.tabEditor),
       SettingsPage(tourAnchorKey: anchors?.tabSettings),
@@ -113,6 +116,9 @@ class AppShellState extends ConsumerState<AppShell> {
       bottomNavigationBar: _BottomNav(
         current: AppTab.values[_index],
         onSelect: (t) => select(t),
+        onConvert: () async {
+          await _convertPageKey.currentState?.startFromBottomBar();
+        },
         anchors: anchors,
       ),
     );
@@ -123,16 +129,19 @@ class _BottomNav extends StatelessWidget {
   const _BottomNav({
     required this.current,
     required this.onSelect,
+    required this.onConvert,
     required this.anchors,
   });
 
   final AppTab current;
   final ValueChanged<AppTab> onSelect;
+  final Future<void> Function() onConvert;
   final TourAnchors? anchors;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -156,6 +165,19 @@ class _BottomNav extends StatelessWidget {
                 isActive: current == AppTab.history,
                 onTap: onSelect,
                 anchorKey: anchors?.tabHistory,
+              ),
+              Expanded(
+                child: Center(
+                  child: Transform.translate(
+                    offset: const Offset(0, -8),
+                    child: FloatingActionButton(
+                      heroTag: 'bottom-nav-convert',
+                      tooltip: l10n.actionStartConversion,
+                      onPressed: onConvert,
+                      child: const Icon(LucideIcons.fileText),
+                    ),
+                  ),
+                ),
               ),
               _NavItem(
                 tab: AppTab.editor,
@@ -193,13 +215,14 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final color = isActive ? colors.primary : colors.textSecondary;
 
     return Expanded(
       child: Semantics(
         selected: isActive,
         button: true,
-        label: tab.label,
+        label: tab.labelFor(l10n),
         excludeSemantics: true,
         onTap: () => onTap(tab),
         child: InkWell(
@@ -210,11 +233,14 @@ class _NavItem extends StatelessWidget {
             height: AppSpacing.minTapTarget,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(tab.iconFor(isActive: isActive), size: 24, color: color),
-                const SizedBox(height: 2),
+                Icon(tab.iconFor(isActive: isActive), size: 20, color: color),
+                const SizedBox(height: 1),
                 Text(
-                  tab.label,
+                  tab.labelFor(l10n),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.caption.copyWith(
                     color: color,
                     fontSize: 11,

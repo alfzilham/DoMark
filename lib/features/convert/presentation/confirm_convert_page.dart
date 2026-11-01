@@ -20,6 +20,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/platform_channel/document_importer_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_liquid_fill_progress.dart';
@@ -36,6 +37,7 @@ class ConfirmConvertPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     _listenForResult(context, ref);
+    final l10n = AppLocalizations.of(context);
 
     final flow = ref.watch(convertFlowProvider);
     final doc = flow.document;
@@ -43,9 +45,7 @@ class ConfirmConvertPage extends ConsumerWidget {
     if (doc == null) {
       // Alur kembali ke idle (misal setelah `reset`). Tampilkan
       // fallback yang jujur, bukan layar kosong.
-      return const Scaffold(
-        body: Center(child: Text('Tidak ada file yang dipilih.')),
-      );
+      return Scaffold(body: Center(child: Text(l10n.confirmNoFile)));
     }
 
     return Scaffold(
@@ -58,7 +58,7 @@ class ConfirmConvertPage extends ConsumerWidget {
             // tiap file. Aksi kembalinya tetap lokal: halaman ini me-reset
             // alur sebelum pop, supaya tidak ada state setengah jadi.
             AppPageHeader(
-              title: 'Konfirmasi',
+              title: l10n.confirmTitle,
               onBack: () {
                 ref.read(convertFlowProvider.notifier).reset();
                 Navigator.of(context).maybePop();
@@ -234,7 +234,9 @@ class _BatchCheckCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ready = flow.batchResults.where((item) => item.message == null).length;
+    final ready = flow.batchResults
+        .where((item) => item.message == null)
+        .length;
     return AppCard(
       child: Text(
         '$ready dari ${flow.documents.length} file siap diproses. '
@@ -291,10 +293,8 @@ class _PdfThumbnail extends ConsumerWidget {
               ),
             ),
           ),
-          data: (t) => Image.memory(
-            Uint8List.fromList(t.bytes),
-            fit: BoxFit.contain,
-          ),
+          data: (t) =>
+              Image.memory(Uint8List.fromList(t.bytes), fit: BoxFit.contain),
         ),
       ),
     );
@@ -309,8 +309,9 @@ class _QuotaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     if (quota == null) {
-      return const AppCard(
+      return AppCard(
         child: Row(
           children: [
             SizedBox(
@@ -319,7 +320,7 @@ class _QuotaCard extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(width: AppSpacing.sm),
-            Text('Memeriksa kuota...'),
+            Text(l10n.quotaChecking),
           ],
         ),
       );
@@ -344,9 +345,9 @@ class _QuotaCard extends StatelessWidget {
                 Text(
                   ok
                       ? q.premium
-                          ? 'Kuota harian tidak dibatasi untuk Premium'
-                          : '${q.remaining} dari ${q.dailyLimit} kuota tersisa'
-                      : 'Tidak bisa dikonversi',
+                            ? l10n.quotaPremiumUnlimited
+                            : l10n.quotaRemaining(q.remaining, q.dailyLimit)
+                      : l10n.quotaUnavailable,
                   style: AppTypography.body.copyWith(
                     color: ok ? colors.textPrimary : colors.error,
                     fontWeight: FontWeight.w600,
@@ -373,7 +374,7 @@ class _QuotaCard extends StatelessWidget {
                 if (!ok) ...[
                   const SizedBox(height: AppSpacing.sm),
                   AppButton(
-                    label: 'Lihat paket Premium',
+                    label: l10n.quotaViewPremium,
                     variant: AppButtonVariant.premium,
                     icon: LucideIcons.crown,
                     onPressed: () => Navigator.of(context).push(
@@ -446,31 +447,30 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
+/// Navigasi ke halaman hasil begitu alur selesai.
+///
+/// Dipakai `ref.listen` di dalam `build`, bukan `initState`: `initState`
+/// tidak punya akses ke `ref`, dan `didChangeDependencies` berjalan lagi
+/// setiap dependensi berubah sehingga bisa mem-push berulang. Riverpod
+/// menjamin `ref.listen` di `build` hanya dipanggil saat nilai benar-benar
+/// berubah - itulah yang mencegah halaman hasil ter-push dua kali.
+void _listenForResult(BuildContext context, WidgetRef ref) {
+  ref.listen<ConvertFlowState>(convertFlowProvider, (prev, next) {
+    if (prev?.stage == next.stage) return;
+    // Gagal tetap dipush ke halaman hasil: user menekan "Convert",
+    // menunggu, lalu berhak tahu apa yang terjadi.
+    if (next.stage != FlowStage.done && next.stage != FlowStage.failed) {
+      return;
+    }
 
-  /// Navigasi ke halaman hasil begitu alur selesai.
-  ///
-  /// Dipakai `ref.listen` di dalam `build`, bukan `initState`: `initState`
-  /// tidak punya akses ke `ref`, dan `didChangeDependencies` berjalan lagi
-  /// setiap dependensi berubah sehingga bisa mem-push berulang. Riverpod
-  /// menjamin `ref.listen` di `build` hanya dipanggil saat nilai benar-benar
-  /// berubah - itulah yang mencegah halaman hasil ter-push dua kali.
-  void _listenForResult(BuildContext context, WidgetRef ref) {
-    ref.listen<ConvertFlowState>(convertFlowProvider, (prev, next) {
-      if (prev?.stage == next.stage) return;
-      // Gagal tetap dipush ke halaman hasil: user menekan "Convert",
-      // menunggu, lalu berhak tahu apa yang terjadi.
-      if (next.stage != FlowStage.done && next.stage != FlowStage.failed) {
-        return;
-      }
-
-      // Kegagalan tidak diblokir. Kalau konversi gagal, user tetap perlu
-      // melihat halaman hasil supaya bisa baca alasannya dan mencoba lagi.
-      // Halaman hasil menandainya sendiri dari `ConversionState`.
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()),
-      );
-    });
-  }
+    // Kegagalan tidak diblokir. Kalau konversi gagal, user tetap perlu
+    // melihat halaman hasil supaya bisa baca alasannya dan mencoba lagi.
+    // Halaman hasil menandainya sendiri dari `ConversionState`.
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()),
+    );
+  });
+}
 
 class _ActionBar extends ConsumerWidget {
   const _ActionBar({required this.flow});
@@ -494,11 +494,11 @@ class _ActionBar extends ConsumerWidget {
       child: AppButton(
         label: flow.isBusy
             ? (flow.isBatch
-                ? 'Memproses ${((flow.batchIndex ?? 0) + 1)} dari ${flow.documents.length}...'
-                : 'Mengonversi...')
+                  ? 'Memproses ${((flow.batchIndex ?? 0) + 1)} dari ${flow.documents.length}...'
+                  : 'Mengonversi...')
             : (flow.isBatch
-                ? 'Konversi ${flow.documents.length} file'
-                : 'Convert'),
+                  ? 'Konversi ${flow.documents.length} file'
+                  : 'Convert'),
         icon: LucideIcons.wand,
         size: AppButtonSize.large,
         expand: true,
