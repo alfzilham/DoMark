@@ -21,7 +21,7 @@ KEY_FILES = {
     ".domark_db_key_v1.json.tmp",
 }
 RUNTIME_DIRECTORIES = {
-    ("root", "app_flutter"),
+    ("root", "app_flutter/flutter_assets"),
     ("file", "chaquopy"),
 }
 EXPECTED_EXCLUSIONS = {
