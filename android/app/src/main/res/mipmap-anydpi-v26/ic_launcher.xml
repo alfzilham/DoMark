@@ -6,10 +6,11 @@
      squircle, atau persegi membulat - sehingga isi harus muat di 72dp
      itu, bukan mengisi kanvas penuh.
 
-     Foreground berwarna dibuat dari aset flat DoMark. Bounding box alpha
-     terlihat dipusatkan dan diskalakan agar sisi terpanjang memenuhi
-     72dp dari kanvas 108dp (66,7 persen), sesuai safe zone adaptive icon.
-     Ikon legacy memakai kisi 48dp dan skala isi 85,4 persen.
+     Foreground berwarna dibuat dari alpha logo mark DoMark. Artwork
+     dipusatkan dan sisi terpanjangnya mengisi 56dp dari kanvas 108dp,
+     sehingga memiliki margin lebih besar dari safe zone 72dp.
+     Ikon legacy memakai tile krem bersudut bulat dengan mark sekitar
+     28dp pada kisi 48dp.
 
      <monochrome> sengaja TIDAK ada di berkas ini. Tag itu baru
      diakui mulai API 33, jadi meletakkannya di v26 hanya menambah
