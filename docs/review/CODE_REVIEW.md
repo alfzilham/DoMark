@@ -6,7 +6,7 @@
 | PR | https://github.com/alfzilham/DoMark-Mobile/pull/135 |
 | Repositori | `alfzilham/DoMark-Mobile` |
 | Branch | `chore/production-signing` |
-| Status | Draft |
+| Status | Siap ditinjau |
 | Basis review | `origin/main` pada `d717ddb` |
 
 ## Ringkasan
@@ -62,6 +62,9 @@ Tidak ditemukan temuan terbuka pada diff yang ditinjau.
 - `git diff --check`: bersih sebelum commit.
 - Hook encoding repository lulus saat commit perubahan konfigurasi, template,
   status, checkpoint, dan laporan ini.
+- Checks PR yang ditinjau: `Vercel` berstatus pass karena deployment dilewati
+  oleh ignored build step; `Vercel Preview Comments` berstatus pass. Tidak ada
+  check yang membangun atau menguji APK Android.
 
 ## Dampak dan batas verifikasi
 
