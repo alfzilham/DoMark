@@ -4,7 +4,7 @@
 **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/125
 **Repositori:** `alfzilham/DoMark-Mobile`
 **Branch:** `feat/bottom-nav-fab-localization-icons`
-**Status:** Draft, menunggu tinjauan pemilik proyek
+**Status:** Siap ditinjau pemilik proyek
 **Rentang:** `443c3c9..79c980a`
 **Cakupan:** 59 commit satu berkas, 58 berkas, +5458/-1259 baris.
 
