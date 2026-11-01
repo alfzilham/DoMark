@@ -26,10 +26,20 @@ import 'test_helpers.dart';
 const _converter = MethodChannel('com.domark/converter');
 
 const _surfaces = <({Size size, double scale})>[
+  (size: Size(320, 568), scale: 1.0),
   (size: Size(320, 568), scale: 1.3),
   (size: Size(320, 568), scale: 1.5),
+  (size: Size(320, 568), scale: 2.0),
+  (size: Size(360, 640), scale: 1.0),
   (size: Size(360, 640), scale: 1.3),
   (size: Size(360, 640), scale: 1.5),
+  (size: Size(360, 640), scale: 2.0),
+  (size: Size(412, 915), scale: 1.0),
+  (size: Size(412, 915), scale: 1.5),
+  (size: Size(412, 915), scale: 2.0),
+  (size: Size(640, 360), scale: 1.0),
+  (size: Size(640, 360), scale: 1.5),
+  (size: Size(640, 360), scale: 2.0),
 ];
 
 class _FixedFlowController extends ConvertFlowController {
