@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
     await expectTargets();
 
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Pengaturan'));
     await tester.pumpAndSettle();
     await expectTargets();
 
@@ -67,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     await expectTargets();
 
-    await tester.tap(find.text('Subscription Detail'));
+    await tester.tap(find.text('Detail langganan'));
     await tester.pumpAndSettle();
     await expectTargets();
 
@@ -184,8 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final homeTab = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics && widget.properties.label == 'Home',
+        (widget) => widget is Semantics && widget.properties.label == 'Home',
       );
       final node = tester.getSemantics(homeTab);
 
@@ -199,15 +198,11 @@ void main() {
     }
   });
 
-  testWidgets('badge Premium hanya mengumumkan label semantik', (
-    tester,
-  ) async {
+  testWidgets('badge Premium hanya mengumumkan label semantik', (tester) async {
     final semantics = tester.ensureSemantics();
     try {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: AppPremiumBadge()),
-        ),
+        const MaterialApp(home: Scaffold(body: AppPremiumBadge())),
       );
 
       final badge = find.byWidgetPredicate(
