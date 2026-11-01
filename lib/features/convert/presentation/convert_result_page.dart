@@ -22,6 +22,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../convert/application/convert_flow_controller.dart';
@@ -39,6 +40,7 @@ class ConvertResultPage extends ConsumerWidget {
     final conversion = flow.conversion;
     final state = conversion?.asData?.value;
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
 
     if (flow.isBatch &&
         (flow.stage == FlowStage.done || flow.stage == FlowStage.failed)) {
@@ -61,7 +63,7 @@ class ConvertResultPage extends ConsumerWidget {
       return Scaffold(
         body: Center(
           child: Text(
-            'Belum ada hasil konversi.',
+            l10n.noConversionResult,
             style: AppTypography.body.copyWith(color: colors.textSecondary),
           ),
         ),
@@ -69,7 +71,7 @@ class ConvertResultPage extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text(failed ? 'Konversi gagal' : 'Selesai'),
+        title: Text(failed ? l10n.conversionFailed : l10n.conversionFinished),
         backgroundColor: colors.background,
       ),
       body: SafeArea(
@@ -114,7 +116,7 @@ class ConvertResultPage extends ConsumerWidget {
                 border: Border(top: BorderSide(color: colors.border)),
               ),
               child: AppButton(
-                label: 'Convert lagi',
+                label: l10n.actionConvertAgain,
                 icon: LucideIcons.fileText,
                 expand: true,
                 onPressed: () {
@@ -138,13 +140,14 @@ class _BatchResultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final succeeded = results.where((item) => item.success).length;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Hasil konversi batch')),
+      appBar: AppBar(title: Text(l10n.conversionBatchResults)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            Text('$succeeded dari ${results.length} file berhasil dikonversi.'),
+            Text(l10n.batchSummary(succeeded, results.length)),
             const SizedBox(height: AppSpacing.md),
             for (final item in results) ...[
               AppCard(
@@ -152,7 +155,9 @@ class _BatchResultPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      item.success ? LucideIcons.circleCheck : LucideIcons.circleAlert,
+                      item.success
+                          ? LucideIcons.circleCheck
+                          : LucideIcons.circleAlert,
                       color: item.success
                           ? context.colors.primary
                           : context.colors.error,
@@ -165,8 +170,8 @@ class _BatchResultPage extends StatelessWidget {
                           Text(item.document.displayName),
                           Text(
                             item.success
-                                ? 'Konversi berhasil'
-                                : item.message ?? 'Konversi gagal',
+                                ? l10n.batchConversionSuccess
+                                : item.message ?? l10n.conversionFailed,
                             style: AppTypography.caption.copyWith(
                               color: item.success
                                   ? context.colors.textSecondary
@@ -187,7 +192,7 @@ class _BatchResultPage extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(AppSpacing.md),
         child: AppButton(
-          label: 'Selesai',
+          label: l10n.conversionFinished,
           onPressed: () {
             Navigator.of(context).popUntil((route) => route.isFirst);
           },
@@ -208,6 +213,7 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +229,7 @@ class _StatusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  failed ? 'Konversi gagal' : 'Dokumen berhasil dikonversi',
+                  failed ? l10n.conversionFailed : l10n.conversionSuccess,
                   style: AppTypography.body.copyWith(
                     color: failed ? colors.error : colors.textPrimary,
                     fontWeight: FontWeight.w600,
@@ -232,7 +238,7 @@ class _StatusCard extends StatelessWidget {
                 if (state?.elapsedMs != null) ...[
                   const SizedBox(height: 2),
                   Text(
-                    'Selesai dalam ${_seconds(state!.elapsedMs!)}',
+                    l10n.conversionDuration(_seconds(state!.elapsedMs!)),
                     style: AppTypography.caption.copyWith(
                       color: colors.textSecondary,
                     ),
@@ -255,6 +261,7 @@ class _OutputCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final path = state.outputPath;
     // `p.basename`, bukan `Platform.pathSeparator`: pemisah path di
     // Android memang `/`, tapi asumsi platform ini rapuh, dan paket
@@ -292,11 +299,14 @@ class _OutputCard extends StatelessWidget {
             spacing: AppSpacing.md,
             runSpacing: 4,
             children: [
-              _Stat(label: 'Karakter', value: '${state.markdown?.length ?? 0}'),
-              _Stat(label: 'Gambar', value: '${state.imageCount}'),
               _Stat(
-                label: 'Jenis',
-                value: isZip ? 'Markdown + aset' : 'Markdown',
+                label: l10n.characters,
+                value: '${state.markdown?.length ?? 0}',
+              ),
+              _Stat(label: l10n.images, value: '${state.imageCount}'),
+              _Stat(
+                label: l10n.type,
+                value: isZip ? l10n.markdownWithAssets : l10n.markdownOnly,
               ),
             ],
           ),
@@ -313,14 +323,15 @@ class _OutputCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.triangleAlert,
-                      size: 16, color: colors.premium),
+                  Icon(
+                    LucideIcons.triangleAlert,
+                    size: 16,
+                    color: colors.premium,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      state.validation!.issues
-                          .map((i) => i.message)
-                          .join(' '),
+                      state.validation!.issues.map((i) => i.message).join(' '),
                       style: AppTypography.caption.copyWith(
                         color: colors.textPrimary,
                       ),
@@ -376,6 +387,7 @@ class _Actions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final path = flow.conversion?.asData?.value.outputPath;
     if (failed || path == null || path.isEmpty) return const SizedBox.shrink();
 
@@ -384,7 +396,7 @@ class _Actions extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Simpan atau bagikan hasilnya',
+            l10n.resultActionsHeading,
             style: AppTypography.body.copyWith(
               color: context.colors.textPrimary,
               fontWeight: FontWeight.w600,
@@ -392,7 +404,7 @@ class _Actions extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: 'Copy teks Markdown',
+            label: l10n.copyMarkdown,
             icon: LucideIcons.copy,
             expand: true,
             onPressed: () async {
@@ -401,14 +413,13 @@ class _Actions extends ConsumerWidget {
               // mendapat isi markdown-nya tanpa perlu render preview.
               await Clipboard.setData(ClipboardData(text: md));
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Markdown disalin ke clipboard.')),
-              );
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.markdownCopied)));
             },
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: 'Bagikan file',
+            label: l10n.shareFile,
             icon: LucideIcons.share2,
             variant: AppButtonVariant.secondary,
             expand: true,
@@ -416,7 +427,7 @@ class _Actions extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: 'Buka Preview Premium',
+            label: l10n.previewPremium,
             icon: LucideIcons.eye,
             variant: AppButtonVariant.premium,
             expand: true,
@@ -457,6 +468,7 @@ class _FreeTierNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,9 +477,10 @@ class _FreeTierNote extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Preview mode tersedia di paket premium. Di paket gratis kamu '
-              'tetap bisa menyalin, membagikan, dan menyimpan hasilnya.',
-              style: AppTypography.caption.copyWith(color: colors.textSecondary),
+              l10n.freeTierPreviewNote,
+              style: AppTypography.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ),
         ],
