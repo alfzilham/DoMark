@@ -1,13 +1,47 @@
 import { getTranslations } from 'next-intl/server';
+import type { ComponentType } from 'react';
 
-export async function LegalDraftPage({ kind }: { kind: 'privacy' | 'terms' }) {
+type LegalFrontmatter = {
+  title: string;
+  version: string;
+  effectiveDate: string;
+};
+
+type LegalDraftPageProps = {
+  frontmatter: LegalFrontmatter;
+  Content: ComponentType;
+};
+
+export async function LegalDraftPage({
+  frontmatter,
+  Content,
+}: LegalDraftPageProps) {
   const t = await getTranslations('legal');
   return (
-    <article className="page-width content-page legal-draft">
-      <p className="eyebrow">{t('draft')}</p>
-      <h1>{t(kind)}</h1>
-      <p>{t('reviewNotice')}</p>
-      <a href="mailto:alfizilham@gmail.com">alfizilham@gmail.com</a>
+    <article className="page-width content-page legal-page">
+      <aside className="legal-draft-banner" role="note">
+        <p className="eyebrow">{t('draft')}</p>
+        <p>{t('draftNotice')}</p>
+      </aside>
+
+      <header className="content-page-heading legal-page-heading">
+        <h1>{frontmatter.title}</h1>
+      </header>
+
+      <dl className="legal-metadata">
+        <div>
+          <dt>{t('version')}</dt>
+          <dd>{frontmatter.version}</dd>
+        </div>
+        <div>
+          <dt>{t('effectiveDate')}</dt>
+          <dd>{frontmatter.effectiveDate}</dd>
+        </div>
+      </dl>
+
+      <div className="legal-content">
+        <Content />
+      </div>
     </article>
   );
 }
