@@ -45,6 +45,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 const String _converterChannel = 'com.domark/converter';
 
 /// Satu checkpoint yang siaptampil di Home.
@@ -65,7 +67,9 @@ ConversionCheckpointsCompanion _row({required String jobId}) {
   final now = DateTime.utc(2026, 10, 1);
   return ConversionCheckpointsCompanion(
     jobId: Value(jobId),
-    sourcePath: const Value('/data/user/0/com.domark.domark/files/imported/x.pdf'),
+    sourcePath: const Value(
+      '/data/user/0/com.domark.domark/files/imported/x.pdf',
+    ),
     sourceName: const Value('resume_proof_tables.pdf'),
     sourceFormat: const Value('pdf'),
     state: const Value('running'),
@@ -81,15 +85,15 @@ ConversionCheckpointsCompanion _row({required String jobId}) {
 
 /// Amplop yang lolos validasi: markdown dengan heading dan paragraf.
 String _okReply() => jsonEncode(<String, dynamic>{
-      'ok': true,
-      'elapsed_ms': 1200,
-      'data': <String, dynamic>{
-        'ok': true,
-        'markdown': '# Judul\n\nParagraf isi.',
-        'images_detected': 0,
-        'images_extracted': 0,
-      },
-    });
+  'ok': true,
+  'elapsed_ms': 1200,
+  'data': <String, dynamic>{
+    'ok': true,
+    'markdown': '# Judul\n\nParagraf isi.',
+    'images_detected': 0,
+    'images_extracted': 0,
+  },
+});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -103,10 +107,7 @@ void main() {
   tearDown(() async {
     await db.close();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel(_converterChannel),
-      null,
-    );
+        .setMockMethodCallHandler(const MethodChannel(_converterChannel), null);
   });
 
   /// Container dengan semua batas luar dikunci, tapi
@@ -116,9 +117,9 @@ void main() {
   }) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel(_converterChannel),
-      (call) async => handler(call),
-    );
+          const MethodChannel(_converterChannel),
+          (call) async => handler(call),
+        );
     return ProviderContainer(
       overrides: [
         databaseProvider.overrideWith((ref) async => db),
@@ -126,10 +127,8 @@ void main() {
           (ref) async => ResumeListingItems(<ResumableJob>[_job()]),
         ),
         resumeSupportProvider.overrideWith(
-          (ref) async => const ResumeSupport(
-            formats: <String>{'pdf'},
-            minWorkMs: 50.0,
-          ),
+          (ref) async =>
+              const ResumeSupport(formats: <String>{'pdf'}, minWorkMs: 50.0),
         ),
       ],
     );
@@ -154,15 +153,18 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: Scaffold(body: ConvertPage())),
+          child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
         ),
       );
       await tester.pumpAndSettle();
 
       // Kartu harus tampil - kalau tidak, tidak ada yang bisa ditekan dan
       // test ini tidak menguji apa pun.
-      expect(find.text('Lanjutkan'), findsOneWidget,
-          reason: 'kartu harus tampil dulu; kalau tidak, sisa test vakum');
+      expect(
+        find.text('Lanjutkan'),
+        findsOneWidget,
+        reason: 'kartu harus tampil dulu; kalau tidak, sisa test vakum',
+      );
 
       // TEKAN TOMBOL NYATA. Tidak memanggil provider secara manual -
       //Memanggil manual akan melewati persis jahitan yang sedang diuji.
@@ -175,14 +177,16 @@ void main() {
       expect(
         find.byType(ConvertResultPage),
         findsOneWidget,
-        reason: 'resume yang selesai harus menampilkan halaman hasil. Kalau tidak, '
+        reason:
+            'resume yang selesai harus menampilkan halaman hasil. Kalau tidak, '
             'user tidak punya cara apa pun untuk tahu konversinya '
             'berhasil dan akan menekan Lanjutkan berulang kali.',
       );
     });
 
-    testWidgets('kegagalan yang TIDAK melempar juga harus sampai ke user',
-        (tester) async {
+    testWidgets('kegagalan yang TIDAK melempar juga harus sampai ke user', (
+      tester,
+    ) async {
       await db.into(db.conversionCheckpoints).insert(_row(jobId: 'j-home'));
 
       // Balasan `ok: false` - ini TIDAK melempar exception. Jalur yang
@@ -210,7 +214,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: Scaffold(body: ConvertPage())),
+          child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -223,14 +227,16 @@ void main() {
       expect(
         find.byType(ConvertResultPage),
         findsOneWidget,
-        reason: 'kegagalan yang tidak melempar harus tetap terlihat. '
+        reason:
+            'kegagalan yang tidak melempar harus tetap terlihat. '
             'Menangkap exception saja tidak cukup - di device kegagalan '
             'tidak melempar dan user tidak melihat apa pun.',
       );
     });
 
-    testWidgets('tombol Lanjutkan nonaktif selama resume berjalan',
-        (tester) async {
+    testWidgets('tombol Lanjutkan nonaktif selama resume berjalan', (
+      tester,
+    ) async {
       await db.into(db.conversionCheckpoints).insert(_row(jobId: 'j-home'));
 
       // Gerbang yang HANYA dilepas oleh test. Tanpa ini seluruh resume
@@ -255,7 +261,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: Scaffold(body: ConvertPage())),
+          child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -269,7 +275,8 @@ void main() {
       expect(
         container.read(homeResumeInFlightProvider),
         isTrue,
-        reason: 'penanda harus menyala selama resume berjalan, supaya '
+        reason:
+            'penanda harus menyala selama resume berjalan, supaya '
             'tombol tidak bisa ditekan lagi - itulah yang mencegah user '
             'menekan 31 kali',
       );
@@ -299,16 +306,7 @@ void main() {
           if (call.method == 'resumeParse') return _okReply();
           if (call.method == 'listCheckpoints') {
             // JobId sama -> prune yatim akan memertahkannya.
-            return '[${jsonEncode(<String, dynamic>{
-              'id': 'j-lama',
-              'format': 'pdf',
-              'source_path': '/data/user/0/com.domark.domark/files/imported/x.pdf',
-              'source_name': 'resume_proof_tables.pdf',
-              'element_index': 12,
-              'element_total': 48,
-              'permille': 250,
-              'work_ms': 856.2,
-            })}]';
+            return '[${jsonEncode(<String, dynamic>{'id': 'j-lama', 'format': 'pdf', 'source_path': '/data/user/0/com.domark.domark/files/imported/x.pdf', 'source_name': 'resume_proof_tables.pdf', 'element_index': 12, 'element_total': 48, 'permille': 250, 'work_ms': 856.2})}]';
           }
           if (call.method == 'resumeSupported') {
             return '{"formats": ["pdf"], "min_work_ms": 50.0}';
@@ -329,7 +327,8 @@ void main() {
       expect(
         ids.contains('j-lama'),
         isFalse,
-        reason: 'baris checkpoint yang jadi sumber resume harus dibuang. '
+        reason:
+            'baris checkpoint yang jadi sumber resume harus dibuang. '
             'Kalau tidak, baris `running` tertinggal sementara folder '
             'Python-nya sudah hilang - checkpoint yatim yang membuat kartu '
             '"Lanjutkan" tetap tampil setelah resume berhasil.',
