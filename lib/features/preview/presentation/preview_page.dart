@@ -9,6 +9,7 @@ import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../features/subscription/application/premium_access_provider.dart';
 import '../../../features/subscription/presentation/subscription_page.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -45,6 +46,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   @override
   Widget build(BuildContext context) {
     final hasPremiumAccess = ref.watch(premiumAccessProvider);
+    final l10n = AppLocalizations.of(context);
     if (!hasPremiumAccess) return _lockedPage(context);
 
     final markdownFuture = _markdown ??= _load();
@@ -56,7 +58,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
         }
         final load = snapshot.data;
         if (load is! MarkdownLoaded) {
-          var message = 'Isi dokumen belum bisa dimuat. Coba lagi sebentar.';
+          var message = l10n.previewUnavailable;
           var canRetry = true;
           if (load is MarkdownUnavailable) {
             message = load.message;
@@ -68,11 +70,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
           return _unavailablePage(context, message, canRetry);
         }
         if (load.isEmpty) {
-          return _unavailablePage(
-            context,
-            'File hasilnya terbaca, tetapi tidak berisi teks Markdown.',
-            false,
-          );
+          return _unavailablePage(context, l10n.previewEmpty, false);
         }
         return _previewScaffold(context, load);
       },
@@ -81,23 +79,24 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
 
   Widget _previewScaffold(BuildContext context, MarkdownLoaded load) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(p.basenameWithoutExtension(widget.outputPath)),
         backgroundColor: colors.background,
         actions: [
           IconButton(
-            tooltip: 'Salin Markdown',
+            tooltip: l10n.previewCopyTooltip,
             icon: const Icon(LucideIcons.copy),
             onPressed: () => _copy(context, load.markdown),
           ),
           IconButton(
-            tooltip: 'Bagikan atau unduh file',
+            tooltip: l10n.previewShareTooltip,
             icon: const Icon(LucideIcons.share2),
             onPressed: () => _share(context),
           ),
           IconButton(
-            tooltip: 'Edit Markdown',
+            tooltip: l10n.previewEditTooltip,
             icon: const Icon(LucideIcons.pencilLine),
             onPressed: () => _edit(context),
           ),
@@ -114,16 +113,16 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                 AppSpacing.sm,
               ),
               child: SegmentedButton<_PreviewMode>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: _PreviewMode.rendered,
-                    label: Text('Preview'),
-                    icon: Icon(LucideIcons.eye),
+                    label: Text(l10n.previewRenderedMode),
+                    icon: const Icon(LucideIcons.eye),
                   ),
                   ButtonSegment(
                     value: _PreviewMode.raw,
-                    label: Text('Markdown'),
-                    icon: Icon(LucideIcons.code),
+                    label: Text(l10n.previewRawMode),
+                    icon: const Icon(LucideIcons.code),
                   ),
                 ],
                 selected: {_mode},
@@ -149,8 +148,9 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
 
   Widget _lockedPage(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Preview')),
+      appBar: AppBar(title: Text(l10n.previewTitle)),
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -168,13 +168,13 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                   const AppPremiumBadge(),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Preview tersedia di paket Premium.',
+                    l10n.previewLocked,
                     textAlign: TextAlign.center,
                     style: AppTypography.h2.copyWith(color: colors.textPrimary),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Akses Premium akan tersedia setelah integrasi pembayaran aktif.',
+                    l10n.previewBillingPending,
                     textAlign: TextAlign.center,
                     style: AppTypography.body.copyWith(
                       color: colors.textSecondary,
@@ -182,7 +182,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppButton(
-                    label: 'Lihat paket Premium',
+                    label: l10n.viewPremium,
                     icon: LucideIcons.crown,
                     expand: true,
                     onPressed: () => Navigator.of(context).push(
@@ -201,14 +201,15 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   }
 
   Widget _loadingPage(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Memuat Preview')),
+    appBar: AppBar(title: Text(AppLocalizations.of(context).previewLoading)),
     body: const Center(child: CircularProgressIndicator()),
   );
 
   Widget _unavailablePage(BuildContext context, String message, bool canRetry) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Preview')),
+      appBar: AppBar(title: Text(l10n.previewTitle)),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -226,7 +227,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                 if (canRetry) ...[
                   const SizedBox(height: AppSpacing.md),
                   AppButton(
-                    label: 'Coba muat ulang',
+                    label: l10n.retryLoad,
                     icon: LucideIcons.rotateCw,
                     variant: AppButtonVariant.secondary,
                     expand: true,
@@ -245,7 +246,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
     await Clipboard.setData(ClipboardData(text: markdown));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Markdown disalin ke clipboard.')),
+      SnackBar(content: Text(AppLocalizations.of(context).detailCopied)),
     );
   }
 
