@@ -135,40 +135,35 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.domark/importer'),
-      (call) async => null,
-    );
+          const MethodChannel('com.domark/importer'),
+          (call) async => null,
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.domark/output'),
-      (call) async => false,
-    );
+          const MethodChannel('com.domark/output'),
+          (call) async => false,
+        );
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.domark/importer'),
-      null,
-    );
+          const MethodChannel('com.domark/importer'),
+          null,
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('com.domark/output'), null);
+        .setMockMethodCallHandler(
+          const MethodChannel('com.domark/output'),
+          null,
+        );
   });
 
-  Future<void> pumpConfirm(
-    WidgetTester tester,
-    ConvertFlowState state,
-  ) async {
+  Future<void> pumpConfirm(WidgetTester tester, ConvertFlowState state) async {
     useTallTestSurface(tester);
     final db = createTestDatabase();
     addTearDown(db.close);
-    final app = wrapTestApp(
-      const ConfirmConvertPage(),
-      db: db,
-    );
-    await tester.pumpWidget(
-      _WithState(app, state),
-    );
+    final app = wrapTestApp(const ConfirmConvertPage(), db: db);
+    await tester.pumpWidget(_WithState(app, state));
     await tester.pumpAndSettle();
   }
 
@@ -229,13 +224,12 @@ void main() {
       );
     });
 
-    testWidgets('kuota habis: tombol Convert NONAKTIF, alasan terlihat',
-        (tester) async {
+    testWidgets('kuota habis: tombol Convert NONAKTIF, alasan terlihat', (
+      tester,
+    ) async {
       await pumpConfirm(
         tester,
-        _flow(
-          quota: _quota(allowed: false, used: 2, reason: 'daily_limit'),
-        ),
+        _flow(quota: _quota(allowed: false, used: 2, reason: 'daily_limit')),
       );
 
       // Aturan yang dikunci: tombol grey DAN alasannya di layar yang sama.
@@ -257,8 +251,7 @@ void main() {
       expect(
         find.textContaining('Kuota hari ini habis', findRichText: true),
         findsOneWidget,
-        reason:
-            'user harus tahu APA yang menahannya, bukan hanya "tidak bisa"',
+        reason: 'user harus tahu APA yang menahannya, bukan hanya "tidak bisa"',
       );
 
       // SPEC.md section 4 dan section 7: kuota habis harus punya jalan
@@ -275,8 +268,9 @@ void main() {
       expect(upgrade.variant, AppButtonVariant.premium);
     });
 
-    testWidgets('error impor ditampilkan sebagai pesan terpisah',
-        (tester) async {
+    testWidgets('error impor ditampilkan sebagai pesan terpisah', (
+      tester,
+    ) async {
       await pumpConfirm(
         tester,
         _flow(quota: _quota(allowed: true), message: 'File terlalu besar.'),
@@ -285,8 +279,9 @@ void main() {
       expect(find.text('File terlalu besar.'), findsOneWidget);
     });
 
-    testWidgets('gambar tidak dirender untuk format selain PDF',
-        (tester) async {
+    testWidgets('gambar tidak dirender untuk format selain PDF', (
+      tester,
+    ) async {
       await pumpConfirm(tester, _flow(document: _doc(format: 'docx')));
 
       // Kalau prune thumbnail bocor ke format lain, dokumentasi karakter
@@ -314,12 +309,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('sukses: nama file hasil dan statistik tampil',
-        (tester) async {
-      await pumpResult(
-        tester,
-        _flow(conversion: AsyncData(_converted())),
-      );
+    testWidgets('sukses: nama file hasil dan statistik tampil', (tester) async {
+      await pumpResult(tester, _flow(conversion: AsyncData(_converted())));
 
       expect(find.text('Dokumen berhasil dikonversi'), findsOneWidget);
       expect(find.text('Memo_Rapat.md'), findsOneWidget);
@@ -348,24 +339,26 @@ void main() {
       }
     });
 
-    testWidgets('free tier: markdown TIDAK dirender di halaman',
-        (tester) async {
+    testWidgets('free tier: markdown TIDAK dirender di halaman', (
+      tester,
+    ) async {
       await pumpResult(tester, _flow(conversion: AsyncData(_converted())));
 
       // Isi markdown harus tidak terlihat. Ini inti paywall.
       expect(find.textContaining('Paragraf pertama'), findsNothing);
 
       // Tapi jalur yang jujur untuk free tier tetap ada.
-      expect(find.text('Copy teks Markdown'), findsOneWidget);
+      expect(find.text('Salin teks Markdown'), findsOneWidget);
       expect(find.text('Bagikan file'), findsOneWidget);
       expect(
-        find.textContaining('Preview mode tersedia di paket premium'),
+        find.textContaining('Preview tersedia di paket Premium'),
         findsOneWidget,
       );
     });
 
-    testWidgets('Premium aktif: catatan batas Preview tidak tampil',
-        (tester) async {
+    testWidgets('Premium aktif: catatan batas Preview tidak tampil', (
+      tester,
+    ) async {
       await pumpResult(
         tester,
         _flow(conversion: AsyncData(_converted())),
@@ -373,14 +366,15 @@ void main() {
       );
 
       expect(
-        find.textContaining('Preview mode tersedia di paket premium'),
+        find.textContaining('Preview tersedia di paket Premium'),
         findsNothing,
       );
       expect(find.text('Buka Preview Premium'), findsOneWidget);
     });
 
-    testWidgets('warning validasi tetap terlihat although hasil dipakai',
-        (tester) async {
+    testWidgets('warning validasi tetap terlihat although hasil dipakai', (
+      tester,
+    ) async {
       await pumpResult(
         tester,
         _flow(conversion: AsyncData(_converted(withWarning: true))),
@@ -390,14 +384,12 @@ void main() {
       // yang tidak lengkap. Menyembunyikan ini berarti user mengira
       // konversinya sempurna.
       expect(find.text('Dokumen berhasil dikonversi'), findsOneWidget);
-      expect(
-        find.text('Gambar tidak semua bisa diekstraksi.'),
-        findsOneWidget,
-      );
+      expect(find.text('Gambar tidak semua bisa diekstraksi.'), findsOneWidget);
     });
 
-    testWidgets('gagal: judul dan alasan tampil, aksi berbagi disembunyikan',
-        (tester) async {
+    testWidgets('gagal: judul dan alasan tampil, aksi berbagi disembunyikan', (
+      tester,
+    ) async {
       await pumpResult(
         tester,
         _flow(
