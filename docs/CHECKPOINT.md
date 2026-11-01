@@ -2469,3 +2469,52 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   belum diuji karena risiko terhadap data; keduanya tidak ditandai lulus.
 - Perubahan pada checkpoint ini mencatat rekonsiliasi dokumentasi saja. Tidak
   ada perubahan kode, data pengguna, konfigurasi signing, versi, atau release.
+
+
+## 53. BRANDING LIGHT/DARK DAN IKON ANDROID - 1 NOVEMBER 2026
+
+### Terverifikasi pada sesi ini
+
+- Di worktree PR #116, aset pasangan `light-theme/` dan `dark-theme/`
+  digunakan oleh Splash dan Onboarding melalui `AppLineArtLogo`. Tes widget
+  memeriksa bahwa masing-masing brightness memilih aset yang sesuai.
+- Resource launcher Android memiliki varian siang dan malam untuk ikon legacy,
+  adaptive foreground, warna latar, serta layer monochrome API 33+. Ikon
+  notifikasi kecil tetap berupa satu siluet putih alpha yang sama di semua
+  mode, sesuai kontrak ikon status bar.
+- Foreground adaptive dibuat dari batas alpha logo mark `>=128` dan sisi
+  terpanjang 56 dp pada kanvas 108 dp. Ikon legacy memakai app-icon baru
+  tanpa mengubah rasio aspek. Layer monochrome berasal dari alpha, bukan
+  filter warna.
+- Token primary diperbarui ke sampel logo light `#1C64F0` dan sampel terang
+  dari artwork dark `#74ACFB`. Kontras dihitung dan diuji lewat
+  `test/design_contrast_test.dart`.
+- `python tools/tests/check_icon_xml.py`: 48 pemeriksaan lulus.
+  `flutter test --no-pub test/branding_icon_test.dart
+  test/design_contrast_test.dart`: 58 tes lulus. `flutter analyze --no-pub`:
+  `No issues found`.
+- Setelah `flutter clean` dan `flutter pub get --offline`, `pubspec.lock`
+  tetap tanpa perubahan. Build bersih APK debug flavor `validation` untuk
+  `android-arm64` berhasil di
+  `build/app/outputs/flutter-apk/app-validation-debug.apk`.
+- APK validation ARM64 berukuran 138.390.878 byte dengan SHA-256
+  `25B7434B0E7779FB29A5E8D957A6F478ED8DD696920C5429F6FB561DAB6E0530`.
+- Build final dipasang ulang ke package validation; `adb install -r`
+  melaporkan `Success`, PID proses muncul, dan mode gelap perangkat tetap aktif.
+- APK dipasang ulang dengan `adb install -r` pada package validation yang
+  telah ada, tanpa menghapus data package. Aplikasi terbuka saat perangkat
+  diuji pada mode terang dan gelap; perangkat dikembalikan ke mode gelap.
+  Package produksi tidak disentuh.
+- `graphify update .` memperbarui graph. Parser melewatkan satu manifest
+  sementara yang tidak menghasilkan node; kode Dart tetap diekstrak dan graph
+  berhasil dibangun.
+
+### Belum terverifikasi
+
+- Pemeriksaan perangkat memastikan aplikasi terbuka di kedua mode, tetapi
+  launcher pihak ketiga, variasi bentuk ikon, notifikasi hasil konversi nyata,
+  serta seluruh pilihan palette One UI belum diuji secara visual. Perlu
+  validasi pengguna pada ikon launcher light/dark dan themed icon aktif/nonaktif.
+- PR #116 tetap Draft sampai pemeriksaan visual perangkat tersebut ditinjau.
+  Tidak ada perubahan database, kuota, izin jaringan, versi aplikasi, atau
+  release.
