@@ -57,3 +57,33 @@ Tidak ditemukan temuan kritis pada pemeriksaan alur route, filtering status docs
 - `NEXT_PUBLIC_SITE_URL` belum ditetapkan, sehingga build tanpa nilai itu tidak menerbitkan URL gambar Open Graph absolut.
 - `web/.env` tidak dibuka secara manual. Perintah Next.js dipakai untuk build dan smoke check; Next.js dapat memuat environment file otomatis jika tersedia. Nilai lokal dan deployment tidak diverifikasi.
 - Angka ukuran bundle adalah baseline transfer chunk awal dari artefak build, bukan hasil Lighthouse atau Core Web Vitals. Belum dibandingkan dengan anggaran final karena arsitektur menetapkan anggaran sesudah baseline pertama.
+
+## Review tambahan: draf legal PR #122
+
+### Lingkup dan status
+
+Review ini mencakup perubahan pada branch `docs/legal-copy-drafts` untuk Issue #121 dan PR #122, khususnya empat dokumen legal, pemilihan locale, metadata noindex, banner draf, serta gaya halaman legal. Perubahan dibandingkan terhadap `origin/main` pada branch ini.
+
+### Temuan
+
+| Tingkat | Temuan | Status |
+|---|---|---|
+| Sedang | Kebijakan backup Android, retensi salinan dokumen, identitas pengelola, hukum yang berlaku, dan ketentuan transaksi belum diputuskan atau belum dapat dibuktikan dari source. Draf menandai bagian tersebut sebagai belum final dan halaman tetap noindex. | Terbuka, menunggu keputusan owner dan review legal |
+| Informasi | Aturan paket Free/Premium di source tidak dapat dijadikan ketentuan pembelian saat ini karena akses Premium masih selalu diberikan dan Billing belum terintegrasi. Angka paket ditandai pending sesuai arahan owner. | Sesuai instruksi |
+| Informasi | Typecheck dan build belum dijalankan karena dependency tidak tersedia di worktree. | Belum diverifikasi |
+| Informasi | Pemeriksaan status checks GitHub tidak berhasil karena koneksi API GraphQL ditolak oleh sandbox. | Tidak diketahui |
+
+Tidak ditemukan masalah struktural pada pemilihan dokumen EN/ID, metadata noindex, atau penyajian banner berdasarkan pemeriksaan source. Ini bukan pengganti typecheck/build.
+
+### Validasi
+
+- Pemeriksaan statis memastikan frontmatter dan field `title`, `version`, serta `effectiveDate` pada empat dokumen.
+- JSON pesan EN dan ID berhasil diparse.
+- Pemindaian perubahan terhadap em dash dan replacement character bersih.
+- `git diff --check origin/main...HEAD`: lulus.
+- Audit karakter repository yang dijalankan oleh hook commit: 139 pemeriksaan, 0 gagal pada setiap commit.
+- `npm run typecheck`, build, browser check, dan CI status: tidak diverifikasi.
+
+### Risiko dan batas verifikasi
+
+Draf ini belum merupakan nasihat atau kebijakan legal final. Owner perlu menetapkan kebijakan backup, retensi, identitas operator, yurisdiksi, tanggal berlaku, dan detail transaksi serta meminta review hukum sebelum menghapus noindex atau menyatakan kebijakan berlaku. Verifikasi compile dan render aktual masih menunggu dependency dan pemeriksaan CI.
