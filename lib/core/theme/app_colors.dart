@@ -2,10 +2,10 @@
 // Primary diukur terhadap background, surface, dan backgroundAlternate;
 // foreground tombol diukur terhadap primary.
 //
-//   DARK primary #2885FC: 5.27:1, 4.82:1, 5.72:1
-//   DARK onPrimary #0D1117 di atas primary: 5.27:1
-//   LIGHT primary #1E65F3: 4.99:1, 4.99:1, 4.68:1
-//   LIGHT onPrimary #FFFFFF di atas primary: 4.99:1
+//   DARK primary #74ACFB: 8.14:1, 7.44:1, 8.84:1
+//   DARK onPrimary #0D1117 di atas primary: 8.14:1
+//   LIGHT primary #1C64F0: 5.08:1, 5.08:1, 4.78:1
+//   LIGHT onPrimary #FFFFFF di atas primary: 5.08:1
 //
 // Seluruh pasangan diuji pada test/design_contrast_test.dart.
 
@@ -62,7 +62,7 @@ class AppColors extends ThemeExtension<AppColors> {
     backgroundAlternate: Color(0xFF010409),
     surface: Color(0xFF161B22),
     border: Color(0xFF30363D),
-    primary: Color(0xFF2885FC),
+    primary: Color(0xFF74ACFB),
     onPrimary: Color(0xFF0D1117),
     textPrimary: Color(0xFFE6EDF3),
     textSecondary: Color(0xFF8B949E),
@@ -75,7 +75,7 @@ class AppColors extends ThemeExtension<AppColors> {
     backgroundAlternate: Color(0xFFF6F8FA),
     surface: Color(0xFFFFFFFF),
     border: Color(0xFFD0D7DE),
-    primary: Color(0xFF1E65F3),
+    primary: Color(0xFF1C64F0),
     onPrimary: Color(0xFFFFFFFF),
     textPrimary: Color(0xFF1F2328),
     textSecondary: Color(0xFF656D76),
