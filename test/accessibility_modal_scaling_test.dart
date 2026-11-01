@@ -4,7 +4,9 @@ import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _scaledApp(Widget home) => MaterialApp(
+import 'test_helpers.dart';
+
+Widget _scaledApp(Widget home) => LocalizedTestApp(
   theme: AppTheme.light(),
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1.3)),
@@ -42,10 +44,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('open-drawer')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Subscription Detail'));
+    await tester.tap(find.text('Detail langganan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Subscription Detail'), findsNWidgets(2));
+    expect(find.text('Detail langganan'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
