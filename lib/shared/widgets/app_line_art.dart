@@ -6,8 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Logo resmi DoMark yang dipakai pada Splash dan Onboarding.
-const String kDoMarkLogoAssetPath = 'assets/branding/logo.png';
+/// Logo DoMark untuk mode terang.
+const String kDoMarkLightLogoAssetPath =
+    'assets/branding/light-theme/logo-mark.webp';
+
+/// Logo DoMark untuk mode gelap.
+const String kDoMarkDarkLogoAssetPath =
+    'assets/branding/dark-theme/logo-mark.webp';
 
 class AppLineArtLogo extends StatelessWidget {
   const AppLineArtLogo({super.key, this.size = 96});
@@ -16,12 +21,16 @@ class AppLineArtLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String assetPath = Theme.of(context).brightness == Brightness.dark
+        ? kDoMarkDarkLogoAssetPath
+        : kDoMarkLightLogoAssetPath;
+
     return Center(
       child: SizedBox(
         width: size,
         height: size,
         child: Image.asset(
-          kDoMarkLogoAssetPath,
+          assetPath,
           fit: BoxFit.contain,
           semanticLabel: 'Logo DoMark',
         ),
