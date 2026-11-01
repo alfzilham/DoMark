@@ -53,10 +53,9 @@ void main() {
   tearDown(() async => db.close());
 
   group('schemaVersion', () {
-    test('adalah 4', () {
-      // 4 menambah kolom `sourceSize` - bagian dari identitas dokumen
-      // yang stabil, dipakai cap checkpoint per dokumen.
-      expect(db.schemaVersion, 4);
+    test('adalah 5', () {
+      // 4 menambah kolom `sourceSize`; 5 menambah preferensi aplikasi.
+      expect(db.schemaVersion, 5);
     });
   });
 
