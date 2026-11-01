@@ -24,10 +24,13 @@ RUNTIME_DIRECTORIES = {
     ("root", "app_flutter/flutter_assets"),
     ("file", "chaquopy"),
 }
+ROOT_DATABASE_FILES = {
+    ("root", f"app_flutter/{path}") for path in DATABASE_FILES
+}
 EXPECTED_EXCLUSIONS = {
     *(('database', path) for path in DATABASE_FILES),
     *(('file', path) for path in DATABASE_FILES | KEY_FILES),
-} | RUNTIME_DIRECTORIES
+} | RUNTIME_DIRECTORIES | ROOT_DATABASE_FILES
 
 
 def _exclusions(parent):
