@@ -27,6 +27,7 @@ import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/format_badge.dart';
@@ -67,12 +68,13 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final e = widget.entry;
     final path = e.outputPath;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Detail hasil'),
+        title: Text(l10n.detailTitle),
         backgroundColor: colors.background,
       ),
       body: SafeArea(
@@ -110,10 +112,9 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
 
   Future<void> _copy(String markdown) async {
     final messenger = ScaffoldMessenger.of(context);
+    final copiedMessage = AppLocalizations.of(context).detailCopied;
     await Clipboard.setData(ClipboardData(text: markdown));
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Markdown disalin ke clipboard.')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(copiedMessage)));
     if (mounted) setState(() => _copied = true);
   }
 
@@ -355,7 +356,9 @@ class _Actions extends StatelessWidget {
             )
           else
             AppButton(
-              label: copied ? 'Tersalin' : 'Copy teks Markdown',
+              label: copied
+                  ? AppLocalizations.of(context).detailCopiedLabel
+                  : AppLocalizations.of(context).copyMarkdown,
               icon: copied ? LucideIcons.check : LucideIcons.copy,
               expand: true,
               onPressed: () => onCopy((load! as MarkdownLoaded).markdown),
@@ -363,7 +366,7 @@ class _Actions extends StatelessWidget {
           if (!noPath) ...[
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Bagikan file',
+              label: AppLocalizations.of(context).shareFile,
               icon: LucideIcons.share2,
               variant: AppButtonVariant.secondary,
               expand: true,
@@ -371,7 +374,7 @@ class _Actions extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Buka Preview Premium',
+              label: AppLocalizations.of(context).previewPremium,
               icon: LucideIcons.eye,
               variant: AppButtonVariant.premium,
               expand: true,
@@ -379,7 +382,7 @@ class _Actions extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: 'Edit Markdown Premium',
+              label: AppLocalizations.of(context).editMarkdownPremium,
               icon: LucideIcons.pencilLine,
               variant: AppButtonVariant.premium,
               expand: true,
@@ -451,7 +454,7 @@ class _UnreadableNote extends StatelessWidget {
         if (canRetry && onRetryLoad != null) ...[
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: 'Coba muat ulang',
+            label: AppLocalizations.of(context).retryLoad,
             icon: LucideIcons.rotateCw,
             variant: AppButtonVariant.secondary,
             expand: true,
@@ -478,8 +481,7 @@ class _PremiumNote extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'Preview mode tersedia di paket premium. Di paket gratis kamu '
-              'tetap bisa menyalin, membagikan, dan menyimpan hasilnya.',
+              AppLocalizations.of(context).freeTierPreviewNote,
               style: AppTypography.caption.copyWith(
                 color: colors.textSecondary,
               ),
