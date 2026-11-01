@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
-**Diperiksa:** 31 Oktober 2026
-**Basis kode:** `origin/main` setelah PR #105 (`3e90d68`)
-**Pembaruan status:** Issue #106 setelah validasi APK production pada PR #105
+**Diperiksa:** 1 November 2026
+**Basis kode:** `origin/main` setelah PR #117 (`de0b47c`)
+**Pembaruan status:** Issue #118 setelah audit TalkBack dialog dan sheet
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Belum selesai | PR #105 memvalidasi APK production dua ABI secara statis; APK masih memakai sertifikat Android Debug dan tidak didistribusikan. TalkBack per aksi modal, backup/restore nyata, signing produksi, smoke test perangkat, serta install/update masih terbuka. Penutupan fase menunggu acceptance tersebut atau keputusan eksplisit untuk menundanya. |
+| 6. Hardening dan kesiapan rilis | Belum selesai | TalkBack per aksi pada dialog hapus, Premium Sheet, dan Subscription Detail telah diverifikasi di perangkat pada 1 November 2026; tes modal dan aksi Riwayat lulus. PR #105 memvalidasi APK production dua ABI secara statis; APK masih memakai sertifikat Android Debug dan tidak didistribusikan. Backup/restore nyata, signing produksi, smoke test perangkat, install/update, serta keputusan distribusi artefak masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -132,6 +132,13 @@ siap.
 - Pemeriksaan tap target dan pasangan kontras otomatis lulus 57 tes pada
   cakupan audit yang dicatat di checkpoint bagian 26. Pemeriksaan manual di
   perangkat masih terpisah dan tetap terbuka.
+- TalkBack per aksi pada dialog hapus, Premium Sheet, dan Subscription Detail
+  diverifikasi langsung oleh pengguna pada Samsung SM-A075F, Android 16/API 36.
+  Judul/peringatan, fitur/harga, nama dan jenis aksi tombol, serta pemulihan
+  fokus setelah Batal/Tutup terdengar sesuai. Fokus tetap pada elemen sampai
+  pengguna memberi gestur navigasi berikutnya, sesuai perilaku TalkBack.
+  Tes modal khusus lulus 3 tes, dua tes aksi hapus yang sudah ada lulus, dan
+  analisis tes baru tidak menemukan isu. Rincian sesi ada di checkpoint 54.
 - Startup APK debug terisolasi dan pengamatan visual Home, Riwayat, Editor,
   serta Settings dilakukan pada Samsung SM-A075F, Android 16, API 36. Paket
   validasi tidak menyentuh data aplikasi utama. Layar Settings menampilkan
@@ -158,7 +165,8 @@ Fase 6 masih terbuka. Statusnya baru dapat ditutup setelah pekerjaan berikut
 diverifikasi atau pemilik proyek menyetujui penundaan yang dicatat secara
 eksplisit:
 
-- Pengumuman TalkBack untuk tiap aksi pada dialog/sheet yang masuk cakupan QA.
+- Pengumuman TalkBack pada dialog/sheet yang masuk cakupan QA telah
+  diverifikasi. Cakupan sesi dan perangkat dicatat di checkpoint 54.
 - Backup/restore nyata dan perilaku Keystore saat perangkat terkunci/terbuka,
   menggunakan data uji yang aman.
 - APK production ditandatangani dengan keystore produksi yang disediakan
