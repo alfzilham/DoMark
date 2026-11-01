@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/navigation/app_routes.dart' show AppTab;
@@ -26,20 +27,21 @@ class EditorPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final hasPremiumAccess = ref.watch(premiumAccessProvider);
 
     return Column(
       key: tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppPageHeader(title: 'Editor', menuIcon: LucideIcons.pencilLine),
+        AppPageHeader(title: l10n.navEditor, menuIcon: LucideIcons.pencilLine),
         Expanded(
           child: AppEmptyState(
-            title: 'Editor Markdown',
+            title: l10n.emptyEditorTitle,
             tip: hasPremiumAccess
-                ? 'Buka hasil dari Riwayat, lalu pilih Edit Markdown.'
-                : 'Edit hasil konversi dengan akses Premium.',
-            ctaLabel: hasPremiumAccess ? 'Buka Riwayat' : 'Lihat paket Premium',
+                ? l10n.emptyEditorTip
+                : l10n.emptyEditorTipPremium,
+            ctaLabel: hasPremiumAccess ? l10n.openHistory : l10n.viewPremium,
             onCtaPressed: hasPremiumAccess
                 ? () => AppShellState.goToTab(context, AppTab.history)
                 : () => Navigator.of(context).push(
@@ -60,8 +62,8 @@ class EditorPage extends ConsumerWidget {
               Flexible(
                 child: Text(
                   hasPremiumAccess
-                      ? 'Gunakan Edit Markdown dari Preview atau Riwayat.'
-                      : 'Akses Editor Premium menunggu integrasi Billing.',
+                      ? l10n.premiumEditorNotice
+                      : l10n.premiumBillingNotice,
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
