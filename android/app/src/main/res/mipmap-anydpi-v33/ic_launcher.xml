@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13 memakai foreground berwarna dan silhouette monochrome.
-
-     Launcher memakai layer monochrome ini hanya ketika themed app icons
-     diaktifkan. Tint mengikuti palet pilihan perangkat. Jika themed icon
-     nonaktif, foreground warna asli DoMark tetap dipakai.
- -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
