@@ -150,8 +150,8 @@ void main() {
     }
 
     test('token primary memakai sampel biru aset branding', () {
-      expect(AppColors.dark.primary, const Color(0xFF2885FC));
-      expect(AppColors.light.primary, const Color(0xFF1E65F3));
+      expect(AppColors.dark.primary, const Color(0xFF74ACFB));
+      expect(AppColors.light.primary, const Color(0xFF1C64F0));
     });
 
     test('onPrimary memenuhi kontras teks normal di kedua mode', () {
