@@ -4,7 +4,7 @@
 **PR:** https://github.com/alfzilham/DoMark-Mobile/pull/130
 **Repositori:** `alfzilham/DoMark-Mobile`
 **Branch:** `test/phase6-screen-text-accessibility`
-**Status:** Draft, menunggu pemeriksaan Vercel selesai
+**Status:** Draft, pemeriksaan Vercel gagal
 **Rentang perubahan aplikasi:** `caa9112..9b834ec`
 **Cakupan:** 8 berkas, +480/-114 baris sebelum laporan review ini.
 
@@ -46,7 +46,7 @@ Review tidak menemukan perubahan pada autentikasi, kriptografi, izin jaringan, v
 - `flutter build apk --debug --flavor validation`: berhasil menghasilkan APK validation.
 - `git diff --check origin/main..HEAD`: bersih.
 - Delapan commit implementasi masing-masing berisi tepat satu berkas.
-- Pemeriksaan GitHub saat review: `Vercel Preview Comments` berstatus pass; pemeriksaan `Vercel` masih pending dan sedang melakukan deployment. Ini bukan hasil lulus.
+- Pemeriksaan GitHub terakhir: `Vercel Preview Comments` pass; `Vercel` fail dengan pesan deployment gagal. Pesan GitHub menyarankan pemeriksaan log lewat Vercel CLI. Kegagalan ini tidak dianggap lulus dan deployment tidak diinvestigasi atau diubah dalam task mobile ini.
 
 ## Blast radius
 
@@ -69,7 +69,7 @@ Tidak ada kode keamanan yang dihapus. Riwayat Git menunjukkan struktur halaman d
 ### Sebelum merge
 
 - [ ] Tinjau perubahan dan hasil PR.
-- [ ] Tunggu pemeriksaan Vercel selesai; status pending belum dapat dihitung sebagai lulus.
+- [ ] Tinjau kegagalan deployment Vercel sebelum PR ditandai siap. Jangan mengubah konfigurasi deployment atau worktree web sebagai bagian dari task mobile ini.
 
 ### Batas verifikasi
 
