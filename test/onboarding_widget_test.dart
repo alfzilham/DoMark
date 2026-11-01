@@ -54,10 +54,7 @@ void main() {
       var finished = false;
       await pumpApp(
         tester,
-        SplashPage(
-          typewriterEnabled: true,
-          onFinished: () => finished = true,
-        ),
+        SplashPage(typewriterEnabled: true, onFinished: () => finished = true),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
@@ -104,19 +101,19 @@ void main() {
       await tester.pumpAndSettle();
 
       final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.decoration?.hintText, 'misal: Nama Pengguna');
+      expect(field.decoration?.hintText, 'misal: Alex');
     });
 
     testWidgets('tombol Lanjut nonaktif sampai nama valid', (tester) async {
       await pumpApp(tester, const OnboardingFlow(startAt: OnboardingStep.name));
       await tester.pumpAndSettle();
 
-      expect(find.text('Siapa nama kamu?'), findsOneWidget);
-      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNull);
+      expect(find.text('Siapa nama Anda?'), findsOneWidget);
+      expect(buttonWithLabel(tester, 'Lanjutkan').onPressed, isNull);
 
       await tester.enterText(find.byType(TextField), 'Nama Contoh');
       await tester.pumpAndSettle();
-      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNotNull);
+      expect(buttonWithLabel(tester, 'Lanjutkan').onPressed, isNotNull);
     });
 
     testWidgets('nama valid -> lanjut ke step role', (tester) async {
@@ -125,10 +122,10 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'Nama Contoh');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lanjut'));
+      await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Kamu siapa?'), findsOneWidget);
+      expect(find.text('Anda siapa?'), findsOneWidget);
     });
   });
 
@@ -169,7 +166,10 @@ void main() {
       // Dua field tambahan: role manual + bidang/jurusan.
       expect(find.text('Bidang / jurusan (opsional)'), findsOneWidget);
       // Hint "misal: Freelancer" menandai field role ketik manual.
-      expect(find.widgetWithText(TextField, 'misal: Freelancer'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextField, 'misal: Freelancer'),
+        findsOneWidget,
+      );
 
       // Tombol belum aktif: teks role masih kosong.
       expect(buttonWithLabel(tester, 'Mulai').onPressed, isNull);
@@ -230,20 +230,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets(
-      'harga diskon ditampilkan dengan harga normal tercoret',
-      (tester) async {
-        await openSheet(tester);
+    testWidgets('harga diskon ditampilkan dengan harga normal tercoret', (
+      tester,
+    ) async {
+      await openSheet(tester);
 
-        expect(find.text('Rp13.999'), findsOneWidget);
-        expect(find.text('Rp34.999'), findsOneWidget);
-        expect(find.text('Berlangganan'), findsOneWidget);
-        expect(find.text('Nanti saja'), findsOneWidget);
+      expect(find.text('Rp13.999'), findsOneWidget);
+      expect(find.text('Rp34.999'), findsOneWidget);
+      expect(find.text('Berlangganan'), findsOneWidget);
+      expect(find.text('Nanti saja'), findsOneWidget);
 
-        final strike = tester.widget<Text>(find.text('Rp34.999'));
-        expect(strike.style?.decoration, TextDecoration.lineThrough);
-      },
-    );
+      final strike = tester.widget<Text>(find.text('Rp34.999'));
+      expect(strike.style?.decoration, TextDecoration.lineThrough);
+    });
 
     testWidgets('"Nanti saja" menutup sheet dan mengembalikan false', (
       tester,
@@ -296,24 +295,24 @@ void main() {
     });
   });
 
-    // Home memuat `ResumeSection`, yang memanggil `resumeSupported()` lewat
-    // channel native. Tanpa handler, panggilan itu menggantung dan timer
-    // `.timeout()`-nya membuat test gagal karena timer menggantung.
-    //
-    // `{}` = tidak ada format yang mendukung resume, jadi provider berhenti
-    // sebelum database dibuka. Test ini tidak menguji resume.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('com.domark/converter'),
-      (call) async => '{}',
-    );
+  // Home memuat `ResumeSection`, yang memanggil `resumeSupported()` lewat
+  // channel native. Tanpa handler, panggilan itu menggantung dan timer
+  // `.timeout()`-nya membuat test gagal karena timer menggantung.
+  //
+  // `{}` = tidak ada format yang mendukung resume, jadi provider berhenti
+  // sebelum database dibuka. Test ini tidak menguji resume.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('com.domark/converter'),
+        (call) async => '{}',
+      );
 
   group('AppShell (SPEC.md section 8)', () {
     testWidgets('4 tab bottom nav tampil dan bisa diganti', (tester) async {
       await pumpApp(tester, const AppShell());
       await tester.pumpAndSettle();
 
-      for (final label in ['Home', 'Riwayat', 'Editor', 'Settings']) {
+      for (final label in ['Home', 'Riwayat', 'Editor', 'Pengaturan']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
 
@@ -321,7 +320,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Editor Markdown'), findsOneWidget);
 
-      await tester.tap(find.text('Settings'));
+      await tester.tap(find.text('Pengaturan'));
+      expect(find.byTooltip('Mulai konversi'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('Profil'), findsOneWidget);
 
@@ -362,7 +362,7 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.menu));
       await tester.pumpAndSettle();
 
-      expect(find.text('Subscription Detail'), findsOneWidget);
+      expect(find.text('Detail langganan'), findsOneWidget);
       expect(find.text('Tentang Aplikasi'), findsOneWidget);
       expect(find.text('Bantuan / FAQ'), findsOneWidget);
       expect(find.text('Kebijakan Privasi'), findsOneWidget);
@@ -373,11 +373,11 @@ void main() {
 
   group('AppTab', () {
     test('urutan tab sesuai SPEC.md section 8', () {
-      expect(AppTab.values.map((t) => t.label), <String>[
-        'Home',
-        'Riwayat',
-        'Editor',
-        'Settings',
+      expect(AppTab.values, <AppTab>[
+        AppTab.convert,
+        AppTab.history,
+        AppTab.editor,
+        AppTab.settings,
       ]);
     });
 
@@ -392,7 +392,7 @@ void main() {
     });
   });
 
-  group('App Tour (SPEC.md section 9 step 3)', () {
+  group('Tur aplikasi (SPEC.md section 9 step 3)', () {
     testWidgets('tour harus TRANSPARAN agar Home terlihat di bawah sorotan', (
       tester,
     ) async {
@@ -414,13 +414,10 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester, const AppTourPage(anchors: {}));
-      expect(find.text('App Tour'), findsOneWidget);
+      expect(find.text('Tur aplikasi'), findsOneWidget);
       expect(find.text('Lewati'), findsOneWidget);
-      expect(find.text('Lanjut'), findsOneWidget);
-      expect(
-        find.text('Mulai dari tombol Convert'),
-        findsOneWidget,
-      );
+      expect(find.text('Lanjutkan'), findsOneWidget);
+      expect(find.text('Mulai dari tombol Convert'), findsOneWidget);
     });
 
     testWidgets('tap Lanjut empat kali menutup tour dengan hasil true', (
@@ -437,8 +434,7 @@ void main() {
                   result = await Navigator.of(context).push<bool>(
                     PageRouteBuilder<bool>(
                       opaque: false,
-                      pageBuilder: (_, _, _) =>
-                          const AppTourPage(anchors: {}),
+                      pageBuilder: (_, _, _) => const AppTourPage(anchors: {}),
                     ),
                   );
                 },
@@ -452,9 +448,9 @@ void main() {
       await tester.tap(find.text('buka'));
       await tester.pumpAndSettle();
 
-      // 3x "Lanjut" lalu tombol berubah jadi "Selesai".
+      // 3x "Lanjutkan" lalu tombol berubah jadi "Selesai".
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Lanjut'));
+        await tester.tap(find.text('Lanjutkan'));
         await tester.pumpAndSettle();
       }
       expect(find.text('Selesai'), findsOneWidget);
@@ -476,8 +472,7 @@ void main() {
                   result = await Navigator.of(context).push<bool>(
                     PageRouteBuilder<bool>(
                       opaque: false,
-                      pageBuilder: (_, _, _) =>
-                          const AppTourPage(anchors: {}),
+                      pageBuilder: (_, _, _) => const AppTourPage(anchors: {}),
                     ),
                   );
                 },
@@ -497,7 +492,10 @@ void main() {
 
   group('Skeleton loader (DESIGN.md section 4.5)', () {
     testWidgets('AppSkeletonList menampilkan blok shimmer', (tester) async {
-      await pumpApp(tester, const Scaffold(body: AppSkeletonList(itemCount: 3)));
+      await pumpApp(
+        tester,
+        const Scaffold(body: AppSkeletonList(itemCount: 3)),
+      );
       expect(find.byType(AppSkeletonBox), findsWidgets);
     });
 
