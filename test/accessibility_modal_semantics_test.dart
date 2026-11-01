@@ -39,7 +39,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWith((ref) async => db)],
-          child: MaterialApp(
+          child: LocalizedTestApp(
             theme: AppTheme.light(),
             home: const Scaffold(body: HistoryPage()),
           ),
@@ -64,7 +64,7 @@ void main() {
       expect(find.text('Hapus dari riwayat?'), findsOneWidget);
 
       expect(
-        find.textContaining('Tindakan ini tidak bisa dibatalkan.'),
+        find.textContaining('Tindakan ini tidak dapat dibatalkan.'),
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(TextButton, 'Batal'));
@@ -84,7 +84,7 @@ void main() {
     bool? result;
     try {
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           theme: AppTheme.light(),
           home: Scaffold(
             body: Builder(
@@ -130,7 +130,7 @@ void main() {
     final semanticsHandle = tester.ensureSemantics();
     try {
       await tester.pumpWidget(
-        MaterialApp(
+        LocalizedTestApp(
           theme: AppTheme.light(),
           home: Scaffold(
             drawer: const AppDrawer(),
@@ -146,12 +146,12 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('buka-drawer')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Subscription Detail'));
+      await tester.tap(find.text('Detail langganan'));
       await tester.pumpAndSettle();
 
       expect(
-        tester.getSemantics(find.text('Subscription Detail').last).label,
-        'Subscription Detail',
+        tester.getSemantics(find.text('Detail langganan').last).label,
+        'Detail langganan',
       );
       _expectButtonSemantics(
         tester,
@@ -161,7 +161,7 @@ void main() {
 
       await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
-      expect(find.text('Subscription Detail'), findsOneWidget);
+      expect(find.text('Detail langganan'), findsOneWidget);
       expect(find.text('Belum berlangganan'), findsOneWidget);
     } finally {
       semanticsHandle.dispose();
