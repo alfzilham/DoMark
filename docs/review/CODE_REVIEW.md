@@ -7,43 +7,64 @@
 
 ## Ringkasan
 
-Perubahan mengganti ikon kecil notifikasi dengan siluet DoMark, mengatur ulang framing ikon launcher agar memiliki margin, dan menyediakan layer monochrome untuk themed app icons Android 13+. Mode warna asli memakai foreground berwarna yang sama.
+Pembaruan ini menyelaraskan aset branding light/dark pada Splash dan
+Onboarding, launcher Android, ikon notifikasi, token warna, dan dokumentasi.
+Varian malam menggunakan resource qualifier Android `night`; ikon bertema
+menggunakan siluet dari alpha logo.
 
-**Temuan terbuka:** 0.
-**Risiko keseluruhan:** Rendah untuk perubahan aset dan konfigurasi ikon. Cakupan perangkat terbatas pada satu Samsung SM-A075F.
+**Temuan terbuka:** Tidak ada temuan kode pada diff yang ditinjau.
+**Risiko tersisa:** Verifikasi visual launcher dan notifikasi di perangkat
+belum lengkap.
 
 ## Perubahan yang ditinjau
 
-- `Notifier.kt` merujuk ikon notifikasi DoMark, bukan ikon sinkronisasi sistem.
-- Ikon legacy memiliki tile krem transparan di sudut luar dan mark yang lebih kecil.
-- Foreground adaptive mengisi 56 dp pada kanvas 108 dp dan menyediakan margin di luar safe zone 72 dp.
-- Android API 33+ menerima silhouette putih dengan alpha logo. Launcher menerapkan tint palet perangkat saat ikon bertema aktif.
-- Dokumentasi dan tes memeriksa ukuran, transparansi, margin, framing, dan rujukan ikon.
-- Setiap commit perubahan hanya berisi satu berkas.
+- `AppLineArtLogo` memilih WebP light atau dark berdasarkan brightness Flutter.
+- Aset light/dark baru disertakan secara lokal dan didaftarkan di `pubspec.yaml`.
+- Ikon legacy menggunakan app-icon baru dengan ruang transparan dan rasio aspek
+  terjaga.
+- Ikon adaptive menyediakan foreground berwarna dan latar terpisah untuk mode
+  siang/malam. API 33+ menerima layer monochrome berbasis alpha logo mark.
+- Ikon kecil status bar memakai siluet putih DoMark di lima density.
+- Token warna, tes kontras, tes pemilihan logo, validasi XML, README branding,
+  README root, dan checkpoint diperbarui.
+- Commit mengikuti aturan satu berkas per commit.
 
 ## Temuan dan status perbaikan
 
-Tidak ditemukan masalah terbuka pada diff yang ditinjau. Referensi Kotlin menunjuk resource yang tersedia; resource adaptive dan monochrome tersedia pada lima densitas. XML launcher well-formed dan warna background menunjuk resource branding yang benar.
+Tidak ditemukan masalah kode yang belum ditangani dalam diff yang ditinjau.
+XML adaptive icon dan rujukan drawable valid. Resource malam berhasil dikemas
+oleh build Android. Aset logomark dan app-icon memiliki alpha serta framing
+yang diperiksa pada tes.
 
 ## Validasi
 
-- `python tools/tests/check_icon_xml.py`: 26 pemeriksaan lulus.
-- Hook commit menjalankan audit encoding dan self-test: 139 pemeriksaan, 0 gagal.
-- `python tools/check_text_encoding.py` pada berkas teks yang berubah: bersih.
-- `git diff --check`: bersih.
-- `flutter test --no-pub test/branding_icon_test.dart`: 15 tes lulus pada eksekusi sebelumnya. Pengulangan pada akhir sesi tidak menghasilkan output selama lebih dari satu menit dan dihentikan; hasil pengulangan itu tidak dianggap lulus.
-- Build debug flavor `validation` untuk `android-arm64` berhasil.
-- Pada SM-A075F dengan Android 16, fixture `DoMark_Notification_Test.docx` berhasil dikonversi. Shade notifikasi memperlihatkan siluet DoMark.
-- Uji One UI dengan palette abu-abu monochrome dan palette biru menunjukkan tint siluet berubah mengikuti palette. Saat Apply palette to app icons nonaktif, launcher menampilkan logo DoMark berwarna dengan margin.
-- Palette abu-abu dan mode ikon bertema yang aktif dipulihkan setelah pengujian.
-- GitHub tidak melaporkan checks untuk branch ini. Ketiadaan checks bukan hasil lulus.
+- `python tools/tests/check_icon_xml.py`: 48 pemeriksaan lulus.
+- `flutter test --no-pub test/branding_icon_test.dart test/design_contrast_test.dart`:
+  58 tes lulus.
+- `flutter analyze --no-pub`: `No issues found`.
+- Build bersih melalui
+  `flutter build apk --debug --no-pub --flavor validation
+  --target-platform android-arm64`: berhasil.
+- APK validation dipasang dengan `adb install -r` pada package
+  `com.domark.domark.validation.keystore.lifecycle` yang sudah terpasang.
+  Aplikasi berjalan pada mode terang dan gelap; mode perangkat dikembalikan ke
+  gelap. Data package validation dipertahankan.
+- GitHub checks belum diperiksa setelah push perubahan ini. Jangan anggap
+  checks sebagai lulus.
 
 ## Dampak data dan batas verifikasi
 
-Tidak ada perubahan database, data lokal aplikasi, kuota, izin manifest, konfigurasi jaringan, maupun tindakan deployment. Perangkat hanya menggunakan fixture DOCX proyek; dokumen pribadi tidak dikonversi.
+Tidak ada perubahan database, kuota, izin manifest, penyimpanan pengguna,
+signing key, versi aplikasi, atau release. Pengujian perangkat hanya memakai
+package validation; package produksi tidak dipasang atau diubah.
 
-Validasi tema dilakukan pada satu perangkat Samsung dan dua palet. Perangkat lain, launcher pihak ketiga, serta variasi palet tambahan belum diuji. Build yang divalidasi adalah APK debug flavor validation, bukan APK release bertanda tangan produksi.
+Satu perangkat Samsung SM-A075F dipakai untuk smoke test pembukaan aplikasi.
+Ikon launcher belum diperiksa pada seluruh mode palette One UI dan belum diuji
+pada launcher lain. Notifikasi konversi aktual belum dipicu untuk memeriksa
+ikon di shade. Screenshot pemeriksaan bersifat sementara dan sudah dihapus.
 
-## Rekomendasi
+## Status review
 
-Perubahan siap untuk review manusia. PR tetap Draft karena tes Flutter tidak dapat diulang sampai selesai pada pemeriksaan terakhir dan GitHub tidak menyediakan checks otomatis. Jangan menafsirkan kondisi tersebut sebagai kelulusan CI.
+Laporan siap untuk ditinjau. PR tetap Draft sampai branch diperbarui dan hasil
+checks GitHub ditinjau. Uji visual launcher serta ikon notifikasi di perangkat
+masih perlu dikonfirmasi.
