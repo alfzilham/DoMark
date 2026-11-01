@@ -54,6 +54,13 @@ siap.
   dapat dibangun dan dianalisis secara statis; APK tidak diluncurkan pada
   perangkat karena status package pada profil Android lain tidak dapat
   dipastikan. Pengumuman suara kontrol modal masih belum terverifikasi.
+- Matriks otomatis ukuran layar dan skala teks diperluas pada Issue #126:
+  alur utama, tab, dialog hapus, Premium Sheet, dan Subscription Detail diuji
+  pada viewport portrait ringkas/standar/tinggi serta landscape, dengan skala
+  sampai 2,0. Overflow Riwayat di 320x568 pada skala 2,0 ditemukan dan
+  diperbaiki dengan membuat filter serta panel gabung dapat digulir bersama
+  konten. Semua test terkait lulus; ini bukti widget test, bukan pengukuran
+  tampilan perangkat fisik. Rincian ada di checkpoint bagian terbaru.
 - Matriks Issue #92 sebelumnya menguji `.txt`, DOCX rusak, dan PDF kosong.
   Perluasan Issue #96 menguji `.xls` lama, file hilang, DOCX/PPTX/XLSX/PDF
   rusak, dan PDF terenkripsi, selain tiga kasus sebelumnya. Semua dijalankan
