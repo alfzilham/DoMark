@@ -87,3 +87,25 @@ Tidak ditemukan masalah struktural pada pemilihan dokumen EN/ID, metadata noinde
 ### Risiko dan batas verifikasi
 
 Draf ini belum merupakan nasihat atau kebijakan legal final. Owner perlu menetapkan kebijakan backup, retensi, identitas operator, yurisdiksi, tanggal berlaku, dan detail transaksi serta meminta review hukum sebelum menghapus noindex atau menyatakan kebijakan berlaku. Verifikasi compile dan render aktual masih menunggu dependency dan pemeriksaan CI.
+
+## Review PR #129: tipe frontmatter MDX
+
+- Issue: #128
+- Branch: `fix/web-mdx-frontmatter-types`
+- Commit implementasi: `30f9b8d4c644472e7023474b35033c08c66a01be`
+- Cakupan: hanya `web/mdx.d.ts`, deklarasi ambient untuk named export `frontmatter` yang dibuat Fumadocs MDX.
+
+### Temuan
+
+Belum ada temuan kode tambahan dari diff. Deklarasi baru menambahkan tipe `frontmatter` tanpa mengganti deklarasi default component MDX. Bentuk `Record<string, unknown>` sengaja tidak mengasumsikan semua frontmatter MDX berisi field yang sama; halaman legal tetap menerapkan cast ke tipe legal lokalnya.
+
+### Validasi
+
+- `git diff --check origin/main...HEAD`: lulus sebelum PR dibuat.
+- Hook audit encoding: 139 pemeriksaan, 0 gagal.
+- `npm run typecheck` dan build lokal tidak dijalankan karena sandbox OS untuk toolchain target tidak tersedia.
+- Pada pemeriksaan PR, `Vercel Preview Comments` dan `Vercel` lulus. Deployment selesai; check Vercel memverifikasi build dan typecheck untuk commit PR.
+
+### Risiko dan batas verifikasi
+
+Build lokal tetap belum dijalankan karena sandbox OS untuk toolchain target tidak tersedia. Kesesuaian deklarasi ambient wildcard dengan deklarasi default dari `@types/mdx` telah terverifikasi melalui check Vercel yang lulus.
