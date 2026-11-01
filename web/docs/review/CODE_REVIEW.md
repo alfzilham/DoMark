@@ -104,8 +104,8 @@ Belum ada temuan kode tambahan dari diff. Deklarasi baru menambahkan tipe `front
 - `git diff --check origin/main...HEAD`: lulus sebelum PR dibuat.
 - Hook audit encoding: 139 pemeriksaan, 0 gagal.
 - `npm run typecheck` dan build lokal tidak dijalankan karena sandbox OS untuk toolchain target tidak tersedia.
-- Pada pemeriksaan PR, `Vercel Preview Comments` lulus dan check `Vercel` masih pending. Hasil build/typecheck belum dapat dinyatakan lulus.
+- Pada pemeriksaan PR, `Vercel Preview Comments` dan `Vercel` lulus. Deployment selesai; check Vercel memverifikasi build dan typecheck untuk commit PR.
 
 ### Risiko dan batas verifikasi
 
-Kesesuaian deklarasi ambient wildcard dengan deklarasi default dari `@types/mdx` harus dikonfirmasi oleh check Vercel. PR tetap draft sampai check itu selesai dan ditinjau.
+Build lokal tetap belum dijalankan karena sandbox OS untuk toolchain target tidak tersedia. Kesesuaian deklarasi ambient wildcard dengan deklarasi default dari `@types/mdx` telah terverifikasi melalui check Vercel yang lulus.
