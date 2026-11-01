@@ -49,8 +49,8 @@ yang diperiksa pada tes.
   `com.domark.domark.validation.keystore.lifecycle` yang sudah terpasang.
   Aplikasi berjalan pada mode terang dan gelap; mode perangkat dikembalikan ke
   gelap. Data package validation dipertahankan.
-- GitHub checks belum diperiksa setelah push perubahan ini. Jangan anggap
-  checks sebagai lulus.
+- `gh pr checks 116` setelah push menyatakan tidak ada checks untuk branch
+  ini. Ketiadaan checks tidak dihitung sebagai kelulusan CI.
 
 ## Dampak data dan batas verifikasi
 
