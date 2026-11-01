@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <exclude domain="root" path="app_flutter" />
+    <exclude domain="root" path="app_flutter/flutter_assets" />
     <exclude domain="file" path="chaquopy" />
     <exclude domain="database" path="domark.sqlite" />
     <exclude domain="database" path="domark.sqlite-journal" />
