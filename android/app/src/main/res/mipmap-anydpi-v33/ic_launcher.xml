@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13 memakai foreground berwarna yang sama dengan API 26.
-
-     Layer monochrome sengaja tidak dideklarasikan agar launcher tidak
-     mengganti palet logo menjadi warna themed icon yang gelap dan sulit
-     terlihat pada drawer One UI. Logo mark transparan dirender di atas
-     latar krem adaptive.
- -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>
