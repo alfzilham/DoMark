@@ -10,7 +10,11 @@ Dokumen ini mencakup **design system visual**: warna, tipografi, komponen, motio
 
 ## 1. Referensi & Arah Visual
 
-Referensi struktur layout: rounded card besar, bottom nav dengan FAB, stacked avatar, progress bar  -  diadaptasi dari referensi UI Design (navy blue theme).
+Referensi struktur layout: rounded card besar, bottom nav dengan FAB aksi konversi di tengah, stacked avatar, progress bar - diadaptasi dari referensi UI Design (navy blue theme).
+
+Ikon antarmuka memakai Lucide yang dibundel di aplikasi agar tetap tersedia
+tanpa jaringan. Logo dan aset merek DoMark memakai aset branding, bukan ikon
+pengganti.
 
 **Arah warna:** **Royal Blue & Navy**, selaras dengan palet biru, navy, dan krem pada logo resmi DoMark. Bentuk rounded dan soft menjaga tampilan tetap ramah untuk audiens mahasiswa umum.
 
