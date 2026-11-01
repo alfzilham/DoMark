@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWith((ref) async => database)],
-        child: const MaterialApp(
+        child: const LocalizedTestApp(
           home: MarkdownEditorPage(outputPath: outputPath),
         ),
       ),
@@ -65,7 +65,7 @@ void main() {
       await tester.tap(editor);
       await tester.pump();
 
-      for (final label in ['Bold', 'Italic', 'Heading', 'Tabel', 'Tautan']) {
+      for (final label in ['Tebal', 'Miring', 'Heading', 'Tabel', 'Tautan']) {
         await tester.tap(find.byTooltip(label));
         await tester.pump();
       }
@@ -104,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(savedMarkdown, isEmpty);
-    expect(find.byTooltip('Bold'), findsOneWidget);
+    expect(find.byTooltip('Tebal'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
   });
 }
