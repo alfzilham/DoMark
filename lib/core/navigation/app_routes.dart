@@ -7,6 +7,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// DESAIN CATATAN: DESIGN.md section 4.2 meminta ikon "filled" untuk tab
 /// aktif, tapi Lucide Icons (library yang DESIGN.md tetapkan) tidak punya
 /// varian filled - semuanya outline. Deviasi yang dipakai: stroke lebih
@@ -15,36 +17,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// tetap `primary` sesuai DESIGN.md section 2.
 
 enum AppTab {
-  convert(
-    label: 'Home',
-    outline: LucideIcons.house200,
-    active: LucideIcons.house600,
-  ),
-  history(
-    label: 'Riwayat',
-    outline: LucideIcons.history200,
-    active: LucideIcons.history600,
-  ),
-  editor(
-    label: 'Editor',
-    outline: LucideIcons.pencil200,
-    active: LucideIcons.pencil600,
-  ),
-  settings(
-    label: 'Settings',
-    outline: LucideIcons.settings200,
-    active: LucideIcons.settings600,
-  );
+  convert(outline: LucideIcons.house200, active: LucideIcons.house600),
+  history(outline: LucideIcons.history200, active: LucideIcons.history600),
+  editor(outline: LucideIcons.pencil200, active: LucideIcons.pencil600),
+  settings(outline: LucideIcons.settings200, active: LucideIcons.settings600);
 
-  const AppTab({
-    required this.label,
-    required this.outline,
-    required this.active,
-  });
+  const AppTab({required this.outline, required this.active});
 
-  final String label;
   final IconData outline;
   final IconData active;
+
+  String labelFor(AppLocalizations l10n) => switch (this) {
+    AppTab.convert => l10n.navHome,
+    AppTab.history => l10n.navHistory,
+    AppTab.editor => l10n.navEditor,
+    AppTab.settings => l10n.navSettings,
+  };
 
   IconData iconFor({required bool isActive}) => isActive ? active : outline;
 }
