@@ -146,6 +146,8 @@
     "privacy": "Kebijakan Privasi",
     "terms": "Ketentuan Layanan",
     "draft": "Draf",
-    "reviewNotice": "Halaman ini masih berupa draf dan belum siap dipublikasikan."
+    "draftNotice": "Draf ini belum berlaku. Jangan mengandalkannya sebelum pemilik menyetujui kebijakan final.",
+    "version": "Versi",
+    "effectiveDate": "Tanggal berlaku"
   }
 }

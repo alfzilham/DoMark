@@ -146,6 +146,8 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "draft": "Draft",
-    "reviewNotice": "This page is a draft and is not ready for publication."
+    "draftNotice": "This draft is not in effect. Do not rely on it until the owner approves the final policy.",
+    "version": "Version",
+    "effectiveDate": "Effective date"
   }
 }

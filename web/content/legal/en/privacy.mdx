@@ -1,0 +1,54 @@
+---
+title: "Privacy Policy"
+version: "Draft"
+effectiveDate: "Not set"
+---
+
+## Status and scope
+
+This document is a draft and is not in effect. The operator's legal identity, effective date, data retention periods, and some backup practices still need decisions. Do not rely on this page as the final policy.
+
+This draft covers the DoMark website and the DoMark Android app. They process data differently.
+
+## DoMark Android app
+
+### Documents and conversion
+
+The app copies a document you select into its internal app storage, then converts it on your device. The conversion pipeline reviewed does not send documents to a DoMark conversion service and does not use AI. The Android app allows system backup. The imported-document folder is not listed in the backup exclusion rules, so Android may include it in a backup when device backup is enabled. The backup policy still needs a decision.
+
+### Data stored on your device
+
+The app database uses SQLCipher. The source reviewed shows these data categories:
+
+- Conversion history: source file name and format, output path, time, source size, character count, and asset count.
+- Daily usage: date, file count, and quota reset time.
+- Local onboarding profile: display name and role, with optional custom role and major fields.
+- Conversion checkpoints: state and progress, partial Markdown, and a list of image asset names.
+
+The app also creates imported-document copies and output files in app storage. The retention period for imported source copies has not been confirmed. Deleting a history item removes its history row and asks the app to delete its output file; the source reviewed does not establish that the imported source copy is also deleted.
+
+### Accounts, permissions, and network access
+
+The app source reviewed does not show an account registration or sign-in flow. The onboarding profile is stored locally and is not an online account.
+
+The main manifest declares notification permission. The `debug` and `profile` manifests also request network permission for Flutter tooling. The merged manifest from a release APK has not been verified, so this draft does not state the network permission status of a release artifact.
+
+## DoMark website
+
+The website source reviewed does not request an account or a document upload. The language preference uses the `NEXT_LOCALE` cookie; the theme preference uses browser local storage with the key `theme`.
+
+The website server fetches public release notes from GitHub for the Changelog page. The GitHub webhook only triggers cache revalidation. The source reviewed does not include analytics or advertising-tracking integrations. The hosting provider may log site requests, but the provider, log contents, and retention period have not been verified.
+
+Google Play rating and review synchronization is not available in the website source reviewed. The site has no real review data to display at this time.
+
+## Deletion and retention
+
+Retention periods for imported-document copies, checkpoints, and hosting logs have not been set. The app supports deleting a history item and its output file, but source-document deletion still needs verification.
+
+## Contact
+
+For privacy questions, email [alfizilham@gmail.com](mailto:alfizilham@gmail.com). WhatsApp and GitHub contact links appear in the website footer.
+
+## Policy changes
+
+The version and effective date will be set after the owner identifies the operator and approves the practices that remain undecided. The product owner and legal counsel should review the final text before it takes effect.
