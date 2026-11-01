@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/history/application/history_filter.dart';
+
 import 'database/app_database.dart';
 import 'platform_channel/output_store_channel.dart';
 
@@ -23,8 +24,58 @@ class ThemeModeController extends Notifier<ThemeMode> {
   void setMode(ThemeMode mode) => state = mode;
 }
 
-final themeModeProvider =
-    NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
+  ThemeModeController.new,
+);
+
+enum AppLanguage { system, indonesian, english }
+
+extension AppLanguageLocale on AppLanguage {
+  Locale? get locale => switch (this) {
+    AppLanguage.system => null,
+    AppLanguage.indonesian => const Locale('id'),
+    AppLanguage.english => const Locale('en'),
+  };
+
+  String get storageValue => switch (this) {
+    AppLanguage.system => 'system',
+    AppLanguage.indonesian => 'id',
+    AppLanguage.english => 'en',
+  };
+
+  static AppLanguage fromStorageValue(String? value) => switch (value) {
+    'id' => AppLanguage.indonesian,
+    'en' => AppLanguage.english,
+    _ => AppLanguage.system,
+  };
+}
+
+class AppLanguageController extends AsyncNotifier<AppLanguage> {
+  static const _preferenceKey = 'app_language';
+
+  @override
+  Future<AppLanguage> build() async {
+    final db = await ref.watch(databaseProvider.future);
+    return AppLanguageLocale.fromStorageValue(
+      await db.readPreference(_preferenceKey),
+    );
+  }
+
+  Future<void> setLanguage(AppLanguage language) async {
+    final db = await ref.read(databaseProvider.future);
+    if (language == AppLanguage.system) {
+      await db.deletePreference(_preferenceKey);
+    } else {
+      await db.writePreference(_preferenceKey, language.storageValue);
+    }
+    state = AsyncData(language);
+  }
+}
+
+final appLanguageProvider =
+    AsyncNotifierProvider<AppLanguageController, AppLanguage>(
+      AppLanguageController.new,
+    );
 
 /// Database terenkripsi (SQLCipher).
 ///
@@ -66,8 +117,9 @@ final currentProfileProvider = FutureProvider<UserProfileEntry?>((ref) async {
 /// Tetap `AsyncValue` di sisi UI, jadi skeleton loader (DESIGN.md
 /// section 4.5) selama DB dibuka dan empty state (section 6.1) kalau
 /// memang belum ada data.
-final recentConversionsProvider =
-    StreamProvider<List<ConversionHistoryEntry>>((ref) async* {
+final recentConversionsProvider = StreamProvider<List<ConversionHistoryEntry>>((
+  ref,
+) async* {
   final db = await ref.watch(databaseProvider.future);
   yield* db.watchConversions();
 });
@@ -99,8 +151,8 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
 
 final historyFilterProvider =
     NotifierProvider<HistoryFilterNotifier, HistoryFilter>(
-  HistoryFilterNotifier.new,
-);
+      HistoryFilterNotifier.new,
+    );
 
 /// Tiga entry riwayat terakhir untuk quick-access di Home
 /// (`SPEC.md` section 10.1 item 5).
@@ -116,9 +168,9 @@ final historyFilterProvider =
 /// riwayat, dan itu yang dihindari oleh `limit` di sini.
 final recentHistoryPreviewProvider =
     StreamProvider<List<ConversionHistoryEntry>>((ref) async* {
-  final db = await ref.watch(databaseProvider.future);
-  yield* db.watchConversions(limit: 3);
-});
+      final db = await ref.watch(databaseProvider.future);
+      yield* db.watchConversions(limit: 3);
+    });
 
 /// Hasil menghapus satu entry Riwayat.
 class DeleteHistoryResult {
