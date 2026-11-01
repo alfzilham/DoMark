@@ -145,16 +145,12 @@ void main() {
       // Kalimat inilah yang mengarahkan user ke setelan sistem, dan
       // setelan sistem menampilkan nama dari android:label. Kalau
       // keduanya berbeda, instruksinya tidak bisa diikuti.
+      expect(sumber, contains('settingsNotificationHelp'));
+      final String panduan = _baca('lib/l10n/app_id.arb');
       final RegExpMatch? m = RegExp(
-        r'Buka setelan sistem\s*>\s*Notifikasi\s*>\s*(\S+)\s+untuk mengaktifkan',
-      ).firstMatch(sumber);
-
-      expect(
-        m,
-        isNotNull,
-        reason: 'kalimat arahan notifikasi tidak ditemukan '
-            'di settings_page.dart',
-      );
+        r'"settingsNotificationHelp":\s*"Buka setelan sistem > Notifikasi > (\S+) untuk mengaktifkan\.',
+      ).firstMatch(panduan);
+      expect(m, isNotNull, reason: 'panduan lokal harus menyebut nama app');
       expect(
         m!.group(1),
         kLabelYangHarus,
