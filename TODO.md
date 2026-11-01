@@ -1,8 +1,8 @@
 # TODO DoMark Mobile
 
-**Basis status:** `origin/main` setelah PR #117 (`de0b47c`)
+**Basis status:** `origin/main` setelah PR #130 (`335e5fd`)
 **Status Fase 6:** Belum selesai
-**Issue pencatatan:** #118
+**Issue pencatatan:** #131
 
 Daftar ini hanya memuat acceptance Fase 6 yang belum diverifikasi atau keputusan cakupan yang masih perlu dicatat. Status tugas hanya boleh diubah setelah ada bukti validasi yang sesuai.
 
@@ -10,7 +10,7 @@ Daftar ini hanya memuat acceptance Fase 6 yang belum diverifikasi atau keputusan
 
 - [x] **Verifikasi TalkBack pada dialog dan sheet.** Pada Samsung SM-A075F, Android 16/API 36, TalkBack membacakan judul dan peringatan dialog hapus, label/jenis aksi Batal dan Hapus, serta fokus kembali ke entri riwayat setelah Batal. Premium Sheet membacakan judul, ringkasan, fitur, harga, dan label/jenis aksi Berlangganan serta Nanti saja. Subscription Detail membacakan kontrol Tutup dan mengembalikan fokus setelah ditutup. Detail dan batas uji ada di `docs/CHECKPOINT.md` bagian 54.
 - [x] **Lengkapi matriks otomatis ukuran layar dan skala teks.** Matriks menguji alur onboarding/konversi/Preview/Editor pada 320x568, 360x640, 412x915, dan 640x360 dengan skala 1,0-2,0; dialog/sheet dan tab utama juga diuji pada layar ringkas, tinggi, dan landscape. Uji menemukan overflow pada panel Riwayat di layar 320x568 skala 2,0; panel kini ikut dapat digulir. Semua test terkait lulus pada 1 November 2026. Bukti perintah dan batas pengujian ada di `docs/CHECKPOINT.md` bagian terbaru. Pengujian ini memakai viewport widget, bukan pengukuran perangkat fisik.
-- [ ] **Validasi lifecycle Android Keystore pada kondisi nyata yang aman.** Uji backup/restore dan perilaku saat perangkat terkunci lalu dibuka menggunakan data uji sintetis. Jangan memakai atau menghapus database pengguna untuk pengujian.
+- [x] **Validasi lifecycle Android Keystore pada kondisi nyata yang aman.** Fixture sintetis bertahan setelah perangkat dikunci/dibuka dan aplikasi dibuka ulang. Backup/restore Android melalui LocalTransport diuji pada package validasi terisolasi; database dan envelope tidak ikut dipulihkan, lalu database baru kosong berhasil dibuat. GMS cloud backup dan transfer D2D belum diuji. Bukti dan batas cakupan ada di `docs/CHECKPOINT.md` bagian 55. Database pengguna tidak dibaca atau dihapus.
 - [ ] **Siapkan signing produksi.** Pemilik proyek perlu menyediakan keystore produksi dan konfigurasi signing melalui penyimpanan lokal yang aman. Jangan commit keystore, password, atau secret ke repository. APK validasi PR #105 bertanda Android Debug dan tidak boleh didistribusikan.
 - [ ] **Validasi APK production di perangkat.** Setelah signing produksi tersedia, verifikasi startup, instalasi baru, dan update dengan identitas signing yang sama pada perangkat dengan status package yang diketahui. Jangan uninstall, clear data, atau menimpa instalasi yang status datanya belum dipastikan.
 - [ ] **Tentukan distribusi artefak.** Catat apakah release akan menyertakan APK production yang telah ditandatangani dan divalidasi atau hanya catatan/sumber. Jangan menerbitkan APK debug sebagai artefak distribusi.
