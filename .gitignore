@@ -106,6 +106,9 @@ graphify-out/
 .agents/
 .claude/
 
+# --- Web audit reports (local-only) ----------------------------------------
+/web/docs/report/
+
 # ===========================================================================
 # YANG SENGAJA DI-COMMIT (penegasan, bukan aturan baru)
 #
