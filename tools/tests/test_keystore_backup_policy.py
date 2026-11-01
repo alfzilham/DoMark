@@ -20,10 +20,17 @@ KEY_FILES = {
     ".domark_db_key_v1.json",
     ".domark_db_key_v1.json.tmp",
 }
+RUNTIME_DIRECTORIES = {
+    ("root", "app_flutter/flutter_assets"),
+    ("file", "chaquopy"),
+}
+ROOT_DATABASE_FILES = {
+    ("root", f"app_flutter/{path}") for path in DATABASE_FILES
+}
 EXPECTED_EXCLUSIONS = {
     *(('database', path) for path in DATABASE_FILES),
     *(('file', path) for path in DATABASE_FILES | KEY_FILES),
-}
+} | RUNTIME_DIRECTORIES | ROOT_DATABASE_FILES
 
 
 def _exclusions(parent):
@@ -51,13 +58,13 @@ class KeystoreBackupPolicyTests(unittest.TestCase):
             "@xml/data_extraction_rules",
         )
 
-    def test_legacy_backup_excludes_database_and_key_files(self):
+    def test_legacy_backup_excludes_database_keys_and_bundled_runtime(self):
         rules = ET.parse(ROOT / "android/app/src/main/res/xml/backup_rules.xml").getroot()
 
         self.assertEqual(rules.tag, "full-backup-content")
         self.assertEqual(_exclusions(rules), EXPECTED_EXCLUSIONS)
 
-    def test_android_12_cloud_and_device_transfer_exclude_database_and_keys(self):
+    def test_android_12_cloud_and_device_transfer_exclude_database_keys_and_runtime(self):
         rules = ET.parse(
             ROOT / "android/app/src/main/res/xml/data_extraction_rules.xml"
         ).getroot()

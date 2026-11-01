@@ -61,6 +61,15 @@ android {
                 abiFilters += listOf("arm64-v8a")
             }
         }
+
+        create("validationBackupRestore") {
+            dimension = "distribution"
+            applicationIdSuffix = ".validation.keystore.backuprestore"
+            ndk {
+                abiFilters.clear()
+                abiFilters += listOf("arm64-v8a")
+            }
+        }
     }
 
     buildTypes {
@@ -90,6 +99,8 @@ dependencies {
     add("productionCompileOnly", "com.google.guava:guava:28.1-android")
     add("validationImplementation", project(":integration_test"))
     add("validationImplementation", "com.google.guava:guava:28.1-android")
+    add("validationBackupRestoreImplementation", project(":integration_test"))
+    add("validationBackupRestoreImplementation", "com.google.guava:guava:28.1-android")
 }
 
 // FASE 0 spike - Chaquopy DSL (Chaquopy 17 top-level `chaquopy { defaultConfig { } }`).
