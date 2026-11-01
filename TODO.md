@@ -1,14 +1,14 @@
 # TODO DoMark Mobile
 
-**Basis status:** `origin/main` setelah PR #107 (`dc565ce`)
+**Basis status:** `origin/main` setelah PR #117 (`de0b47c`)
 **Status Fase 6:** Belum selesai
-**Issue pencatatan:** #108
+**Issue pencatatan:** #118
 
 Daftar ini hanya memuat acceptance Fase 6 yang belum diverifikasi atau keputusan cakupan yang masih perlu dicatat. Status tugas hanya boleh diubah setelah ada bukti validasi yang sesuai.
 
 ## Fase 6: aksesibilitas dan QA akhir
 
-- [ ] **Verifikasi TalkBack pada dialog dan sheet.** Periksa pengumuman untuk setiap aksi dan kontrol yang difokuskan, termasuk label, state, dan hasil setelah aksi. Catat layar/perangkat yang diuji serta hasil yang didengar.
+- [x] **Verifikasi TalkBack pada dialog dan sheet.** Pada Samsung SM-A075F, Android 16/API 36, TalkBack membacakan judul dan peringatan dialog hapus, label/jenis aksi Batal dan Hapus, serta fokus kembali ke entri riwayat setelah Batal. Premium Sheet membacakan judul, ringkasan, fitur, harga, dan label/jenis aksi Berlangganan serta Nanti saja. Subscription Detail membacakan kontrol Tutup dan mengembalikan fokus setelah ditutup. Detail dan batas uji ada di `docs/CHECKPOINT.md` bagian 54.
 - [ ] **Lengkapi validasi aksesibilitas perangkat.** Periksa variasi ukuran layar dan skala teks yang belum tercakup oleh tes otomatis; catat overflow, keterjangkauan kontrol, dan hasilnya. Jangan mengulang cakupan yang sudah memiliki bukti tanpa alasan.
 - [ ] **Validasi lifecycle Android Keystore pada kondisi nyata yang aman.** Uji backup/restore dan perilaku saat perangkat terkunci lalu dibuka menggunakan data uji sintetis. Jangan memakai atau menghapus database pengguna untuk pengujian.
 - [ ] **Siapkan signing produksi.** Pemilik proyek perlu menyediakan keystore produksi dan konfigurasi signing melalui penyimpanan lokal yang aman. Jangan commit keystore, password, atau secret ke repository. APK validasi PR #105 bertanda Android Debug dan tidak boleh didistribusikan.
