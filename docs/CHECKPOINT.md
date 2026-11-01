@@ -2737,3 +2737,64 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - File secret lokal tidak dibuat di worktree. Untuk build bertanda tangan
   setelah keystore tersedia, pemilik perlu menyediakan file konfigurasi lokal
   dengan path keystore absolut di luar repository.
+
+## 57. VALIDASI APK PRODUCTION DAN PERBAIKAN STARTUP - 1 NOVEMBER 2026
+
+### Terverifikasi pada sesi ini
+
+- Issue #136 dibuat untuk validasi APK production. Worktree
+  `.worktrees/phase6-production-apk-validation` memakai branch
+  `test/phase6-production-apk-device-qa`, dibuat dari `origin/main` pada
+  `91976c48c46299d6370dc6dddd1747741ac3d4f5` setelah PR #135. Root `main`,
+  `.env` lokal, dan worktree agent web tidak diubah.
+- File signing lokal berada di luar repository dan hanya diberikan ke Gradle
+  melalui `DOMARK_SIGNING_PROPERTIES`. Nilai rahasia tidak dibaca atau dicatat.
+  Fingerprint SHA-256 sertifikat yang dilaporkan `apksigner` adalah
+  `00bb759e5c46854f5e551d3fda13dd3a4858a59512b982c96fdc53888a29d30f`.
+- Fresh install APK versionCode 1 sebelum perbaikan berhasil dipasang pada
+  Samsung SM-A075F, Android 16/API 36. Startup mencatat
+  `ClassNotFoundException` untuk
+  `dev.flutter.plugins.integration_test.IntegrationTestPlugin`. Pemeriksaan
+  source Gradle Flutter menunjukkan dependency dev-only tidak masuk runtime
+  release, sementara registrant hasil generate tetap merujuk kelas itu.
+- `android/app/build.gradle.kts` tidak lagi menambahkan proyek
+  `integration_test` dan Guava ke compile-only production. Sebagai gantinya,
+  source set `production` menyediakan implementasi `FlutterPlugin` kosong yang
+  memenuhi referensi registrant tanpa mengemas pustaka Android test. Mapping
+  R8 menghubungkan nama source ke `l9`; DEX registrant membuat kelas tersebut,
+  dan DEX shim hanya mengimplementasikan dua callback kosong.
+- APK production versionCode 2, versionName `1.0.0`, berhasil dibangun dengan
+  signing pemilik untuk `arm64-v8a` dan `x86_64`. Hash SHA-256 APK:
+  `cef8638abe274a6f88312e6275c75834d97ac2cb9271b0bf17d8422ccf8e4dcb`.
+  `zipalign -c -v 4` dan `apksigner verify --verbose` lulus; signature v2
+  aktif. `aapt dump badging` mengonfirmasi package `com.domark.domark`,
+  versionCode 2, versionName `1.0.0`.
+- `apkanalyzer dex packages --defined-only` tidak menemukan kelas
+  `androidx.test` atau `integration_test` dalam APK production. `apkanalyzer`
+  bersama mapping R8 mengonfirmasi class shim berada di DEX dengan nama
+  obfuscation dan direferensikan registrant.
+- APK perbaikan versionCode 1 dipasang sebagai update di atas APK awal dengan
+  signing certificate yang sama; proses DoMark hidup dan log startup tidak
+  menunjukkan `ClassNotFoundException`, `NoClassDefFoundError`, atau
+  `FATAL EXCEPTION`. Pengguna menjalankan konversi sintetis dan melaporkan
+  konversi berhasil sebelum update ke versionCode 2.
+- APK versionCode 2 dipasang sebagai update, bukan uninstall/fresh install.
+  `dumpsys package` mengonfirmasi versionCode 2. Proses berjalan dengan PID
+  `3939`; log sesudah peluncuran tidak menunjukkan error registrasi plugin
+  atau crash. Pengguna diminta memastikan hasil sintetis tetap muncul di
+  Riwayat; konfirmasi tersebut masih menunggu.
+- `dart analyze --fatal-infos --format=machine .` berakhir dengan exit code 0.
+  Perintah build memperbarui apostrof pada
+  `lib/l10n/generated/app_localizations.dart`; perubahan generated di luar
+  lingkup dipulihkan dan tidak masuk diff. `git diff --check` bersih.
+
+### Batas verifikasi
+
+- Startup bersih dan update APK perbaikan sudah diverifikasi pada package
+  produksi. Instalasi baru APK perbaikan belum diulang: aplikasi sekarang
+  berisi hasil sintetis, dan uninstall atau pembersihan data akan
+  menghilangkannya. Uji retensi isi Riwayat setelah update menunggu konfirmasi
+  pengguna pada perangkat.
+- Belum ada keputusan apakah APK production yang tervalidasi akan disertakan
+  dalam release. APK hasil build berada di direktori build lokal yang
+  diabaikan Git dan tidak diunggah sebagai artefak publik.
