@@ -10,8 +10,10 @@
 // errorpun punya jalan keluar yang eksplisit (SPEC.md section 7).
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'l10n/generated/app_localizations.dart';
 import 'core/navigation/app_shell.dart';
 import 'core/providers.dart';
 import 'core/theme/app_colors.dart';
@@ -57,6 +59,7 @@ class DoMarkApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final appLanguage = ref.watch(appLanguageProvider).asData?.value;
 
     return MaterialApp(
       title: 'DoMark',
@@ -64,6 +67,14 @@ class DoMarkApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
+      locale: appLanguage?.locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
       // Transisi antar halaman memakai bawaan Flutter, tidak dikustomisasi
       // (DESIGN.md section 4.4).
       home: const _FirstLaunchGate(),
