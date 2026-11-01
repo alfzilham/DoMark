@@ -3,10 +3,10 @@
 | Metadata | Nilai |
 | --- | --- |
 | Issue | #134 |
-| PR | Akan dicantumkan setelah PR dibuat |
+| PR | https://github.com/alfzilham/DoMark-Mobile/pull/135 |
 | Repositori | `alfzilham/DoMark-Mobile` |
 | Branch | `chore/production-signing` |
-| Status | Draft setelah branch didorong |
+| Status | Draft |
 | Basis review | `origin/main` pada `d717ddb` |
 
 ## Ringkasan
@@ -60,8 +60,8 @@ Tidak ditemukan temuan terbuka pada diff yang ditinjau.
   sebagai dry-run dan menunjukkan guard sebagai dependency. Tidak ada packaging
   APK yang dijalankan.
 - `git diff --check`: bersih sebelum commit.
-- Hook encoding repository dijalankan pada commit; hasil akan dicatat setelah
-  commit tersedia.
+- Hook encoding repository lulus saat commit perubahan konfigurasi, template,
+  status, checkpoint, dan laporan ini.
 
 ## Dampak dan batas verifikasi
 
