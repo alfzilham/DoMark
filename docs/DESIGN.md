@@ -24,20 +24,20 @@ Seluruh warna adaptif mengikuti system dark/light mode perangkat.
 |---|---|---|---|
 | background | #0D1117 | #FFFFFF / #F6F8FA | Latar utama |
 | surface | #161B22 | #FFFFFF (border #D0D7DE) | Card, komponen elevasi |
-| primary, biru logo | #2885FC | #1E65F3 | CTA, progress, ikon aktif, link |
+| primary, biru logo | #74ACFB | #1C64F0 | CTA, progress, ikon aktif, link |
 | on-primary | #0D1117 | #FFFFFF | Glyph dan teks di atas primary |
 | text-primary | #E6EDF3 | #1F2328 | Teks utama |
 | text-secondary | #8B949E | #656D76 | Label, caption |
 | error | #F85149 | #CF222E | Pesan error, validasi gagal |
 | premium | #D4A72C | #9A6700 | Badge Pro, tombol upgrade, elemen premium |
 
-Nilai biru diukur dari aset sumber: #1E65F3 adalah warna biru dominan pada flat-icon.png, sedangkan #2885FC adalah median warna biru pada logo-lockup.png. Foreground on-primary ditentukan eksplisit per mode agar teks tombol tidak bergantung pada tebakan luminansi.
+Nilai biru diukur dari `assets/branding/light-theme/logo-mark.webp` dan `assets/branding/dark-theme/logo-mark.webp`. Token light memakai median biru #1C64F0. Median biru dark #317AF5 tidak mencapai kontras 4.5:1 terhadap surface gelap, sehingga token dark memakai sampel biru terang #74ACFB yang ditemukan pada artwork dark. Foreground on-primary ditentukan eksplisit per mode agar teks tombol tidak bergantung pada tebakan luminansi.
 
 Rasio kontras hasil hitung untuk token primary dan foreground tombol:
 | Mode | primary terhadap background | primary terhadap surface | primary terhadap background alternatif | on-primary terhadap primary |
 |---|---:|---:|---:|---:|
-| Dark | 5.27:1 | 4.82:1 | 5.72:1 | 5.27:1 |
-| Light | 4.99:1 | 4.99:1 | 4.68:1 | 4.99:1 |
+| Dark | 8.14:1 | 7.44:1 | 8.84:1 | 8.14:1 |
+| Light | 5.08:1 | 5.08:1 | 4.78:1 | 5.08:1 |
 
 Tes test/design_contrast_test.dart memvalidasi seluruh pasangan token sesuai WCAG AA serta warna tombol yang benar-benar dirender. Jalankan tes itu setiap kali token warna berubah.
 
@@ -91,7 +91,7 @@ Tes test/design_contrast_test.dart memvalidasi seluruh pasangan token sesuai WCA
 
 ## 5. Splash Screen
 
-1. Logo resmi DoMark di tengah, memakai assets/branding/logo.png
+1. Logo mark DoMark di tengah, memakai `assets/branding/light-theme/logo-mark.webp` pada mode terang dan `assets/branding/dark-theme/logo-mark.webp` pada mode gelap.
 2. Background adaptif dark/light sesuai system
 3. Tagline muncul di bawah logo dengan **animasi typewriter** (huruf per huruf):
    > **"Save your AI token with 0 AI"**
