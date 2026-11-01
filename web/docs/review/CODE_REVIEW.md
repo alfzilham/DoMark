@@ -4,6 +4,12 @@
 
 Review mencakup scaffold aplikasi web, landing, komponen animasi, i18n, theme, changelog, webhook GitHub, halaman legal, placeholder Convert a File, serta fondasi dokumentasi Fumadocs. Kode web ini merupakan implementasi awal pada branch feat/web-platform; tidak ada baseline aplikasi web tercommit untuk dibandingkan.
 
+## Status Pull Request
+
+- PR [#117](https://github.com/alfzilham/DoMark-Mobile/pull/117) berstatus draft dan menautkan Issue #115 melalui `Closes #115`.
+- Head PR yang ditinjau: `f5b352dca716bee14a8966355a0bbcfc64dc9276`.
+- Pada 2026-11-01, GitHub melaporkan tidak ada checks untuk branch `feat/web-platform`. Tidak ada hasil CI yang dapat dinyatakan lulus.
+
 ## Temuan
 
 | Tingkat | Temuan | Status |
