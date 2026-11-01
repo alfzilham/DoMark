@@ -228,9 +228,9 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           key: anchorKey,
           onTap: () => onTap(tab),
-          // DESIGN.md section 7: 48x48dp minimum.
+          // Bar 64dp memberi ruang label saat skala teks sistem diperbesar.
           child: SizedBox(
-            height: AppSpacing.minTapTarget,
+            height: AppShell.bottomNavHeight,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
