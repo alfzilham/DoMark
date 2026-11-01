@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -40,21 +41,22 @@ class _OnboardingNamePageState extends ConsumerState<OnboardingNamePage> {
   Widget build(BuildContext context) {
     final form = ref.watch(onboardingFormProvider);
     final notifier = ref.read(onboardingFormProvider.notifier);
+    final l10n = AppLocalizations.of(context);
 
     // Error baru ditampilkan setelah field pernah disentuh, supaya user
     // tidak langsung dimarahi dengan pesan error sebelum sempat mengetik.
     final showError = form.displayName.trim().isNotEmpty;
 
     return OnboardingStepScaffold(
-      stepLabel: 'Langkah 1 dari 2',
-      title: 'Siapa nama kamu?',
-      subtitle: 'Dipakai untuk personnaliser sapaan di dalam DoMark.',
+      stepLabel: l10n.onboardingStepLabel(1, 2),
+      title: l10n.onboardingNameTitle,
+      subtitle: l10n.onboardingNameSubtitle,
       illustration: const AppLineArtLogo(size: 84),
       children: [
         AppTextField(
-          label: 'Nama',
+          label: l10n.settingsName,
           controller: _name,
-          hint: 'misal: Nama Pengguna',
+          hint: l10n.onboardingNameHint,
           autofocus: true,
           textInputAction: TextInputAction.done,
           maxLength: 60,
@@ -66,7 +68,7 @@ class _OnboardingNamePageState extends ConsumerState<OnboardingNamePage> {
         ),
         const SizedBox(height: AppSpacing.xl),
         AppButton(
-          label: 'Lanjut',
+          label: l10n.actionContinue,
           icon: LucideIcons.chevronRight,
           onPressed: form.isNameStepValid ? widget.onNext : null,
         ),
@@ -114,24 +116,30 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
     final colors = context.colors;
     final form = ref.watch(onboardingFormProvider);
     final notifier = ref.read(onboardingFormProvider.notifier);
+    final l10n = AppLocalizations.of(context);
 
     final showsCustom = OnboardingValidation.showsCustomRoleField(form.role);
     final showsMajor = OnboardingValidation.showsMajorField(form.role);
     final showCustomError = showsCustom && _customRole.text.trim().isNotEmpty;
 
     return OnboardingStepScaffold(
-      stepLabel: 'Langkah 2 dari 2',
-      title: 'Kamu siapa?',
-      subtitle: 'Biar DoMark bisa kasih contoh yang relevan buat kamu.',
+      stepLabel: l10n.onboardingStepLabel(2, 2),
+      title: l10n.onboardingRoleTitle,
+      subtitle: l10n.onboardingRoleSubtitle,
       illustration: const AppLineArtLogo(size: 84),
       onBack: widget.onBack,
       children: [
         AppSelectField<UserRole>(
-          label: 'Role',
+          label: l10n.onboardingRole,
           value: form.role,
-          hint: 'Pilih salah satu',
+          hint: l10n.settingsRole,
           items: UserRole.values,
-          labelBuilder: (r) => r.label,
+          labelBuilder: (role) => switch (role) {
+            UserRole.mahasiswa => l10n.roleStudent,
+            UserRole.dosen => l10n.roleTeacher,
+            UserRole.profesional => l10n.roleProfessional,
+            UserRole.lainnya => l10n.roleOther,
+          },
           onChanged: (r) {
             notifier.setRole(r);
             setState(() {});
@@ -146,7 +154,12 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  form.role!.hint,
+                  switch (form.role!) {
+                    UserRole.mahasiswa => l10n.roleStudentHint,
+                    UserRole.dosen => l10n.roleTeacherHint,
+                    UserRole.profesional => l10n.roleProfessionalHint,
+                    UserRole.lainnya => l10n.roleOtherHint,
+                  },
                   style: AppTypography.caption.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -159,9 +172,9 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
         if (showsCustom) ...[
           const SizedBox(height: AppSpacing.lg),
           AppTextField(
-            label: 'Role',
+            label: l10n.onboardingOtherRole,
             controller: _customRole,
-            hint: 'misal: Freelancer',
+            hint: l10n.onboardingOtherRoleHint,
             textInputAction: TextInputAction.next,
             maxLength: 60,
             errorText: showCustomError ? form.customRoleError : null,
@@ -175,9 +188,9 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
         if (showsMajor) ...[
           const SizedBox(height: AppSpacing.lg),
           AppTextField(
-            label: 'Bidang / jurusan (opsional)',
+            label: '${l10n.onboardingMajor} (${l10n.onboardingOptional})',
             controller: _major,
-            hint: 'misal: Teknik Informatika',
+            hint: l10n.onboardingMajorHint,
             textInputAction: TextInputAction.done,
             maxLength: 80,
             onChanged: notifier.setMajor,
@@ -185,7 +198,7 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
         ],
         const SizedBox(height: AppSpacing.xl),
         AppButton(
-          label: 'Mulai',
+          label: l10n.onboardingBegin,
           onPressed: form.isRoleStepValid ? widget.onNext : null,
         ),
       ],
@@ -218,6 +231,7 @@ class OnboardingStepScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -230,7 +244,7 @@ class OnboardingStepScaffold extends StatelessWidget {
                 child: IconButton(
                   onPressed: onBack,
                   icon: Icon(Icons.arrow_back, color: colors.textPrimary),
-                  tooltip: 'Kembali',
+                  tooltip: l10n.actionBack,
                   // DESIGN.md section 7: tap target 48x48dp.
                   constraints: const BoxConstraints(
                     minWidth: AppSpacing.minTapTarget,
@@ -257,7 +271,9 @@ class OnboardingStepScaffold extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       title,
-                      style: AppTypography.h1.copyWith(color: colors.textPrimary),
+                      style: AppTypography.h1.copyWith(
+                        color: colors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
