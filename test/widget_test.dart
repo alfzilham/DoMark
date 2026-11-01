@@ -16,8 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('DESIGN.md section 2 - token & kontras', () {
     test('token dark dan light memakai hex yang ditentukan DESIGN.md', () {
-      expect(AppColors.dark.primary, const Color(0xFF2885FC));
-      expect(AppColors.light.primary, const Color(0xFF1E65F3));
+      expect(AppColors.dark.primary, const Color(0xFF74ACFB));
+      expect(AppColors.light.primary, const Color(0xFF1C64F0));
       expect(AppColors.dark.background, const Color(0xFF0D1117));
       expect(AppColors.light.background, const Color(0xFFFFFFFF));
       expect(AppColors.dark.premium, const Color(0xFFD4A72C));
