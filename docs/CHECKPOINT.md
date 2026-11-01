@@ -2566,3 +2566,32 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Tidak ada perubahan pada logika aplikasi produksi, database, kuota,
   keystore, package produksi, atau Billing. TalkBack dan screenshot sementara
   dipulihkan/dihapus setelah pengujian.
+
+### Matriks ukuran layar dan skala teks - 1 November 2026
+
+- Issue #126 memperluas tes widget untuk viewport 320x568, 360x640, 412x915,
+  dan 640x360, dengan skala teks hingga 2,0. Alur utama diuji pada 14
+  kombinasi; tab shell diuji pada 7 kombinasi; dialog hapus dan modal pada
+  viewport ringkas serta landscape.
+- Uji awal menemukan `RenderFlex` overflow pada tab Riwayat saat viewport
+  320x568 dan skala 2,0. Panel pencarian dan tindakan Gabung File sebelumnya
+  mengambil tinggi tetap di atas daftar. Keduanya sekarang berada dalam
+  `CustomScrollView`; daftar riwayat tetap lazy melalui `SliverList`.
+- Validasi ulang: `flutter test
+  test/accessibility_screen_matrix_test.dart
+  test/accessibility_flow_scaling_test.dart
+  test/accessibility_modal_scaling_test.dart test/history_page_test.dart
+  --reporter expanded` lulus. `flutter analyze` dijalankan dan menemukan satu
+  unused import pada test baru; import dihapus dan `flutter analyze` ulang
+  menyatakan `No issues found`.
+- `flutter build apk --debug --flavor validation` berhasil menghasilkan
+  `build/app/outputs/flutter-apk/app-validation-debug.apk`.
+- ADB mengonfirmasi perangkat Galaxy A07 (`R9RYC0839YH`) tersambung, skala
+  teks awal 1,0, resolusi fisik 720x1600, dan density 300. Paket
+  `com.domark.domark.validation.keystore.lifecycle` sudah terpasang; APK baru
+  tidak dipasang karena status data paket itu belum diketahui. Karena itu,
+  pengukuran perilaku UI pada perangkat dengan skala/ukuran lain belum dilakukan.
+- Cakupan ini menggunakan viewport sintetis dalam Flutter widget tests. Tidak
+  ada klaim pengukuran pada perangkat fisik untuk setiap kombinasi ukuran dan
+  skala. Tes data Riwayat menggunakan database in-memory dan data sintetis;
+  aksi hapus dibatalkan.
