@@ -2518,3 +2518,51 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - PR #116 tetap Draft sampai pemeriksaan visual perangkat tersebut ditinjau.
   Tidak ada perubahan database, kuota, izin jaringan, versi aplikasi, atau
   release.
+
+## 54. AUDIT TALKBACK DIALOG DAN SHEET - 1 NOVEMBER 2026
+
+### TERVERIFIKASI PADA SESI INI
+
+- Issue #118 dan worktree `test/phase6-talkback-modal-audit` dibuat dari
+  `origin/main` setelah PR #117. Perubahan root dan folder `web/` tidak disentuh.
+- TalkBack diuji pada Samsung SM-A075F, Android 16/API 36, dengan package
+  validation `com.domark.domark.validation.keystore.lifecycle`. Pengguna
+  mendengarkan dan mengonfirmasi pengumuman secara langsung.
+- Dialog hapus Riwayat: judul `Hapus dari riwayat?`, nama file pada pesan
+  peringatan, dan konsekuensi penghapusan yang tidak dapat dibatalkan terdengar
+  jelas. `Batal` dan `Hapus` diumumkan dengan label serta jenis aksi tombol
+  yang sesuai. `Hapus` tidak diaktifkan di perangkat. Setelah `Batal`, dialog
+  menutup dan TalkBack mengumumkan fokus kembali ke entri Riwayat.
+- Premium Sheet: judul, ringkasan, fitur, harga, `Berlangganan`, serta
+  `Nanti saja` terdengar jelas dan urut; nama dan jenis aksi kedua tombol
+  sesuai. Sheet ditutup melalui `Nanti saja`.
+- Subscription Detail: pengguna mengonfirmasi pengumuman dan aksi `Tutup`
+  sesuai; sheet menutup dan fokus kembali dengan benar.
+- TalkBack tetap pada elemen aktif setelah pengumuman selesai sampai pengguna
+  memberi gestur navigasi. Ini dikonfirmasi pengguna sebagai perilaku yang
+  sesuai.
+- Onboarding diulang hanya dengan profil sintetis yang sama seperti sebelum
+  uji (`Pengguna uji`, `Mahasiswa`, tanpa bidang). Setelah ditutup, Settings
+  menampilkan kembali nilai yang sama. Berkas hasil konversi sintetis yang
+  sudah ada tetap terlihat melalui `run-as ... ls files/converted`.
+- Setelah uji, pembacaan ADB menunjukkan `accessibility_enabled=0`, layanan
+  aksesibilitas `null`, dan skala font `1.0`, sama dengan kondisi awal sesi.
+- Tes baru `test/accessibility_modal_semantics_test.dart`: 3 tes lulus.
+  Tes Riwayat yang sudah ada untuk pembatalan dan konfirmasi penghapusan,
+  masing-masing dijalankan sendiri dengan `--plain-name`, keduanya lulus.
+  `flutter analyze --no-pub test/accessibility_modal_semantics_test.dart`
+  melaporkan `No issues found`; `dart format` tidak mengubah file. Validasi
+  memakai package/DB in-memory untuk aksi tes dan tidak menghapus data pada
+  perangkat.
+
+### BATAS
+
+- Hasil aksi `Hapus` diverifikasi pada tes in-memory dengan mock; tombol
+  destruktif itu sengaja tidak diaktifkan pada perangkat.
+- Audit ini menutup verifikasi suara TalkBack untuk tiga modal yang disebutkan,
+  bukan seluruh alur aplikasi, semua ukuran layar, atau semua bahasa dan mesin
+  suara Android. Variasi ukuran layar/skala teks yang belum tercakup tetap
+  terbuka pada TODO.
+- Tidak ada perubahan pada logika aplikasi produksi, database, kuota,
+  keystore, package produksi, atau Billing. TalkBack dan screenshot sementara
+  dipulihkan/dihapus setelah pengujian.
