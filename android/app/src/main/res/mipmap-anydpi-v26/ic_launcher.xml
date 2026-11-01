@@ -1,20 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon untuk Android 8.0 (API 26) dan seterusnya.
-
-     Struktur adaptive icon: kanvas 108dp, dan hanya area tengah 72dp
-     yang dijamin terlihat. Sisanya dipangkas launcher menjadi lingkaran,
-     squircle, atau persegi membulat - sehingga isi harus muat di 72dp
-     itu, bukan mengisi kanvas penuh.
-
-     Foreground berwarna dibuat dari alpha logo mark DoMark. Artwork
-     dipusatkan dan sisi terpanjangnya mengisi 56dp dari kanvas 108dp,
-     sehingga memiliki margin lebih besar dari safe zone 72dp.
-     Ikon legacy memakai tile krem bersudut bulat dengan mark sekitar
-     28dp pada kisi 48dp.
-
-     <monochrome> sengaja TIDAK ada di berkas ini. Tag itu baru
-     diakui mulai API 33, jadi meletakkannya di v26 hanya menambah
-     byte tanpa efek. Yang dipakai ada di mipmap-anydpi-v33. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
