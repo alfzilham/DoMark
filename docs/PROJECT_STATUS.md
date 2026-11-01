@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
 **Diperiksa:** 1 November 2026
-**Basis kode:** `origin/main` setelah PR #117 (`de0b47c`)
-**Pembaruan status:** Issue #118 setelah audit TalkBack dialog dan sheet
+**Basis kode:** `origin/main` setelah PR #130 (`335e5fd`)
+**Pembaruan status:** Issue #131 setelah validasi lifecycle Android Keystore
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Belum selesai | TalkBack per aksi pada dialog hapus, Premium Sheet, dan Subscription Detail telah diverifikasi di perangkat pada 1 November 2026; tes modal dan aksi Riwayat lulus. PR #105 memvalidasi APK production dua ABI secara statis; APK masih memakai sertifikat Android Debug dan tidak didistribusikan. Backup/restore nyata, signing produksi, smoke test perangkat, install/update, serta keputusan distribusi artefak masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Belum selesai | TalkBack per aksi pada dialog hapus, Premium Sheet, dan Subscription Detail telah diverifikasi di perangkat pada 1 November 2026; tes modal dan aksi Riwayat lulus. Lifecycle Keystore saat lock/unlock serta backup/restore Android melalui LocalTransport lulus memakai fixture sintetis pada package terisolasi; database dan envelope tidak dipulihkan. GMS cloud backup dan transfer D2D belum diuji. PR #105 memvalidasi APK production dua ABI secara statis; APK masih memakai sertifikat Android Debug dan tidak didistribusikan. Signing produksi, smoke test perangkat, install/update, serta keputusan distribusi artefak masih terbuka. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -174,8 +174,10 @@ eksplisit:
 
 - Pengumuman TalkBack pada dialog/sheet yang masuk cakupan QA telah
   diverifikasi. Cakupan sesi dan perangkat dicatat di checkpoint 54.
-- Backup/restore nyata dan perilaku Keystore saat perangkat terkunci/terbuka,
-  menggunakan data uji yang aman.
+- Lifecycle Keystore saat perangkat terkunci/terbuka dan backup/restore melalui
+  LocalTransport telah diverifikasi memakai data sintetis; lihat checkpoint
+  55. GMS cloud backup dan transfer D2D belum diuji dan tidak termasuk bukti
+  sesi ini.
 - APK production ditandatangani dengan keystore produksi yang disediakan
   pemilik proyek, lalu smoke test startup dan install/update dilakukan pada
   perangkat dengan kondisi package yang diketahui.
