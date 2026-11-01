@@ -1,70 +1,81 @@
-# Review Konsolidasi PR #116
+# Review Konsolidasi PR #119
 
-**Issue:** #114
-**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/116
-**Branch:** `fix/android-branding-icons`
-**Status:** Draft
+**Issue:** #118  
+**PR:** https://github.com/alfzilham/DoMark-Mobile/pull/119  
+**Repositori:** `alfzilham/DoMark-Mobile`  
+**Branch:** `test/phase6-talkback-modal-audit`  
+**Status:** Open, siap ditinjau  
+**Rentang:** `de0b47c..b9f5b15`
 
-## Ringkasan
+## Ringkasan eksekutif
 
-Pembaruan ini menyelaraskan aset branding light/dark pada Splash dan
-Onboarding, launcher Android, ikon notifikasi, token warna, dan dokumentasi.
-Varian malam menggunakan resource qualifier Android `night`; ikon bertema
-menggunakan siluet dari alpha logo.
+| Tingkat | Jumlah |
+| --- | ---: |
+| Kritis | 0 |
+| Tinggi | 0 |
+| Sedang | 0 |
+| Rendah | 0 |
 
-**Temuan terbuka:** Tidak ada temuan kode pada diff yang ditinjau.
-**Risiko tersisa:** Verifikasi visual launcher dan notifikasi di perangkat
-belum lengkap.
+**Risiko keseluruhan:** Rendah  
+**Rekomendasi:** Dapat diterima untuk merge setelah ditinjau pemilik proyek.
+
+Diff hanya menambah tes dan memperbarui catatan status. Tidak ada perubahan pada kode runtime aplikasi, database, kuota, billing, konfigurasi jaringan, atau signing.
 
 ## Perubahan yang ditinjau
 
-- `AppLineArtLogo` memilih WebP light atau dark berdasarkan brightness Flutter.
-- Aset light/dark baru disertakan secara lokal dan didaftarkan di `pubspec.yaml`.
-- Ikon legacy menggunakan app-icon baru dengan ruang transparan dan rasio aspek
-  terjaga.
-- Ikon adaptive menyediakan foreground berwarna dan latar terpisah untuk mode
-  siang/malam. API 33+ menerima layer monochrome berbasis alpha logo mark.
-- Ikon kecil status bar memakai siluet putih DoMark di lima density.
-- Token warna, tes kontras, tes pemilihan logo, validasi XML, README branding,
-  README root, dan checkpoint diperbarui.
-- Commit mengikuti aturan satu berkas per commit.
+| Berkas | Perubahan | Risiko |
+| --- | --- | --- |
+| `test/accessibility_modal_semantics_test.dart` | Tes dialog hapus, Premium Sheet, dan Subscription Detail | Rendah |
+| `TODO.md` | Menandai audit TalkBack modal selesai dan menautkan bukti | Rendah |
+| `docs/PROJECT_STATUS.md` | Menyegarkan status fase dan penerimaan TalkBack | Rendah |
+| `docs/CHECKPOINT.md` | Mencatat hasil perangkat, validasi, dan batas audit bagian 54 | Rendah |
 
-## Temuan dan status perbaikan
+Lima commit pada branch masing-masing mengubah satu berkas.
 
-Tidak ditemukan masalah kode yang belum ditangani dalam diff yang ditinjau.
-XML adaptive icon dan rujukan drawable valid. Resource malam berhasil dikemas
-oleh build Android. Aset logomark dan app-icon memiliki alpha serta framing
-yang diperiksa pada tes.
+## Temuan
+
+Tidak ditemukan temuan kode yang menghalangi merge.
+
+Tes memakai database in-memory untuk data riwayat sintetis. Tombol Hapus pada dialog tidak diaktifkan pada perangkat; hasil penghapusan diverifikasi melalui tes terpisah dengan database in-memory dan mock channel. Ini menjaga berkas yang ada pada perangkat.
+
+## Cakupan tes
+
+Tes tambahan mencakup:
+
+- Dialog hapus menampilkan peringatan, lalu aksi Batal mempertahankan entri.
+- Premium Sheet mengekspos label dan aksi Berlangganan serta Nanti saja.
+- Subscription Detail mengekspos label dan aksi Tutup, lalu kembali ke drawer.
+- Tes Riwayat yang sudah ada untuk Batal dan konfirmasi Hapus dijalankan terpisah dengan mock.
+
+## Analisis dampak
+
+**Perubahan runtime produksi:** Tidak ada.  
+**Pemanggil/API produksi baru:** Tidak ada.  
+**Dampak pengguna:** Tidak ada perubahan perilaku runtime; perubahan menambah cakupan tes dan memperbarui dokumentasi.  
+**Migrasi data atau tindakan deployment:** Tidak diperlukan.
+
+Tidak ada kode keamanan atau validasi produksi yang dihapus, sehingga pemeriksaan regresi berbasis penghapusan kode dan pemodelan serangan tidak relevan untuk diff ini.
 
 ## Validasi
 
-- `python tools/tests/check_icon_xml.py`: 48 pemeriksaan lulus.
-- `flutter test --no-pub test/branding_icon_test.dart test/design_contrast_test.dart`:
-  58 tes lulus.
-- `flutter analyze --no-pub`: `No issues found`.
-- Build bersih melalui
-  `flutter build apk --debug --no-pub --flavor validation
-  --target-platform android-arm64`: berhasil.
-- APK validation dipasang dengan `adb install -r` pada package
-  `com.domark.domark.validation.keystore.lifecycle` yang sudah terpasang.
-  Aplikasi berjalan pada mode terang dan gelap; mode perangkat dikembalikan ke
-  gelap. Data package validation dipertahankan.
-- `gh pr checks 116` setelah push menyatakan tidak ada checks untuk branch
-  ini. Ketiadaan checks tidak dihitung sebagai kelulusan CI.
+- Tes `test/accessibility_modal_semantics_test.dart`: 3 lulus.
+- Tes Riwayat pembatalan: 1 lulus.
+- Tes Riwayat konfirmasi penghapusan dengan mock: 1 lulus.
+- Analisis `test/accessibility_modal_semantics_test.dart`: `No issues found`.
+- `dart format`: tidak mengubah berkas.
+- `git diff --check`: bersih.
+- Audit karakter saat commit: 139 pemeriksaan, 0 gagal.
+- Pemeriksaan perangkat: pengguna mengonfirmasi pengumuman judul/peringatan dialog, tombol Batal dan Hapus, Premium Sheet, Subscription Detail, dan pemulihan fokus pada Samsung SM-A075F, Android 16/API 36.
+- GitHub melaporkan tidak ada checks yang dikonfigurasi untuk branch ini. Ketiadaan checks bukan hasil lulus CI.
 
-## Dampak data dan batas verifikasi
+## Risiko dan batas verifikasi
 
-Tidak ada perubahan database, kuota, izin manifest, penyimpanan pengguna,
-signing key, versi aplikasi, atau release. Pengujian perangkat hanya memakai
-package validation; package produksi tidak dipasang atau diubah.
+- Uji suara dilakukan pada satu perangkat Samsung, satu versi Android, layanan TalkBack Samsung, dan bahasa Indonesia.
+- Tombol Hapus tidak ditekan pada perangkat. Konsekuensi dan labelnya didengar pengguna; hasil perubahan data diuji hanya dengan mock.
+- Audit ini tidak menutup variasi ukuran layar/skala teks yang belum tercakup, audit semua alur aplikasi, backup/restore Keystore, signing produksi, atau validasi APK produksi.
+- Fokus TalkBack tetap pada elemen yang sedang diumumkan sampai pengguna memberi gestur navigasi berikutnya. Pengguna mengonfirmasi perilaku ini sesuai.
+- PR masih perlu merge oleh pemilik proyek. Jangan menggabungkan dari agent.
 
-Satu perangkat Samsung SM-A075F dipakai untuk smoke test pembukaan aplikasi.
-Ikon launcher belum diperiksa pada seluruh mode palette One UI dan belum diuji
-pada launcher lain. Notifikasi konversi aktual belum dipicu untuk memeriksa
-ikon di shade. Screenshot pemeriksaan bersifat sementara dan sudah dihapus.
+## Kesimpulan review
 
-## Status review
-
-Laporan siap untuk ditinjau. PR tetap Draft sampai branch diperbarui dan hasil
-checks GitHub ditinjau. Uji visual launcher serta ikon notifikasi di perangkat
-masih perlu dikonfirmasi.
+Tidak ada temuan terbuka pada cakupan diff ini. Tes dan dokumentasi konsisten dengan validasi perangkat yang dicatat. Laporan ini siap ditinjau dan disalin.
