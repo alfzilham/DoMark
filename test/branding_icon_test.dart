@@ -52,6 +52,15 @@ const List<(String, int)> kGrid108 = <(String, int)>[
   ('xxxhdpi', 432),
 ];
 
+/// Kisi ikon kecil notifikasi: 24dp pada tiap density Android.
+const List<(String, int)> kNotification24 = <(String, int)>[
+  ('mdpi', 24),
+  ('hdpi', 36),
+  ('xhdpi', 48),
+  ('xxhdpi', 72),
+  ('xxxhdpi', 96),
+];
+
 const String kLabelYangHarus = 'DoMark';
 
 class Png {
@@ -62,6 +71,7 @@ class Png {
     required this.colorType,
     required this.interlace,
     required this.alpha,
+    required this.pixels,
   });
 
   final int width;
@@ -73,6 +83,9 @@ class Png {
   /// Nilai alpha tiap piksel, atau null kalau formatnya tidak punya
   /// alpha atau tidak bisa dibaca.
   final Uint8List? alpha;
+
+  /// Byte RGBA hasil filter PNG untuk pemeriksaan warna aset ikon.
+  final Uint8List? pixels;
 
   /// Color type 4 (grayscale plus alpha) dan 6 (RGBA) punya alpha.
   bool get punyaChannelAlpha => colorType == 4 || colorType == 6;
@@ -95,6 +108,54 @@ class Png {
       if (a[i] > m) m = a[i];
     }
     return m;
+  }
+
+  List<int>? get alphaBounds {
+    final Uint8List? a = alpha;
+    if (a == null || a.isEmpty) return null;
+    int kiri = width;
+    int atas = height;
+    int kanan = -1;
+    int bawah = -1;
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        if (a[y * width + x] < 128) continue;
+        if (x < kiri) kiri = x;
+        if (y < atas) atas = y;
+        if (x > kanan) kanan = x;
+        if (y > bawah) bawah = y;
+      }
+    }
+    if (kanan < 0) return null;
+    return <int>[kiri, atas, kanan + 1, bawah + 1];
+  }
+
+  List<int>? get markBounds {
+    final Uint8List? rgba = pixels;
+    final Uint8List? a = alpha;
+    if (rgba == null || a == null || colorType != 6) return null;
+    int kiri = width;
+    int atas = height;
+    int kanan = -1;
+    int bawah = -1;
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        final int index = y * width + x;
+        if (a[index] < 128) continue;
+        final int offset = index * 4;
+        final bool bukanKrem =
+            (rgba[offset] - 248).abs() > 24 ||
+            (rgba[offset + 1] - 240).abs() > 24 ||
+            (rgba[offset + 2] - 226).abs() > 24;
+        if (!bukanKrem) continue;
+        if (x < kiri) kiri = x;
+        if (y < atas) atas = y;
+        if (x > kanan) kanan = x;
+        if (y > bawah) bawah = y;
+      }
+    }
+    if (kanan < 0) return null;
+    return <int>[kiri, atas, kanan + 1, bawah + 1];
   }
 }
 
@@ -146,6 +207,7 @@ Png bacaPng(String path) {
       colorType: colorType,
       interlace: interlace,
       alpha: null,
+      pixels: null,
     );
   }
 
@@ -162,8 +224,9 @@ Png bacaPng(String path) {
     p += 12 + len;
   }
 
-  final Uint8List mentah =
-      Uint8List.fromList(ZLibCodec().decode(idat.takeBytes()));
+  final Uint8List mentah = Uint8List.fromList(
+    ZLibCodec().decode(idat.takeBytes()),
+  );
   final int stride = width * bpp;
   final Uint8List baris = Uint8List(stride * height);
   int sumber = 0;
@@ -174,8 +237,9 @@ Png bacaPng(String path) {
       final int ft = mentah[sumber + x];
       final int atas = y > 0 ? baris[dst + x - stride] : 0;
       final int kiri = x >= bpp ? baris[dst + x - bpp] : 0;
-      final int kiriAtas =
-          (y > 0 && x >= bpp) ? baris[dst + x - stride - bpp] : 0;
+      final int kiriAtas = (y > 0 && x >= bpp)
+          ? baris[dst + x - stride - bpp]
+          : 0;
       int v;
       switch (filter) {
         case 0:
@@ -210,6 +274,7 @@ Png bacaPng(String path) {
     colorType: colorType,
     interlace: interlace,
     alpha: a,
+    pixels: colorType == 6 ? baris : null,
   );
 }
 
@@ -233,7 +298,8 @@ void main() {
         expect(
           png.width,
           px,
-          reason: 'mipmap-$dens/ic_launcher.png lebarnya harus $px px. '
+          reason:
+              'mipmap-$dens/ic_launcher.png lebarnya harus $px px. '
               'Dimensi salah akan membuat launcher meregangkan ikon, dan itu '
               'tidak ketahuan hanya dari membukanya.',
         );
@@ -251,7 +317,8 @@ void main() {
         expect(
           png.punyaChannelAlpha,
           isTrue,
-          reason: 'mipmap-$dens/ic_launcher.png color type '
+          reason:
+              'mipmap-$dens/ic_launcher.png color type '
               '${png.colorType} tidak punya channel alpha',
         );
         expect(
@@ -262,7 +329,8 @@ void main() {
         expect(
           png.alphaMin,
           lessThan(255),
-          reason: 'mipmap-$dens/ic_launcher.png tidak punya satu pun '
+          reason:
+              'mipmap-$dens/ic_launcher.png tidak punya satu pun '
               'piksel transparan. Berarti ikonnya kotak penuh, dan '
               'itulah bentuk cacat "kotak putih" yang paling merusak '
               'di launcher gelap.',
@@ -270,8 +338,43 @@ void main() {
         expect(
           png.alphaMaks,
           equals(255),
-          reason: 'mipmap-$dens/ic_launcher.png tidak punya piksel opaque '
+          reason:
+              'mipmap-$dens/ic_launcher.png tidak punya piksel opaque '
               'apa pun, jadi isinya kosong',
+        );
+      }
+    });
+
+    test('mark legacy berjarak dari tepi tile dan terpusat', () {
+      for (final (String dens, int px) in kLegacy) {
+        final Png png = bacaPng(_res('mipmap-$dens/ic_launcher.png'));
+        final List<int>? bounds = png.markBounds;
+        expect(
+          bounds,
+          isNotNull,
+          reason: 'mark DoMark tidak ditemukan di $dens',
+        );
+        final int lebar = bounds![2] - bounds[0];
+        final int tinggi = bounds[3] - bounds[1];
+        expect(
+          lebar / px,
+          lessThanOrEqualTo(0.50),
+          reason: 'mark legacy $dens terlalu lebar dan rapat ke tile',
+        );
+        expect(
+          tinggi / px,
+          lessThanOrEqualTo(0.62),
+          reason: 'mark legacy $dens terlalu tinggi dan rapat ke tile',
+        );
+        expect(
+          (bounds[0] - (px - bounds[2])).abs(),
+          lessThanOrEqualTo(1),
+          reason: 'mark legacy $dens tidak terpusat horizontal',
+        );
+        expect(
+          (bounds[1] - (px - bounds[3])).abs(),
+          lessThanOrEqualTo(1),
+          reason: 'mark legacy $dens tidak terpusat vertikal',
         );
       }
     });
@@ -280,12 +383,14 @@ void main() {
   group('adaptive foreground', () {
     test('dimensi foreground mengikuti kisi 108dp, bukan kisi legacy', () {
       for (final (String dens, int px) in kGrid108) {
-        final Png png =
-            bacaPng(_res('mipmap-$dens/ic_launcher_foreground.png'));
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_foreground.png'),
+        );
         expect(
           png.width,
           px,
-          reason: 'mipmap-$dens/ic_launcher_foreground.png harus $px px. '
+          reason:
+              'mipmap-$dens/ic_launcher_foreground.png harus $px px. '
               'Foreground adaptive memakai kisi 108dp (48 * 2.25), '
               'bukan kisi legacy. Kalau ukurannya sama dengan legacy, '
               'symbolnya akan terlihat kecil di launcher.',
@@ -296,14 +401,56 @@ void main() {
 
     test('foreground punya alpha dan benar-benar transparan', () {
       for (final (String dens, _) in kGrid108) {
-        final Png png =
-            bacaPng(_res('mipmap-$dens/ic_launcher_foreground.png'));
-        expect(png.punyaChannelAlpha, isTrue,
-            reason: 'foreground $dens color type ${png.colorType}');
-        expect(png.alphaMin, lessThan(255),
-            reason: 'foreground $dens tidak punya piksel transparan');
-        expect(png.alphaMaks, equals(255),
-            reason: 'foreground $dens tidak punya piksel opaque');
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_foreground.png'),
+        );
+        expect(
+          png.punyaChannelAlpha,
+          isTrue,
+          reason: 'foreground $dens color type ${png.colorType}',
+        );
+        expect(
+          png.alphaMin,
+          lessThan(255),
+          reason: 'foreground $dens tidak punya piksel transparan',
+        );
+        expect(
+          png.alphaMaks,
+          equals(255),
+          reason: 'foreground $dens tidak punya piksel opaque',
+        );
+      }
+    });
+
+    test('mark foreground memiliki margin dan tetap di tengah', () {
+      for (final (String dens, int px) in kGrid108) {
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_foreground.png'),
+        );
+        final List<int>? bounds = png.alphaBounds;
+        expect(bounds, isNotNull, reason: 'mark foreground kosong di $dens');
+        final int lebar = bounds![2] - bounds[0];
+        final int tinggi = bounds[3] - bounds[1];
+        expect(
+          lebar / px,
+          lessThanOrEqualTo(0.44),
+          reason: 'mark foreground $dens terlalu lebar',
+        );
+        expect(
+          tinggi / px,
+          lessThanOrEqualTo(0.54),
+          reason: 'mark foreground $dens melebihi target 56 dari 108dp',
+        );
+        expect(
+          (bounds[0] - (px - bounds[2])).abs(),
+          lessThanOrEqualTo(1),
+          reason: 'foreground $dens tidak terpusat horizontal',
+        );
+        expect(
+          (bounds[1] - (px - bounds[3])).abs(),
+          lessThanOrEqualTo(1),
+          reason: 'foreground $dens tidak terpusat vertikal',
+        );
       }
     });
   });
@@ -311,41 +458,125 @@ void main() {
   group('monochrome', () {
     test('dimensi monochrome mengikuti kisi 108dp', () {
       for (final (String dens, int px) in kGrid108) {
-        final Png png =
-            bacaPng(_res('mipmap-$dens/ic_launcher_monochrome.png'));
-        expect(png.width, px,
-            reason: 'monochrome $dens harus $px px');
-        expect(png.height, px,
-            reason: 'monochrome $dens tinggi harus $px px');
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_monochrome.png'),
+        );
+        expect(png.width, px, reason: 'monochrome $dens harus $px px');
+        expect(png.height, px, reason: 'monochrome $dens tinggi harus $px px');
       }
     });
 
     test('monochrome punya alpha dan benar-benar transparan', () {
       for (final (String dens, _) in kGrid108) {
-        final Png png =
-            bacaPng(_res('mipmap-$dens/ic_launcher_monochrome.png'));
-        expect(png.punyaChannelAlpha, isTrue,
-            reason: 'monochrome $dens color type ${png.colorType}');
-        expect(png.alphaMin, lessThan(255),
-            reason: 'monochrome $dens tidak punya piksel transparan');
-        expect(png.alphaMaks, equals(255),
-            reason: 'monochrome $dens tidak punya piksel opaque');
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_monochrome.png'),
+        );
+        expect(
+          png.punyaChannelAlpha,
+          isTrue,
+          reason: 'monochrome $dens color type ${png.colorType}',
+        );
+        expect(
+          png.alphaMin,
+          lessThan(255),
+          reason: 'monochrome $dens tidak punya piksel transparan',
+        );
+        expect(
+          png.alphaMaks,
+          equals(255),
+          reason: 'monochrome $dens tidak punya piksel opaque',
+        );
       }
     });
 
-    test('monochrome benar-benar monolayer, bukan logo berwarna', () {
-      // Kalau silhouette tidak sengaja membawa warna, themed icon akan
-      // menampilkan warna yang mengabaikan warna tema.
+    test('monochrome hanya berisi siluet putih dari alpha logo', () {
       for (final (String dens, _) in kGrid108) {
-        final Uint8List d =
-            File(_res('mipmap-$dens/ic_launcher_monochrome.png'))
-                .readAsBytesSync();
-        expect(
-          d[25],
-          anyOf(4, 6),
-          reason: 'monochrome $dens harus grayscale-alpha atau RGBA',
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_monochrome.png'),
         );
+        expect(
+          png.colorType,
+          6,
+          reason: 'monochrome $dens harus PNG RGBA dengan alpha',
+        );
+        final Uint8List rgba = png.pixels!;
+        final Uint8List alpha = png.alpha!;
+        bool adaIsi = false;
+        for (int i = 0; i < alpha.length; i++) {
+          if (alpha[i] < 128) continue;
+          adaIsi = true;
+          expect(
+            rgba[i * 4],
+            greaterThanOrEqualTo(240),
+            reason: 'silhouette $dens harus putih, kanal merah',
+          );
+          expect(
+            rgba[i * 4 + 1],
+            greaterThanOrEqualTo(240),
+            reason: 'silhouette $dens harus putih, kanal hijau',
+          );
+          expect(
+            rgba[i * 4 + 2],
+            greaterThanOrEqualTo(240),
+            reason: 'silhouette $dens harus putih, kanal biru',
+          );
+        }
+        expect(adaIsi, isTrue, reason: 'silhouette $dens kosong');
       }
+    });
+
+    test('monochrome memakai margin foreground yang sama', () {
+      for (final (String dens, int px) in kGrid108) {
+        final Png png = bacaPng(
+          _res('mipmap-$dens/ic_launcher_monochrome.png'),
+        );
+        final List<int>? bounds = png.alphaBounds;
+        expect(bounds, isNotNull, reason: 'silhouette kosong di $dens');
+        expect((bounds![2] - bounds[0]) / px, lessThanOrEqualTo(0.44));
+        expect((bounds[3] - bounds[1]) / px, lessThanOrEqualTo(0.54));
+      }
+    });
+  });
+
+  group('ikon notifikasi kecil', () {
+    test('memakai kisi 24dp, alpha, dan siluet putih DoMark', () {
+      for (final (String dens, int px) in kNotification24) {
+        final Png png = bacaPng(
+          _res('drawable-$dens/ic_notification_domark.png'),
+        );
+        expect(png.width, px, reason: 'ikon notifikasi $dens harus $px px');
+        expect(png.height, px, reason: 'tinggi ikon notifikasi $dens salah');
+        expect(
+          png.punyaChannelAlpha,
+          isTrue,
+          reason: 'ikon notifikasi $dens harus memiliki alpha',
+        );
+        expect(
+          png.alphaMin,
+          lessThan(255),
+          reason: 'ikon notifikasi $dens harus transparan',
+        );
+        expect(
+          png.alphaMaks,
+          equals(255),
+          reason: 'ikon notifikasi $dens tidak memiliki silhouette',
+        );
+        final Uint8List rgba = png.pixels!;
+        final Uint8List alpha = png.alpha!;
+        for (int i = 0; i < alpha.length; i++) {
+          if (alpha[i] < 128) continue;
+          expect(rgba[i * 4], greaterThanOrEqualTo(240));
+          expect(rgba[i * 4 + 1], greaterThanOrEqualTo(240));
+          expect(rgba[i * 4 + 2], greaterThanOrEqualTo(240));
+        }
+      }
+      final String notifier = File(
+        'android/app/src/main/kotlin/com/domark/domark/Notifier.kt',
+      ).readAsStringSync();
+      expect(
+        notifier,
+        contains('.setSmallIcon(R.drawable.ic_notification_domark)'),
+      );
     });
   });
 
@@ -358,27 +589,35 @@ void main() {
     // tools/tests/check_icon_xml.py.
     test('anydpi-v26 ada dan menunjuk foreground yang benar', () {
       final String path = _res('mipmap-anydpi-v26/ic_launcher.xml');
-      expect(File(path).existsSync(), isTrue,
-          reason: '$path tidak ada. Tanpa adaptive icon, Android 8+ '
-              'akan memakai PNG legacy dan ikonnya tidak ikut bentuk '
-              'launcher.');
-      final String isi =
-          _tanpaKomentar(File(path).readAsStringSync());
+      expect(
+        File(path).existsSync(),
+        isTrue,
+        reason:
+            '$path tidak ada. Tanpa adaptive icon, Android 8+ '
+            'akan memakai PNG legacy dan ikonnya tidak ikut bentuk '
+            'launcher.',
+      );
+      final String isi = _tanpaKomentar(File(path).readAsStringSync());
 
-      expect(isi, contains('<adaptive-icon'),
-          reason: 'elemen root harus adaptive-icon');
+      expect(
+        isi,
+        contains('<adaptive-icon'),
+        reason: 'elemen root harus adaptive-icon',
+      );
       expect(
         RegExp(r'android:drawable\s*=\s*"@mipmap/ic_launcher_foreground"')
             .hasMatch(isi),
         isTrue,
-        reason: 'harus ada <foreground> yang menunjuk '
+        reason:
+            'harus ada <foreground> yang menunjuk '
             '@mipmap/ic_launcher_foreground (kisi 108dp)',
       );
       expect(
         RegExp(r'android:drawable\s*=\s*"@color/ic_launcher_background"')
             .hasMatch(isi),
         isTrue,
-        reason: 'harus ada <background> yang menunjuk '
+        reason:
+            'harus ada <background> yang menunjuk '
             '@color/ic_launcher_background',
       );
       expect(
@@ -392,45 +631,63 @@ void main() {
       // Tag <monochrome> baru dibaca mulai API 33. Meletakkannya di v26
       // hanya menambah byte tanpa efek, karena itu berkas terpisah.
       final String v33 = _res('mipmap-anydpi-v33/ic_launcher.xml');
-      expect(File(v33).existsSync(), isTrue,
-          reason: '$v33 tidak ada. Tanpa itu, themed icon Android 13+ '
-              'tidak akan pernah dipakai.');
-      final String isi33 =
-          _tanpaKomentar(File(v33).readAsStringSync());
+      expect(
+        File(v33).existsSync(),
+        isTrue,
+        reason:
+            '$v33 tidak ada. Tanpa itu, themed icon Android 13+ '
+            'tidak akan pernah dipakai.',
+      );
+      final String isi33 = _tanpaKomentar(File(v33).readAsStringSync());
       expect(
         RegExp(r'android:drawable\s*=\s*"@mipmap/ic_launcher_monochrome"')
             .hasMatch(isi33),
         isTrue,
         reason: '<monochrome> harus menunjuk ke silhouette',
       );
-      expect(RegExp(r'<monochrome').allMatches(isi33).length, 1,
-          reason: 'harus ada tepat satu <monochrome>');
-      expect(RegExp(r'<foreground').allMatches(isi33).length, 1,
-          reason: 'v33 harus tetap punya <foreground>');
+      expect(
+        RegExp(r'<monochrome').allMatches(isi33).length,
+        1,
+        reason: 'harus ada tepat satu <monochrome>',
+      );
+      expect(
+        RegExp(r'<foreground').allMatches(isi33).length,
+        1,
+        reason: 'v33 harus tetap punya <foreground>',
+      );
 
       final String isi26 = _tanpaKomentar(
-          File(_res('mipmap-anydpi-v26/ic_launcher.xml'))
-              .readAsStringSync());
-      expect(RegExp(r'<monochrome').allMatches(isi26).length, 0,
-          reason: 'v26 tidak boleh punya <monochrome>; di API 26 tag itu '
-              'diabaikan');
+        File(_res('mipmap-anydpi-v26/ic_launcher.xml')).readAsStringSync(),
+      );
+      expect(
+        RegExp(r'<monochrome').allMatches(isi26).length,
+        0,
+        reason:
+            'v26 tidak boleh punya <monochrome>; di API 26 tag itu '
+            'diabaikan',
+      );
     });
 
     test('warna latar adaptive memakai krem dari palet logo', () {
       final String path = _res('values/ic_launcher_background.xml');
       expect(File(path).existsSync(), isTrue, reason: '$path tidak ada');
-      final String isi =
-          _tanpaKomentar(File(path).readAsStringSync());
-      final RegExpMatch? m =
-          RegExp(r'<color\s+name\s*=\s*"ic_launcher_background"\s*>'
-              r'\s*(#[0-9A-Fa-f]{6})\s*</color>').firstMatch(isi);
-      expect(m, isNotNull,
-          reason: '<color name="ic_launcher_background"> tidak ditemukan '
-              'di $path');
+      final String isi = _tanpaKomentar(File(path).readAsStringSync());
+      final RegExpMatch? m = RegExp(
+        r'<color\s+name\s*=\s*"ic_launcher_background"\s*>'
+        r'\s*(#[0-9A-Fa-f]{6})\s*</color>',
+      ).firstMatch(isi);
+      expect(
+        m,
+        isNotNull,
+        reason:
+            '<color name="ic_launcher_background"> tidak ditemukan '
+            'di $path',
+      );
       expect(
         m!.group(1)!.toUpperCase(),
-        '#F3F3E7',
-        reason: 'latar adaptive memakai krem yang diukur dari flat icon '
+        '#F8F0E2',
+        reason:
+            'latar adaptive memakai krem palet logo DoMark '
             'agar kontras ikon themed tetap terbaca',
       );
     });
@@ -441,10 +698,10 @@ void main() {
       // Suite label yang lengkap ada di branding_identity_test.dart,
       // termasuk pencocokan label dengan kalimat di halaman settings.
       // Yang di sini hanya satu baris, supaya berkas ini mandiri.
-      final String manifest =
-          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-      final RegExpMatch? m =
-          RegExp(r'android:label\s*=\s*"([^"]*)"').firstMatch(manifest);
+      final String manifest = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
+      final RegExpMatch? m = RegExp(r'android:label\s*=\s*"([^"]*)"')
+          .firstMatch(manifest);
       expect(m, isNotNull, reason: 'android:label tidak ditemukan');
       expect(
         m!.group(1),
