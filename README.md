@@ -1,7 +1,10 @@
 <h1 align="center">DoMark</h1>
 
 <p align="center">
-  <img src="assets/branding/logo-lockup.webp" alt="Logo DoMark" width="560">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/dark-theme/logo-lockup.webp">
+    <img src="assets/branding/light-theme/logo-lockup.webp" alt="Logo DoMark" width="560">
+  </picture>
 </p>
 
 > **Save your AI token with 0 AI**
