@@ -163,12 +163,8 @@ flutter {
     source = "../.."
 }
 
-// GeneratedPluginRegistrant tetap memuat plugin integration_test saat compile
-// release. Production hanya perlu kelasnya di compile classpath, sedangkan
-// flavor validation memerlukan plugin saat runtime untuk melaporkan hasil tes.
+// Flavor validation membutuhkan integration_test saat runtime untuk hasil tes.
 dependencies {
-    add("productionCompileOnly", project(":integration_test"))
-    add("productionCompileOnly", "com.google.guava:guava:28.1-android")
     add("validationImplementation", project(":integration_test"))
     add("validationImplementation", "com.google.guava:guava:28.1-android")
     add("validationBackupRestoreImplementation", project(":integration_test"))
