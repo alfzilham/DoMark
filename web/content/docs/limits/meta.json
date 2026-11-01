@@ -1,0 +1,9 @@
+{
+    "pages":  [
+                  "free-vs-premium",
+                  "daily-quota",
+                  "subscription"
+              ],
+    "title":  "Batas penggunaan",
+    "defaultOpen":  true
+}

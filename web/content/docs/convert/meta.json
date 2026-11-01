@@ -1,0 +1,11 @@
+{
+    "pages":  [
+                  "convert-a-file",
+                  "confirmation-and-validation",
+                  "progress-and-notifications",
+                  "output-files",
+                  "resume"
+              ],
+    "title":  "Konversi",
+    "defaultOpen":  true
+}

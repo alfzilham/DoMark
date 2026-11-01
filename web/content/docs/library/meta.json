@@ -1,0 +1,10 @@
+{
+    "pages":  [
+                  "history",
+                  "preview",
+                  "editor",
+                  "merge-files"
+              ],
+    "title":  "Pustaka",
+    "defaultOpen":  true
+}

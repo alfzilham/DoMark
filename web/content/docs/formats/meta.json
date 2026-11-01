@@ -1,0 +1,12 @@
+{
+    "pages":  [
+                  "docx",
+                  "pptx",
+                  "xlsx",
+                  "pdf",
+                  "images",
+                  "known-limitations"
+              ],
+    "title":  "Format",
+    "defaultOpen":  true
+}

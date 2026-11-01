@@ -1,0 +1,9 @@
+{
+    "pages":  [
+                  "troubleshooting",
+                  "faq",
+                  "privacy-and-data"
+              ],
+    "title":  "Help",
+    "defaultOpen":  true
+}
