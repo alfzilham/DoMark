@@ -1,0 +1,20 @@
+# Documentation
+docs/reactbits/
+
+# Build output
+/.next/
+/.source/
+/graphify-out/
+/out/
+/build/
+/coverage/
+*.tsbuildinfo
+
+# Dependencies and local tools
+/node_modules/
+/.vercel/
+/.turbo/
+
+# Local environment files
+.env*
+!.env.example
