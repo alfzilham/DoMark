@@ -21,6 +21,7 @@ import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
@@ -34,32 +35,41 @@ import 'confirm_convert_page.dart';
 import 'convert_result_page.dart';
 import 'resume_section.dart';
 
-class ConvertPage extends ConsumerWidget {
+class ConvertPage extends ConsumerStatefulWidget {
   const ConvertPage({super.key, this.tourAnchorKey});
 
   /// Disorot oleh App Tour step 1 (SPEC.md section 9).
   final GlobalKey? tourAnchorKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConvertPage> createState() => ConvertPageState();
+}
+
+class ConvertPageState extends ConsumerState<ConvertPage> {
+  /// Dipanggil FAB navigasi bawah dan memakai alur konversi Home yang sama.
+  Future<void> startFromBottomBar() => _startFlow(context, ref);
+
+  @override
+  Widget build(BuildContext context) {
     _listenForHomeResumeResult(context, ref);
     final colors = context.colors;
     final profile = ref.watch(currentProfileProvider).value;
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _HomeHeader(
           name: profile?.displayName,
-          role: _roleLabel(profile?.role, profile?.customRole),
+          role: _roleLabel(profile?.role, profile?.customRole, l10n),
         ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               AppButton(
-                key: tourAnchorKey,
-                label: 'Convert File',
+                key: widget.tourAnchorKey,
+                label: l10n.actionConvertFile,
                 icon: LucideIcons.fileText,
                 size: AppButtonSize.large,
                 onPressed: () => _startFlow(context, ref),
@@ -67,15 +77,14 @@ class ConvertPage extends ConsumerWidget {
               if (ref.watch(premiumAccessProvider)) ...[
                 const SizedBox(height: AppSpacing.sm),
                 AppButton(
-                  label: 'Konversi beberapa file',
+                  label: l10n.homeBatchConvert,
                   variant: AppButtonVariant.premium,
                   onPressed: () => _startBatchFlow(context, ref),
                 ),
               ],
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Pilih format .docx, .pptx, .xlsx, atau .pdf. Semua diproses '
-                'di perangkat ini.',
+                l10n.homeSupportedFormats,
                 textAlign: TextAlign.center,
                 style: AppTypography.caption.copyWith(
                   color: colors.textSecondary,
@@ -88,8 +97,8 @@ class ConvertPage extends ConsumerWidget {
               // diputuskan user, bukan informasi format.
               const ResumeSection(),
               const SizedBox(height: AppSpacing.lg),
-              const SectionHeader('Yang bisa dikonversi'),
-              const _FormatGrid(),
+              SectionHeader(l10n.homeSupportedFormatsHeading),
+              _FormatGrid(),
               const SizedBox(height: AppSpacing.lg),
               // SPEC.md section 10.1 item 5: Home menampilkan
               // quick-access riwayat terakhir. Read-only - tanpa
@@ -105,7 +114,7 @@ class ConvertPage extends ConsumerWidget {
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Text(
-                        'Dokumen tidak pernah meninggalkan HP kamu.',
+                        l10n.homePrivacy,
                         style: AppTypography.body.copyWith(
                           color: colors.textPrimary,
                         ),
@@ -182,14 +191,19 @@ class ConvertPage extends ConsumerWidget {
   /// generik "Lainnya" - sama seperti yang dilakukan drawer. Kalau tidak,
   /// user yang mengisi role manual akan melihat "Lainnya" di Home dan
   /// berpikir inputnya hilang.
-  String? _roleLabel(String? key, String? customRole) {
+  String? _roleLabel(String? key, String? customRole, AppLocalizations l10n) {
     if (key == null) return null;
     final role = UserRole.fromStorageKey(key);
     if (role == UserRole.lainnya) {
       final custom = customRole?.trim();
-      return (custom == null || custom.isEmpty) ? role.label : custom;
+      return (custom == null || custom.isEmpty) ? l10n.roleOther : custom;
     }
-    return role.label;
+    return switch (role) {
+      UserRole.mahasiswa => l10n.roleStudent,
+      UserRole.dosen => l10n.roleTeacher,
+      UserRole.profesional => l10n.roleProfessional,
+      UserRole.lainnya => l10n.roleOther,
+    };
   }
 }
 
@@ -239,9 +253,10 @@ class _HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
     final greeting = name == null || name!.trim().isEmpty
-        ? 'Halo!'
-        : 'Halo, ${name!.trim()}!';
+        ? l10n.homeGreeting
+        : l10n.homeGreetingNamed(name!.trim());
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -277,7 +292,7 @@ class _HomeHeader extends StatelessWidget {
             builder: (context) => IconButton(
               onPressed: Scaffold.of(context).openDrawer,
               icon: Icon(LucideIcons.menu, color: colors.textPrimary),
-              tooltip: 'Menu',
+              tooltip: l10n.menu,
               constraints: const BoxConstraints(
                 minWidth: AppSpacing.minTapTarget,
                 minHeight: AppSpacing.minTapTarget,
@@ -293,21 +308,20 @@ class _HomeHeader extends StatelessWidget {
 class _FormatGrid extends StatelessWidget {
   const _FormatGrid();
 
-  static const List<(String, String, String)> _items =
-      <(String, String, String)>[
-        ('DOCX', 'Dokumen kata', 'Heading, bold, tabel, gambar'),
-        ('PPTX', 'Presentasi', 'Per slide, plus gambar'),
-        ('XLSX', 'Spreadsheet', 'Tabel per sheet'),
-        ('PDF', 'Dokumen PDF', 'Outline atau heuristik font'),
-      ];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final items = <(String, String, String)>[
+      ('DOCX', l10n.formatDocx, l10n.formatDocxDetails),
+      ('PPTX', l10n.formatPptx, l10n.formatPptxDetails),
+      ('XLSX', l10n.formatXlsx, l10n.formatXlsxDetails),
+      ('PDF', l10n.formatPdf, l10n.formatPdfDetails),
+    ];
 
     return Column(
       children: [
-        for (final (ext, title, desc) in _items)
+        for (final (ext, title, desc) in items)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: AppCard(
@@ -376,11 +390,12 @@ class _RecentHistorySection extends ConsumerWidget {
     final async = ref.watch(recentHistoryPreviewProvider);
     final entries = async.asData?.value ?? const <ConversionHistoryEntry>[];
     if (entries.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Terakhir dikonversi'),
+        SectionHeader(l10n.homeLastConverted),
         for (final e in entries)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
