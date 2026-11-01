@@ -217,17 +217,10 @@ object Notifier {
                 )
 
                 val notification = NotificationCompat.Builder(act, CHANNEL_ID)
-                    // Small icon WAJIB moniker putih; mipmap launcher
-                    // akan die-render sebagai kotak penuh di status bar,
-                    // jadi itu salah. Ikon framework dipakai sebagai
-                    // ganti sementara. Ikon milik app sendiri bisa
-                    // menyusul sebagai vector drawable.
-                    //
-                    // Nama field diverifikasi terhadap android.jar
-                    // (API 36): `stat_notify_done` TIDAK ADA. Ikon yang
-                    // paling mendekati makna "selesai" di antara yang
-                    // tersedia adalah `stat_notify_sync`.
-                    .setSmallIcon(android.R.drawable.stat_notify_sync)
+                    // Ikon kecil status bar memakai siluet putih alpha
+                    // sesuai aturan Android. Kartu notifikasi tetap
+                    // menampilkan ikon aplikasi berwarna.
+                    .setSmallIcon(R.drawable.ic_notification_domark)
                     .setContentTitle(title ?: "Konversi selesai")
                     .setContentText(body ?: "Dokumenmu sudah jadi Markdown.")
                     .setStyle(
