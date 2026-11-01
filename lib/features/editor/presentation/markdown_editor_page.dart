@@ -9,6 +9,7 @@ import '../../../core/providers.dart';
 import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_premium_badge.dart';
 import '../../subscription/application/premium_access_provider.dart';
 import '../../subscription/presentation/subscription_page.dart';
@@ -270,16 +271,17 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (!ref.watch(premiumAccessProvider)) return _lockedPage(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text('Editor Markdown')),
+        appBar: AppBar(title: Text(l10n.editorMarkdown)),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     if (_loadFailed) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Editor Markdown')),
+        appBar: AppBar(title: Text(l10n.editorMarkdown)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -302,9 +304,15 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
         appBar: AppBar(
           title: Text(p.basenameWithoutExtension(widget.outputPath)),
           actions: [
-            _SaveStatus(message: _saveMessage, saving: _saving),
+            _SaveStatus(
+              message: _saveMessage,
+              saving: _saving,
+              saved:
+                  _saveMessage == null ||
+                  _saveMessage == 'Semua perubahan tersimpan',
+            ),
             IconButton(
-              tooltip: 'Simpan sekarang',
+              tooltip: l10n.editorSaveNow,
               onPressed: _dirty && !_saving ? () => _saveNow() : null,
               icon: const Icon(LucideIcons.save),
             ),
@@ -330,7 +338,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
                     height: 1.55,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Tulis Markdown di sini',
+                    hintText: l10n.editorWriteMarkdown,
                     hintStyle: AppTypography.body.copyWith(
                       color: context.colors.textSecondary,
                     ),
@@ -349,8 +357,10 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
                 right: 0,
                 bottom: AppSpacing.sm,
                 child: _FormattingPill(
-                  onBold: () => _wrapSelection('**', '**', 'tebal'),
-                  onItalic: () => _wrapSelection('*', '*', 'miring'),
+                  onBold: () =>
+                      _wrapSelection('**', '**', l10n.editorBoldPlaceholder),
+                  onItalic: () =>
+                      _wrapSelection('*', '*', l10n.editorItalicPlaceholder),
                   onHeading: _insertHeading,
                   onTable: _insertTable,
                   onLink: _insertLink,
@@ -363,55 +373,63 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     );
   }
 
-  Widget _lockedPage(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Editor Markdown')),
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.lockKeyhole, color: context.colors.premium),
-            const SizedBox(height: AppSpacing.md),
-            const AppPremiumBadge(),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Editor tersedia di paket Premium.',
-              textAlign: TextAlign.center,
-              style: AppTypography.h2.copyWith(
-                color: context.colors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const SubscriptionPage(),
+  Widget _lockedPage(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.editorMarkdown)),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.lockKeyhole, color: context.colors.premium),
+              const SizedBox(height: AppSpacing.md),
+              const AppPremiumBadge(),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.editorPremiumLocked,
+                textAlign: TextAlign.center,
+                style: AppTypography.h2.copyWith(
+                  color: context.colors.textPrimary,
                 ),
               ),
-              icon: const Icon(LucideIcons.crown),
-              label: const Text('Lihat paket Premium'),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SubscriptionPage(),
+                  ),
+                ),
+                icon: const Icon(LucideIcons.crown),
+                label: Text(l10n.viewPremium),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SaveStatus extends StatelessWidget {
-  const _SaveStatus({required this.message, required this.saving});
+  const _SaveStatus({
+    required this.message,
+    required this.saving,
+    required this.saved,
+  });
 
   final String? message;
   final bool saving;
+  final bool saved;
 
   @override
   Widget build(BuildContext context) {
-    final saved = message == null || message == 'Semua perubahan tersimpan';
+    final l10n = AppLocalizations.of(context);
     final label = saving
-        ? 'Menyimpan'
+        ? l10n.editorSaving
         : saved
-        ? 'Tersimpan'
+        ? l10n.editorSaved
         : message!;
     final color = saving || saved
         ? context.colors.textSecondary
@@ -473,23 +491,31 @@ class _FormattingPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _ToolButton(label: 'Bold', icon: LucideIcons.bold, onTap: onBold),
             _ToolButton(
-              label: 'Italic',
+              label: AppLocalizations.of(context).editorBold,
+              icon: LucideIcons.bold,
+              onTap: onBold,
+            ),
+            _ToolButton(
+              label: AppLocalizations.of(context).editorItalic,
               icon: LucideIcons.italic,
               onTap: onItalic,
             ),
             _ToolButton(
-              label: 'Heading',
+              label: AppLocalizations.of(context).editorHeading,
               icon: LucideIcons.heading2,
               onTap: onHeading,
             ),
             _ToolButton(
-              label: 'Tabel',
+              label: AppLocalizations.of(context).editorTable,
               icon: LucideIcons.table,
               onTap: onTable,
             ),
-            _ToolButton(label: 'Tautan', icon: LucideIcons.link, onTap: onLink),
+            _ToolButton(
+              label: AppLocalizations.of(context).editorLink,
+              icon: LucideIcons.link,
+              onTap: onLink,
+            ),
           ],
         ),
       ),
