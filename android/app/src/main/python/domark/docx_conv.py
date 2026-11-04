@@ -148,6 +148,18 @@ def _paragraph_inline_parts(para):
                     append_text("\u2011", flags)
                 elif item.tag == W_NS + "softHyphen":
                     append_text("\u00ad", flags)
+                elif item.tag in (W_NS + "drawing", W_NS + "pict"):
+                    for textbox in item.findall(".//" + W_NS + "txbxContent"):
+                        paragraphs = []
+                        for text_paragraph in textbox.findall(".//" + W_NS + "p"):
+                            text = "".join(
+                                node.text or ""
+                                for node in text_paragraph.findall(".//" + W_NS + "t")
+                            )
+                            if text.strip():
+                                paragraphs.append(text.strip())
+                        if paragraphs:
+                            append_text("<br>".join(paragraphs), flags)
         elif child.tag == W_NS + "hyperlink":
             flush_text()
             inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
@@ -189,10 +201,12 @@ def _paragraph_inline_parts(para):
 def _paragraph_inline_md(para):
     """Render paragraf tabel, mempertahankan break keras sebagai penanda inline."""
     parts = _paragraph_inline_parts(para)
-    return "".join(
+    rendered = "".join(
         "<br><!-- DoMark: page break -->" if part is None else part
         for part in parts
     )
+    annotation = _paragraph_format_annotation(para)
+    return (annotation + " " if annotation else "") + rendered
 
 
 def _paragraph_format_annotation(para):
@@ -205,11 +219,10 @@ def _paragraph_format_annotation(para):
     sizes = []
     for run in para.runs:
         size = run.font.size
-        if size is None and run.style is not None and run.style.font is not None:
-            size = run.style.font.size
         if size is not None:
             sizes.append(size.pt)
-    if not sizes and para.style is not None and para.style.font is not None:
+    if (not sizes and para.style is not None and para.style.name != "Normal"
+            and para.style.font is not None):
         if para.style.font.size is not None:
             sizes.append(para.style.font.size.pt)
     if sizes:
@@ -598,7 +611,9 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 continue
 
             if toc_style:
-                blocks.append(("para", "- " + inline))
+                annotation = _paragraph_format_annotation(block)
+                suffix = " " + annotation if annotation else ""
+                blocks.append(("para", "- " + inline + suffix))
                 continue
 
             if m:
@@ -607,17 +622,23 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 heading_sources["style"] += 1
                 for name in _paragraph_bookmarks(block):
                     blocks.append(("para", '<a id="%s"></a>' % re.sub(r"[^A-Za-z0-9_.:-]", "", name)))
-                blocks.append(("heading", level, _strip_bold(inline)))
+                annotation = _paragraph_format_annotation(block)
+                heading = _strip_bold(inline)
+                if annotation:
+                    heading += " " + annotation
+                blocks.append(("heading", level, heading))
                 continue
             if low == "title":
                 headings["1"] += 1
                 heading_sources["style"] += 1
-                blocks.append(("heading", 1, inline))
+                annotation = _paragraph_format_annotation(block)
+                blocks.append(("heading", 1, inline + (" " + annotation if annotation else "")))
                 continue
             if low == "subtitle":
                 headings["2"] += 1
                 heading_sources["style"] += 1
-                blocks.append(("heading", 2, inline))
+                annotation = _paragraph_format_annotation(block)
+                blocks.append(("heading", 2, inline + (" " + annotation if annotation else "")))
                 continue
 
             lvl = _fallback_level(size_pt, body_pt, bold)
@@ -626,7 +647,11 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 heading_sources["heuristic"] += 1
                 for name in _paragraph_bookmarks(block):
                     blocks.append(("para", '<a id="%s"></a>' % re.sub(r"[^A-Za-z0-9_.:-]", "", name)))
-                blocks.append(("heading", lvl, _strip_bold(inline)))
+                annotation = _paragraph_format_annotation(block)
+                heading = _strip_bold(inline)
+                if annotation:
+                    heading += " " + annotation
+                blocks.append(("heading", lvl, heading))
                 if len(fallback_notes) < 20:
                     fallback_notes.append(
                         {"text": text[:60], "size_pt": size_pt, "level": lvl})
@@ -634,6 +659,9 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             numbering_info = _numbering_info(block, d)
             if list_info is not None or numbering_info is not None or numpr is not None:
                 marker, depth = list_info or numbering_info or ("-", 0)
+                annotation = _paragraph_format_annotation(block)
+                if annotation:
+                    inline += " " + annotation
                 blocks.append(("list", marker, depth, inline))
                 continue
             annotation = _paragraph_format_annotation(block)
@@ -655,13 +683,6 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             if content:
                 blocks.append(("heading", 2, label))
                 blocks.extend(("para", escape_md(text)) for text in content)
-
-    # Text box paragraphs live outside the ordinary body block iterator.
-    for txbx in d.element.body.findall(".//" + W_NS + "txbxContent"):
-        for element in txbx.findall("./" + W_NS + "p"):
-            text = "".join(node.text or "" for node in element.findall(".//" + W_NS + "t"))
-            if text.strip():
-                blocks.append(("para", escape_md(text.strip())))
 
     if progress is not None:
         progress.stage_complete("parse", total=len(d.paragraphs))
