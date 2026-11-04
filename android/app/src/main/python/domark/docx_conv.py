@@ -86,45 +86,103 @@ def _merge_runs(runs):
     return out
 
 
-def _paragraph_inline_md(para):
-    """
-    Gabungkan seluruh run dalam satu paragraf menjadi Markdown inline.
-
-    Run berurutan dengan format sama digabung dulu (lihat _merge_runs) agar
-    tidak menghasilkan `**a ****b**`.
-    """
+def _paragraph_inline_parts(para):
+    """Render teks/link sesuai urutan sumber dan pisahkan page break keras."""
     from docx.text.run import Run
 
-    # Run dalam satu paragraf digabung lebih dulu berdasarkan formatnya.
-    # Word sering memecah satu kalimat logis jadi banyak run; tanpa
-    # penggabungan, tiap run bold dapat `**` sendiri dan Markdown-nya salah
-    # render (`**a **b**`).
-    #
-    # Hyperlink ditangani terpisah karena punya relasi URL sendiri, dan
-    # run di dalamnya tidak boleh ikut ter-merge dengan run di luar.
-    merged = _merge_runs(
-        [Run(c, para) for c in para._element.iterchildren() if c.tag == W_NS + "r"]
-    )
-    plain = _segments_md(merged)
+    out = []
+    segment = []
+    merged = []
 
-    links = []
+    def append_text(text, flags):
+        if not text:
+            return
+        if merged and merged[-1][1] == flags:
+            merged[-1][0].append(text)
+        else:
+            merged.append(([text], flags))
+
+    def flush_text():
+        if not merged:
+            return
+        raw = "".join("".join(chunks) for chunks, _ in merged)
+        rendered = _segments_md(merged)
+        if raw[:1].isspace():
+            segment.append(" ")
+        segment.append(rendered)
+        if raw[-1:].isspace():
+            segment.append(" ")
+        merged.clear()
+
+    def page_break():
+        flush_text()
+        if segment:
+            out.append("".join(segment))
+            segment.clear()
+        if not out or out[-1] is not None:
+            out.append(None)
+
+    ppr = para._element.pPr
+    if ppr is not None:
+        before = ppr.find(W_NS + "pageBreakBefore")
+        if before is not None and _tag_nyala(ppr, "pageBreakBefore"):
+            page_break()
+
     for child in para._element.iterchildren():
-        if child.tag != W_NS + "hyperlink":
-            continue
-        inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
-        inner = _segments_md(_merge_runs(inner_runs))
-        target = child.get(
-            "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
-        url = ""
-        if target and para.part is not None:
-            try:
-                rel = para.part.rels[target]
-                url = rel.target_ref if rel.is_external else ""
-            except Exception:
-                url = ""
-        links.append("[%s](%s)" % (inner or url, url) if url else inner)
+        if child.tag == W_NS + "r":
+            run = Run(child, para)
+            flags = _flags(run)
+            for item in child.iterchildren():
+                if item.tag == W_NS + "t":
+                    append_text(item.text or "", flags)
+                elif item.tag == W_NS + "tab":
+                    append_text("\t", flags)
+                elif item.tag == W_NS + "br":
+                    if item.get(W_NS + "type") == "page":
+                        page_break()
+                    else:
+                        append_text("\n", flags)
+                elif item.tag == W_NS + "cr":
+                    append_text("\n", flags)
+                elif item.tag == W_NS + "noBreakHyphen":
+                    append_text("\u2011", flags)
+                elif item.tag == W_NS + "softHyphen":
+                    append_text("\u00ad", flags)
+        elif child.tag == W_NS + "hyperlink":
+            flush_text()
+            inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
+            inner = _segments_md(_merge_runs(inner_runs))
+            target = child.get(
+                "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+            url = ""
+            if target and para.part is not None:
+                try:
+                    rel = para.part.rels[target]
+                    url = rel.target_ref if rel.is_external else ""
+                except Exception:
+                    url = ""
+            segment.append("[%s](%s)" % (inner or url, url) if url else inner)
 
-    return plain + "".join(links)
+    flush_text()
+
+    after = None
+    if ppr is not None:
+        sect_pr = ppr.find(W_NS + "sectPr")
+        if sect_pr is not None:
+            section_type = sect_pr.find(W_NS + "type")
+            after = section_type.get(W_NS + "val") if section_type is not None else "nextPage"
+    if after in (None, "nextPage", "oddPage", "evenPage") and ppr is not None:
+        if ppr.find(W_NS + "sectPr") is not None:
+            page_break()
+
+    if segment:
+        out.append("".join(segment))
+    return out or [""]
+
+
+def _paragraph_inline_md(para):
+    """Render satu paragraf untuk konteks tabel yang tidak memisah halaman."""
+    return "".join(part or "" for part in _paragraph_inline_parts(para))
 
 
 def _styled(merged):
@@ -396,7 +454,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             style_name = ""
 
         m = HEADING_STYLE_RE.match(style_name.strip()) if style_name else None
-        inline = _paragraph_inline_md(block).strip()
+        inline_parts = _paragraph_inline_parts(block)
 
         # Ekstraksi gambar memakai `extract_pictures` - fungsi yang sama
         # dengan yang dipakai sel tabel. Lihat docstringnya untuk kenapa
@@ -407,64 +465,59 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         # berubah satu byte pun.
         image_blocks = extract_pictures(block._element)
 
-        if m:
-            level = min(int(m.group(1)), 6)
-            headings[str(level)] += 1
-            heading_sources["style"] += 1
-            # Heading sudah ditandai oleh "#", jadi bold di dalamnya tidak
-            # perlu diulang - hanya italic (sub-emphasis) yang masih bermakna.
-            blocks.append(("heading", level, _strip_bold(inline)))
-            blocks.extend(image_blocks)
-            continue
-
         size_pt, bold, text = _para_metrics(block, d)
 
 
-        if not text and not inline:
+        if not text and not any(part for part in inline_parts):
             # Paragraf tanpa teks TIDAK boleh di-skip: isinya bisa
             # seluruhnya gambar.
             blocks.extend(image_blocks)
             continue
-        if not inline and text:
-            inline = escape_md(text)
-
-        # Heading berbasis style non-"Heading N" (mis. "Title", "Subtitle")
+        # Proses setiap segmen di sekitar page break eksplisit. Gaya
+        # paragraf dan urutan sumber tetap berlaku pada tiap segmen.
         low = style_name.lower()
-        if low in ("title",):
-            headings["1"] += 1
-            heading_sources["style"] += 1
-            blocks.append(("heading", 1, inline))
-            blocks.extend(image_blocks)
-            continue
-        if low in ("subtitle",):
-            headings["2"] += 1
-            heading_sources["style"] += 1
-            blocks.append(("heading", 2, inline))
-            blocks.extend(image_blocks)
-            continue
-
-        # Fallback heuristik font size (SPEC.md section 3.1)
-        lvl = _fallback_level(size_pt, body_pt, bold)
-        if lvl and inline:
-            headings[str(lvl)] += 1
-            heading_sources["heuristic"] += 1
-            # Sama seperti di style-based: heading tidak perlu bold ganda.
-            blocks.append(("heading", lvl, _strip_bold(inline)))
-            if len(fallback_notes) < 20:
-                fallback_notes.append(
-                    {"text": text[:60], "size_pt": size_pt, "level": lvl})
-            blocks.extend(image_blocks)
-            continue
-
-        # list item?
         numpr = block._element.find(
             ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numPr")
-        if numpr is not None:
-            blocks.append(("list", inline))
-            blocks.extend(image_blocks)
-            continue
+        for part in inline_parts:
+            if part is None:
+                if blocks and blocks[-1][0] != "divider":
+                    blocks.append(("divider",))
+                continue
+            inline = part.strip()
+            if not inline and text:
+                inline = escape_md(text)
+            if not inline:
+                continue
 
-        if inline:
+            if m:
+                level = min(int(m.group(1)), 6)
+                headings[str(level)] += 1
+                heading_sources["style"] += 1
+                blocks.append(("heading", level, _strip_bold(inline)))
+                continue
+            if low == "title":
+                headings["1"] += 1
+                heading_sources["style"] += 1
+                blocks.append(("heading", 1, inline))
+                continue
+            if low == "subtitle":
+                headings["2"] += 1
+                heading_sources["style"] += 1
+                blocks.append(("heading", 2, inline))
+                continue
+
+            lvl = _fallback_level(size_pt, body_pt, bold)
+            if lvl:
+                headings[str(lvl)] += 1
+                heading_sources["heuristic"] += 1
+                blocks.append(("heading", lvl, _strip_bold(inline)))
+                if len(fallback_notes) < 20:
+                    fallback_notes.append(
+                        {"text": text[:60], "size_pt": size_pt, "level": lvl})
+                continue
+            if numpr is not None:
+                blocks.append(("list", inline))
+                continue
             blocks.append(("para", inline))
 
         blocks.extend(image_blocks)
@@ -484,6 +537,8 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             lines.append("- %s" % b[1])
         elif kind == "table":
             lines.append(b[1])
+        elif kind == "divider":
+            lines.append("---")
         elif kind == "image":
             lines.append("<!--IMAGE:%d:%s-->" % (b[1], b[2]))
     markdown = normalize_ws("\n\n".join(lines))
