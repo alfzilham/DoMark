@@ -131,6 +131,22 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         self.assertIn("Nilai A", markdown)
         self.assertIn("Nilai B", markdown)
 
+    def test_text_box_text_is_exported(self):
+        document = Document()
+        text_box = OxmlElement("w:txbxContent")
+        paragraph = OxmlElement("w:p")
+        run = OxmlElement("w:r")
+        text = OxmlElement("w:t")
+        text.text = "Catatan dalam kotak"
+        run.append(text)
+        paragraph.append(run)
+        text_box.append(paragraph)
+        document.element.body.append(text_box)
+
+        markdown = self._convert(document)
+
+        self.assertIn("Catatan dalam kotak", markdown)
+
 
 if __name__ == "__main__":
     unittest.main()
