@@ -149,7 +149,8 @@ def _paragraph_inline_parts(para):
                 elif item.tag == W_NS + "softHyphen":
                     append_text("\u00ad", flags)
                 elif item.tag in (W_NS + "drawing", W_NS + "pict"):
-                    for textbox in item.findall(".//" + W_NS + "txbxContent"):
+                    textboxes = item.findall(".//" + W_NS + "txbxContent")
+                    for textbox in textboxes:
                         paragraphs = []
                         for text_paragraph in textbox.findall(".//" + W_NS + "p"):
                             text = "".join(
@@ -160,6 +161,18 @@ def _paragraph_inline_parts(para):
                                 paragraphs.append(text.strip())
                         if paragraphs:
                             append_text("<br>".join(paragraphs), flags)
+                    has_image = bool(item.findall(
+                        ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
+                    ))
+                    has_chart = bool(item.findall(
+                        ".//{http://schemas.openxmlformats.org/drawingml/2006/chart}chart"
+                    ))
+                    if has_chart:
+                        append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                    elif not textboxes and not has_image:
+                        append_text(
+                            "Objek DOCX tanpa teks atau data tidak didukung", flags
+                        )
         elif child.tag == W_NS + "hyperlink":
             flush_text()
             inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
