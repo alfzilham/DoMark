@@ -189,8 +189,9 @@ def _paragraph_inline_parts(para):
 def _paragraph_inline_md(para):
     """Render paragraf tabel, mempertahankan break keras sebagai penanda inline."""
     parts = _paragraph_inline_parts(para)
-    return "<br><!-- DoMark: page break -->".join(
-        part for part in parts if part is not None
+    return "".join(
+        "<br><!-- DoMark: page break -->" if part is None else part
+        for part in parts
     )
 
 
