@@ -99,7 +99,11 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         if progress is not None:
             progress.stage("parse", done=sheet_no, total=n_sheets)
 
+    # Lepaskan referensi sel/sheet terakhir juga; `close()` saja hanya
+    # menutup arsip ZIP dan tidak membebaskan objek workbook Python.
+    ws = row = cell = im = None
     wb.close()
+    del wb
 
     if any(sheet["formulas"] for sheet in sheets):
         try:
