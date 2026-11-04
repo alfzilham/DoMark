@@ -238,6 +238,12 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
         except Exception:
             continue
 
+        # Pertahankan batas halaman sumber secara eksplisit. Marker menjadi
+        # bagian dari delta blocks per halaman, sehingga hasil resume dan
+        # konversi penuh merakit divider yang sama.
+        if pno > 1:
+            blocks.append("---")
+
         # Gambar lebih dulu: penempatannya menentukan posisi placeholder.
         page_images = 0
         if extract_images and image_sink is not None:
