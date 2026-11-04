@@ -141,6 +141,9 @@ class DocxExtendedFidelityTests(unittest.TestCase):
 
     def test_text_box_text_is_exported(self):
         document = Document()
+        paragraph = document.add_paragraph()
+        paragraph.add_run("Sebelum kotak. ")
+        drawing = OxmlElement("w:drawing")
         text_box = OxmlElement("w:txbxContent")
         paragraph = OxmlElement("w:p")
         run = OxmlElement("w:r")
@@ -149,11 +152,15 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         run.append(text)
         paragraph.append(run)
         text_box.append(paragraph)
-        document.element.body.append(text_box)
+        drawing.append(text_box)
+        document.paragraphs[0].add_run()._r.append(drawing)
+        document.paragraphs[0].add_run(" Sesudah kotak.")
 
         markdown = self._convert(document)
 
         self.assertIn("Catatan dalam kotak", markdown)
+        self.assertLess(markdown.index("Sebelum kotak."), markdown.index("Catatan dalam kotak"))
+        self.assertLess(markdown.index("Catatan dalam kotak"), markdown.index("Sesudah kotak."))
 
 
 if __name__ == "__main__":
