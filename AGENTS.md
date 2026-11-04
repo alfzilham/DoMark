@@ -129,7 +129,7 @@ Aturan ini lahir dari insiden berulang di proyek ini: klaim status yang tidak di
   - `Dampak Data` atau `Deployment Checklist` jika relevan
 - Tautkan Issue terkait dengan `Closes #<number>` atau `Fixes #<number>` jika PR menyelesaikan Issue itu.
 - Nyatakan apakah migrasi database, perubahan variabel lingkungan, perubahan penyimpanan, atau tindakan deployment manual diperlukan.
-- Buat PR sebagai draft sampai laporan review konsolidasi tersedia dan pemeriksaan relevan ditinjau. Setelah branch didorong, laporan tersedia, dan pemeriksaan ditinjau, PR boleh ditandai siap.
+- Buat PR sebagai draft sampai review konsolidasi disampaikan langsung kepada user di percakapan ini dan pemeriksaan relevan ditinjau. Setelah branch didorong, review disampaikan, dan pemeriksaan ditinjau, PR boleh ditandai siap.
 - Laporkan URL Issue dan PR, nama branch, hash commit, serta hasil validasi kepada user.
 - Agent tidak boleh menggabungkan PR, sekalipun semua pemeriksaan lulus. Hanya user yang menggabungkan PR.
 
@@ -138,10 +138,10 @@ Aturan ini lahir dari insiden berulang di proyek ini: klaim status yang tidak di
 - Setelah rencana disetujui, buat worktree khusus dari `origin/main` terbaru, lalu buat Issue khusus sebelum implementasi.
 - Implementasikan hanya lingkup yang disetujui. Commit perubahan satu berkas per commit, jalankan validasi relevan, lalu push branch.
 - Buat PR draft ke `main` dengan body berbahasa Indonesia dan tautan ke Issue yang sama.
-- Setelah PR dibuat, tinjau seluruh perubahan dan siapkan satu laporan Code Review konsolidasi berbahasa Indonesia di `docs/review/CODE_REVIEW.md` dalam worktree tersebut. Laporan harus siap dibaca dan disalin user, serta memuat temuan, status perbaikan, validasi, dan risiko/batas verifikasi.
-- Sebelum membuat atau memperbarui `docs/review/CODE_REVIEW.md`, baca berkas yang sudah ada agar isi atau tujuannya tidak tertimpa tanpa sengaja. Commit laporan sebagai commit satu berkas dan dorong ke branch PR.
-- Tinjau status CI/checks dan laporan review sebelum menandai PR siap. Jika tidak ada checks yang dikonfigurasi, laporkan secara eksplisit; jangan menyebutnya lulus.
-- Jangan menyatakan PR siap sebelum branch didorong, laporan tersedia, dan hasil pemeriksaan yang relevan ditinjau.
+- Setelah PR dibuat, tinjau seluruh perubahan dan sampaikan satu Code Review konsolidasi berbahasa Indonesia langsung di percakapan ini. Review harus memuat temuan, status perbaikan, validasi, dan risiko/batas verifikasi.
+- Jangan menulis, memperbarui, meng-commit, atau mendorong laporan Code Review ke `docs/review/CODE_REVIEW.md`. Berkas itu adalah template dan tetap dipertahankan tanpa perubahan.
+- Tinjau status CI/checks dan hasil review sebelum menandai PR siap. Jika tidak ada checks yang dikonfigurasi, laporkan secara eksplisit; jangan menyebutnya lulus.
+- Jangan menyatakan PR siap sebelum branch didorong, review konsolidasi disampaikan di percakapan ini, dan hasil pemeriksaan yang relevan ditinjau.
 
 ## Worktree Completion Rules
 
