@@ -2798,3 +2798,51 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Belum ada keputusan apakah APK production yang tervalidasi akan disertakan
   dalam release. APK hasil build berada di direktori build lokal yang
   diabaikan Git dan tidak diunggah sebagai artefak publik.
+
+## 58. KEBIJAKAN ARTEFAK RELEASE DAN VALIDASI APK YANG TERTUNDA - 4 NOVEMBER 2026
+
+### Terverifikasi pada sesi ini
+
+- PR #139 terverifikasi merged pada commit `d7859df892a3d8df46d36b6037f8b6531c647dc1`.
+  Issue #140 dibuat untuk mencatat kebijakan artefak dan status validasi APK.
+- Worktree task ini dibuat dari `origin/main` pada commit tersebut. Root `main`
+  berada 123 commit di belakang `origin/main`, dengan perubahan lokal pada
+  `AGENTS.md`, penghapusan tracked files di `web/`, dan `.env` tak terlacak.
+  Semua perubahan root dipertahankan. Worktree web berstatus prunable tidak
+  disentuh.
+- `adb devices -l` dijalankan dengan hak terminal yang diperlukan dan hanya
+  menampilkan header daftar perangkat tanpa perangkat terhubung. Tidak ada
+  pemeriksaan package, install, uninstall, penghapusan data, atau interaksi
+  dengan aplikasi yang dilakukan pada sesi ini.
+- `gh release view v1.0.6` menunjukkan release terbit pada
+  `2026-10-31T14:09:51Z` tanpa asset APK. PR #101 memiliki merge commit yang
+  sama dengan tag `v1.0.6`, sedangkan daftar PR merged sesudah release
+  mencakup #103, #105, #107, #109, #111, #113, #116, #117, #119, #122, #125,
+  #129, #130, #133, #135, #137, dan #139, sejumlah 17 PR. Ambang cadence lima
+  PR telah terlampaui; release tidak diterbitkan dalam task ini.
+- Pemilik proyek menyetujui kebijakan sementara bahwa GitHub Release hanya
+  berisi catatan dan sumber, tanpa melampirkan APK production, sampai validasi
+  retensi data pasca-update dan clean install APK perbaikan selesai.
+
+### Bukti terdahulu yang diwarisi, tidak diuji ulang pada sesi ini
+
+- Rincian PR #137 pada checkpoint 57 mencatat APK production versionCode 2
+  bertanda tangan pemilik dibangun untuk `arm64-v8a` dan `x86_64`, lalu diuji
+  startup dan dipasang sebagai update dari versionCode 1. Log startup tidak
+  menunjukkan error registrasi plugin atau crash.
+- Konfirmasi bahwa Riwayat sintetis bertahan setelah update masih tercatat
+  menunggu. Clean install APK perbaikan belum dilakukan untuk melindungi data
+  yang ada. Hash APK dan fingerprint sertifikat pada checkpoint 57 adalah
+  bukti terdahulu dan tidak diperiksa ulang pada sesi ini.
+
+### Status sesudah sesi ini
+
+- Point 5 belum tuntas: retensi data setelah update memerlukan pemeriksaan
+  perangkat, dan clean install perlu diuji pada package/perangkat terisolasi
+  agar data aplikasi utama tidak terhapus. Karena tidak ada perangkat ADB yang
+  terhubung, keduanya tetap pending dan tidak ditandai lulus.
+- Point 6 dicatat sebagai keputusan sementara: release berikutnya hanya
+  menyertakan catatan dan sumber. APK tidak dilampirkan sebelum point 5 selesai.
+- Changelog, tag, versi aplikasi, dan GitHub Release tidak diubah atau dibuat.
+  Persiapan release berikutnya tetap harus meninjau changelog dan validasi
+  sesuai aturan release proyek.
