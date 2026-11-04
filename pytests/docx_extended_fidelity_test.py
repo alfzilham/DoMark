@@ -105,6 +105,14 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         table_lines = [line for line in markdown.splitlines() if line.startswith("| ")]
         self.assertEqual(len(table_lines), 2)  # satu baris data dan separator
 
+        trailing = Document()
+        trailing_table = trailing.add_table(rows=1, cols=1)
+        trailing_paragraph = trailing_table.cell(0, 0).paragraphs[0]
+        trailing_paragraph.add_run("Akhir halaman")
+        trailing_paragraph.add_run().add_break(WD_BREAK.PAGE)
+        trailing_markdown = self._convert(trailing)
+        self.assertIn("Akhir halaman<br><!-- DoMark: page break -->", trailing_markdown)
+
     def test_header_and_footer_are_exported(self):
         document = Document()
         document.add_paragraph("Isi utama.")
