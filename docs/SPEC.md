@@ -50,6 +50,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 ### 3.1 DOCX
 - Heading: prioritas style resmi Word ("Heading 1" → `#`, dst), fallback ke heuristik font size/bold jika style tidak dipakai penulis dokumen
 - Bold, italic, hyperlink, tabel dipertahankan sesuai formatting asli
+- Page break dan section break eksplisit pada paragraf isi dipetakan menjadi divider Markdown `---`; halaman yang terbentuk hanya dari tata letak otomatis Word tidak dihitung ulang
 
 ### 3.2 PPTX
 - Setiap slide → `## Slide N: <Judul>`
@@ -63,6 +64,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 ### 3.4 PDF
 - Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya ini
 - Fallback ke heuristik font-size relatif jika outline kosong (misal PDF hasil scan) - font size per span diambil lewat `reader.pages[i].extract_text(visitor_text=...)` yang melaporkan ukuran font tiap potongan teks, lalu dibandingkan secara relatif terhadap ukuran font badan teks
+- Setiap halaman sumber dipisahkan dengan divider Markdown `---`
 
 ### 3.5 Gambar → Assets → Wikilink
 - Semua gambar dalam dokumen diekstrak ke folder `assets/`
