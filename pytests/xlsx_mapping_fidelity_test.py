@@ -17,6 +17,7 @@ for wheel in ("openpyxl-3.1.5-py2.py3-none-any.whl",
 sys.path.insert(0, os.path.join(ROOT, "android", "app", "src", "main", "python"))
 
 from openpyxl import Workbook
+from openpyxl.chart import BarChart, Reference
 
 from domark.api import convert_document
 
@@ -86,6 +87,101 @@ class XlsxMappingFidelityTests(unittest.TestCase):
         self.assertIn("Rumus: =1+1; nilai cache tidak tersedia", markdown)
         self.assertIn("| 20", markdown)
         self.assertIn("| 22", markdown)
+
+    def test_chart_cache_and_sheet_data_are_exported_in_chart_order(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Data"
+        sheet.append(["Kategori", "Seri A", "Seri B"])
+        sheet.append(["Satu", 3, 7])
+        sheet.append(["Dua", 5, 9])
+
+        chart = BarChart()
+        chart.title = "Ringkasan"
+        chart.add_data(Reference(sheet, min_col=2, max_col=3,
+                                 min_row=1, max_row=3), titles_from_data=True)
+        chart.set_categories(Reference(sheet, min_col=1, min_row=2, max_row=3))
+        sheet.add_chart(chart, "E1")
+        unavailable = BarChart()
+        sheet.add_chart(unavailable, "J1")
+        source_chart = BarChart()
+        source_chart.title = "Tanpa cache chart"
+        source_chart.add_data(Reference(sheet, min_col=2, max_col=3,
+                                        min_row=1, max_row=3),
+                             titles_from_data=True)
+        source_chart.set_categories(
+            Reference(sheet, min_col=1, min_row=2, max_row=3))
+        sheet.add_chart(source_chart, "M1")
+
+        with tempfile.TemporaryDirectory(prefix="domark-xlsx-chart-") as td:
+            path = os.path.join(td, "fixture.xlsx")
+            workbook.save(path)
+            workbook.close()
+            self._set_chart_value_caches(path, [[13, 15], [17, 19]])
+            envelope = json.loads(convert_document(
+                path,
+                write_output=False,
+                display_name="fixture.xlsx",
+            ))
+
+        self.assertTrue(envelope["ok"], envelope)
+        markdown = envelope["data"]["markdown"]
+        table_position = markdown.index("| Kategori")
+        chart_position = markdown.index("### Chart 1: Ringkasan")
+        empty_chart_position = markdown.index("### Chart 2: Chart 2")
+        source_chart_position = markdown.index("### Chart 3: Tanpa cache chart")
+        self.assertLess(table_position, chart_position)
+        self.assertLess(chart_position, empty_chart_position)
+        self.assertLess(empty_chart_position, source_chart_position)
+        self.assertIn("Jenis: BarChart", markdown)
+        cached_chart = markdown[chart_position:empty_chart_position]
+        self.assertIn("| Satu", cached_chart)
+        self.assertIn("| Dua", cached_chart)
+        self.assertIn("Seri A", cached_chart)
+        self.assertIn("Seri B", cached_chart)
+        self.assertRegex(cached_chart, r"\|\s*Satu\s*\|\s*13\s*\|\s*17\s*\|")
+        self.assertRegex(cached_chart, r"\|\s*Dua\s*\|\s*15\s*\|\s*19\s*\|")
+        self.assertIn(
+            "Data chart tidak tersedia",
+            markdown[empty_chart_position:source_chart_position],
+        )
+        source_chart = markdown[source_chart_position:]
+        self.assertRegex(source_chart, r"\|\s*Satu\s*\|\s*3\s*\|\s*7\s*\|")
+        self.assertRegex(source_chart, r"\|\s*Dua\s*\|\s*5\s*\|\s*9\s*\|")
+
+    @staticmethod
+    def _set_chart_value_caches(path, values_by_series):
+        namespace = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+        drawing_namespace = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        ET.register_namespace("", namespace)
+        ET.register_namespace("a", drawing_namespace)
+        temp_path = path + ".patched"
+        with zipfile.ZipFile(path, "r") as source:
+            with zipfile.ZipFile(temp_path, "w") as target:
+                for entry in source.infolist():
+                    content = source.read(entry.filename)
+                    if entry.filename == "xl/charts/chart1.xml":
+                        root = ET.fromstring(content)
+                        series_nodes = root.findall(".//{%s}ser" % namespace)
+                        if len(series_nodes) != len(values_by_series):
+                            raise AssertionError("Jumlah seri fixture tidak sesuai")
+                        for series, values in zip(series_nodes, values_by_series):
+                            value_ref = series.find(
+                                "./{%s}val/{%s}numRef" % (namespace, namespace))
+                            if value_ref is None:
+                                raise AssertionError("Referensi nilai chart tidak ditemukan")
+                            cache = ET.SubElement(value_ref, "{%s}numCache" % namespace)
+                            ET.SubElement(cache, "{%s}formatCode" % namespace).text = "General"
+                            ET.SubElement(cache, "{%s}ptCount" % namespace,
+                                          {"val": str(len(values))})
+                            for index, value in enumerate(values):
+                                point = ET.SubElement(
+                                    cache, "{%s}pt" % namespace, {"idx": str(index)})
+                                ET.SubElement(point, "{%s}v" % namespace).text = str(value)
+                        content = ET.tostring(root, encoding="utf-8",
+                                              xml_declaration=True)
+                    target.writestr(entry, content)
+        os.replace(temp_path, path)
 
     @staticmethod
     def _set_cached_value(path, coordinate, value):

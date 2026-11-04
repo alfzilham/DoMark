@@ -69,6 +69,13 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
 
         rows = []
         formulas = []
+        charts = []
+        chart_objects = sorted(
+            enumerate(getattr(ws, "_charts", None) or [], start=1),
+            key=lambda item: _chart_anchor_key(item[1], item[0]),
+        )
+        for chart_no, (_, chart) in enumerate(chart_objects, start=1):
+            charts.append(_describe_chart(chart, chart_no))
         truncated = False
         for r, row in enumerate(ws.iter_rows()):
             if r >= max_rows:
@@ -95,6 +102,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
             "truncated": truncated,
             "images": sheet_images,
             "formulas": formulas,
+            "charts": charts,
         })
         if progress is not None:
             progress.stage("parse", done=sheet_no, total=n_sheets)
@@ -105,7 +113,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
     wb.close()
     del wb
 
-    if any(sheet["formulas"] for sheet in sheets):
+    if any(sheet["formulas"] or sheet["charts"] for sheet in sheets):
         try:
             values_wb = openpyxl.load_workbook(path, data_only=True)
         except Exception:
@@ -114,8 +122,6 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         if values_wb is not None:
             try:
                 for sheet in sheets:
-                    if not sheet["formulas"]:
-                        continue
                     cached_ws = values_wb[sheet["name"]]
                     for row_no, col_no, formula in sheet["formulas"]:
                         cached = cached_ws.cell(row=row_no + 1, column=col_no + 1).value
@@ -125,6 +131,8 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                             suffix = "nilai cache: %s" % _fmt(cached)
                         sheet["rows"][row_no][col_no] = "Rumus: %s; %s" % (
                             formula, suffix)
+                    for chart in sheet["charts"]:
+                        chart["markdown"] = _render_chart(chart, values_wb)
             finally:
                 values_wb.close()
         else:
@@ -132,6 +140,8 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                 for row_no, col_no, formula in sheet["formulas"]:
                     sheet["rows"][row_no][col_no] = (
                         "Rumus: %s; nilai cache tidak tersedia" % formula)
+                for chart in sheet["charts"]:
+                    chart["markdown"] = _render_chart(chart, None)
 
     if progress is not None:
         progress.stage_complete("parse", total=n_sheets)
@@ -147,6 +157,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                 "_Menampilkan %d baris pertama (sheet punya %s baris)._"
                 % (max_rows, s["max_row"])
             )
+        blocks.extend(chart["markdown"] for chart in s["charts"])
         for im in [i for i in images if i["sheet"] == s["name"]]:
             blocks.append("<!--IMAGE:%s-->" % im["name"])
 
@@ -202,3 +213,196 @@ def _formula_text(value):
     if isinstance(text, str):
         return text if text.startswith("=") else "=" + text
     return str(value)
+
+
+def _chart_anchor_key(chart, fallback):
+    """Urutkan chart dari posisi anchor vertikal lalu horizontal."""
+    origin = getattr(getattr(chart, "anchor", None), "_from", None)
+    if origin is None:
+        return (fallback, fallback, fallback)
+    return (getattr(origin, "row", fallback),
+            getattr(origin, "col", fallback), fallback)
+
+
+def _describe_chart(chart, chart_no):
+    """Ambil struktur chart sebagai nilai sederhana sebelum workbook ditutup."""
+    title, title_ref = _chart_title(chart)
+    series = []
+    for series_no, item in enumerate(getattr(chart, "series", None) or [], start=1):
+        name, name_ref, name_cache = _series_name(item.tx)
+        series.append({
+            "name": name or "Seri %d" % series_no,
+            "name_ref": name_ref,
+            "name_cache": name_cache,
+            "categories": _chart_data_source(item.cat),
+            "values": _chart_data_source(item.val),
+        })
+    return {
+        "number": chart_no,
+        "title": title,
+        "title_ref": title_ref,
+        "kind": type(chart).__name__,
+        "series": series,
+        "markdown": "",
+    }
+
+
+def _chart_title(chart):
+    title = getattr(chart, "title", None)
+    if title is None:
+        return "", None
+    tx = getattr(title, "tx", None)
+    str_ref = getattr(tx, "strRef", None)
+    ref = getattr(str_ref, "f", None)
+    parts = []
+    for paragraph in getattr(getattr(tx, "rich", None), "p", None) or []:
+        for run in getattr(paragraph, "r", None) or []:
+            value = getattr(run, "t", None)
+            if value:
+                parts.append(str(value))
+        for field in getattr(paragraph, "fld", None) or []:
+            value = getattr(field, "t", None)
+            if value:
+                parts.append(str(value))
+    cached = _point_cache_values(getattr(str_ref, "strCache", None))
+    return "".join(parts) or (cached[0] if cached else ""), ref
+
+
+def _series_name(source):
+    str_ref = getattr(source, "strRef", None)
+    cache = _point_cache_values(getattr(str_ref, "strCache", None))
+    value = getattr(source, "v", None)
+    if value is not None:
+        return str(value), getattr(str_ref, "f", None), cache
+    if cache and cache[0] is not None:
+        return str(cache[0]), getattr(str_ref, "f", None), cache
+    return "", getattr(str_ref, "f", None), cache
+
+
+def _chart_data_source(source):
+    if source is None:
+        return {"cache": None, "ref": None}
+    for ref_name, cache_name in (("numRef", "numCache"),
+                                 ("strRef", "strCache")):
+        ref = getattr(source, ref_name, None)
+        if ref is not None:
+            return {
+                "cache": _point_cache_values(getattr(ref, cache_name, None)),
+                "ref": getattr(ref, "f", None),
+            }
+    for literal_name in ("numLit", "strLit"):
+        literal = getattr(source, literal_name, None)
+        if literal is not None:
+            return {"cache": _point_cache_values(literal), "ref": None}
+    return {"cache": None, "ref": None}
+
+
+def _point_cache_values(cache):
+    if cache is None:
+        return None
+    points = getattr(cache, "pt", None) or []
+    count = getattr(getattr(cache, "ptCount", None), "val", None)
+    if count is None:
+        count = max((getattr(point, "idx", -1) for point in points), default=-1) + 1
+    try:
+        values = [None] * int(count)
+    except (TypeError, ValueError):
+        return None
+    for point in points:
+        index = getattr(point, "idx", None)
+        if isinstance(index, int) and 0 <= index < len(values):
+            values[index] = getattr(point, "v", None)
+    return values
+
+
+def _resolve_chart_source(source, values_wb):
+    cache = source["cache"]
+    if cache is not None and any(value is not None for value in cache):
+        return cache
+    reference_values = _read_chart_reference(source["ref"], values_wb)
+    return reference_values if reference_values is not None else cache
+
+
+def _render_chart(chart, values_wb):
+    """Tampilkan ringkasan dan data chart tanpa menghitung ulang rumus."""
+    title = chart["title"]
+    if not title and chart["title_ref"]:
+        title_values = _read_chart_reference(chart["title_ref"], values_wb)
+        if title_values:
+            title = "" if title_values[0] is None else _fmt(title_values[0])
+    title = title or "Chart %d" % chart["number"]
+    lines = ["### Chart %d: %s" % (chart["number"], title),
+             "Jenis: %s" % chart["kind"]]
+    series_data = []
+    for index, series in enumerate(chart["series"], start=1):
+        name = series["name"]
+        if (series["name_ref"] and
+                not any(value is not None for value in series["name_cache"] or [])):
+            name_values = _read_chart_reference(series["name_ref"], values_wb)
+            if name_values and name_values[0] is not None:
+                name = _fmt(name_values[0])
+        categories = _resolve_chart_source(series["categories"], values_wb)
+        values = _resolve_chart_source(series["values"], values_wb)
+        series_data.append({"name": name or "Seri %d" % index,
+                            "categories": categories, "values": values})
+
+    available = [item for item in series_data if item["values"] is not None]
+    missing_series = len(series_data) - len(available)
+    if not available or not any(any(value is not None for value in item["values"])
+                                for item in available):
+        lines.append("_Data chart tidak tersedia pada cache atau referensi sel; "
+                     "nilai tidak dihitung ulang._")
+        return "\n\n".join(lines)
+
+    categories = next((item["categories"] for item in available
+                       if item["categories"] is not None), None)
+    row_count = max([len(item["values"]) for item in available] +
+                    ([len(categories)] if categories is not None else [0]))
+    table_rows = [["Kategori"] + [item["name"] for item in available]]
+    for row_no in range(row_count):
+        category = "" if categories is None or row_no >= len(categories) else categories[row_no]
+        row = ["" if category is None else _fmt(category)]
+        row.extend("" if row_no >= len(item["values"]) or item["values"][row_no] is None
+                   else _fmt(item["values"][row_no]) for item in available)
+        table_rows.append(row)
+    lines.append(table_to_markdown(table_rows))
+    has_empty_points = any(value is None for item in available
+                           for value in item["values"])
+    if missing_series or has_empty_points:
+        lines.append("_Sebagian seri atau titik data chart kosong atau tidak "
+                     "tersedia pada cache/referensi sel._")
+    return "\n\n".join(lines)
+
+
+def _read_chart_reference(reference, values_wb):
+    """Baca referensi rentang internal dari nilai workbook yang tersimpan."""
+    if not reference or values_wb is None:
+        return None
+    text = str(reference).strip()
+    if text.startswith("="):
+        text = text[1:]
+    if "[" in text or "]" in text or "!" not in text:
+        return None
+    sheet_part, cell_part = text.rsplit("!", 1)
+    if sheet_part.startswith("'") and sheet_part.endswith("'"):
+        sheet_name = sheet_part[1:-1].replace("''", "'")
+    else:
+        sheet_name = sheet_part
+    if ":" in sheet_name or "#" in cell_part:
+        return None
+    try:
+        from openpyxl.utils.cell import range_boundaries
+        min_col, min_row, max_col, max_row = range_boundaries(cell_part)
+        if None in (min_col, min_row, max_col, max_row):
+            return None
+        if min_row != max_row and min_col != max_col:
+            return None
+        worksheet = values_wb[sheet_name]
+    except (KeyError, TypeError, ValueError):
+        return None
+    result = []
+    for row in worksheet.iter_rows(min_row=min_row, max_row=max_row,
+                                   min_col=min_col, max_col=max_col,
+                                   values_only=True):
+        result.extend(row)
+    return result

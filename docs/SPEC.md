@@ -68,6 +68,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - Setiap sheet → tabel Markdown terpisah
 - `## <Nama Sheet>` sebagai heading pemisah antar sheet
 - Sel berumus menampilkan ekspresi rumus dan nilai cache yang tersimpan pada workbook; DoMark tidak menghitung ulang rumus. Jika nilai cache tidak tersedia, keluaran menyatakan keterbatasan tersebut secara eksplisit.
+- Chart XLSX ditampilkan setelah tabel sheet terkait, diurutkan menurut posisi anchor dari atas ke bawah lalu kiri ke kanan. Ringkasan memuat judul dan jenis chart. Tabel datanya memakai cache chart jika tersedia, lalu nilai tersimpan dari referensi sel workbook sebagai fallback. DoMark tidak menghitung ulang rumus; data yang tidak dapat dibaca diberi penanda keterbatasan.
 
 ### 3.4 PDF
 - Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya ini
