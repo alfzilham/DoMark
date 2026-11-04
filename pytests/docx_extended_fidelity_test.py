@@ -162,6 +162,21 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         self.assertLess(markdown.index("Sebelum kotak."), markdown.index("Catatan dalam kotak"))
         self.assertLess(markdown.index("Catatan dalam kotak"), markdown.index("Sesudah kotak."))
 
+    def test_empty_shape_is_reported_as_unsupported(self):
+        document = Document()
+        paragraph = document.add_paragraph("Sebelum objek ")
+        drawing = OxmlElement("w:drawing")
+        drawing.append(OxmlElement("wp:inline"))
+        paragraph.add_run()._r.append(drawing)
+        paragraph.add_run(" sesudah objek.")
+
+        markdown = self._convert(document)
+
+        marker = "Objek DOCX tanpa teks atau data tidak didukung"
+        self.assertIn(marker, markdown)
+        self.assertLess(markdown.index("Sebelum objek"), markdown.index(marker))
+        self.assertLess(markdown.index(marker), markdown.index("sesudah objek"))
+
 
 if __name__ == "__main__":
     unittest.main()
