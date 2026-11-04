@@ -148,12 +148,38 @@ def _paragraph_inline_parts(para):
                     append_text("\u2011", flags)
                 elif item.tag == W_NS + "softHyphen":
                     append_text("\u00ad", flags)
+                elif item.tag in (W_NS + "drawing", W_NS + "pict"):
+                    textboxes = item.findall(".//" + W_NS + "txbxContent")
+                    for textbox in textboxes:
+                        paragraphs = []
+                        for text_paragraph in textbox.findall(".//" + W_NS + "p"):
+                            text = "".join(
+                                node.text or ""
+                                for node in text_paragraph.findall(".//" + W_NS + "t")
+                            )
+                            if text.strip():
+                                paragraphs.append(text.strip())
+                        if paragraphs:
+                            append_text("<br>".join(paragraphs), flags)
+                    has_image = bool(item.findall(
+                        ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
+                    ))
+                    has_chart = bool(item.findall(
+                        ".//{http://schemas.openxmlformats.org/drawingml/2006/chart}chart"
+                    ))
+                    if has_chart:
+                        append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                    elif not textboxes and not has_image:
+                        append_text(
+                            "Objek DOCX tanpa teks atau data tidak didukung", flags
+                        )
         elif child.tag == W_NS + "hyperlink":
             flush_text()
             inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
             inner = _segments_md(_merge_runs(inner_runs))
             target = child.get(
                 "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+            anchor = child.get(W_NS + "anchor")
             url = ""
             if target and para.part is not None:
                 try:
@@ -161,7 +187,12 @@ def _paragraph_inline_parts(para):
                     url = rel.target_ref if rel.is_external else ""
                 except Exception:
                     url = ""
-            segment.append("[%s](%s)" % (inner or url, url) if url else inner)
+            if url:
+                segment.append("[%s](%s)" % (inner or url, url))
+            elif anchor:
+                segment.append("[%s](#%s)" % (inner, anchor))
+            else:
+                segment.append(inner)
 
     flush_text()
 
@@ -181,8 +212,90 @@ def _paragraph_inline_parts(para):
 
 
 def _paragraph_inline_md(para):
-    """Render satu paragraf untuk konteks tabel yang tidak memisah halaman."""
-    return "".join(part or "" for part in _paragraph_inline_parts(para))
+    """Render paragraf tabel, mempertahankan break keras sebagai penanda inline."""
+    parts = _paragraph_inline_parts(para)
+    rendered = "".join(
+        "<br><!-- DoMark: page break -->" if part is None else part
+        for part in parts
+    )
+    annotation = _paragraph_format_annotation(para)
+    return (annotation + " " if annotation else "") + rendered
+
+
+def _paragraph_format_annotation(para):
+    """Komentar metadata untuk properti visual yang tidak direpresentasikan Markdown."""
+    values = []
+    alignment = para.alignment
+    alignments = {0: "left", 1: "center", 2: "right", 3: "justify"}
+    if alignment is not None and int(alignment) in alignments:
+        values.append("alignment=" + alignments[int(alignment)])
+    sizes = []
+    for run in para.runs:
+        size = run.font.size
+        if size is not None:
+            sizes.append(size.pt)
+    if (not sizes and para.style is not None and para.style.name != "Normal"
+            and para.style.font is not None):
+        if para.style.font.size is not None:
+            sizes.append(para.style.font.size.pt)
+    if sizes:
+        size = max(sizes)
+        rendered = str(int(size)) if size.is_integer() else ("%.2f" % size).rstrip("0").rstrip(".")
+        values.append("font-size=%spt" % rendered)
+    return "<!-- DoMark DOCX: %s -->" % "; ".join(values) if values else ""
+
+
+def _list_style(style_name):
+    """Map built-in Word list styles to Markdown marker and nesting depth."""
+    normalized = re.sub(r"\s+", " ", (style_name or "").strip().lower())
+    match = re.match(r"^list (number|bullet)(?: (\d+))?$", normalized)
+    if not match:
+        return None
+    kind, depth = match.groups()
+    return ("1." if kind == "number" else "-", max(0, int(depth or "1") - 1))
+
+
+def _numbering_info(para, doc):
+    """Baca level dan format numbering langsung dari definisi OOXML Word."""
+    num_pr = para._element.find(".//" + W_NS + "numPr")
+    if num_pr is None:
+        return None
+    num_id_el = num_pr.find(W_NS + "numId")
+    if num_id_el is None:
+        return None
+    num_id = num_id_el.get(W_NS + "val")
+    numbering = doc.part.numbering_part.element
+    num = next((node for node in numbering.findall(W_NS + "num")
+                if node.get(W_NS + "numId") == num_id), None)
+    if num is None:
+        return None
+    abstract_id = num.find(W_NS + "abstractNumId")
+    if abstract_id is None:
+        return None
+    abstract = next((node for node in numbering.findall(W_NS + "abstractNum")
+                     if node.get(W_NS + "abstractNumId") == abstract_id.get(W_NS + "val")), None)
+    if abstract is None:
+        return None
+    level_el = num_pr.find(W_NS + "ilvl")
+    level = int(level_el.get(W_NS + "val", "0")) if level_el is not None else 0
+    definition = next((node for node in abstract.findall(W_NS + "lvl")
+                       if node.get(W_NS + "ilvl", "0") == str(level)), None)
+    if definition is None:
+        definition = abstract.find(W_NS + "lvl")
+    if definition is None:
+        return None
+    fmt = definition.find(W_NS + "numFmt")
+    value = fmt.get(W_NS + "val", "bullet") if fmt is not None else "bullet"
+    marker = "-" if value in ("bullet", "none") else "1."
+    return marker, max(0, level)
+
+
+def _paragraph_bookmarks(para):
+    return [
+        el.get(W_NS + "name")
+        for el in para._element.findall(".//" + W_NS + "bookmarkStart")
+        if el.get(W_NS + "name")
+    ]
 
 
 def _styled(merged):
@@ -419,6 +532,31 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             image_index += 1
         return found
 
+    def cell_content(cell):
+        """Jaga urutan paragraf, tabel bersarang, dan gambar dalam sel."""
+        from docx.table import Table as DocxTable
+
+        content = []
+        for child in cell._tc.iterchildren():
+            if child.tag == W_NS + "p":
+                paragraph = Paragraph(child, cell)
+                text = _paragraph_inline_md(paragraph).strip()
+                if text:
+                    content.append(text)
+                content.extend(_img_ph(pic) for pic in extract_pictures(child))
+            elif child.tag == W_NS + "tbl":
+                nested = DocxTable(child, cell)
+                nested_rows = []
+                for row in nested.rows:
+                    nested_rows.append([
+                        "<br>".join(cell_content(nested_cell))
+                        for nested_cell in row.cells
+                    ])
+                nested_md = table_to_markdown(nested_rows).replace("|", "\\|")
+                if nested_md:
+                    content.append("Tabel bersarang: " + nested_md.replace("\n", "<br>"))
+        return content
+
     for block in iter_block_items(d):
         if progress is not None:
             progress.element("parse", len(blocks), every=_PROGRESS_EVERY)
@@ -432,13 +570,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             for row in block.rows:
                 cells_out = []
                 for cell in row.cells:
-                    parts = []
-                    for cell_p in cell.paragraphs:
-                        text = _paragraph_inline_md(cell_p).strip()
-                        if text:
-                            parts.append(text)
-                        for pic in extract_pictures(cell_p._element):
-                            parts.append(_img_ph(pic))
+                    parts = cell_content(cell)
                     cells_out.append(" ".join(parts).strip())
                 rows.append(cells_out)
             blocks.append(("table", table_to_markdown(rows)))
@@ -476,6 +608,8 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         # Proses setiap segmen di sekitar page break eksplisit. Gaya
         # paragraf dan urutan sumber tetap berlaku pada tiap segmen.
         low = style_name.lower()
+        list_info = _list_style(style_name)
+        toc_style = low.startswith("toc ")
         numpr = block._element.find(
             ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}numPr")
         for part in inline_parts:
@@ -489,44 +623,86 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             if not inline:
                 continue
 
+            if toc_style:
+                annotation = _paragraph_format_annotation(block)
+                suffix = " " + annotation if annotation else ""
+                blocks.append(("para", "- " + inline + suffix))
+                continue
+
             if m:
                 level = min(int(m.group(1)), 6)
                 headings[str(level)] += 1
                 heading_sources["style"] += 1
-                blocks.append(("heading", level, _strip_bold(inline)))
+                for name in _paragraph_bookmarks(block):
+                    blocks.append(("para", '<a id="%s"></a>' % re.sub(r"[^A-Za-z0-9_.:-]", "", name)))
+                annotation = _paragraph_format_annotation(block)
+                heading = _strip_bold(inline)
+                if annotation:
+                    heading += " " + annotation
+                blocks.append(("heading", level, heading))
                 continue
             if low == "title":
                 headings["1"] += 1
                 heading_sources["style"] += 1
-                blocks.append(("heading", 1, inline))
+                annotation = _paragraph_format_annotation(block)
+                blocks.append(("heading", 1, inline + (" " + annotation if annotation else "")))
                 continue
             if low == "subtitle":
                 headings["2"] += 1
                 heading_sources["style"] += 1
-                blocks.append(("heading", 2, inline))
+                annotation = _paragraph_format_annotation(block)
+                blocks.append(("heading", 2, inline + (" " + annotation if annotation else "")))
                 continue
 
             lvl = _fallback_level(size_pt, body_pt, bold)
             if lvl:
                 headings[str(lvl)] += 1
                 heading_sources["heuristic"] += 1
-                blocks.append(("heading", lvl, _strip_bold(inline)))
+                for name in _paragraph_bookmarks(block):
+                    blocks.append(("para", '<a id="%s"></a>' % re.sub(r"[^A-Za-z0-9_.:-]", "", name)))
+                annotation = _paragraph_format_annotation(block)
+                heading = _strip_bold(inline)
+                if annotation:
+                    heading += " " + annotation
+                blocks.append(("heading", lvl, heading))
                 if len(fallback_notes) < 20:
                     fallback_notes.append(
                         {"text": text[:60], "size_pt": size_pt, "level": lvl})
                 continue
-            if numpr is not None:
-                blocks.append(("list", inline))
+            numbering_info = _numbering_info(block, d)
+            if list_info is not None or numbering_info is not None or numpr is not None:
+                marker, depth = list_info or numbering_info or ("-", 0)
+                annotation = _paragraph_format_annotation(block)
+                if annotation:
+                    inline += " " + annotation
+                blocks.append(("list", marker, depth, inline))
                 continue
+            annotation = _paragraph_format_annotation(block)
+            bookmarks = _paragraph_bookmarks(block)
+            blocks.extend(("para", '<a id="%s"></a>' % escape_md(name)) for name in bookmarks)
+            if annotation:
+                blocks.append(("para", annotation))
             blocks.append(("para", inline))
 
         blocks.extend(image_blocks)
+
+    # Header/footer merupakan bagian konten DOCX. Ekspor tiap section yang
+    # tidak tertaut ke section sebelumnya; linked section berbagi konten yang sama.
+    for section in d.sections:
+        for label, part in (("Header", section.header), ("Footer", section.footer)):
+            if part.is_linked_to_previous:
+                continue
+            content = [p.text.strip() for p in part.paragraphs if p.text.strip()]
+            if content:
+                blocks.append(("heading", 2, label))
+                blocks.extend(("para", escape_md(text)) for text in content)
 
     if progress is not None:
         progress.stage_complete("parse", total=len(d.paragraphs))
         progress.stage_complete("gambar", total=len(images))
 
     lines = []
+    indentation_tokens = {}
     for b in blocks:
         kind = b[0]
         if kind == "heading":
@@ -534,7 +710,12 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         elif kind == "para":
             lines.append(b[1])
         elif kind == "list":
-            lines.append("- %s" % b[1])
+            indent = "  " * b[2]
+            if indent:
+                token = "DOMARKINDENT%dTOKEN" % len(indentation_tokens)
+                indentation_tokens[token] = indent
+                indent = token
+            lines.append("%s%s %s" % (indent, b[1], b[3]))
         elif kind == "table":
             lines.append(b[1])
         elif kind == "divider":
@@ -542,6 +723,8 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         elif kind == "image":
             lines.append("<!--IMAGE:%d:%s-->" % (b[1], b[2]))
     markdown = normalize_ws("\n\n".join(lines))
+    for token, indentation in indentation_tokens.items():
+        markdown = markdown.replace(token, indentation)
 
     return {
         "format": "docx",

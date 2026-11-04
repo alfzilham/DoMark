@@ -48,9 +48,9 @@ FIXTURE = os.path.join(REPO, "spike_fixtures", "docx_table_test.docx")
 HARAP_NORMALISASI = [
     "Paragraf sebelum tabel.",
     "",
-    "| Polos | **Tebal** |",
+    "| Polos | <!-- DoMark DOCX: font-size=11pt --> **Tebal** |",
     "| - | - |",
-    "| <!--IMAGE:0:doc-image-1.png--> | *Miring* |",
+    "| <!--IMAGE:0:doc-image-1.png--> | <!-- DoMark DOCX: font-size=11pt --> *Miring* |",
     "",
     "Paragraf sesudah tabel.",
 ]
@@ -159,13 +159,13 @@ def main():
     cek("baris isi punya 2 sel", len(isi_baris) == 2, str(isi_baris))
     cek("kepala sel 1 polos tanpa marker", kepala[0] == "Polos",
         repr(kepala[0] if kepala else None))
-    cek("kepala sel 2 bold", kepala[1] == "**Tebal**",
+    cek("kepala sel 2 bold", "**Tebal**" in kepala[1],
         repr(kepala[1] if len(kepala) > 1 else None))
     cek("sel isi 1 berisi placeholder gambar",
         "<!--IMAGE:" in (isi_baris[0] if isi_baris else ""),
         repr(isi_baris[0] if isi_baris else None))
     cek("sel isi 2 italic", len(isi_baris) > 1
-        and isi_baris[1] == "*Miring*",
+        and "*Miring*" in isi_baris[1],
         repr(isi_baris[1] if len(isi_baris) > 1 else None))
 
     # ---- BAGIAN 3: paragraf mengapit tabel ---------------------------
