@@ -71,7 +71,9 @@ class XlsxMappingFidelityTests(unittest.TestCase):
             path = os.path.join(td, "fixture.xlsx")
             workbook.save(path)
             workbook.close()
-            self._set_cached_value(path, "B2", "42")
+            # Sengaja berbeda dari 20 + 22 untuk membuktikan tidak ada
+            # perhitungan ulang oleh converter.
+            self._set_cached_value(path, "B2", "41")
             envelope = json.loads(convert_document(
                 path,
                 write_output=False,
@@ -80,7 +82,7 @@ class XlsxMappingFidelityTests(unittest.TestCase):
 
         self.assertTrue(envelope["ok"], envelope)
         markdown = envelope["data"]["markdown"]
-        self.assertIn("Rumus: =SUM(A2:A3); nilai cache: 42", markdown)
+        self.assertIn("Rumus: =SUM(A2:A3); nilai cache: 41", markdown)
         self.assertIn("Rumus: =1+1; nilai cache tidak tersedia", markdown)
         self.assertIn("| 20", markdown)
         self.assertIn("| 22", markdown)
