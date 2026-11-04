@@ -24,6 +24,11 @@ class PdfMappingTests(unittest.TestCase):
         self.assertIn("Body text on page one.", markdown)
         self.assertIn("# Chapter Two", markdown)
         self.assertIn("Body text on page two.", markdown)
+        self.assertEqual(markdown.count("\n---\n"), 1)
+        self.assertIn(
+            "Body text on page one.\n\n---\n\n# Chapter Two",
+            markdown,
+        )
 
 
 if __name__ == "__main__":
