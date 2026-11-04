@@ -36,7 +36,10 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         progress.stage("buka", done=0, total=1)
     # Gambar butuh mode non-read_only: `ws._images` tidak terisi pada
     # workbook read-only.
-    wb = openpyxl.load_workbook(path, data_only=True)
+    # Muat rumus terlebih dahulu agar ekspresi sumber tidak hilang. Nilai
+    # cache dibaca sesudah workbook ini ditutup supaya dua salinan workbook
+    # tidak berada di memori bersamaan.
+    wb = openpyxl.load_workbook(path, data_only=False)
     n_sheets = len(wb.sheetnames)
     if progress is not None:
         progress.stage("parse", done=0, total=n_sheets)
@@ -65,14 +68,21 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         images_detected += sheet_images
 
         rows = []
+        formulas = []
         truncated = False
-        for r, row in enumerate(ws.iter_rows(values_only=True)):
+        for r, row in enumerate(ws.iter_rows()):
             if r >= max_rows:
                 truncated = True
                 break
-            rows.append([
-                ("" if v is None else _fmt(v)) for v in row[:MAX_COLS]
-            ])
+            values = []
+            for c, cell in enumerate(row[:MAX_COLS]):
+                if cell.data_type == "f":
+                    formula = _formula_text(cell.value)
+                    values.append(formula)
+                    formulas.append((r, c, formula))
+                else:
+                    values.append("" if cell.value is None else _fmt(cell.value))
+            rows.append(values)
         if not rows:
             rows = [[]]
         if truncated:
@@ -84,11 +94,44 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
             "max_column": ws.max_column,
             "truncated": truncated,
             "images": sheet_images,
+            "formulas": formulas,
         })
         if progress is not None:
             progress.stage("parse", done=sheet_no, total=n_sheets)
 
+    # Lepaskan referensi sel/sheet terakhir juga; `close()` saja hanya
+    # menutup arsip ZIP dan tidak membebaskan objek workbook Python.
+    ws = row = cell = im = None
     wb.close()
+    del wb
+
+    if any(sheet["formulas"] for sheet in sheets):
+        try:
+            values_wb = openpyxl.load_workbook(path, data_only=True)
+        except Exception:
+            # Formula tetap berguna walaupun nilai cache tidak dapat dibaca.
+            values_wb = None
+        if values_wb is not None:
+            try:
+                for sheet in sheets:
+                    if not sheet["formulas"]:
+                        continue
+                    cached_ws = values_wb[sheet["name"]]
+                    for row_no, col_no, formula in sheet["formulas"]:
+                        cached = cached_ws.cell(row=row_no + 1, column=col_no + 1).value
+                        if cached is None:
+                            suffix = "nilai cache tidak tersedia"
+                        else:
+                            suffix = "nilai cache: %s" % _fmt(cached)
+                        sheet["rows"][row_no][col_no] = "Rumus: %s; %s" % (
+                            formula, suffix)
+            finally:
+                values_wb.close()
+        else:
+            for sheet in sheets:
+                for row_no, col_no, formula in sheet["formulas"]:
+                    sheet["rows"][row_no][col_no] = (
+                        "Rumus: %s; nilai cache tidak tersedia" % formula)
 
     if progress is not None:
         progress.stage_complete("parse", total=n_sheets)
@@ -149,3 +192,13 @@ def _fmt(v):
             return str(int(v))
         return repr(v)
     return str(v)
+
+
+def _formula_text(value):
+    """Ambil teks formula dari sel biasa atau objek formula openpyxl."""
+    if isinstance(value, str):
+        return value if value.startswith("=") else "=" + value
+    text = getattr(value, "text", None)
+    if isinstance(text, str):
+        return text if text.startswith("=") else "=" + text
+    return str(value)

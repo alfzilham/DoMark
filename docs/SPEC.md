@@ -67,6 +67,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 ### 3.3 XLSX/XLS
 - Setiap sheet → tabel Markdown terpisah
 - `## <Nama Sheet>` sebagai heading pemisah antar sheet
+- Sel berumus menampilkan ekspresi rumus dan nilai cache yang tersimpan pada workbook; DoMark tidak menghitung ulang rumus. Jika nilai cache tidak tersedia, keluaran menyatakan keterbatasan tersebut secara eksplisit.
 
 ### 3.4 PDF
 - Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya ini
