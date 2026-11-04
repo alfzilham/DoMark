@@ -51,6 +51,11 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - Heading: prioritas style resmi Word ("Heading 1" → `#`, dst), fallback ke heuristik font size/bold jika style tidak dipakai penulis dokumen
 - Bold, italic, hyperlink, tabel dipertahankan sesuai formatting asli
 - Page break dan section break eksplisit pada paragraf isi dipetakan menjadi divider Markdown `---`; halaman yang terbentuk hanya dari tata letak otomatis Word tidak dihitung ulang
+- List Word bernomor dan bullet dipetakan ke list Markdown; level style bertingkat dipertahankan dengan indentasi
+- Entri daftar isi dengan tautan bookmark internal dipetakan menjadi tautan Markdown; bookmark pada heading menjadi anchor HTML
+- Alignment paragraf dan ukuran font yang eksplisit dicatat sebagai komentar HTML `DoMark DOCX` sebelum konten, karena Markdown tidak memiliki padanan visual yang setara
+- Header/footer yang berisi teks diekspor sebagai bagian berlabel; teks di text box diekspor sebagai paragraf
+- Page break eksplisit di dalam sel tabel ditulis dengan `<br>` dan komentar penanda agar tetap berada di sel yang sama; tabel bersarang diringkas sebagai teks tabel inline
 
 ### 3.2 PPTX
 - Setiap slide → `## Slide N: <Judul>`
