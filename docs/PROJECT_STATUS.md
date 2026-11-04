@@ -69,8 +69,9 @@ siap.
   pada PR #83 dan divalidasi pada PR #85: data profil sintetis
   tetap dapat dibaca, envelope dapat dipulihkan saat ada kunci lama, dan
   database tanpa kunci gagal tertutup tanpa mengubah byte database. UI error
-  perangkat terverifikasi. Tes ini belum menggantikan validasi data pengguna
-  nyata atau pengujian install/update dengan signing key rilis.
+  perangkat terverifikasi. Data uji sintetis tersebut bukan pengganti validasi
+  data pengguna nyata. Startup dan update APK bertanda tangan diuji terpisah
+  pada PR #137; retensi Riwayat dan clean install APK perbaikan masih pending.
 - Validasi PR #105: `flutter test --no-pub` melaporkan 502 tes lulus,
   `flutter analyze --no-pub` melaporkan `No issues found`, dan tiga tes
   kebijakan backup lulus. Hasil build dan batas perangkat dicatat pada
