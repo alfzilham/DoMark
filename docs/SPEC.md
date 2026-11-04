@@ -56,6 +56,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - Alignment paragraf dan ukuran font yang eksplisit dicatat sebagai komentar HTML `DoMark DOCX` sebelum konten, karena Markdown tidak memiliki padanan visual yang setara
 - Header/footer yang berisi teks diekspor sebagai bagian berlabel; teks di text box diekspor sebagai paragraf
 - Page break eksplisit di dalam sel tabel ditulis dengan `<br>` dan komentar penanda agar tetap berada di sel yang sama; tabel bersarang diringkas sebagai teks tabel inline
+- Shape tanpa teks/data dan chart DOCX yang belum dipetakan diberi penanda teks agar tidak hilang tanpa pemberitahuan; ekstraksi data chart DOCX masih perlu dilengkapi
 
 ### 3.2 PPTX
 - Setiap slide → `## Slide N: <Judul>`
