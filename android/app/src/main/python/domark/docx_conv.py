@@ -8,6 +8,7 @@ Aturan:
 """
 
 import re
+from html import escape as html_escape
 
 from .common import escape_md, normalize_ws, table_to_markdown, xml_escape
 
@@ -15,6 +16,8 @@ HEADING_STYLE_RE = re.compile(r"^heading\s*(\d)$", re.I)
 
 
 W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+C_NS = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+R_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 # Nilai w:val yang berarti "dimatikan" untuk tag toggle. OOXML memakai
 # on/off dan true/false selain 0/1, jadi satu angka saja tidak cukup.
@@ -164,12 +167,27 @@ def _paragraph_inline_parts(para):
                     has_image = bool(item.findall(
                         ".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
                     ))
-                    has_chart = bool(item.findall(
-                        ".//{http://schemas.openxmlformats.org/drawingml/2006/chart}chart"
-                    ))
-                    if has_chart:
-                        append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
-                    elif not textboxes and not has_image:
+                    charts = item.findall(".//" + C_NS + "chart")
+                    for chart in charts:
+                        rel_id = chart.get(R_NS + "id")
+                        if not rel_id or para.part is None:
+                            append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                            continue
+                        try:
+                            chart_part = para.part.related_parts[rel_id]
+                        except KeyError:
+                            append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                            continue
+                        rendered = _chart_html(chart_part)
+                        if rendered is None:
+                            append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                            continue
+                        flush_text()
+                        if segment:
+                            out.append("".join(segment))
+                            segment.clear()
+                        out.append(("chart", rendered[0], rendered[1]))
+                    if not charts and not textboxes and not has_image:
                         append_text(
                             "Objek DOCX tanpa teks atau data tidak didukung", flags
                         )
@@ -211,13 +229,117 @@ def _paragraph_inline_parts(para):
     return out or [""]
 
 
+def _chart_cache_points(element):
+    """Ambil titik berindeks dari cache literal chart OOXML, tanpa hitung ulang."""
+    cache = element.find(".//" + C_NS + "strCache")
+    if cache is None:
+        cache = element.find(".//" + C_NS + "numCache")
+    if cache is None:
+        cache = element.find(".//" + C_NS + "strLit")
+    if cache is None:
+        cache = element.find(".//" + C_NS + "numLit")
+    if cache is None:
+        return {}
+    points = {}
+    for point in cache.findall(C_NS + "pt"):
+        value = point.find(C_NS + "v")
+        if value is None or value.text is None:
+            continue
+        try:
+            index = int(point.get("idx", str(len(points))))
+        except ValueError:
+            continue
+        points[index] = value.text
+    return points
+
+
+def _chart_series_name(series, index):
+    tx = series.find(C_NS + "tx")
+    if tx is not None:
+        direct = tx.find(".//" + C_NS + "v")
+        if direct is not None and direct.text:
+            return direct.text
+    return "Seri %d" % index
+
+
+def _chart_html(chart_part):
+    """Buat ringkasan dan tabel HTML dari cache chart yang tersimpan."""
+    from lxml import etree
+
+    try:
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+        )
+        root = etree.fromstring(chart_part.blob, parser=parser)
+    except (etree.XMLSyntaxError, ValueError):
+        return None
+    title_element = root.find(".//" + C_NS + "title")
+    title = " ".join(
+        text.strip()
+        for text in title_element.xpath(
+            ".//a:t/text()",
+            namespaces={"a": "http://schemas.openxmlformats.org/drawingml/2006/main"},
+        )
+        if text.strip()
+    ) if title_element is not None else ""
+    if not title and title_element is not None:
+        title_cache = _chart_cache_points(title_element)
+        title = " ".join(title_cache[index] for index in sorted(title_cache))
+    title = title or "Chart"
+    series_elements = root.findall(".//" + C_NS + "ser")
+    rows = []
+    for series_index, series in enumerate(series_elements, start=1):
+        values_el = series.find(C_NS + "val")
+        values = _chart_cache_points(values_el) if values_el is not None else {}
+        if not values:
+            continue
+        categories_el = series.find(C_NS + "cat")
+        categories = (
+            _chart_cache_points(categories_el)
+            if categories_el is not None else {}
+        )
+        name = _chart_series_name(series, series_index)
+        for point_index in sorted(values):
+            category = categories.get(point_index, str(point_index + 1))
+            rows.append((category, name, values[point_index]))
+    if not rows:
+        return None
+
+    title_html = html_escape(title, quote=True)
+    html = [
+        "<figure><figcaption>Chart: %s</figcaption>" % title_html,
+        "<table><thead><tr><th>Kategori</th><th>Seri</th><th>Nilai</th></tr></thead><tbody>",
+    ]
+    for category, series_name, value in rows:
+        html.append(
+            "<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+                html_escape(category, quote=True),
+                html_escape(series_name, quote=True),
+                html_escape(value, quote=True),
+            )
+        )
+    html.append("</tbody></table></figure>")
+    plain = "Chart: %s; " % title + "; ".join(
+        "%s / %s = %s" % row for row in rows
+    )
+    return "\n".join(html), plain
+
+
 def _paragraph_inline_md(para):
     """Render paragraf tabel, mempertahankan break keras sebagai penanda inline."""
     parts = _paragraph_inline_parts(para)
-    rendered = "".join(
-        "<br><!-- DoMark: page break -->" if part is None else part
-        for part in parts
-    )
+    rendered_parts = []
+    for part in parts:
+        if part is None:
+            rendered_parts.append("<br><!-- DoMark: page break -->")
+        elif isinstance(part, tuple) and part[0] == "chart":
+            rendered_parts.append("<br>" + escape_md(part[2]))
+        else:
+            rendered_parts.append(part)
+    rendered = "".join(rendered_parts)
     annotation = _paragraph_format_annotation(para)
     return (annotation + " " if annotation else "") + rendered
 
@@ -617,6 +739,9 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 if blocks and blocks[-1][0] != "divider":
                     blocks.append(("divider",))
                 continue
+            if isinstance(part, tuple) and part[0] == "chart":
+                blocks.append(("raw", part[1]))
+                continue
             inline = part.strip()
             if not inline and text:
                 inline = escape_md(text)
@@ -722,6 +847,8 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             lines.append("---")
         elif kind == "image":
             lines.append("<!--IMAGE:%d:%s-->" % (b[1], b[2]))
+        elif kind == "raw":
+            lines.append(b[1])
     markdown = normalize_ws("\n\n".join(lines))
     for token, indentation in indentation_tokens.items():
         markdown = markdown.replace(token, indentation)
