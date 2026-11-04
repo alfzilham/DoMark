@@ -267,7 +267,13 @@ def _chart_html(chart_part):
     from lxml import etree
 
     try:
-        root = etree.fromstring(chart_part.blob)
+        parser = etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            huge_tree=False,
+        )
+        root = etree.fromstring(chart_part.blob, parser=parser)
     except (etree.XMLSyntaxError, ValueError):
         return None
     title_element = root.find(".//" + C_NS + "title")
