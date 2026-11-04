@@ -2,7 +2,7 @@
 
 **Diperiksa:** 4 November 2026
 **Basis kode:** `origin/main` setelah PR #139 (`d7859df`)
-**Pembaruan status:** Issue #140, kebijakan artefak release dan validasi APK
+**Pembaruan status:** Issue #142, keputusan pengujian penyimpanan penuh dan database rusak
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Belum selesai | Menurut bukti PR #137, APK production bertanda tangan pemilik versionCode 2 berhasil dibangun dan dipasang sebagai update; startup tidak menunjukkan error registrasi plugin atau crash. Retensi Riwayat sintetis setelah update belum dikonfirmasi, dan clean install APK perbaikan belum diuji. Pemeriksaan ADB pada 4 November 2026 tidak menemukan perangkat, sehingga dua hal tersebut belum diuji ulang. Keputusan sementara: GitHub Release hanya berisi catatan dan sumber, tanpa lampiran APK, sampai validasi point 5 tuntas. Penyimpanan penuh dan database rusak juga masih pending. |
+| 6. Hardening dan kesiapan rilis | Belum selesai | Menurut bukti PR #137, APK production bertanda tangan pemilik versionCode 2 berhasil dibangun dan dipasang sebagai update; startup tidak menunjukkan error registrasi plugin atau crash. Retensi Riwayat sintetis setelah update belum dikonfirmasi, dan clean install APK perbaikan belum diuji. Pemeriksaan ADB pada 4 November 2026 tidak menemukan perangkat, sehingga dua hal tersebut belum diuji ulang. Keputusan sementara: GitHub Release hanya berisi catatan dan sumber, tanpa lampiran APK, sampai validasi point 5 tuntas. Skenario penyimpanan penuh dan database rusak belum diuji dan secara eksplisit ditunda sampai tersedia lingkungan terisolasi yang aman. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -56,8 +56,12 @@ siap.
   terisolasi, memakai fixture sintetis serta `writeOutput: false`. Pemetaan
   Python membedakan PDF terenkripsi (`ENCRYPTED_PDF`) dan PDF rusak
   (`CORRUPT_DOCUMENT`). Hasil perangkat dan validasi lengkap dicatat pada
-  checkpoint bagian 47. Penyimpanan penuh dan database rusak tidak
-  disimulasikan karena berisiko pada data/perangkat.
+  checkpoint bagian 47. Issue #142 mencatat keputusan menunda pengujian
+  penyimpanan penuh dan database rusak: belum ada jalur uji terisolasi yang
+  mencapai penulisan gagal tingkat OS tanpa menghabiskan volume, dan entry
+  point database terenkripsi produksi memakai direktori aplikasi tetap.
+  Keduanya tetap belum lulus dan harus diuji kemudian dengan package/perangkat
+  validasi serta data sintetis.
 - Kasus Preview gagal serta share tanpa penerima memiliki tes kontrak otomatis.
   Tes penuh Flutter setelah perubahan: 499 lulus. `flutter analyze --no-pub`:
   `No issues found`.
@@ -175,10 +179,12 @@ eksplisit:
   pasca-update dan clean install APK perbaikan terverifikasi. APK validasi
   bertanda Android Debug tidak boleh dianggap artefak release.
 
-Penyimpanan penuh dan database rusak belum diuji karena risiko pada data;
-cakupan dan keputusan untuk tidak mensimulasikannya harus tetap dinyatakan,
-bukan ditandai lulus. Google Play Billing tetap ditunda dan tidak menghalangi
-penutupan fase ini.
+Penyimpanan penuh dan database rusak belum diuji. Issue #142 mendokumentasikan
+penundaannya karena belum tersedia lingkungan terisolasi yang aman untuk
+mensimulasikan kegagalan tulis sistem operasi dan pembukaan database produksi
+yang rusak. Status ini bukan lulus; pengujian baru dapat dilakukan ketika ada
+package validasi terisolasi dan prosedur yang menjaga data utama. Google Play
+Billing tetap ditunda dan tidak menghalangi penutupan fase ini.
 
 ## Release cadence
 
