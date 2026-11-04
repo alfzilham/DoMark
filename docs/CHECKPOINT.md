@@ -2883,3 +2883,33 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Status pada `docs/PROJECT_STATUS.md` diperbarui agar penundaan, alasan, dan
   syarat pembukaan kembali tercatat. Google Play Billing, signing, APK, versi,
   dan release tidak berubah.
+
+## 60. PEMETAAN CHART XLSX - 4 NOVEMBER 2026
+
+### Bukti yang diverifikasi pada sesi ini
+
+- Task ini memakai Issue #144 yang masih terbuka sebagai issue induk. Worktree
+  `feat/xlsx-chart-fidelity` dibuat dari `origin/main` commit `f557e0d`, setelah
+  PR #150 terverifikasi merged.
+- Converter membaca chart dari worksheet dan menempatkan ringkasan serta tabel
+  setelah tabel sel sheet terkait. Urutan chart mengikuti posisi anchor dari
+  atas ke bawah lalu kiri ke kanan.
+- Nilai cache chart dipakai jika tersedia. Jika cache kosong, referensi internal
+  ke sel workbook dibaca dari nilai tersimpan. Rumus tidak dihitung ulang.
+  Cache/referensi yang tidak dapat dibaca ditandai secara eksplisit.
+- Fixture XLSX sintetis dijalankan lewat `api.convert_document` untuk chart
+  multi-seri, cache chart yang berbeda dari nilai sumber, fallback ke sel,
+  urutan chart, dan chart tanpa data.
+- Batas cakupan yang belum diuji: runtime Android/Chaquopy, chart dengan
+  referensi eksternal atau named range, kategori multi-level, format kategori
+  tanggal dari cache chart, dan workbook besar. Pembacaan workbook kedua untuk
+  cache/chart belum diuji performanya.
+- Perubahan lokal root (AGENTS.md, penghapusan lokal di `web/`, dan `.env` tak
+  terlacak) serta worktree web terpisah tidak disentuh.
+
+### Status pengiriman
+
+- Implementasi dan validasi sedang berlangsung pada branch
+  `feat/xlsx-chart-fidelity`. PR belum dibuat saat catatan ini ditulis.
+- Tidak ada perubahan database, kuota, checkpoint/resume, billing, versi, atau
+  release.
