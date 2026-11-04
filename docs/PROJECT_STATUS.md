@@ -1,8 +1,8 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
-**Diperiksa:** 1 November 2026
-**Basis kode:** `origin/main` setelah PR #135 (`91976c4`)
-**Pembaruan status:** Issue #136, validasi APK production bertanda tangan
+**Diperiksa:** 4 November 2026
+**Basis kode:** `origin/main` setelah PR #139 (`d7859df`)
+**Pembaruan status:** Issue #140, kebijakan artefak release dan validasi APK
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
@@ -20,7 +20,7 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
 | 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
-| 6. Hardening dan kesiapan rilis | Belum selesai | TalkBack, matriks ukuran layar/skala teks, dan lifecycle Keystore telah divalidasi. APK production bertanda tangan pemilik berhasil dibuat untuk ABI ARM64 dan x86_64. Startup APK pertama mengungkap referensi registrant ke plugin dev-only yang hilang; shim khusus production sudah ditambahkan. APK perbaikan versionCode 2 terpasang sebagai update dengan sertifikat yang sama, proses berjalan, dan log tidak memuat error registrasi atau crash. Konfirmasi pengguna bahwa hasil sintetis bertahan setelah update masih menunggu; clean install APK perbaikan tidak diulang agar data tetap aman. Keputusan distribusi artefak dan penutupan error state berisiko masih terbuka. |
+| 6. Hardening dan kesiapan rilis | Belum selesai | Menurut bukti PR #137, APK production bertanda tangan pemilik versionCode 2 berhasil dibangun dan dipasang sebagai update; startup tidak menunjukkan error registrasi plugin atau crash. Retensi Riwayat sintetis setelah update belum dikonfirmasi, dan clean install APK perbaikan belum diuji. Pemeriksaan ADB pada 4 November 2026 tidak menemukan perangkat, sehingga dua hal tersebut belum diuji ulang. Keputusan sementara: GitHub Release hanya berisi catatan dan sumber, tanpa lampiran APK, sampai validasi point 5 tuntas. Penyimpanan penuh dan database rusak juga masih pending. |
 
 ## Backlog aktif selain Google Play Billing
 
@@ -37,23 +37,11 @@ siap.
 
 ### Fase 6: QA dan kesiapan rilis
 
-- Audit TalkBack dan skala font 1,3 sebelumnya mencakup Home, Riwayat,
-  Settings, konfirmasi dan hasil konversi, Preview, serta Editor; pengguna
-  mengonfirmasi pengumuman terdengar dan dua label ganda telah diperbaiki.
-  PR #90 menambah tes semantik/target sentuh dan skala teks 1,3 pada dialog
-  hapus riwayat, sheet Premium, dan sheet subscription. Perangkat Samsung
-  SM-A075F diuji pada font scale 1,3 untuk kedua sheet. Pengumuman suara
-  TalkBack untuk tiap aksi modal dan variasi ukuran layar lain belum diverifikasi.
-  Tes widget tambahan pada Issue #94 memeriksa onboarding, konfirmasi/hasil
-  konversi, Preview, serta Editor pada ukuran 320x568 dan 360x640 dengan skala
-  teks 1,3 dan 1,5; seluruh tes tambahan lulus. TalkBack sempat diaktifkan dan
-  service terikat saat sesi, lalu dipulihkan ke keadaan awal nonaktif. Validasi
-  APK pada PR #95 gagal dibangun karena GeneratedPluginRegistrant
-  mereferensikan IntegrationTestPlugin dari dev dependency yang tidak tersedia
-  pada variant aplikasi reguler. PR #105 kemudian membuktikan APK production
-  dapat dibangun dan dianalisis secara statis; APK tidak diluncurkan pada
-  perangkat karena status package pada profil Android lain tidak dapat
-  dipastikan. Pengumuman suara kontrol modal masih belum terverifikasi.
+- Pengumuman TalkBack per aksi pada dialog hapus, Premium Sheet, dan
+  Subscription Detail diverifikasi pengguna di perangkat pada PR #119; rincian
+  ada di checkpoint 54. Matriks ukuran layar dan skala teks diperluas pada
+  PR #130. Bukti perangkat dan batas cakupan tetap mengikuti checkpoint yang
+  dirujuk, bukan dianggap sebagai pengujian seluruh kombinasi perangkat.
 - Matriks otomatis ukuran layar dan skala teks diperluas pada Issue #126:
   alur utama, tab, dialog hapus, Premium Sheet, dan Subscription Detail diuji
   pada viewport portrait ringkas/standar/tinggi serta landscape, dengan skala
@@ -74,11 +62,9 @@ siap.
   Tes penuh Flutter setelah perubahan: 499 lulus. `flutter analyze --no-pub`:
   `No issues found`.
 - Build flavor development tiga ABI dan production dua ABI sesuai
-  `ARCHITECTURE.md` bagian 7 berhasil. Validasi statis APK production terbaru
-  ada di `CHECKPOINT.md` bagian 51: metadata, dua ABI, permission, library
-  native, alignment, dan signature diperiksa. Sertifikatnya Android Debug,
-  sehingga APK belum siap didistribusikan. Signing key produksi serta
-  validasi install/update di perangkat masih diperlukan.
+  `ARCHITECTURE.md` bagian 7 pernah berhasil. Validasi statis APK production
+  bertanda Android Debug di checkpoint 51 adalah bukti historis dan telah
+  disusul validasi APK bertanda tangan pemilik pada PR #137.
 - Migrasi perlindungan kunci SQLCipher ke Android Keystore diimplementasikan
   pada PR #83 dan divalidasi pada PR #85: data profil sintetis
   tetap dapat dibaca, envelope dapat dipulihkan saat ada kunci lama, dan
@@ -89,12 +75,11 @@ siap.
   `flutter analyze --no-pub` melaporkan `No issues found`, dan tiga tes
   kebijakan backup lulus. Hasil build dan batas perangkat dicatat pada
   checkpoint bagian 51.
-- APK production release dengan ABI `arm64-v8a` dan `x86_64` berhasil dibuat
-  lokal pada checkpoint bagian 41 dan divalidasi ulang pada PR #105, Issue
-  #104. APK tetap ditandatangani Android Debug dan tidak siap distribusi;
-  smoke test perangkat, signing produksi, dan install/update belum
-  terverifikasi. Pemeriksaan kelas DEX tidak menemukan definisi plugin tes
-  integration_test atau kelas Guava.
+- APK production PR #137 bertanda tangan pemilik dan diuji startup serta update
+  versionCode 1 ke 2 pada perangkat. Retensi Riwayat sesudah update belum
+  dikonfirmasi, dan clean install APK perbaikan belum diuji. Pemeriksaan
+  perangkat terbaru pada 4 November 2026 menemukan ADB tanpa perangkat yang
+  terhubung; karena itu tidak ada validasi package atau data baru pada sesi ini.
 - GitHub Release `v1.0.5` terbit pada 30 Oktober 2026 pukul 12:06:41 UTC
   tanpa asset APK. Tag menunjuk ke commit `8d0850980074e7143335a40782a6328367128fe7`.
   Issue #86 dan PR #87 menghasilkan sinkronisasi changelog sebelum tag.
@@ -177,15 +162,17 @@ eksplisit:
 - Lifecycle Keystore saat perangkat terkunci/terbuka dan backup/restore melalui
   LocalTransport telah diverifikasi memakai data sintetis; lihat checkpoint
   55. GMS cloud backup dan transfer D2D belum diuji dan tidak termasuk bukti
-  sesi ini.
+  sesi tersebut.
 - Signing production telah diuji dengan keystore pemilik di luar repository.
   APK bertanda tangan yang diperbaiki telah diuji melalui update dari
   versionCode 1 ke 2 pada Samsung SM-A075F; startup berjalan tanpa error
   registrasi plugin atau crash. Konfirmasi bahwa riwayat sintetis tetap ada
   setelah update masih menunggu. APK bersih dari perbaikan belum dipasang
   sebagai fresh install agar data perangkat tidak dihapus.
-- Keputusan distribusi artefak dicatat. APK validasi bertanda Android Debug
-  tidak boleh dianggap artefak release.
+- Keputusan distribusi artefak: untuk sementara GitHub Release hanya berisi
+  catatan dan sumber, tanpa lampiran APK production, sampai retensi data
+  pasca-update dan clean install APK perbaikan terverifikasi. APK validasi
+  bertanda Android Debug tidak boleh dianggap artefak release.
 
 Penyimpanan penuh dan database rusak belum diuji karena risiko pada data;
 cakupan dan keputusan untuk tidak mensimulasikannya harus tetap dinyatakan,
@@ -196,10 +183,12 @@ penutupan fase ini.
 
 GitHub Release terbaru adalah `v1.0.6`, terbit 31 Oktober 2026 pukul
 14:09:51 UTC pada annotated tag commit
-`2f54698d87219bbf4e2bc84657988abbc44e1f44`, tanpa asset APK. Berdasarkan
-daftar PR merged saat status ini diperbarui, PR #103 dan #105 telah merged
-setelah release; cadence adalah 2 dari 5. PR untuk Issue #106 belum merged dan
-baru dihitung setelah status merged terverifikasi.
+`2f54698d87219bbf4e2bc84657988abbc44e1f44`, tanpa asset APK. Pemeriksaan
+GitHub pada 4 November 2026 menemukan 17 PR merged setelah release tersebut:
+#103, #105, #107, #109, #111, #113, #116, #117, #119, #122, #125, #129, #130,
+#133, #135, #137, dan #139. Ambang lima PR telah terlampaui; persiapan release
+tetap perlu meninjau changelog dan validasi. Tidak ada release atau perubahan
+versi aplikasi yang dibuat sebagai bagian dari Issue #140.
 
 ## Dokumen status
 
