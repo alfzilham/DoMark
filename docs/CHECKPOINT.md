@@ -2846,3 +2846,40 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Changelog, tag, versi aplikasi, dan GitHub Release tidak diubah atau dibuat.
   Persiapan release berikutnya tetap harus meninjau changelog dan validasi
   sesuai aturan release proyek.
+
+## 59. PENUNDAAN UJI PENYIMPANAN PENUH DAN DATABASE RUSAK - 4 NOVEMBER 2026
+
+### Temuan yang diperiksa untuk Issue #142
+
+- Issue #142 dibuat untuk menilai pengujian kegagalan penyimpanan penuh dan
+  database rusak dengan fixture sintetis di lingkungan terisolasi.
+- `adb devices -l` tidak menemukan perangkat terhubung pada pemeriksaan awal
+  task ini. Tidak ada install, uninstall, penghapusan data, atau operasi pada
+  database aplikasi pengguna.
+- `lib/core/database/app_database.dart` membuka SQLCipher dari lokasi tetap
+  `domark.sqlite` di direktori dokumen aplikasi melalui
+  `openEncryptedDatabase()`. Entry point ini tidak menerima path database
+  alternatif untuk fixture rusak.
+- Tes `integration_test/database_key_migration_test.dart` menggunakan
+  direktori aplikasi package validasi dan secara eksplisit mensyaratkan file
+  database serta key envelope belum ada. Tes tersebut menguji migrasi kunci
+  dan kegagalan pemulihan kunci, bukan pembukaan database SQLCipher yang
+  rusak. Menjalankannya tidak akan menjadi bukti untuk skenario database
+  rusak.
+- Tes `test/app_bootstrap_test.dart` menyuntikkan `StateError` buatan untuk
+  memeriksa UI bootstrap error. Ini hanya memverifikasi tampilan error, bukan
+  mendeteksi kerusakan file database.
+- Tidak ditemukan seam tulis keluaran yang mengizinkan kegagalan `ENOSPC`
+  disuntikkan ke jalur produksi. Mengisi volume atau memakai storage perangkat
+  utama untuk memaksa kegagalan tidak aman dan tidak dilakukan.
+
+### Keputusan dan batas
+
+- Pengujian penyimpanan penuh dan database rusak **ditunda**, bukan lulus.
+  Tidak ada tes atau simulasi yang dijalankan untuk dua skenario tersebut.
+- Lanjutkan hanya saat tersedia package/perangkat validasi terisolasi dan
+  cara aman untuk menyediakan fixture database rusak serta kegagalan tulis
+  tanpa menghabiskan storage bersama atau menyentuh data aplikasi utama.
+- Status pada `docs/PROJECT_STATUS.md` diperbarui agar penundaan, alasan, dan
+  syarat pembukaan kembali tercatat. Google Play Billing, signing, APK, versi,
+  dan release tidak berubah.
