@@ -23,6 +23,26 @@ from domark.api import convert_document
 
 
 class XlsxMappingFidelityTests(unittest.TestCase):
+    def test_legacy_xls_is_rejected_with_specific_error(self):
+        with tempfile.TemporaryDirectory(prefix="domark-legacy-xls-") as td:
+            path = os.path.join(td, "fixture.xls")
+            with open(path, "wb") as source:
+                source.write(b"synthetic legacy XLS")
+
+            envelope = json.loads(convert_document(
+                path,
+                write_output=False,
+                display_name="fixture.xls",
+            ))
+
+        self.assertFalse(envelope["ok"])
+        self.assertEqual(envelope["error_code"], "UNSUPPORTED_LEGACY_XLS")
+        self.assertEqual(
+            envelope["error"],
+            "Format .xls (Excel 97-2003) belum didukung. "
+            "Simpan ulang sebagai .xlsx lalu coba lagi.",
+        )
+
     def test_multiple_sheets_and_every_used_column_are_preserved(self):
         workbook = Workbook()
         summary = workbook.active

@@ -2913,3 +2913,45 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
   `feat/xlsx-chart-fidelity`. PR belum dibuat saat catatan ini ditulis.
 - Tidak ada perubahan database, kuota, checkpoint/resume, billing, versi, atau
   release.
+
+## 61. AUDIT STRUKTUR SHEET XLSX - 4 NOVEMBER 2026
+
+### Bukti yang diverifikasi pada sesi ini
+
+- Task memakai Issue #152, terkait audit induk #144. Worktree
+  `test/xlsx-sheet-structure-audit` dibuat dari `origin/main` commit `ed30cf6`.
+- Urutan ekspor mengikuti `workbook.sheetnames`. Fixture sintetis menunjukkan
+  sheet `hidden` dan `veryHidden` tetap diekspor dalam urutan workbook.
+- Baris dan kolom kosong di dalam area dimensi yang digunakan tetap menjadi sel
+  kosong pada tabel Markdown. Sel gabungan hanya menampilkan nilai dari sel
+  kiri-atas; Markdown tidak menjelaskan rentang gabungannya.
+- Hyperlink dan komentar sel tidak muncul pada output Markdown fixture.
+- Batas baris 5.000 telah diperiksa dengan fixture 5.001 baris. Baris terakhir
+  tidak diekspor dan Markdown memuat catatan bahwa hanya 5.000 baris pertama
+  ditampilkan.
+- Kolom dibatasi pada 60 nilai per baris. Fixture dengan nilai pada kolom ke-61
+  tidak menampilkan nilai tersebut dan tidak menghasilkan catatan pemotongan.
+- Fixture `.xls` melalui `api.convert_document` ditolak dengan kode
+  `UNSUPPORTED_LEGACY_XLS` dan pesan spesifik. Tes permanen untuk kontrak ini
+  ditambahkan dan lulus.
+- Tidak ada perubahan mapping tersembunyi, sel gabungan, hyperlink, komentar,
+  maupun kebijakan pemotongan kolom. Perilaku itu belum ditentukan oleh SPEC.
+
+### Keputusan yang masih diperlukan
+
+- Apakah sheet `hidden` dan `veryHidden` harus tetap diekspor, atau dikecualikan
+  dari Markdown?
+- Apakah hyperlink sel perlu menjadi tautan Markdown, atau cukup nilai teks
+  tampilannya? Komentar sel akan diabaikan atau diekspor sebagai anotasi?
+- Untuk sel gabungan, apakah nilai kiri-atas saja sudah cukup, atau perlu
+  penanda rentang gabungan?
+- Untuk kolom di atas 60, apakah hasil harus menyertakan peringatan pemotongan?
+  Batas baris 5.000 saat ini sudah memberi catatan pemotongan.
+
+### Status pengiriman
+
+- Audit observasional dan tes kontrak `.xls` selesai. Enam tes XLSX/pipeline,
+  `compileall`, dan `git diff --check` lulus pada sesi ini.
+- Perubahan parser dan SPEC menunggu keputusan untuk perilaku yang belum
+  memiliki kontrak. PR untuk catatan audit belum dibuat saat catatan ini ditulis.
+- Root yang memiliki perubahan lokal serta worktree agent `web/` tidak disentuh.
