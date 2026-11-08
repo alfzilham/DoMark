@@ -81,6 +81,10 @@ class ConfirmConvertPage extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     _MessageCard(message: flow.message!),
                   ],
+                  if (flow.xlsxInspectionFailed) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _MessageCard(message: l10n.xlsxInspectionFailed),
+                  ],
                   if (flow.isBusy) ...[
                     const SizedBox(height: AppSpacing.md),
                     _ProgressCard(conversion: flow.conversion),
