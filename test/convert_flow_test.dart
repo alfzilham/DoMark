@@ -40,12 +40,18 @@ void main() {
   late String? importFailureCode;
   late String Function() convertReply;
   late List<String> deletedPaths;
+  late String pickedFormat;
+  late bool exposeHiddenSheet;
+  late List<bool> includeHiddenArguments;
 
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     importFailureCode = null;
     convertReply = () => jsonEncode(_okReply());
     deletedPaths = <String>[];
+    pickedFormat = 'docx';
+    exposeHiddenSheet = true;
+    includeHiddenArguments = <bool>[];
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(importChannel, (call) async {
@@ -58,9 +64,9 @@ void main() {
       }
       return <String, Object?>{
         'uri': 'content://sim/1',
-        'displayName': 'dokumen',
-        'path': '/data/user/0/com.domark.domark/files/imported/x_dokumen.docx',
-        'format': 'docx',
+        'displayName': 'dokumen.$pickedFormat',
+        'path': '/data/user/0/com.domark.domark/files/imported/x_dokumen.$pickedFormat',
+        'format': pickedFormat,
         'copiedBytes': 1024,
         'declaredBytes': 1024,
         'copyMillis': 12,
@@ -69,7 +75,20 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(convertChannel, (call) async {
+      if (call.method == 'inspectXlsxSheets') {
+        return jsonEncode({
+          'ok': true,
+          'sheets': [
+            {'name': 'Terlihat', 'state': 'visible'},
+            if (exposeHiddenSheet)
+              {'name': 'Rahasia', 'state': 'veryHidden'},
+          ],
+        });
+      }
       if (call.method != 'convertDocument') return null;
+      includeHiddenArguments.add(
+        (call.arguments as Map)['includeHiddenSheets'] as bool,
+      );
       return convertReply();
     });
 
@@ -125,6 +144,48 @@ void main() {
     addTearDown(container.dispose);
 
     expect(container.read(premiumAccessProvider), isTrue);
+  });
+
+  group('Konfirmasi sheet tersembunyi XLSX', () {
+    test('konversi dikunci sampai user memilih sheet tersembunyi', () async {
+      final c = makeContainer();
+      pickedFormat = 'xlsx';
+
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+
+      expect(c.read(convertFlowProvider).needsHiddenSheetConfirmation, isTrue);
+      expect(c.read(convertFlowProvider).canConvert, isFalse);
+
+      flow.decideHiddenSheets(false);
+      expect(c.read(convertFlowProvider).canConvert, isTrue);
+      await flow.convert();
+
+      expect(includeHiddenArguments, [false]);
+    });
+
+    test('persetujuan ekspor meneruskan pilihan ke mesin konversi', () async {
+      final c = makeContainer();
+      pickedFormat = 'xlsx';
+
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pick();
+      flow.decideHiddenSheets(true);
+      await flow.convert();
+
+      expect(includeHiddenArguments, [true]);
+    });
+
+    test('tanpa sheet tersembunyi tidak meminta keputusan tambahan', () async {
+      final c = makeContainer();
+      pickedFormat = 'xlsx';
+      exposeHiddenSheet = false;
+
+      await c.read(convertFlowProvider.notifier).pick();
+
+      expect(c.read(convertFlowProvider).needsHiddenSheetConfirmation, isFalse);
+      expect(c.read(convertFlowProvider).canConvert, isTrue);
+    });
   });
 
   group('Kuota ditolak tidak boleh terlihat sedang mengonversi', () {
