@@ -65,10 +65,15 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - Antar slide dipisahkan divider `---`
 
 ### 3.3 XLSX/XLS
-- Setiap sheet → tabel Markdown terpisah
+- DoMark memeriksa visibilitas worksheet sebelum konversi. Sheet `hidden` dan `veryHidden` ditampilkan dalam dialog persetujuan; jika user memilih sheet terlihat saja, hanya sheet `visible` yang diekspor. Jika status visibilitas tidak dapat diperiksa, konversi diblokir agar isi tersembunyi tidak keluar tanpa persetujuan.
+- Setelah user menyetujui ekspor sheet tersembunyi, setiap sheet yang dipilih → tabel Markdown terpisah. Sheet tersembunyi diberi anotasi status pada output.
 - `## <Nama Sheet>` sebagai heading pemisah antar sheet
 - Sel berumus menampilkan ekspresi rumus dan nilai cache yang tersimpan pada workbook; DoMark tidak menghitung ulang rumus. Jika nilai cache tidak tersedia, keluaran menyatakan keterbatasan tersebut secara eksplisit.
 - Chart XLSX ditampilkan setelah tabel sheet terkait, diurutkan menurut posisi anchor dari atas ke bawah lalu kiri ke kanan. Ringkasan memuat judul dan jenis chart. Tabel datanya memakai cache chart jika tersedia, lalu nilai tersimpan dari referensi sel workbook sebagai fallback. DoMark tidak menghitung ulang rumus; data yang tidak dapat dibaca diberi penanda keterbatasan.
+- Hyperlink sel yang memakai skema `http`, `https`, atau `mailto` diekspor sebagai tautan Markdown. Skema yang tidak didukung tetap menjadi teks biasa.
+- Komentar sel ditambahkan sebagai anotasi pada isi sel.
+- Pada sel gabungan, hanya nilai sel kiri-atas yang dipertahankan; sel lain dalam rentang gabungan tetap kosong.
+- Batas ekspor adalah 60 kolom per sheet. Jika sheet memiliki lebih banyak kolom, output memuat peringatan jumlah kolom yang ditampilkan dan bahwa sisanya tidak diekspor.
 
 ### 3.4 PDF
 - Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya ini
