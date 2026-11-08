@@ -139,7 +139,7 @@ def friendly_error(exc):
 def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
              display_name=None,
             reporter=None, checkpoint_id=None, resume_state=None,
-            min_work_ms=None, max_write_ms=None):
+            min_work_ms=None, max_write_ms=None, include_hidden_sheets=False):
     """
     Konversi satu dokumen. Mengembalikan dict terstruktur.
 
@@ -212,11 +212,13 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
         extra = {"checkpoint": writer, "resume": resume_state}
 
     try:
+        format_options = ({"include_hidden_sheets": include_hidden_sheets}
+                          if fmt == "xlsx" else {})
         # Semua konverter menerima signature yang sama. `progress` opsional
         # supaya test lama yang memanggil tanpa progress tetap jalan.
         result = CONVERTERS[fmt].convert(
             path, extract_images=True, image_sink=collector,
-            progress=reporter, **extra
+            progress=reporter, **extra, **format_options
         )
     except Exception as exc:
         if writer is not None:
