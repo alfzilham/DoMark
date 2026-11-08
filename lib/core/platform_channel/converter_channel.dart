@@ -49,6 +49,7 @@ class ConverterChannel {
   static const String mPdf = 'spikePdf';
   static const String mExtractImage = 'spikeExtractImage';
   static const String mConvert = 'convertDocument';
+  static const String mInspectXlsxSheets = 'inspectXlsxSheets';
   static const String mReadResultMarkdown = 'readResultMarkdown';
   static const String mSaveResultMarkdown = 'saveResultMarkdown';
   static const String mMergeResultMarkdown = 'mergeResultMarkdown';
@@ -108,6 +109,7 @@ class ConverterChannel {
     String? jobId,
     String? displayName,
     String? checkpointId,
+    bool includeHiddenSheets = false,
   }) async {
     final json = await _channel.invokeMethod<String>(mConvert, {
       'path': path,
@@ -116,8 +118,40 @@ class ConverterChannel {
       'jobId': jobId,
       'displayName': displayName,
       'checkpointId': checkpointId,
+      'includeHiddenSheets': includeHiddenSheets,
     });
     return jsonDecode(json!) as Map<String, dynamic>;
+  }
+
+  /// Membaca nama dan status visibilitas sheet sebelum meminta konfirmasi.
+  static Future<List<XlsxSheetInfo>> inspectXlsxSheets(String path) async {
+    final payload = await _channel.invokeMethod<String>(mInspectXlsxSheets, {
+      'path': path,
+    });
+    if (payload == null || payload.isEmpty) {
+      throw const FormatException('Balasan pemeriksaan sheet kosong.');
+    }
+    final decoded = jsonDecode(payload);
+    if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+      throw FormatException(
+        (decoded is Map ? decoded['error']?.toString() : null) ??
+            'Balasan tidak dikenal.',
+      );
+    }
+    final sheets = decoded['sheets'];
+    if (sheets is! List) {
+      throw const FormatException('Daftar sheet tidak tersedia.');
+    }
+    return sheets
+        .whereType<Map>()
+        .map(
+          (sheet) => XlsxSheetInfo(
+            name: sheet['name']?.toString() ?? '',
+            state: sheet['state']?.toString() ?? 'visible',
+          ),
+        )
+        .where((sheet) => sheet.name.isNotEmpty)
+        .toList(growable: false);
   }
 
   /// Baca teks markdown dari file hasil yang sudah ditulis.
@@ -878,4 +912,14 @@ final class ResumeListingEmpty extends ResumeListing {
 
 final class ResumeListingUnavailable extends ResumeListing {
   const ResumeListingUnavailable();
+}
+
+/// Nama sheet dan status visibilitas yang dibaca dari workbook XLSX.
+class XlsxSheetInfo {
+  const XlsxSheetInfo({required this.name, required this.state});
+
+  final String name;
+  final String state;
+
+  bool get isHidden => state == 'hidden' || state == 'veryHidden';
 }
