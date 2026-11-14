@@ -21,7 +21,7 @@ import 'package:domark/shared/widgets/app_liquid_fill_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Berkas yang sudah di-push ke internal storage oleh SpikeFileImport.
+/// Berkas uji yang sudah ada di internal storage perangkat.
 const Map<String, String> kCases = {
   'docx kecil': 'sample.docx',
   'docx 50MB': 'big_text.docx',

@@ -203,7 +203,7 @@ object OutputStore {
         val uri = try {
             androidx.core.content.FileProvider.getUriForFile(
                 ctx,
-                "${ctx.packageName}.spikefileprovider",
+                "${ctx.packageName}.fileprovider",
                 target,
             )
         } catch (t: Throwable) {
