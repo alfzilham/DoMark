@@ -103,8 +103,16 @@ tools/tests/_guard_probe*.tmp
 
 # --- Agents -----------------------------------------------------------------
 graphify-out/
-.agents/
 .claude/
+.python-version
+main.py
+pyproject.toml
+uv.lock
+
+# --- Secrets (jangan pernah di-commit) ---------------------------------------
+.env
+.env.*
+!.env.example
 
 # --- Web audit reports (local-only) ----------------------------------------
 /web/docs/report/
