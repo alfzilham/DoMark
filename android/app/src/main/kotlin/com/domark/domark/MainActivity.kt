@@ -80,8 +80,6 @@ class MainActivity : FlutterActivity() {
         // Dipanggil di dalam `onCreate`, jadi launcher didaftarkan SEBELUM
         // activity started - syarat wajib `registerForActivityResult`.
         DocumentImporter.attach(this, flutterEngine.dartExecutor.binaryMessenger)
-        SpikeBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
-        SpikeFileImport.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         // Notifikasi lokal "konversi selesai" (SPEC.md section 4).
         Notifier.attach(this, flutterEngine.dartExecutor.binaryMessenger)
     }
@@ -103,11 +101,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        // Urutan penting: importer produksi dicek lebih dulu, baru spike.
-        // Keduanya satu activity, dan `super` harus tetap dipanggil untuk
-        // jawaban yang bukan milik kita.
+        // `super` harus tetap dipanggil untuk jawaban yang bukan milik kita.
         if (DocumentImporter.onActivityResult(requestCode, resultCode, data)) return
-        if (SpikeFileImport.onActivityResult(requestCode, resultCode, data)) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -123,34 +118,6 @@ class MainActivity : FlutterActivity() {
 
                 when (call.method) {
                     "manifest" -> result.success(spike.callAttr("spike_manifest").toString())
-
-                    "spikeProgress" -> {
-                        val fn = call.argument<String>("fn") ?: "report"
-                        val n = call.argument<Int>("n") ?: 10
-                        val sleepMs = call.argument<Int>("sleepMs") ?: 350
-                        val mod = Python.getInstance().getModule("spike_progress")
-                        // Sengaja TIDAK result.success() sebelum panggilan
-                        // Python selesai: MethodChannel ini sengaja dibiarkan
-                        // pending supaya teruji apakah event tetap sampai ke Dart.
-                        val fnObj = when (fn) {
-                            "batch" -> mod.callAttr("spike_batch_process", n, sleepMs / 1000.0)
-                            "realdocx" -> mod.callAttr(
-                                "spike_real_docx",
-                                require(path),
-                                call.argument<Int>("every") ?: 2000,
-                            )
-                            else -> mod.callAttr("spike_report", n, sleepMs / 1000.0)
-                        }
-                        // PENTING: toString() dipanggil DI THREAD INI (thread
-                        // Python), bukan di dalam withContext(Main).
-                        // PyObject.toString() butuh GIL; menjalankannya di main
-                        // thread memblokir UI, dan pada spike ini membuat
-                        // result.success() tidak pernah terkirim sama sekali.
-                        val payload: String = fnObj.toString()
-                        withContext(Dispatchers.Main) {
-                            result.success(payload)
-                        }
-                    }
 
                     // Baca markdown dari file hasil yang sudah ditulis.
                     // Dipakai Batch 4: Preview (premium) dan Copy dari
