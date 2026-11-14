@@ -7,10 +7,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:domark/core/platform_channel/converter_channel.dart';
+import 'package:domark/core/validation/conversion_validator.dart';
 import 'package:flutter/material.dart';
-
-import 'core/platform_channel/converter_channel.dart';
-import 'core/validation/conversion_validator.dart';
 
 const String kSpikeDir = '/data/data/com.domark.domark/files/spike';
 
