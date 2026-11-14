@@ -175,7 +175,7 @@ Implikasi: progress bar (`DESIGN.md` section 4.4) **WAJIB** progress riil (perse
 
 ### Hasil Verifikasi (on-device, Galaxy A07 5G / Android 16)
 
-13 konversi dijalankan di device sungguhan via `lib/conv_harness.dart`; 13/13 `ok: true`, `validation.is_valid: true`, `images_complete: true`, **nol issue**. 37/37 `flutter test` lulus.
+13 konversi dijalankan di device sungguhan via `tools/harness/conv_harness.dart`; 13/13 `ok: true`, `validation.is_valid: true`, `images_complete: true`, **nol issue**. 37/37 `flutter test` lulus.
 
 | Dokumen | Format | Durasi | Gambar (deteksi/ekstrak) | Output | Validasi |
 |---|---|---|---|---|---|
@@ -358,7 +358,7 @@ Temuan lokal (desktop / `flutter test`):
 | 10 | `element()` menimpa `total` jadi `None` | Progress melompat ke 50% setelah paragraf pertama, lalu diam |
 | 11 | `sink` di `ProgressBridge` ditulis main thread, dibaca thread Python, tanpa `@Volatile` | Event progress hilang diam-diam tanpa satu pun error |
 
-Temuan on-device (harness `lib/harness_contract.dart`, Galaxy A07):
+Temuan on-device (harness `tools/harness/harness_contract.dart`, Galaxy A07):
 
 | # | Temuan | Dampak kalau tidak diperbaiki |
 |---|---|---|
