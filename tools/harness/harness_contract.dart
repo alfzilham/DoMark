@@ -1,6 +1,6 @@
 // HARNESS ON-DEVICE - kontrak progress produksi (Batch 1). Bukan UI produksi.
 //
-// Spike lama (lib/spike_progress.dart) membuktikan EventChannel bisa mengirim
+// Spike lama (tools/harness/spike/spike_progress.dart) membuktikan EventChannel bisa mengirim
 // event SAAT MethodChannel masih pending. Berkas ini menguji yang BELUM
 // terjawab, dan semuanya memakai kontrak produksi apa adanya
 // (`conversionControllerProvider` + `ConversionProgressChannel`):
@@ -17,10 +17,9 @@ import 'dart:async';
 
 import 'package:domark/core/platform_channel/conversion_progress.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
+import 'package:domark/shared/widgets/app_liquid_fill_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'shared/widgets/app_liquid_fill_progress.dart';
 
 /// Berkas yang sudah di-push ke internal storage oleh SpikeFileImport.
 const Map<String, String> kCases = {

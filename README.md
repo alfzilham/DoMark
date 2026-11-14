@@ -181,7 +181,7 @@ flutter test
 Windows (`sqlcipher.x64.windows.dll`) ikut dibutuhkan.
 
 Test konversi on-device tidak dijalankan lewat `flutter test`; pakai harness
-`lib/conv_harness.dart` yang dipanggil dari device sungguhan:
+`tools/harness/conv_harness.dart` yang dipanggil dari device sungguhan:
 
 ```powershell
 adb shell "run-as com.domark.domark mkdir -p files/spike"

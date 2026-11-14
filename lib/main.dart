@@ -22,35 +22,14 @@ import 'core/theme/app_typography.dart';
 import 'features/onboarding/application/onboarding_controller.dart';
 import 'features/onboarding/domain/onboarding_validation.dart';
 import 'features/onboarding/presentation/onboarding_flow.dart';
-import 'harness_contract.dart';
 
 void main() {
   // ProviderScope wajib membungkus app: ARCHITECTURE.md section 5 mengharuskan
   // Riverpod untuk seluruh state aplikasi.
   //
-  // Jalur harness ada di balik `--dart-define=HARNESS_CONTRACT=true` dan
-  // dipakai untuk verifikasi on-device yang tidak bisa dibuktikan dari
-  // `flutter test` (progress streaming, jobId isolation). `fromEnv` di
-  // build biasa bernilai konstanta `false`, jadi cabang ini hilang saat AOT
-  // dan harness tidak ikut ke APK rilis.
-  const fromEnv = bool.fromEnvironment('HARNESS_CONTRACT');
-  runApp(
-    ProviderScope(
-      child: fromEnv ? const ContractHarnessApp() : const DoMarkApp(),
-    ),
-  );
-}
-
-/// Pembungkus harness. `MaterialApp` wajib ada di sini: tanpa itu
-/// `Scaffold` di dalam harness tidak menemukan `Directionality`.
-class ContractHarnessApp extends StatelessWidget {
-  const ContractHarnessApp({super.key});
-
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-    debugShowCheckedModeBanner: false,
-    home: ContractHarnessPage(),
-  );
+  // Harness on-device ada di tools/harness/main_harness.dart dan dijalankan
+  // dengan `flutter run -t tools/harness/main_harness.dart`.
+  runApp(const ProviderScope(child: DoMarkApp()));
 }
 
 class DoMarkApp extends ConsumerWidget {
