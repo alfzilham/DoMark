@@ -1,9 +1,0 @@
-{
-    "pages":  [
-                  "free-vs-premium",
-                  "daily-quota",
-                  "subscription"
-              ],
-    "title":  "Account and Limits",
-    "defaultOpen":  true
-}
