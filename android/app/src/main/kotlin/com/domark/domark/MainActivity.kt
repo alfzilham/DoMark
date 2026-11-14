@@ -258,6 +258,7 @@ class MainActivity : FlutterActivity() {
                     "convertDocument" -> {
                         val imageMode = call.argument<String>("imageMode") ?: "obsidian"
                         val writeOutput = call.argument<Boolean>("writeOutput") ?: false
+                        val includeHiddenSheets = call.argument<Boolean>("includeHiddenSheets") ?: false
                         // `jobId` dibuat oleh Dart lalu diteruskan apa adanya.
                         // Python tidak pernah membuat id sendiri, jadi
                         // progress dari pekerjaan lama mustahil sampai ke
@@ -287,6 +288,18 @@ class MainActivity : FlutterActivity() {
                             jobId,
                             displayName,
                             checkpointId,
+                            includeHiddenSheets,
+                        ).toString()
+                        withContext(Dispatchers.Main) {
+                            result.success(payload)
+                        }
+                    }
+
+                    "inspectXlsxSheets" -> {
+                        val api = Python.getInstance().getModule("domark.api")
+                        val payload = api.callAttr(
+                            "inspect_xlsx_sheets",
+                            require(path),
                         ).toString()
                         withContext(Dispatchers.Main) {
                             result.success(payload)

@@ -56,7 +56,8 @@ def _timed(fn, *a, **kw):
 
 
 def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
-                     job_id=None, display_name=None, checkpoint_id=None):
+                     job_id=None, display_name=None, checkpoint_id=None,
+                     include_hidden_sheets=False):
     """
     Konversi lengkap: parse -> ekstraksi aset -> tulis .md atau .zip.
 
@@ -77,6 +78,8 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
                 konversi yang sama harusnya menemukan checkpoint yang
                 sama. None berarti tidak ada checkpoint yang ditulis -
                 dipakai oleh harness dan tes.
+        include_hidden_sheets: True hanya setelah user mengonfirmasi
+                ekspor sheet tersembunyi. Default aman adalah visible-only.
 
     PEMILIK PROGRESS ADA DI SINI, BUKAN DI pipeline. Penulisan .md/.zip
     terjadi setelah pipeline selesai, jadi hanya fungsi ini yang tahu
@@ -95,7 +98,8 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
             }
 
         result = _convert_common(path, reporter, image_mode, write_output,
-                                 display_name, checkpoint_id, None)
+                                 display_name, checkpoint_id, None,
+                                 include_hidden_sheets)
         if not result.get("ok"):
             return result
 
@@ -143,6 +147,19 @@ def resume_supported():
     })
 
 
+def inspect_xlsx_sheets(path):
+    """Periksa visibilitas sheet XLSX tanpa membaca isi sel atau menulis hasil."""
+    if not path or not os.path.isfile(path):
+        return _dump({"ok": False, "error": "File tidak ditemukan."})
+    if os.path.splitext(path)[1].lower() != ".xlsx":
+        return _dump({"ok": False, "error": "Format bukan XLSX."})
+    try:
+        from . import xlsx_conv
+        return _dump({"ok": True, "sheets": xlsx_conv.inspect_sheets(path)})
+    except Exception as exc:
+        return _dump({"ok": False, "error": pipeline.friendly_error(exc)})
+
+
 def list_checkpoints():
     """
     Checkpoint yang bisa dilanjutkan, untuk kartu "Lanjutkan" di Home.
@@ -184,12 +201,13 @@ def drop_checkpoint(checkpoint_id):
 
 
 def _convert_common(path, reporter, image_mode, keep_blobs, display_name,
-                    checkpoint_id, resume_state):
+                    checkpoint_id, resume_state, include_hidden_sheets=False):
     """Bagian yang sama untuk konversi baru dan kelanjutan."""
     result = pipeline.convert(
         path, image_mode=image_mode, keep_blobs=keep_blobs,
         reporter=reporter, display_name=display_name,
         checkpoint_id=checkpoint_id, resume_state=resume_state,
+        include_hidden_sheets=include_hidden_sheets,
     )
     return result
 

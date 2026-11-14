@@ -29,6 +29,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/platform_channel/document_importer_channel.dart';
+import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/providers.dart';
@@ -82,6 +83,10 @@ class ConvertFlowState {
     this.documents = const [],
     this.batchResults = const [],
     this.batchIndex,
+    this.hiddenSheetsByPath = const {},
+    this.includeHiddenSheets = false,
+    this.hiddenSheetDecisionMade = false,
+    this.xlsxInspectionFailed = false,
   });
 
   final FlowStage stage;
@@ -110,6 +115,15 @@ class ConvertFlowState {
   /// Indeks dokumen yang sedang diproses.
   final int? batchIndex;
 
+  /// Sheet tersembunyi per path dokumen XLSX.
+  final Map<String, List<XlsxSheetInfo>> hiddenSheetsByPath;
+  final bool includeHiddenSheets;
+  final bool hiddenSheetDecisionMade;
+  final bool xlsxInspectionFailed;
+
+  bool get needsHiddenSheetConfirmation =>
+      hiddenSheetsByPath.values.any((sheets) => sheets.isNotEmpty);
+
   bool get isBatch => documents.length > 1;
 
   bool get isBusy =>
@@ -121,6 +135,8 @@ class ConvertFlowState {
   /// tombol yang terlihat grey beserta alasannya.
   bool get canConvert =>
       stage == FlowStage.confirming &&
+      !xlsxInspectionFailed &&
+      (!needsHiddenSheetConfirmation || hiddenSheetDecisionMade) &&
       (isBatch
           ? documents.isNotEmpty &&
                 batchResults.length == documents.length &&
@@ -137,6 +153,10 @@ class ConvertFlowState {
     List<ImportedDocument>? documents,
     List<BatchDocumentResult>? batchResults,
     int? batchIndex,
+    Map<String, List<XlsxSheetInfo>>? hiddenSheetsByPath,
+    bool? includeHiddenSheets,
+    bool? hiddenSheetDecisionMade,
+    bool? xlsxInspectionFailed,
     bool clearMessage = false,
   }) {
     return ConvertFlowState(
@@ -149,6 +169,11 @@ class ConvertFlowState {
       documents: documents ?? this.documents,
       batchResults: batchResults ?? this.batchResults,
       batchIndex: batchIndex ?? this.batchIndex,
+      hiddenSheetsByPath: hiddenSheetsByPath ?? this.hiddenSheetsByPath,
+      includeHiddenSheets: includeHiddenSheets ?? this.includeHiddenSheets,
+      hiddenSheetDecisionMade:
+          hiddenSheetDecisionMade ?? this.hiddenSheetDecisionMade,
+      xlsxInspectionFailed: xlsxInspectionFailed ?? this.xlsxInspectionFailed,
     );
   }
 }
@@ -184,7 +209,22 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     state = const ConvertFlowState();
     try {
       final doc = await DocumentImporterChannel.pickAndCopy();
-      state = ConvertFlowState(stage: FlowStage.confirming, document: doc);
+      late final Map<String, List<XlsxSheetInfo>> hidden;
+      try {
+        hidden = await _inspectHiddenSheets([doc]);
+      } catch (_) {
+        state = ConvertFlowState(
+          stage: FlowStage.confirming,
+          document: doc,
+          xlsxInspectionFailed: true,
+        );
+        return;
+      }
+      state = ConvertFlowState(
+        stage: FlowStage.confirming,
+        document: doc,
+        hiddenSheetsByPath: hidden,
+      );
       await revalidate();
     } on ImportFailure catch (e) {
       if (e.isCancellation) {
@@ -192,6 +232,8 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         return;
       }
       state = ConvertFlowState(message: e.userMessage);
+    } catch (e) {
+      state = ConvertFlowState(message: 'Tidak bisa menyiapkan file: $e');
     }
   }
 
@@ -208,10 +250,20 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     try {
       final docs = imported =
           await DocumentImporterChannel.pickAndCopyMultiple();
+      late final Map<String, List<XlsxSheetInfo>> hidden;
+      var inspectionFailed = false;
+      try {
+        hidden = await _inspectHiddenSheets(docs);
+      } catch (_) {
+        hidden = const {};
+        inspectionFailed = true;
+      }
       if (docs.length == 1) {
         state = ConvertFlowState(
           stage: FlowStage.confirming,
           document: docs.single,
+          hiddenSheetsByPath: hidden,
+          xlsxInspectionFailed: inspectionFailed,
         );
         await revalidate();
         return;
@@ -239,6 +291,8 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         document: docs.first,
         documents: docs,
         batchResults: results,
+        hiddenSheetsByPath: hidden,
+        xlsxInspectionFailed: inspectionFailed,
       );
     } on ImportFailure catch (e) {
       if (!e.isCancellation) {
@@ -250,6 +304,27 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       }
       state = ConvertFlowState(message: 'Tidak bisa memeriksa file: $e');
     }
+  }
+
+  Future<Map<String, List<XlsxSheetInfo>>> _inspectHiddenSheets(
+    List<ImportedDocument> docs,
+  ) async {
+    final hidden = <String, List<XlsxSheetInfo>>{};
+    for (final doc in docs) {
+      if (doc.format.toLowerCase() != 'xlsx') continue;
+      final sheets = await ConverterChannel.inspectXlsxSheets(doc.path);
+      final concealed = sheets.where((sheet) => sheet.isHidden).toList();
+      if (concealed.isNotEmpty) hidden[doc.path] = concealed;
+    }
+    return hidden;
+  }
+
+  /// Simpan keputusan user sebelum tombol konversi diaktifkan.
+  void decideHiddenSheets(bool include) {
+    state = state.copyWith(
+      includeHiddenSheets: include,
+      hiddenSheetDecisionMade: true,
+    );
   }
 
   /// Jalankan gerbang validasi: format, ukuran, kuota.
@@ -416,7 +491,11 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     final controller = ref.read(conversionControllerProvider.notifier);
     state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
 
-    await controller.start(doc.path, displayName: doc.displayName);
+    await controller.start(
+      doc.path,
+      displayName: doc.displayName,
+      includeHiddenSheets: state.includeHiddenSheets,
+    );
 
     final result = ref.read(conversionControllerProvider);
     if (result.hasError) {
@@ -522,7 +601,11 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       final doc = item.document;
       state = state.copyWith(batchIndex: index, document: doc);
 
-      await controller.start(doc.path, displayName: doc.displayName);
+      await controller.start(
+        doc.path,
+        displayName: doc.displayName,
+        includeHiddenSheets: state.includeHiddenSheets,
+      );
       final result = ref.read(conversionControllerProvider);
       if (result.hasError) {
         results[index] = BatchDocumentResult(

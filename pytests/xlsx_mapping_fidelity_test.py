@@ -18,11 +18,77 @@ sys.path.insert(0, os.path.join(ROOT, "android", "app", "src", "main", "python")
 
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
+from openpyxl.comments import Comment
 
-from domark.api import convert_document
+from domark.api import convert_document, inspect_xlsx_sheets
 
 
 class XlsxMappingFidelityTests(unittest.TestCase):
+    def test_hidden_sheets_require_explicit_inclusion_and_inspection_reports_state(self):
+        workbook = Workbook()
+        visible = workbook.active
+        visible.title = "Terlihat"
+        visible.append(["Data", "publik"])
+        hidden = workbook.create_sheet("Rahasia")
+        hidden.append(["Data", "tersembunyi"])
+        hidden.sheet_state = "hidden"
+        very_hidden = workbook.create_sheet("Internal")
+        very_hidden.append(["Data", "sangat tersembunyi"])
+        very_hidden.sheet_state = "veryHidden"
+
+        with tempfile.TemporaryDirectory(prefix="domark-xlsx-hidden-") as td:
+            path = os.path.join(td, "fixture.xlsx")
+            workbook.save(path)
+            workbook.close()
+            inspected = json.loads(inspect_xlsx_sheets(path))
+            visible_only = json.loads(convert_document(
+                path, write_output=False, display_name="fixture.xlsx"))
+            all_sheets = json.loads(convert_document(
+                path, write_output=False, display_name="fixture.xlsx",
+                include_hidden_sheets=True))
+
+        self.assertTrue(inspected["ok"], inspected)
+        self.assertEqual(
+            [(sheet["name"], sheet["state"]) for sheet in inspected["sheets"]],
+            [("Terlihat", "visible"), ("Rahasia", "hidden"),
+             ("Internal", "veryHidden")],
+        )
+        self.assertTrue(visible_only["ok"], visible_only)
+        self.assertNotIn("## Rahasia", visible_only["data"]["markdown"])
+        self.assertNotIn("## Internal", visible_only["data"]["markdown"])
+        self.assertEqual(visible_only["data"]["sheet_count"], 1)
+        self.assertTrue(all_sheets["ok"], all_sheets)
+        self.assertIn("## Rahasia", all_sheets["data"]["markdown"])
+        self.assertIn("## Internal", all_sheets["data"]["markdown"])
+        self.assertIn("diekspor atas konfirmasi", all_sheets["data"]["markdown"])
+
+    def test_cell_hyperlinks_comments_merged_cells_and_column_limit_warning(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Konten"
+        sheet.append(["Tautan", "Komentar", "Gabungan"])
+        sheet.append(["Situs", "Nilai", "utama"])
+        sheet["A2"].hyperlink = "https://example.test/path?q=1&name=dua kata"
+        sheet["B2"].comment = Comment(
+            "Catatan <review> | baris kedua\nlanjutan", "DoMark")
+        sheet.merge_cells("C2:D2")
+        sheet["BZ1"] = "Kolom melewati batas"
+
+        with tempfile.TemporaryDirectory(prefix="domark-xlsx-rich-cell-") as td:
+            path = os.path.join(td, "fixture.xlsx")
+            workbook.save(path)
+            workbook.close()
+            envelope = json.loads(convert_document(
+                path, write_output=False, display_name="fixture.xlsx"))
+
+        self.assertTrue(envelope["ok"], envelope)
+        markdown = envelope["data"]["markdown"]
+        self.assertIn("[Situs](<https://example.test/path?q=1&name=dua%20kata>)", markdown)
+        self.assertIn("Komentar: Catatan &lt;review&gt; \\| baris kedua<br>lanjutan", markdown)
+        self.assertIn("| utama", markdown)
+        self.assertNotIn("Kolom melewati batas", markdown)
+        self.assertIn("menampilkan 60 dari 78 kolom", markdown)
+
     def test_legacy_xls_is_rejected_with_specific_error(self):
         with tempfile.TemporaryDirectory(prefix="domark-legacy-xls-") as td:
             path = os.path.join(td, "fixture.xls")

@@ -232,6 +232,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     String path, {
     String? displayName,
     bool writeOutput = true,
+    bool includeHiddenSheets = false,
   }) async {
     final channel = ref.read(conversionProgressChannelProvider);
 
@@ -284,6 +285,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         // `fileName` di atas sudah `displayName ?? basename(path)`, jadi
         // di jalur UI isinya nama asli yang wanted user.
         displayName: fileName,
+        includeHiddenSheets: includeHiddenSheets,
       );
 
       _activeJobId = null;

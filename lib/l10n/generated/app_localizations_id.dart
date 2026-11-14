@@ -49,6 +49,31 @@ class AppLocalizationsId extends AppLocalizations {
   String get confirmTitle => 'Konfirmasi';
 
   @override
+  String get xlsxHiddenSheetTitle => 'Sheet tersembunyi ditemukan';
+
+  @override
+  String get xlsxHiddenSheetMessage =>
+      'Workbook ini berisi sheet tersembunyi. Mengekspornya dapat menampilkan data yang tidak terlihat di spreadsheet.';
+
+  @override
+  String get xlsxHiddenSheetListTitle => 'Sheet tersembunyi yang ditemukan:';
+
+  @override
+  String xlsxHiddenSheetFile(String fileName, String sheetNames) {
+    return '$fileName: $sheetNames';
+  }
+
+  @override
+  String get xlsxHiddenSheetExportAll => 'Ekspor sheet tersembunyi';
+
+  @override
+  String get xlsxHiddenSheetVisibleOnly => 'Sheet terlihat saja';
+
+  @override
+  String get xlsxInspectionFailed =>
+      'Visibilitas sheet tidak dapat diperiksa. Konversi diblokir agar data tersembunyi tidak diekspor tanpa konfirmasi.';
+
+  @override
   String get quotaChecking => 'Memeriksa kuota...';
 
   @override

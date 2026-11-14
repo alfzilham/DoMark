@@ -18,6 +18,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/platform_channel/notification_channel.dart';
+import '../../../core/platform_channel/document_importer_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -164,7 +165,13 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     // state. Kalau stage kembali ke `picking`, berarti user membatalkan
     // atau impor gagal - keduanya sudah punya messaging-nya sendiri di Home.
     if (!context.mounted) return;
-    if (ref.read(convertFlowProvider).stage == FlowStage.picking) return;
+    final state = ref.read(convertFlowProvider);
+    if (state.stage == FlowStage.picking) return;
+    if (state.needsHiddenSheetConfirmation) {
+      final includeHidden = await _askAboutHiddenSheets(context, state);
+      if (!context.mounted) return;
+      flow.decideHiddenSheets(includeHidden);
+    }
 
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
@@ -180,9 +187,78 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     if (!context.mounted) return;
     final flow = ref.read(convertFlowProvider);
     if (flow.stage != FlowStage.confirming) return;
+    if (flow.needsHiddenSheetConfirmation) {
+      final includeHidden = await _askAboutHiddenSheets(context, flow);
+      if (!context.mounted) return;
+      ref.read(convertFlowProvider.notifier).decideHiddenSheets(includeHidden);
+    }
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()));
+  }
+
+  Future<bool> _askAboutHiddenSheets(
+    BuildContext context,
+    ConvertFlowState flow,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final documents = <ImportedDocument>[
+      if (flow.isBatch) ...flow.documents,
+      if (!flow.isBatch && flow.document != null) flow.document!,
+    ];
+    final entries = flow.hiddenSheetsByPath.entries
+        .map((entry) {
+          final document = documents.firstWhere(
+            (item) => item.path == entry.key,
+            orElse: () => ImportedDocument(
+              uri: entry.key,
+              displayName: entry.key.split(RegExp(r'[/\\]')).last,
+              path: entry.key,
+              format: 'xlsx',
+              copiedBytes: 0,
+              copyMillis: 0,
+            ),
+          );
+          return l10n.xlsxHiddenSheetFile(
+            document.displayName,
+            entry.value
+                .map((sheet) => '${sheet.name} (${sheet.state})')
+                .join(', '),
+          );
+        })
+        .join('\n');
+
+    return await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.xlsxHiddenSheetTitle),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.xlsxHiddenSheetMessage),
+                  const SizedBox(height: 12),
+                  Text(l10n.xlsxHiddenSheetListTitle),
+                  const SizedBox(height: 8),
+                  SelectableText(entries),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.xlsxHiddenSheetVisibleOnly),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.xlsxHiddenSheetExportAll),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   /// Label role untuk sapaan di Home.

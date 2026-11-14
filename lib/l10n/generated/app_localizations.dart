@@ -176,6 +176,48 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get confirmTitle;
 
+  /// No description provided for @xlsxHiddenSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden sheets detected'**
+  String get xlsxHiddenSheetTitle;
+
+  /// No description provided for @xlsxHiddenSheetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This workbook contains hidden sheets. Exporting them may reveal data that is not visible in the spreadsheet.'**
+  String get xlsxHiddenSheetMessage;
+
+  /// No description provided for @xlsxHiddenSheetListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden sheets found:'**
+  String get xlsxHiddenSheetListTitle;
+
+  /// No description provided for @xlsxHiddenSheetFile.
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName}: {sheetNames}'**
+  String xlsxHiddenSheetFile(String fileName, String sheetNames);
+
+  /// No description provided for @xlsxHiddenSheetExportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export hidden sheets'**
+  String get xlsxHiddenSheetExportAll;
+
+  /// No description provided for @xlsxHiddenSheetVisibleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible sheets only'**
+  String get xlsxHiddenSheetVisibleOnly;
+
+  /// No description provided for @xlsxInspectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet visibility could not be checked. Conversion is blocked to prevent exporting hidden data without confirmation.'**
+  String get xlsxInspectionFailed;
+
   /// No description provided for @quotaChecking.
   ///
   /// In en, this message translates to:

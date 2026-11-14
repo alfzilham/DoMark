@@ -49,6 +49,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmTitle => 'Confirm';
 
   @override
+  String get xlsxHiddenSheetTitle => 'Hidden sheets detected';
+
+  @override
+  String get xlsxHiddenSheetMessage =>
+      'This workbook contains hidden sheets. Exporting them may reveal data that is not visible in the spreadsheet.';
+
+  @override
+  String get xlsxHiddenSheetListTitle => 'Hidden sheets found:';
+
+  @override
+  String xlsxHiddenSheetFile(String fileName, String sheetNames) {
+    return '$fileName: $sheetNames';
+  }
+
+  @override
+  String get xlsxHiddenSheetExportAll => 'Export hidden sheets';
+
+  @override
+  String get xlsxHiddenSheetVisibleOnly => 'Visible sheets only';
+
+  @override
+  String get xlsxInspectionFailed =>
+      'Sheet visibility could not be checked. Conversion is blocked to prevent exporting hidden data without confirmation.';
+
+  @override
   String get quotaChecking => 'Checking quota...';
 
   @override

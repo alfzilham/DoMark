@@ -5,6 +5,29 @@ Dibuat 12 Oktober 2026, 15:25 WIB, oleh sesi GERBANG.
 Tujuan: sesi chat baru bisa lanjut tanpa membaca ulang 5.400 baris plan,
 dan tanpa menebak status mana yang sudah tidak benar lagi.
 
+## Status XLSX tersembunyi dan pemetaan sel, 8 November 2026
+
+Implementasi Issue #154 sedang dikerjakan pada worktree khusus
+`feat/xlsx-hidden-sheet-confirmation`, berbasis merge PR #153. Status ini
+adalah catatan sesi dan belum berarti perubahan sudah digabung ke `main`.
+
+Yang diverifikasi ulang di sesi ini:
+
+- Tes Python `pytests/xlsx_mapping_fidelity_test.py`: 6 tes lulus.
+- Tes Flutter `test/convert_flow_test.dart`: 25 tes lulus, termasuk visible-only dan persetujuan ekspor tersembunyi.
+- Tes Flutter `test/convert_pages_test.dart` dan `test/features/convert/conversion_controller_test.dart`: 34 tes lulus.
+- Tes widget `test/xlsx_hidden_sheet_dialog_test.dart`: 2 tes lulus untuk dialog, daftar sheet, dan kedua pilihan.
+- Kompilasi sintaks modul `api.py`, `pipeline.py`, dan `xlsx_conv.py` lulus.
+- Analisis Dart MCP untuk berkas Dart yang diubah dan localization generated: tidak ada error.
+- `flutter gen-l10n` berhasil.
+- `flutter build apk --debug --flavor development` menghasilkan `app-development-debug.apk`. Build generik tanpa flavor tidak menemukan satu output default karena project punya beberapa flavor; flavor khusus berhasil.
+- Pembaruan graphify selesai.
+- `git diff --check` lulus pada pemeriksaan terakhir sebelum tes widget baru.
+- Hot reload dan pengujian runtime perangkat belum dilakukan: tidak ada app debug pada Dart Tooling Daemon, dan ADB gagal memulai daemon.
+
+Jangan menyatakan task selesai sebelum tes Flutter, validasi build relevan,
+review PR, dan status remote diverifikasi ulang.
+
 ---
 
 ## 0. BACA INI DULU

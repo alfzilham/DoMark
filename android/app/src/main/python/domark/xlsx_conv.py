@@ -17,7 +17,7 @@ MAX_COLS = 60
 
 
 def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_SHEET,
-            progress=None):
+            progress=None, include_hidden_sheets=False):
     """
     XLSX -> Markdown (SPEC.md section 3.3 + 3.5).
 
@@ -40,7 +40,11 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
     # cache dibaca sesudah workbook ini ditutup supaya dua salinan workbook
     # tidak berada di memori bersamaan.
     wb = openpyxl.load_workbook(path, data_only=False)
-    n_sheets = len(wb.sheetnames)
+    selected_names = [
+        name for name in wb.sheetnames
+        if include_hidden_sheets or wb[name].sheet_state == "visible"
+    ]
+    n_sheets = len(selected_names)
     if progress is not None:
         progress.stage("parse", done=0, total=n_sheets)
 
@@ -49,8 +53,9 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
     images = []
     images_detected = 0
 
-    for sheet_no, name in enumerate(wb.sheetnames, start=1):
+    for sheet_no, name in enumerate(selected_names, start=1):
         ws = wb[name]
+        sheet_state = ws.sheet_state
         sheet_images = 0
         if extract_images and image_sink is not None:
             for im in getattr(ws, "_images", None) or []:
@@ -70,6 +75,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         rows = []
         formulas = []
         charts = []
+        cell_annotations = []
         chart_objects = sorted(
             enumerate(getattr(ws, "_charts", None) or [], start=1),
             key=lambda item: _chart_anchor_key(item[1], item[0]),
@@ -89,6 +95,17 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                     formulas.append((r, c, formula))
                 else:
                     values.append("" if cell.value is None else _fmt(cell.value))
+                if cell.hyperlink is not None or cell.comment is not None:
+                    hyperlink = cell.hyperlink
+                    target = None
+                    if hyperlink is not None:
+                        target = getattr(hyperlink, "target", None)
+                        if not target and getattr(hyperlink, "location", None):
+                            target = "#" + hyperlink.location
+                    cell_annotations.append((
+                        r, c, values[-1], target,
+                        cell.comment.text if cell.comment is not None else None,
+                    ))
             rows.append(values)
         if not rows:
             rows = [[]]
@@ -96,6 +113,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
             truncated_any = True
         sheets.append({
             "name": name,
+            "state": sheet_state,
             "rows": rows,
             "max_row": ws.max_row,
             "max_column": ws.max_column,
@@ -103,6 +121,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
             "images": sheet_images,
             "formulas": formulas,
             "charts": charts,
+            "cell_annotations": cell_annotations,
         })
         if progress is not None:
             progress.stage("parse", done=sheet_no, total=n_sheets)
@@ -143,6 +162,19 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                 for chart in sheet["charts"]:
                     chart["markdown"] = _render_chart(chart, None)
 
+    for sheet in sheets:
+        for row_no, col_no, label, target, comment in sheet["cell_annotations"]:
+            value = sheet["rows"][row_no][col_no]
+            if target and _is_safe_hyperlink(target):
+                display = label or target
+                from urllib.parse import quote
+                destination = quote(target, safe=":/?#[]@!$&'()*+,;=%")
+                value = "[%s](<%s>)" % (_escape_markdown_link(display), destination)
+            if comment:
+                annotation = _escape_markdown_comment(comment)
+                value = (value + "<br>" if value else "") + "Komentar: %s" % annotation
+            sheet["rows"][row_no][col_no] = value
+
     if progress is not None:
         progress.stage_complete("parse", total=n_sheets)
         progress.stage_complete("gambar", total=len(images))
@@ -151,11 +183,18 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
     blocks = []
     for s in sheets:
         blocks.append("## %s" % s["name"])
+        if s["state"] != "visible":
+            blocks.append("_Sheet tersembunyi (%s), diekspor atas konfirmasi._" % s["state"])
         blocks.append(table_to_markdown(s["rows"]))
         if s["truncated"]:
             blocks.append(
                 "_Menampilkan %d baris pertama (sheet punya %s baris)._"
                 % (max_rows, s["max_row"])
+            )
+        if s["max_column"] > MAX_COLS:
+            blocks.append(
+                "_Peringatan: menampilkan %d dari %d kolom; kolom setelah batas tidak diekspor._"
+                % (MAX_COLS, s["max_column"])
             )
         blocks.extend(chart["markdown"] for chart in s["charts"])
         for im in [i for i in images if i["sheet"] == s["name"]]:
@@ -169,6 +208,8 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         "sheet_count": len(sheets),
         "sheets": [{"name": s["name"], "max_row": s["max_row"],
                     "max_column": s["max_column"],
+                    "state": s["state"],
+                    "truncated_columns": s["max_column"] > MAX_COLS,
                     "truncated": s["truncated"],
                     "images": s["images"]}
                    for s in sheets],
@@ -188,6 +229,39 @@ def _img_ext(im):
             return "jpg" if e == "jpeg" else e
     fmt = (getattr(im, "format", "") or "").lower()
     return {"jpeg": "jpg"}.get(fmt, fmt or "png")
+
+
+def inspect_sheets(path):
+    """Baca nama dan visibilitas sheet tanpa mengekstrak isi workbook."""
+    import openpyxl
+
+    workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        return [{"name": name, "state": workbook[name].sheet_state}
+                for name in workbook.sheetnames]
+    finally:
+        workbook.close()
+
+
+def _is_safe_hyperlink(target):
+    """Batasi link aktif ke skema web, email, atau anchor workbook."""
+    from urllib.parse import urlsplit
+
+    scheme = urlsplit(target).scheme.lower()
+    return scheme in ("http", "https", "mailto") or target.startswith("#")
+
+
+def _escape_markdown_link(value):
+    return str(value).replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+
+
+def _escape_markdown_comment(value):
+    """Lindungi teks komentar agar tidak mengubah struktur Markdown tabel."""
+    import html
+    escaped = html.escape(str(value), quote=False)
+    for token in ("\\", "`", "*", "_", "~", "[", "]"):
+        escaped = escaped.replace(token, "\\" + token)
+    return escaped.replace("\n", "<br>")
 
 
 def _fmt(v):
