@@ -678,7 +678,7 @@ sudah jadi pola di project ini (`OutputStore`, `ProgressBridge`,
 - MIME diturunkan dari ekstensi, bukan dari input user.
 
 `spike_file_paths.xml` diperluas ke folder `converted/` dan `imported/`;
-sebelumnya hanya `spike_src/`.
+sebelumnya hanya `spike_src/`. Sejak Langkah 2b file ini bernama `file_paths.xml`, entri `spike_src/` dihapus, dan authority provider menjadi `${applicationId}.fileprovider`.
 
 **REVISI SPEC.md section 10.1 — action sheet dibuang (keputusan final)**
 
