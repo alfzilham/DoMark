@@ -8,9 +8,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../../subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import '../../subscription/presentation/subscription_page.dart';
-import '../application/history_merge_controller.dart';
+import 'package:domark/controllers/history/history_merge_controller.dart';
 
 class HistoryMergePage extends ConsumerStatefulWidget {
   const HistoryMergePage({super.key, required this.entries});
