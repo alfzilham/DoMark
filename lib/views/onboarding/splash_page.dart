@@ -14,9 +14,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/app_line_art.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
 
 /// Tagline yang diketik huruf per huruf (DESIGN.md section 5).
 const String kAppTagline = 'Save your AI token with 0 AI';
