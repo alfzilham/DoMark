@@ -35,7 +35,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/platform/converter_channel.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/platform/conversion_progress.dart';
 
 /// Ringkasan checkpoint untuk UI.
