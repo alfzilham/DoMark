@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_line_art.dart';
-import '../../../shared/widgets/app_text_field.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/app_text_field.dart';
 import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
