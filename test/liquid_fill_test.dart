@@ -13,8 +13,8 @@
 // Semua test memakai `pump(duration)` eksplisit - itu juga alasan tes
 // tidak memakai `pumpAndSettle` di mana pun.
 
-import 'package:domark/core/theme/app_theme.dart';
-import 'package:domark/shared/widgets/app_liquid_fill_progress.dart';
+import 'package:domark/views/theme/app_theme.dart';
+import 'package:domark/views/widgets/app_liquid_fill_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
