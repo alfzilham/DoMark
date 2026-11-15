@@ -20,16 +20,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:domark/services/platform/output_store_channel.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_card.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
-import '../../preview/presentation/preview_page.dart';
+import 'package:domark/views/preview/preview_page.dart';
 import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import '../../subscription/presentation/subscription_page.dart';
+import 'package:domark/views/subscription/subscription_page.dart';
 
 class ConvertResultPage extends ConsumerWidget {
   const ConvertResultPage({super.key});
