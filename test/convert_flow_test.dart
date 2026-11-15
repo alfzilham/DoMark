@@ -17,7 +17,7 @@
 import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/services/quota_guard.dart';
 import 'package:domark/controllers/subscription/premium_access_provider.dart';
