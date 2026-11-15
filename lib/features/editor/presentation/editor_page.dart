@@ -16,7 +16,7 @@ import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_premium_badge.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/line_art_editor_icon.dart';
-import '../../subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import '../../subscription/presentation/subscription_page.dart';
 
 class EditorPage extends ConsumerWidget {
