@@ -1,9 +1,9 @@
-import 'package:domark/core/navigation/drawer_items.dart';
+import 'package:domark/views/navigation/drawer_items.dart';
 import 'package:domark/services/database_provider.dart';
-import 'package:domark/core/theme/app_theme.dart';
-import 'package:domark/features/history/presentation/history_page.dart';
-import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
-import 'package:domark/shared/widgets/app_skeleton.dart';
+import 'package:domark/views/theme/app_theme.dart';
+import 'package:domark/views/history/history_page.dart';
+import 'package:domark/views/onboarding/premium_sheet.dart';
+import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
