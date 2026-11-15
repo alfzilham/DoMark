@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/theme/app_colors.dart';
+import 'package:domark/views/theme/app_colors.dart';
 
 const String kDoMarkLightLogoAssetPath =
     'assets/branding/light-theme/logo-mark.webp';
