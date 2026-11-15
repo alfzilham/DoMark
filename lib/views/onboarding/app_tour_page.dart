@@ -11,12 +11,12 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../core/navigation/app_shell.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_line_art.dart';
+import 'package:domark/views/navigation/app_shell.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
 
 class TourStep {
   const TourStep({
