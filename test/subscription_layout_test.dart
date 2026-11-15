@@ -16,9 +16,9 @@
 // Mengukur dengan font yang salah menghasilkan cacat yang tidak ada di
 // dunia nyata, jadi font asli dimuat eksplisit di sini.
 
-import 'package:domark/core/theme/app_typography.dart';
-import 'package:domark/features/subscription/presentation/subscription_page.dart';
-import 'package:domark/shared/widgets/page_header.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/views/subscription/subscription_page.dart';
+import 'package:domark/views/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
