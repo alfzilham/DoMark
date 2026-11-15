@@ -1,10 +1,10 @@
 import 'package:domark/core/navigation/app_shell.dart';
 import 'package:domark/core/theme/app_theme.dart';
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/features/editor/presentation/markdown_editor_page.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
 import 'package:domark/features/history/presentation/history_merge_page.dart';
-import 'package:domark/features/onboarding/domain/onboarding_validation.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/features/onboarding/presentation/app_tour_page.dart';
 import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
 import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
