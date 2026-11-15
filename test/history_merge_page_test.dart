@@ -1,7 +1,7 @@
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/theme/app_theme.dart';
+import 'package:domark/views/theme/app_theme.dart';
 import 'package:domark/controllers/history/history_merge_controller.dart';
-import 'package:domark/features/history/presentation/history_merge_page.dart';
+import 'package:domark/views/history/history_merge_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
