@@ -3,7 +3,7 @@
 // Fokus: jaminan "hanya ada satu baris profil" - kalau gagal, drawer akan
 // menampilkan nama acak dari profil lama setiap app dibuka.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
