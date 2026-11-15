@@ -15,7 +15,7 @@
 //      salinan internal yang diprefix timestamp. Ini regresi yang pernah
 //      terjadi: outputnya `1790660993812_Laporan_Q1.zip`.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
 import 'package:domark/features/history/presentation/history_page.dart';
