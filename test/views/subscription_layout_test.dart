@@ -23,7 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'test_helpers.dart';
+import '../test_helpers.dart';
 
 /// Lebar layar yang diuji: 320 (ponsel kecil), 360 (umum), 384 (device
 /// saat verifikasi), 412 (ponsel besar).

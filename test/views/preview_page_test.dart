@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'test_helpers.dart';
+import '../test_helpers.dart';
 
 const MethodChannel _converter = MethodChannel('com.domark/converter');
 const MethodChannel _output = MethodChannel('com.domark/output');

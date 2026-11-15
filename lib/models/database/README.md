@@ -1,8 +1,5 @@
-# database
+# models/database
 
-Drift + SQLCipher setup.
-Rujuk ARCHITECTURE.md section 6, SPEC.md section 6 (keamanan dan validasi kuota).
-
-Isi yang perlu ada di sini (diisi saat Fase 1 IMPLEMENTATION_PLAN.md):
-- Drift database class dan tables (riwayat konversi, usage/kuota harian)
-- Migration schema
+Drift + SQLCipher: app_database.dart (+ app_database.g.dart yang dihasilkan
+build_runner) dan encryption_key.dart (kunci database yang dibungkus Android
+Keystore). Rujuk ARCHITECTURE.md section 5.1 dan SPEC.md section 6.

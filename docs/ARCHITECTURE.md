@@ -102,7 +102,7 @@ Hasil dari Python **tidak boleh berupa string Markdown mentah saja** - harus men
 
 `true`/`false` menjawab pertanyaan "berhasil atau tidak". Kalau sebuah method bisa gagal karena lima sebab berbeda dan semuanya dijawab dengan `false` yang sama, informasi yang dibutuhkan untuk bertindak hilang, dan satu-satunya cara memperbaikinya adalah menebak dari logcat.
 
-Asal-usul aturan ini adalah bug nyata, bukan preferensi gaya. Saat tombol "Bagikan file" gagal untuk semua pengguna, snackbar hanya berbunyi "Tidak bisa membuka menu berbagi" tanpa petunjuk apa pun. Penyebabnya: `MainActivity` meneruskan `applicationContext` (bukan `Activity`) ke bridge native, sehingga `context as? Activity` bernilai null dan chooser tidak pernah tampil. Di layar itu,ogekejadian tersebut terlihat identik dengan "tidak ada aplikasi yang bisa menerima file" - padahal sebab dan perbaikannya sama sekali berbeda.
+Asal-usul aturan ini adalah bug nyata, bukan preferensi gaya. Saat tombol "Bagikan file" gagal untuk semua pengguna, snackbar hanya berbunyi "Tidak bisa membuka menu berbagi" tanpa petunjuk apa pun. Penyebabnya: `MainActivity` meneruskan `applicationContext` (bukan `Activity`) ke bridge native, sehingga `context as? Activity` bernilai null dan chooser tidak pernah tampil. Di layar itu, kejadian tersebut terlihat identik dengan "tidak ada aplikasi yang bisa menerima file" - padahal sebab dan perbaikannya sama sekali berbeda.
 
 **Kalau memakai kode alasan:**
 
@@ -157,51 +157,76 @@ tetap diproses sepenuhnya di perangkat dan tidak dikirim ke layanan lain.
 
 ## 6. Struktur Project (Level Tinggi)
 
-**Pendekatan:** Feature-based, bukan layer-based murni - cocok dengan Riverpod dan fitur yang relatif terisolasi (`SPEC.md` section 10).
+**Pendekatan:** MVC dengan Riverpod sebagai state management (section 5). Keputusan dan alasannya dicatat di ADR-002 (section 6.1).
 
 ```
 lib/
-├── core/
-│   ├── platform_channel/   # Bridge Dart <-> Kotlin <-> Chaquopy (section 2-3)
-│   ├── database/           # Drift + SQLCipher (SPEC.md section 6)
-│   ├── theme/              # Design tokens dari DESIGN.md
-│   └── validation/         # Layer validasi hasil convert (section 4)
-│   └── providers.dart      # Provider Riverpod yang dipakai lintas feature
-├── features/
+├── main.dart               # entry point: runApp(ProviderScope(DoMarkApp))
+├── app.dart                # DoMarkApp: MaterialApp, tema, locale, gerbang first-launch
+├── l10n/                   # ARB dan kode hasil gen-l10n (dikelola l10n.yaml)
+├── models/                 # data murni dan aturan tanpa efek samping
+│   ├── database/           # Drift + SQLCipher, encryption_key (SPEC.md section 6)
+│   ├── validators/         # Layer validasi hasil convert (section 4)
+│   └── onboarding/         # entitas dan validasi onboarding
+├── services/               # akses dunia luar dan infrastruktur
+│   ├── platform/           # Bridge Dart <-> Kotlin <-> Chaquopy (section 2-3)
+│   ├── checkpoint_service.dart
+│   ├── quota_guard.dart
+│   └── database_provider.dart
+├── controllers/            # Notifier dan provider Riverpod
+│   ├── app/                # tema dan bahasa
+│   ├── convert/
+│   ├── history/
 │   ├── onboarding/
-│   │   ├── application/    # state management, providers
-│   │   ├── domain/         # models, business logic
-│   │   └── presentation/   # widgets, pages
-│   ├── convert/            # Home, halaman konfirmasi, proses convert
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── presentation/
-│   ├── preview/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── presentation/
-│   ├── history/            # Riwayat + gabung file
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── presentation/
-│   ├── editor/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── presentation/
-│   ├── settings/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── presentation/
 │   └── subscription/
-│       ├── application/
-│       ├── domain/
-│       └── presentation/
-└── shared/                 # Widget reusable (card, button, dll sesuai DESIGN.md)
+└── views/                  # halaman dan widget
+    ├── navigation/
+    ├── theme/              # Design tokens dari DESIGN.md
+    ├── widgets/            # komponen reusable (card, button, dll)
+    └── convert/ editor/ history/ onboarding/ preview/ settings/ subscription/
 ```
 
-Setiap feature memakai **vertical slice pattern** (`application` / `domain` / `presentation`) secara internal. Ini tetap konsisten dengan prinsip "feature-based, bukan layer-based murni" di atas, karena pembagian layer terjadi **di dalam** tiap feature, bukan sebagai struktur besar lintas-feature: tidak ada folder `domain/` global yang collecting model dari semua feature, dan sebuah feature bisa dibaca/diubah tanpa menyentuh feature lain.
+Di luar `lib/`: kode harness on-device ada di `tools/harness/` dan dijalankan dengan `flutter run -t tools/harness/main_harness.dart`. Folder `test/` mencerminkan lapisan `lib/` (`test/models`, `test/services`, `test/controllers`, `test/views`).
+
+**Aturan dependensi (satu arah):** `views` -> `controllers` -> `services` -> `models`.
+
+- `models` tidak mengimpor layer lain.
+- `services` hanya mengimpor `models`.
+- `controllers` mengimpor `services` dan `models`, tidak pernah `views`.
+- `views` mengambil data dan aksi lewat `controllers`.
 
 **Catatan:** Detail isi tiap folder (nama file provider, model, widget spesifik) ditentukan di **implementation plan**, bukan di dokumen ini - dokumen ini hanya menetapkan prinsip pembagiannya.
+
+---
+
+## 6.1 ADR-002: Struktur `lib/` menjadi MVC
+
+**Status:** Accepted dan sudah diterapkan (Langkah 3-7).
+
+### Context
+Struktur feature-first sebelumnya tidak cocok dengan isi kode. Folder `domain/` kosong di 6 dari 7 feature, dan 27 folder hanya berisi `.gitkeep`. Layer `presentation` memanggil platform channel dan database langsung di sekitar 14 tempat. `core/providers.dart` mengimpor `features/history`, sehingga arah dependensi terbalik. Kode harness dan spike juga masih berada di `lib/`.
+
+### Decision
+`lib/` disusun sebagai MVC (section 6). Kode harness dan spike dipindah ke `tools/harness/`. Arah dependensi satu arah dan bisa diperiksa dengan grep.
+
+### Options Considered
+
+| Dimensi | Tetap feature-first | MVC (dipilih) |
+|---|---|---|
+| Kesesuaian dengan isi kode | Rendah: folder `domain/` kosong, dependensi terbalik | Tinggi: pembagian mengikuti peran file |
+| Biaya migrasi | Nol | Sedang: puluhan file tes dan impor ikut berubah |
+| Batas yang bisa dicek | Lemah: `presentation` bisa memanggil channel langsung | Tegas: arah impor bisa diperiksa dengan grep |
+| Isolasi per fitur | Tinggi | Lebih rendah: file satu fitur tersebar di empat folder |
+
+### Trade-off Analysis
+Isolasi per fitur memang berkurang, tetapi di kode sebelumnya isolasi itu sudah tidak nyata karena `core` bergantung ke `features`. MVC memberi aturan arah dependensi yang sederhana dan bisa diperiksa.
+
+### Consequences
+- `encryption_key.dart` berada di `models/database/`, bukan di `services/`, karena dibuka langsung oleh `app_database.dart` dan `models` tidak boleh mengimpor `services`.
+- `databaseProvider` berada di `services/database_provider.dart` karena dibaca oleh `checkpoint_service` dan `quota_guard`.
+- `core/providers.dart` dihapus; providernya dipecah ke `services/` dan `controllers/`.
+- Kode native spike yang tidak dipanggil dihapus; `manifest` dilayani `domark.api.library_manifest`.
+- `app_database.g.dart` adalah file `part` dan ikut dipindah bersama `app_database.dart`.
 
 ---
 
