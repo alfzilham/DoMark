@@ -445,7 +445,7 @@ void main() {
 
     test('setiap jalur sukses membuang checkpoint sebelum menagih kuota', () {
       final src = File(
-        'lib/features/convert/application/convert_flow_controller.dart',
+        'lib/controllers/convert/convert_flow_controller.dart',
       ).readAsStringSync();
 
       // Batas blok = awal method target BERIKUTNYA. Tidak pakai regex
@@ -515,7 +515,7 @@ void main() {
       // pemanggilnya ada di jalur sukses, dokumen yang sudah jadi ikut
       // dianggap gagal. Jadi helper wajib dibungkus try/catch.
       final src = File(
-        'lib/features/convert/application/convert_flow_controller.dart',
+        'lib/controllers/convert/convert_flow_controller.dart',
       ).readAsStringSync();
       final helper = src.substring(
         src.indexOf('Future<void> _dropCheckpoint()'),
