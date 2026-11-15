@@ -10,7 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/history/application/history_filter.dart';
+import 'package:domark/controllers/history/history_filter.dart';
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/platform/output_store_channel.dart';
