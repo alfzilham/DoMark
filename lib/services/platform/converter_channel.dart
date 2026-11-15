@@ -11,7 +11,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import 'native_call_retry.dart';
+import 'package:domark/services/platform/native_call_retry.dart';
 
 /// Batas tunggu untuk panggilan native yang dibaca Home saat startup.
 ///
