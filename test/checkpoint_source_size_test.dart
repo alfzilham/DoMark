@@ -18,7 +18,7 @@
 // dan memeriksa `row.sourceSize`. Kalau test hanya memeriksa plan-nya,
 // ia akan lulus pada kode yang justru ini.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/features/convert/application/checkpoint_service.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
