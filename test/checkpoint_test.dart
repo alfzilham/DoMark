@@ -9,10 +9,10 @@
 //   - JSON aset rusak tidak menjatuhkan pembacaan checkpoint
 //   - markdown dipotong dari EKOR, bukan kepala (ekor yang informatif)
 
-import 'package:domark/core/platform_channel/converter_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/platform_channel/conversion_progress.dart';
-import 'package:domark/features/convert/application/checkpoint_service.dart';
+import 'package:domark/services/platform/conversion_progress.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

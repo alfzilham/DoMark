@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/history/application/history_filter.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import 'platform_channel/output_store_channel.dart';
+import 'package:domark/services/platform/output_store_channel.dart';
 
 /// Mode tema. Default-nya mengikuti system; DESIGN.md section 2 mensyaratkan
 /// seluruh warna adaptif dark/light.

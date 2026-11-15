@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:domark/core/platform_channel/converter_channel.dart';
-import 'package:domark/features/convert/application/checkpoint_service.dart';
+import 'package:domark/services/platform/converter_channel.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

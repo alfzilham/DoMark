@@ -36,10 +36,10 @@
 import 'dart:async';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/platform_channel/converter_channel.dart';
-import 'package:domark/core/platform_channel/native_call_retry.dart';
+import 'package:domark/services/platform/converter_channel.dart';
+import 'package:domark/services/platform/native_call_retry.dart';
 import 'package:domark/core/providers.dart';
-import 'package:domark/features/convert/application/checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/features/convert/presentation/resume_foreground_refresh.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';

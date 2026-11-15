@@ -15,7 +15,7 @@
 
 import 'dart:async';
 
-import 'package:domark/core/platform_channel/conversion_progress.dart';
+import 'package:domark/services/platform/conversion_progress.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
 import 'package:domark/shared/widgets/app_liquid_fill_progress.dart';
 import 'package:flutter/material.dart';

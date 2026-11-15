@@ -19,7 +19,7 @@
 // ia akan lulus pada kode yang justru ini.
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/features/convert/application/checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

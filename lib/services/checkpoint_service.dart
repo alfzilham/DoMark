@@ -34,9 +34,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import '../../../core/platform_channel/converter_channel.dart';
-import '../../../core/providers.dart';
-import '../../../core/platform_channel/conversion_progress.dart';
+import 'package:domark/services/platform/converter_channel.dart';
+import 'package:domark/core/providers.dart';
+import 'package:domark/services/platform/conversion_progress.dart';
 
 /// Ringkasan checkpoint untuk UI.
 class ResumePlan {

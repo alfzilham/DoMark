@@ -322,7 +322,7 @@ Tidak ada benchmark baru di fase ini — semua konversi masih on-device lewat pi
 | Python | `domark/pipeline.py` | menyuntik reporter ke konverter, menutup stage `rakit` |
 | Python | `domark/api.py` | **pemilik reporter**, menutup `tulis` + `done()` setelah file ditulis |
 | Kotlin | `ProgressBridge.kt` | EventChannel `com.domark/progress`, `emit` hanya menerima primitif |
-| Dart | `core/platform_channel/conversion_progress.dart` | model + `ConversionProgressSource` (interface) + buffer event awal |
+| Dart | `lib/services/platform/conversion_progress.dart` | model + `ConversionProgressSource` (interface) + buffer event awal |
 | Dart | `features/convert/application/conversion_controller.dart` | `AsyncValue<ConversionState>`, gerbang validasi, peta error |
 
 **Granularitas per format** (menentukan jarak antar checkpoint di Batch 2)
@@ -462,8 +462,8 @@ Harness on-device melaporkan **0 masalah** untuk seluruh 14 konversi (8 kasus ko
 |---|---|---|
 | Liquid fill | `lib/shared/widgets/app_liquid_fill_progress.dart` | `AppLiquidFillProgress`, DESIGN.md section 4.4 |
 | Tabel checkpoint | `lib/models/database/app_database.dart` | `ConversionCheckpoints`, `CheckpointState`, schemaVersion 3 |
-| Service checkpoint | `lib/features/convert/application/checkpoint_service.dart` | `CheckpointStore`, `DriftCheckpointStore`, `CheckpointRecorder` |
-| Kuota | `lib/features/convert/application/quota_guard.dart` | `QuotaGuard`, `TrustedClock`, `ClockAnomaly` |
+| Service checkpoint | `lib/services/checkpoint_service.dart` | `CheckpointStore`, `DriftCheckpointStore`, `CheckpointRecorder` |
+| Kuota | `lib/services/quota_guard.dart` | `QuotaGuard`, `TrustedClock`, `ClockAnomaly` |
 
 **Liquid fill (DESIGN.md section 4.4)**
 
@@ -570,7 +570,7 @@ tidak bergantung pada jam device sama sekali.
 | Bagian | Berkas | Isi |
 |---|---|---|
 | Native | `DocumentImporter.kt` | Picker SAF, salin ke internal storage, thumbnail PDF |
-| Dart | `core/platform_channel/document_importer_channel.dart` | `ImportedDocument`, `ImportFailure`, `DocumentThumbnail` |
+| Dart | `lib/services/platform/document_importer_channel.dart` | `ImportedDocument`, `ImportFailure`, `DocumentThumbnail` |
 | Alur | `features/convert/application/convert_flow_controller.dart` | `ConvertFlowController`, orkestrasi 6 langkah |
 | Database | `AppDatabase.addConversion` | Simpan entry Riwayat |
 
@@ -1428,7 +1428,7 @@ tidak ada error - hanya loading yang tidak pernah selesai.
 
 ##### Dua lapis yang dipasang
 
-**Lapis 1 - retry BERBATAS** (`lib/core/platform_channel/native_call_retry.dart`).
+**Lapis 1 - retry BERBATAS** (`lib/services/platform/native_call_retry.dart`).
 `TimeoutException` diperlakukan sebagai "belum siap", bukan jawaban final.
 Chaquopy cold start yang menjawab di detik ke-12 akan terbaca di percobaan
 kedua. Batasnya wajib: Chaquopy yang benar-benar mati tidak akan pernah
@@ -5822,7 +5822,7 @@ SPEC.md.
 | `android/app/src/main/AndroidManifest.xml` | `uses-permission POST_NOTIFICATIONS` |
 | `android/.../Notifier.kt` (baru) | channel `com.domark/notifier`, 4 method, `onRequestPermissionsResult` |
 | `MainActivity.kt` | `Notifier.attach` + override `onRequestPermissionsResult` |
-| `lib/core/platform_channel/notification_channel.dart` (baru) | sisi Dart, 4 method |
+| `lib/services/platform/notification_channel.dart` (baru) | sisi Dart, 4 method |
 | `convert_flow_controller.dart` | `unawaited(_notifyFinished(doc))` setelah stage `done` |
 | `convert_page.dart` | minta izin saat tombol utama ditekan, sebelum picker |
 | `settings_page.dart` | baris "Notifikasi" + kartu "Segera" diperbarui |

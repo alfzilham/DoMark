@@ -34,13 +34,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/platform_channel/converter_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../application/checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import '../application/convert_flow_controller.dart';
 import 'resume_foreground_refresh.dart';
 

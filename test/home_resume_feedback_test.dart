@@ -32,9 +32,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/platform_channel/converter_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/core/providers.dart';
-import 'package:domark/features/convert/application/checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/features/convert/presentation/convert_page.dart';
 import 'package:domark/features/convert/presentation/convert_result_page.dart';
 import 'package:domark/features/convert/presentation/resume_section.dart';

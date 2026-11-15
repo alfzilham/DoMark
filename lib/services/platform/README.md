@@ -1,4 +1,4 @@
-# platform_channel
+# services/platform
 
 Bridge Dart <-> Kotlin <-> Chaquopy.
 Rujuk ARCHITECTURE.md section 2-3 (ADR-001, strategi transfer data).

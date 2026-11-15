@@ -32,7 +32,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../application/checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 
 /// Observer yang memanggil satu callback saat aplikasi kembali.
 ///

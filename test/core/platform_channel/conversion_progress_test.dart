@@ -10,7 +10,7 @@
 //    yang menggantung (pelajaran L1 dari spike).
 
 
-import 'package:domark/core/platform_channel/conversion_progress.dart';
+import 'package:domark/services/platform/conversion_progress.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

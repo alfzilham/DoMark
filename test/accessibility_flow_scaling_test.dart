@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
-import 'package:domark/core/platform_channel/document_importer_channel.dart';
+import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/core/theme/app_theme.dart';
 import 'package:domark/features/convert/application/convert_flow_controller.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
-import 'package:domark/features/convert/application/quota_guard.dart';
+import 'package:domark/services/quota_guard.dart';
 import 'package:domark/features/convert/presentation/confirm_convert_page.dart';
 import 'package:domark/features/convert/presentation/convert_result_page.dart';
 import 'package:domark/features/editor/presentation/markdown_editor_page.dart';

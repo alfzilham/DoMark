@@ -16,9 +16,9 @@
 // Yang diuji adalah:(store) DIPANGGIL, apa pun hasil angkanya.
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/platform_channel/converter_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/core/providers.dart';
-import 'package:domark/features/convert/application/checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:drift/native.dart';

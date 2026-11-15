@@ -24,7 +24,7 @@
 
 import 'dart:io';
 
-import 'package:domark/core/platform_channel/converter_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Kode yang benar-benar bisa dihasilkan `domark.api`.

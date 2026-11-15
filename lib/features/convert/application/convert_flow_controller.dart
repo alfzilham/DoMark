@@ -28,14 +28,14 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/platform_channel/document_importer_channel.dart';
-import '../../../core/platform_channel/converter_channel.dart';
-import '../../../core/platform_channel/notification_channel.dart';
-import '../../../core/platform_channel/output_store_channel.dart';
+import 'package:domark/services/platform/document_importer_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
+import 'package:domark/services/platform/notification_channel.dart';
+import 'package:domark/services/platform/output_store_channel.dart';
 import '../../../core/providers.dart';
-import 'checkpoint_service.dart';
+import 'package:domark/services/checkpoint_service.dart';
 import 'conversion_controller.dart';
-import 'quota_guard.dart';
+import 'package:domark/services/quota_guard.dart';
 import '../../subscription/application/premium_access_provider.dart';
 
 /// Tahap alur yang dilihat UI.
