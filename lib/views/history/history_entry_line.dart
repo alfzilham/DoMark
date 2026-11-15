@@ -11,10 +11,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../shared/widgets/format_badge.dart';
-import 'history_format.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/views/widgets/format_badge.dart';
+import 'package:domark/views/history/history_format.dart';
 
 class HistoryEntryLine extends StatelessWidget {
   const HistoryEntryLine({super.key, required this.entry, this.showChevron = true});
