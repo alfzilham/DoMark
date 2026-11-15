@@ -9,7 +9,7 @@
 // sendiri setiap tengah malam tanpa ada kode yang berubah - bentuk
 // kegagalan yang paling menjebak karena terlihat seperti regresi.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/features/history/application/history_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
