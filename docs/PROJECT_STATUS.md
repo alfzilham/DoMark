@@ -22,6 +22,24 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
 | 6. Hardening dan kesiapan rilis | Belum selesai | Menurut bukti PR #137, APK production bertanda tangan pemilik versionCode 2 berhasil dibangun dan dipasang sebagai update; startup tidak menunjukkan error registrasi plugin atau crash. Retensi Riwayat sintetis setelah update belum dikonfirmasi, dan clean install APK perbaikan belum diuji. Pemeriksaan ADB pada 4 November 2026 tidak menemukan perangkat, sehingga dua hal tersebut belum diuji ulang. Keputusan sementara: GitHub Release hanya berisi catatan dan sumber, tanpa lampiran APK, sampai validasi point 5 tuntas. Skenario penyimpanan penuh dan database rusak belum diuji dan secara eksplisit ditunda sampai tersedia lingkungan terisolasi yang aman. |
 
+## Refactor arsitektur MVC (ADR-002)
+
+`lib/` kini berstruktur `models/`, `services/`, `controllers/`, `views/` (lihat
+`ARCHITECTURE.md` section 6 dan 6.1). Perubahan ini murni struktur; perilaku
+aplikasi tidak diubah. Bukti: `flutter analyze` bersih, 522 tes lulus, dan APK
+debug terbangun pada PR #173. Uji perangkat setelah pemindahan (empat format,
+bagikan hasil, onboarding) dikonfirmasi pemilik setelah Tahap B; konfirmasi
+untuk Tahap D dan sesudahnya belum ada.
+
+Batas yang diketahui:
+
+- Sembilan view masih mengimpor `services` langsung. Daftar baseline ada di
+  `test/architecture_test.dart` dan hanya boleh menyusut.
+- Kode spike native yang tidak terpakai dihapus; `manifest` dilayani
+  `domark.api.library_manifest`.
+- Tidak ada perubahan pada Premium, Billing, atau pencadangan awan; status
+  ketiganya tetap seperti di bagian lain dokumen ini.
+
 ## Backlog aktif selain Google Play Billing
 
 ### Fase 5: validasi fitur Premium
