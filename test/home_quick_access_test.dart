@@ -13,7 +13,7 @@
 //      format; empty state kedua hanya menambah kebisingan.
 //   4. Tap entry -> halaman detail.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/convert/presentation/convert_page.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
