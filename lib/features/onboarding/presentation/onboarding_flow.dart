@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/app_shell.dart';
-import '../application/onboarding_controller.dart';
+import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'app_tour_page.dart';
 import 'onboarding_form_pages.dart';
