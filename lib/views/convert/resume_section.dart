@@ -35,14 +35,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/services/platform/converter_channel.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_card.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
-import 'resume_foreground_refresh.dart';
+import 'package:domark/views/convert/resume_foreground_refresh.dart';
 
 /// Kartu "Lanjutkan" untuk Home, atau SizedBox kosong kalau tidak ada
 /// yang bisa dilanjutkan.
