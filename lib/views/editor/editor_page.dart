@@ -7,17 +7,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/navigation/app_routes.dart' show AppTab;
-import '../../../core/navigation/app_shell.dart';
-import '../../../shared/widgets/app_empty_state.dart';
-import '../../../shared/widgets/app_premium_badge.dart';
-import '../../../shared/widgets/page_header.dart';
-import '../../../shared/widgets/line_art_editor_icon.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/views/navigation/app_routes.dart' show AppTab;
+import 'package:domark/views/navigation/app_shell.dart';
+import 'package:domark/views/widgets/app_empty_state.dart';
+import 'package:domark/views/widgets/app_premium_badge.dart';
+import 'package:domark/views/widgets/page_header.dart';
+import 'package:domark/views/widgets/line_art_editor_icon.dart';
 import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import '../../subscription/presentation/subscription_page.dart';
+import 'package:domark/views/subscription/subscription_page.dart';
 
 class EditorPage extends ConsumerWidget {
   const EditorPage({super.key, this.tourAnchorKey});
