@@ -20,7 +20,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_typography.dart';
 import 'features/onboarding/application/onboarding_controller.dart';
-import 'features/onboarding/domain/onboarding_validation.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'features/onboarding/presentation/onboarding_flow.dart';
 
 void main() {
