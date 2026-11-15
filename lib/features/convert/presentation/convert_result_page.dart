@@ -25,10 +25,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../../convert/application/convert_flow_controller.dart';
-import '../../convert/application/conversion_controller.dart';
+import 'package:domark/controllers/convert/convert_flow_controller.dart';
+import 'package:domark/controllers/convert/conversion_controller.dart';
 import '../../preview/presentation/preview_page.dart';
-import '../../subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import '../../subscription/presentation/subscription_page.dart';
 
 class ConvertResultPage extends ConsumerWidget {
