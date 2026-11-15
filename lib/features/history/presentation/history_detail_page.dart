@@ -23,8 +23,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import '../../../core/platform_channel/converter_channel.dart';
-import '../../../core/platform_channel/output_store_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
+import 'package:domark/services/platform/output_store_channel.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_localizations.dart';
