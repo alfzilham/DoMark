@@ -13,8 +13,8 @@
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
 
 class FormatBadge extends StatelessWidget {
   const FormatBadge({super.key, required this.format, this.size = 44});
