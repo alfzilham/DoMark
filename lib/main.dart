@@ -14,16 +14,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/generated/app_localizations.dart';
-import 'core/navigation/app_shell.dart';
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/controllers/app/theme_controller.dart';
 import 'package:domark/controllers/app/language_controller.dart';
-import 'core/theme/app_colors.dart';
-import 'core/theme/app_theme.dart';
-import 'core/theme/app_typography.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_theme.dart';
+import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
-import 'features/onboarding/presentation/onboarding_flow.dart';
+import 'package:domark/views/onboarding/onboarding_flow.dart';
 
 void main() {
   // ProviderScope wajib membungkus app: ARCHITECTURE.md section 5 mengharuskan
