@@ -15,7 +15,7 @@
 
 import 'dart:async';
 
-import 'package:domark/core/platform_channel/notification_channel.dart';
+import 'package:domark/services/platform/notification_channel.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
