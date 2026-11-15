@@ -30,7 +30,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import 'package:domark/views/theme/app_colors.dart';
 
 class AppLiquidFillProgress extends StatefulWidget {
   const AppLiquidFillProgress({
