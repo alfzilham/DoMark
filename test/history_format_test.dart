@@ -5,7 +5,7 @@
 // sendiri setiap pergantian hari tanpa ada kode yang berubah - bentuk
 // kegagalan yang paling menjebak karena terlihat seperti regresi.
 
-import 'package:domark/features/history/presentation/history_format.dart';
+import 'package:domark/views/history/history_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
