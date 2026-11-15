@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/checkpoint_service.dart';
-import 'package:domark/features/convert/application/conversion_controller.dart';
+import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
