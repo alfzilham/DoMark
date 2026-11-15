@@ -27,7 +27,7 @@
 import 'dart:io';
 
 import 'package:domark/services/platform/converter_channel.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/features/convert/presentation/resume_section.dart';
