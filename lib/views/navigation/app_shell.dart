@@ -20,15 +20,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
-import '../../l10n/generated/app_localizations.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
-import '../../features/convert/presentation/convert_page.dart';
-import '../../features/editor/presentation/editor_page.dart';
-import '../../features/history/presentation/history_page.dart';
-import '../../features/settings/presentation/settings_page.dart';
-import 'app_routes.dart';
-import 'drawer_items.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/views/convert/convert_page.dart';
+import 'package:domark/views/editor/editor_page.dart';
+import 'package:domark/views/history/history_page.dart';
+import 'package:domark/views/settings/settings_page.dart';
+import 'package:domark/views/navigation/app_routes.dart';
+import 'package:domark/views/navigation/drawer_items.dart';
 
 /// Key elemen yang boleh disorot App Tour (SPEC.md section 9 step 3).
 class TourAnchors {
