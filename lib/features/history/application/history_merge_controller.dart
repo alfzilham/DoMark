@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import '../../../core/platform_channel/converter_channel.dart';
-import '../../../core/platform_channel/output_store_channel.dart';
+import 'package:domark/services/platform/converter_channel.dart';
+import 'package:domark/services/platform/output_store_channel.dart';
 import '../../../core/providers.dart';
 import 'package:domark/models/validators/conversion_validator.dart';
 import '../../subscription/application/premium_access_provider.dart';
