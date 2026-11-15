@@ -206,14 +206,13 @@ Billing tetap ditunda dan tidak menghalangi penutupan fase ini.
 
 ## Release cadence
 
-GitHub Release terbaru adalah `v1.0.6`, terbit 31 Oktober 2026 pukul
-14:09:51 UTC pada annotated tag commit
-`2f54698d87219bbf4e2bc84657988abbc44e1f44`, tanpa asset APK. Pemeriksaan
-GitHub pada 4 November 2026 menemukan 17 PR merged setelah release tersebut:
-#103, #105, #107, #109, #111, #113, #116, #117, #119, #122, #125, #129, #130,
-#133, #135, #137, dan #139. Ambang lima PR telah terlampaui; persiapan release
-tetap perlu meninjau changelog dan validasi. Tidak ada release atau perubahan
-versi aplikasi yang dibuat sebagai bagian dari Issue #140.
+GitHub Release terbaru adalah `v1.0.8`, terbit 15 November 2026, tanpa asset
+APK. Release ini mencakup PR #159 sampai #175 (refactor MVC). Keystore
+produksi tidak tersedia saat rilis, sehingga tidak ada APK bertanda tangan
+yang dibuat atau dilampirkan. Versi aplikasi di `pubspec.yaml` adalah
+`1.0.8+3`; versionCode 3 melebihi versionCode 2 yang pernah dipasang pada
+perangkat uji. Bagian CHANGELOG untuk v1.0.7 tidak ada; catatannya hanya di
+halaman GitHub Release.
 
 ## Dokumen status
 
