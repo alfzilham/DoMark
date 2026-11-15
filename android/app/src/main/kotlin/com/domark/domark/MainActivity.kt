@@ -1,7 +1,5 @@
 package com.domark.domark
 
-// FASE 0 SPIKE - rough on purpose.
-//
 // Native host for the Chaquopy bridge. Two things here are not negotiable,
 // they come straight from ARCHITECTURE.md:
 //   - section 3.1: Python must never run on the UI thread. Every call is
@@ -30,7 +28,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val CHANNEL = "com.domark/converter"
-        const val TAG = "DoMarkSpike"
+        const val TAG = "DoMark"
 
         fun saveFailureCode(internalCode: String): String = when (internalCode) {
             "FILE_NOT_FOUND" -> "file_missing"
@@ -114,10 +112,11 @@ class MainActivity : FlutterActivity() {
                 if (!Python.isStarted()) {
                     Python.start(AndroidPlatform(applicationContext))
                 }
-                val spike = Python.getInstance().getModule("spike")
-
                 when (call.method) {
-                    "manifest" -> result.success(spike.callAttr("spike_manifest").toString())
+                    "manifest" -> {
+                        val api = Python.getInstance().getModule("domark.api")
+                        result.success(api.callAttr("library_manifest").toString())
+                    }
 
                     // Baca markdown dari file hasil yang sudah ditulis.
                     // Dipakai Batch 4: Preview (premium) dan Copy dari
@@ -331,56 +330,15 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
-                    "spikeDocx" -> result.success(
-                        spike.callAttr("spike_docx", require(path)).toString()
-                    )
-
-                    "spikePptx" -> result.success(
-                        spike.callAttr("spike_pptx", require(path)).toString()
-                    )
-
-                    "spikeXlsx" -> result.success(
-                        spike.callAttr("spike_xlsx", require(path)).toString()
-                    )
-
-                    "spikePdf" -> result.success(
-                        spike.callAttr("spike_pdf", require(path)).toString()
-                    )
-
-                    "spikeExtractImage" -> {
-                        val index = call.argument<Int>("index") ?: 0
-                        val tuple = spike.callAttr(
-                            "spike_extract_image", require(path), index
-                        ).asList()
-                        val meta: String = tuple[1].toString()
-                        // On a Python-side error the first element is None.
-                        // Guard it, otherwise toJava() NPEs and we lose the
-                        // real error message from the Python traceback.
-                        if (tuple[0] == null) {
-                            withContext(Dispatchers.Main) {
-                                result.error("SPIKE_PY_ERROR", "python returned no bytes", meta)
-                            }
-                        } else {
-                            // Raw byte array straight out of Python bytes.
-                            // No base64 anywhere on this path.
-                            val bytes: ByteArray = tuple[0].toJava(ByteArray::class.java)
-                            // MethodChannel codecs already know Uint8List, so
-                            // the byte array crosses as binary, not text.
-                            withContext(Dispatchers.Main) {
-                                result.success(mapOf("bytes" to bytes, "meta" to meta))
-                            }
-                        }
-                    }
-
                     else -> withContext(Dispatchers.Main) {
                         result.notImplemented()
                     }
                 }
             } catch (t: Throwable) {
-                Log.e(TAG, "spike call failed: ${call.method}", t)
+                Log.e(TAG, "native call failed: ${call.method}", t)
                 withContext(Dispatchers.Main) {
                     result.error(
-                        "SPIKE_ERROR",
+                        "NATIVE_ERROR",
                         "${t::class.java.simpleName}: ${t.message}",
                         Log.getStackTraceString(t)
                     )
