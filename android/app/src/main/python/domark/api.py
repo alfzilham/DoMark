@@ -342,7 +342,7 @@ def resume_parse(path, checkpoint_id, image_mode=MODE_OBSIDIAN, job_id=None,
     return _dump(envelope)
 
 
-def spike_manifest():
+def library_manifest():
     """Status library Python yang tersedia di device (dipakai Fase 0 & tes)."""
     import sys
     libs = ["docx", "pptx", "openpyxl", "pypdf", "pymupdf", "pdfplumber"]
