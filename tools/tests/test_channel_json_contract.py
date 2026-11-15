@@ -7,7 +7,7 @@ Tombol "Copy teks Markdown" di Riwayat selalu nonaktif, padahal file
 hasilnya ada dan isinya bisa dibaca. Penyebabnya bukan isi file, bukan
 logika pembacaan, dan bukan sisi Dart: `api.read_result_markdown`
 mengembalikan dict Python, sementara `convert_document` dan
-`spike_manifest` mengembalikan string JSON.
+`library_manifest` mengembalikan string JSON.
 
 Kotlin memanggil `api.callAttr(nama, ...).toString()`. Chaquopy
 mengimplementasikan `toString()` sebagai `str()` Python. Untuk dict, `str()`
@@ -156,17 +156,15 @@ def main():
 
     # ---------------------------------------- daftar entry point terkunci
     # Ini yang menutup celah "entry point production baru tanpa contract
-    # test". Nama fungsi Python diambil dari MainActivity.kt dan dari
-    # handler spike, lalu dicocokkan ke peta di bawah. Tambah satu
+    # test". Nama fungsi Python diambil dari MainActivity.kt,
+    # lalu dicocokkan ke peta di bawah. Tambah satu
     # `callAttr` di Kotlin tanpa menambah peta ini akan gagal di sini.
     with io.open(os.path.join(ROOT, "android", "app", "src", "main", "kotlin",
                               "com", "domark", "domark", "MainActivity.kt"),
                  encoding="utf-8") as fh:
         kotlin_src = fh.read()
 
-    # Hanya modul `api` yang produksi. Panggilan `spike.*` adalah alat
-    # dev dan sudah benar (`spike_extract_image` mengembalikan
-    # `out["_bytes"], _dump(meta)`), jadi tidak masuk kontrak ini.
+    # Hanya modul `api` yang dipanggil dari Kotlin.
     called = set(re.findall(r'api\.callAttr\(\s*"([A-Za-z0-9_]+)"',
                             kotlin_src))
     print("  [info] api.callAttr di MainActivity.kt: %s" % sorted(called))
@@ -187,7 +185,7 @@ def main():
     # melempar FormatException. Aturan itu sudah dilanggar beberapa entry
     # point, dan akibatnya terlihat sebagai "tombol mati" tanpa pesan.
     python_for_kotlin = {
-        "spike_manifest": ("json", "spike_manifest"),
+        "library_manifest": ("json", "library_manifest"),
         "convert_document": ("json", "convert_document"),
         "read_result_markdown": ("json", "read_result_markdown"),
         "resume_parse": ("json", "resume_parse"),
