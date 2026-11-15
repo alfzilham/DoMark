@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/core/platform_channel/document_importer_channel.dart';
 import 'package:domark/core/theme/app_theme.dart';
@@ -10,8 +10,8 @@ import 'package:domark/features/convert/application/quota_guard.dart';
 import 'package:domark/features/convert/presentation/confirm_convert_page.dart';
 import 'package:domark/features/convert/presentation/convert_result_page.dart';
 import 'package:domark/features/editor/presentation/markdown_editor_page.dart';
-import 'package:domark/features/onboarding/domain/onboarding_validation.dart';
-import 'package:domark/features/onboarding/domain/user_role.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
 import 'package:domark/features/preview/presentation/preview_page.dart';
 import 'package:domark/features/subscription/application/premium_access_provider.dart';
