@@ -10,7 +10,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import '../../../core/providers.dart';
+import 'package:domark/core/providers.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 
