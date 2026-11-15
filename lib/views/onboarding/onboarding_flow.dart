@@ -11,13 +11,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/navigation/app_shell.dart';
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
-import 'app_tour_page.dart';
-import 'onboarding_form_pages.dart';
-import 'premium_sheet.dart';
-import 'splash_page.dart';
+import 'package:domark/views/onboarding/app_tour_page.dart';
+import 'package:domark/views/onboarding/onboarding_form_pages.dart';
+import 'package:domark/views/onboarding/premium_sheet.dart';
+import 'package:domark/views/onboarding/splash_page.dart';
 
 class OnboardingFlow extends ConsumerStatefulWidget {
   const OnboardingFlow({super.key, this.startAt = OnboardingStep.name});
