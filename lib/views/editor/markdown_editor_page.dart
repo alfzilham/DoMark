@@ -7,12 +7,12 @@ import 'package:path/path.dart' as p;
 
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/platform/converter_channel.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/app_premium_badge.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/app_premium_badge.dart';
 import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import '../../subscription/presentation/subscription_page.dart';
+import 'package:domark/views/subscription/subscription_page.dart';
 
 class MarkdownEditorPage extends ConsumerStatefulWidget {
   const MarkdownEditorPage({super.key, required this.outputPath});
