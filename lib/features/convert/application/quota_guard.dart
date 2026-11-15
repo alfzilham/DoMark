@@ -44,7 +44,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import '../../../core/providers.dart';
 
 /// Sumber waktu untuk deteksi anomali jam.
