@@ -95,23 +95,11 @@ Feature-based dengan vertical slice di dalam tiap feature
 
 ```
 lib/
-├── core/
-│   ├── navigation/        # app shell: bottom nav 4 tab + drawer
-│   ├── platform_channel/  # bridge Dart <-> Kotlin <-> Chaquopy
-│   ├── database/          # Drift + SQLCipher
-│   ├── theme/             # design tokens (AppColors, AppTypography, AppTheme)
-│   ├── validation/        # layer validasi hasil convert
-│   └── providers.dart     # provider Riverpod lintas-feature
-├── features/
-│   ├── onboarding/        # application / domain / presentation
-│   ├── convert/           # Home/Convert
-│   ├── preview/
-│   ├── history/
-│   ├── editor/
-│   ├── settings/
-│   └── subscription/
-└── shared/
-    └── widgets/           # komponen reusable (card, button, skeleton, line-art, ...)
+├── main.dart, app.dart
+├── models/            # database (Drift + SQLCipher), validators, onboarding
+├── services/          # platform channel, checkpoint, kuota, database_provider
+├── controllers/       # notifier dan provider Riverpod
+└── views/             # navigation, theme, widgets, dan halaman per fitur
 
 android/app/src/main/python/domark/
 ├── api.py                 # entry point dipanggil dari Kotlin
@@ -222,7 +210,7 @@ regressions.
 
 ## Catatan Penting untuk Kontributor
 
-1. **Jangan olaskan warna.** Semua warna dari `AppColors` (`core/theme/`).
+1. **Jangan olaskan warna.** Semua warna dari `AppColors` (`views/theme/`).
    `DESIGN.md` section 2 mensyaratkan kontras WCAG AA terhadap
    background/surface di kedua mode. Aksen utama kini biru; jalankan
    `test/design_contrast_test.dart` setelah mengubah token atau penggunaannya.
