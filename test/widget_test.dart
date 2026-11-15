@@ -6,8 +6,8 @@
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/models/database/encryption_key.dart';
-import 'package:domark/core/theme/app_colors.dart';
-import 'package:domark/core/theme/app_theme.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_theme.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
