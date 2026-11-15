@@ -16,7 +16,8 @@
 //      terjadi: outputnya `1790660993812_Laporan_Q1.zip`.
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
+import 'package:domark/controllers/history/history_providers.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
 import 'package:domark/features/history/presentation/history_page.dart';
 import 'package:domark/controllers/subscription/premium_access_provider.dart';
