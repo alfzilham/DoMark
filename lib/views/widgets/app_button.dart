@@ -8,8 +8,8 @@
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
 
 enum AppButtonVariant {
   /// CTA utama - biru brand.
