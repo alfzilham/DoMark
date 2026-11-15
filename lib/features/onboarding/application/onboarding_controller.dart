@@ -9,10 +9,10 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import '../../../core/providers.dart';
-import '../domain/onboarding_validation.dart';
-import '../domain/user_role.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 
 /// State form onboarding. Tidak async - semua isi ada di memory.
 class OnboardingFormState {
