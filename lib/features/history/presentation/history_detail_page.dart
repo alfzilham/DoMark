@@ -22,7 +22,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/platform_channel/output_store_channel.dart';
 import '../../../core/theme/app_colors.dart';
