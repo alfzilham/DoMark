@@ -15,7 +15,7 @@
 // Yang diuji BUKAN "log-nya muncul" - log itu sulit dicek tanpa device.
 // Yang diuji adalah:(store) DIPANGGIL, apa pun hasil angkanya.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/platform_channel/converter_channel.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/convert/application/checkpoint_service.dart';
