@@ -18,18 +18,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/services/platform/document_importer_channel.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_card.dart';
-import '../../../shared/widgets/app_liquid_fill_progress.dart';
-import '../../../shared/widgets/page_header.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/widgets/app_liquid_fill_progress.dart';
+import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
-import '../../subscription/presentation/subscription_page.dart';
-import 'convert_result_page.dart';
+import 'package:domark/views/subscription/subscription_page.dart';
+import 'package:domark/views/convert/convert_result_page.dart';
 
 class ConfirmConvertPage extends ConsumerWidget {
   const ConfirmConvertPage({super.key});
