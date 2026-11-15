@@ -23,7 +23,7 @@
 // tidak akan terjadi - Dart hanya diam-diam memakai pesan fallback.
 // Itu batas nyata dari tes ini dan sebaiknya diketahui.
 
-import 'package:domark/core/platform_channel/output_store_channel.dart';
+import 'package:domark/services/platform/output_store_channel.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
