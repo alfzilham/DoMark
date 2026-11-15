@@ -13,7 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 
-import 'test_helpers.dart';
+import '../test_helpers.dart';
 
 const _converter = MethodChannel('com.domark/converter');
 const _importer = MethodChannel('com.domark/documentImporter');
