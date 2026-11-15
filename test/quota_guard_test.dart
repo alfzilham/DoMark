@@ -5,7 +5,7 @@
 // utama jam sumber dijadikan interface, bukan `DateTime.now()` langsung.
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/features/convert/application/quota_guard.dart';
+import 'package:domark/services/quota_guard.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
