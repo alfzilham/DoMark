@@ -14,7 +14,7 @@
 //   4. Tap entry -> halaman detail.
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/features/convert/presentation/convert_page.dart';
 import 'package:domark/features/history/presentation/history_detail_page.dart';
 import 'package:domark/controllers/subscription/premium_access_provider.dart';
