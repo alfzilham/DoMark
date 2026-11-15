@@ -5,9 +5,9 @@
 
 import 'dart:math' as math;
 
-import 'package:domark/core/theme/app_colors.dart';
-import 'package:domark/core/theme/app_theme.dart';
-import 'package:domark/shared/widgets/app_button.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_theme.dart';
+import 'package:domark/views/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
