@@ -7,11 +7,11 @@
 //   - DESIGN.md section 5: tagline diketik huruf per huruf
 //   - DESIGN.md section 4.5: skeleton loader
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/navigation/app_routes.dart';
 import 'package:domark/core/navigation/app_shell.dart';
-import 'package:domark/features/onboarding/domain/onboarding_validation.dart';
-import 'package:domark/features/onboarding/domain/user_role.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/features/onboarding/presentation/app_tour_page.dart';
 import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
 import 'package:domark/features/onboarding/presentation/premium_sheet.dart';

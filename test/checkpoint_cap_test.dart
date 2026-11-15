@@ -22,7 +22,7 @@
 // implementasi yang salah. Karena itu setiap test di sini memakai path
 // BERBEDA.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

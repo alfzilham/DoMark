@@ -10,7 +10,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/format_badge.dart';

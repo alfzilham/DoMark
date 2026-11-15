@@ -4,7 +4,7 @@
 // rusak (simulasi), when melewati layer validasi, then ditandai gagal -
 // tidak masuk sebagai entry sukses."
 
-import 'package:domark/core/validation/conversion_validator.dart';
+import 'package:domark/models/validators/conversion_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

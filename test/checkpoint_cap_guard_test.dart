@@ -22,7 +22,7 @@
 // Berhenti       : satu baris SQLite ekstra, dan prune membersihkannya
 //                  begitu payload-nya hilang.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

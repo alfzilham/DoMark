@@ -33,7 +33,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import '../../../core/platform_channel/converter_channel.dart';
 import '../../../core/providers.dart';
 import '../../../core/platform_channel/conversion_progress.dart';

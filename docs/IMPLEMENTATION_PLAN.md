@@ -461,7 +461,7 @@ Harness on-device melaporkan **0 masalah** untuk seluruh 14 konversi (8 kasus ko
 | Bagian | Berkas | Isi |
 |---|---|---|
 | Liquid fill | `lib/shared/widgets/app_liquid_fill_progress.dart` | `AppLiquidFillProgress`, DESIGN.md section 4.4 |
-| Tabel checkpoint | `lib/core/database/app_database.dart` | `ConversionCheckpoints`, `CheckpointState`, schemaVersion 3 |
+| Tabel checkpoint | `lib/models/database/app_database.dart` | `ConversionCheckpoints`, `CheckpointState`, schemaVersion 3 |
 | Service checkpoint | `lib/features/convert/application/checkpoint_service.dart` | `CheckpointStore`, `DriftCheckpointStore`, `CheckpointRecorder` |
 | Kuota | `lib/features/convert/application/quota_guard.dart` | `QuotaGuard`, `TrustedClock`, `ClockAnomaly` |
 

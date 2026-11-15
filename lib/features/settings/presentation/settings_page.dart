@@ -23,7 +23,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../features/onboarding/application/onboarding_controller.dart';
-import '../../../features/onboarding/domain/user_role.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_section_header.dart';
 import '../../../shared/widgets/page_header.dart';

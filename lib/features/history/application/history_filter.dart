@@ -22,7 +22,7 @@
 //    untuk entri yang tersaring sebagai kemarin. Dua hal yang sama harus
 //    pakai definisi yang sama.
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 
 /// Format sumber yang bisa disaring.
 ///

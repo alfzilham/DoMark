@@ -22,7 +22,7 @@
 // setelah file ada di tangan.
 
 import 'package:domark/core/platform_channel/document_importer_channel.dart';
-import 'package:domark/core/validation/conversion_validator.dart';
+import 'package:domark/models/validators/conversion_validator.dart';
 import 'package:domark/features/convert/application/convert_flow_controller.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
 import 'package:domark/features/convert/application/quota_guard.dart';

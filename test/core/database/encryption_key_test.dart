@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:domark/core/database/encryption_key.dart';
+import 'package:domark/models/database/encryption_key.dart';
 
 class _MemoryVault extends AndroidKeyStoreVault {
   @override

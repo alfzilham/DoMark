@@ -35,7 +35,7 @@
 
 import 'dart:async';
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/platform_channel/converter_channel.dart';
 import 'package:domark/core/platform_channel/native_call_retry.dart';
 import 'package:domark/core/providers.dart';

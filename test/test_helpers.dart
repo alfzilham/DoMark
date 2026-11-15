@@ -5,7 +5,7 @@
 // host test. Ini juga membuat state loading selesai cepat, sehingga
 // `pumpAndSettle` tidak hang karena CircularProgressIndicator berputar.
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/core/theme/app_colors.dart';
 import 'package:drift/native.dart';

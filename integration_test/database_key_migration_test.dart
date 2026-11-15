@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:domark/core/database/app_database.dart';
-import 'package:domark/core/database/encryption_key.dart';
+import 'package:domark/models/database/app_database.dart';
+import 'package:domark/models/database/encryption_key.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/main.dart';
 import 'package:drift/native.dart';

@@ -15,8 +15,8 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_line_art.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../application/onboarding_controller.dart';
-import '../domain/onboarding_validation.dart';
-import '../domain/user_role.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 
 /// Step 1 - nama untuk personalisasi.
 class OnboardingNamePage extends ConsumerStatefulWidget {

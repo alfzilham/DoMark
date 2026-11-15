@@ -16,10 +16,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:drift/native.dart';
 import 'package:domark/core/platform_channel/conversion_progress.dart';
-import 'package:domark/core/validation/conversion_validator.dart';
+import 'package:domark/models/validators/conversion_validator.dart';
 import 'package:domark/features/convert/application/conversion_controller.dart';
 import 'package:domark/features/convert/application/checkpoint_service.dart';
 import 'package:flutter/services.dart';

@@ -4,8 +4,8 @@
 //   - app di device dengan dark mode aktif -> semua warna ikut token dark
 //   - tabel riwayat kosong dibuat -> query via Drift tidak error skema
 
-import 'package:domark/core/database/app_database.dart';
-import 'package:domark/core/database/encryption_key.dart';
+import 'package:domark/models/database/app_database.dart';
+import 'package:domark/models/database/encryption_key.dart';
 import 'package:domark/core/theme/app_colors.dart';
 import 'package:domark/core/theme/app_theme.dart';
 import 'package:drift/drift.dart' hide isNotNull;

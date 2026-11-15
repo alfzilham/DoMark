@@ -1,4 +1,4 @@
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/navigation/drawer_items.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/core/theme/app_theme.dart';

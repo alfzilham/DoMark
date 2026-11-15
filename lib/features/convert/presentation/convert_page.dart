@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import '../../../core/platform_channel/notification_channel.dart';
 import '../../../core/platform_channel/document_importer_channel.dart';
 import '../../../core/providers.dart';
@@ -31,7 +31,7 @@ import '../../convert/application/convert_flow_controller.dart';
 import '../../subscription/application/premium_access_provider.dart';
 import '../../history/presentation/history_detail_page.dart';
 import '../../history/presentation/history_entry_line.dart';
-import '../../onboarding/domain/user_role.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 import 'confirm_convert_page.dart';
 import 'convert_result_page.dart';
 import 'resume_section.dart';

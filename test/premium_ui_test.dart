@@ -11,7 +11,7 @@
 // SPEC.md section 10.7 mensyaratkan tabel perbandingan fitur; section 10.3
 // mensyaratkan "Checkbox multi-select -> tombol Gabungkan (Premium)".
 
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/history/presentation/history_page.dart';
 import 'package:domark/features/subscription/presentation/subscription_page.dart';

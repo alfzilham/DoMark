@@ -1,4 +1,4 @@
-import 'package:domark/core/database/app_database.dart';
+import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/providers.dart';
 import 'package:domark/features/settings/presentation/settings_page.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
