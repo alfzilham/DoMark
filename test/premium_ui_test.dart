@@ -13,10 +13,10 @@
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
-import 'package:domark/features/history/presentation/history_page.dart';
-import 'package:domark/features/subscription/presentation/subscription_page.dart';
-import 'package:domark/shared/widgets/app_button.dart';
-import 'package:domark/shared/widgets/app_skeleton.dart';
+import 'package:domark/views/history/history_page.dart';
+import 'package:domark/views/subscription/subscription_page.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -8,17 +8,17 @@
 //   - DESIGN.md section 4.5: skeleton loader
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/navigation/app_routes.dart';
-import 'package:domark/core/navigation/app_shell.dart';
+import 'package:domark/views/navigation/app_routes.dart';
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
-import 'package:domark/features/onboarding/presentation/app_tour_page.dart';
-import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
-import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
-import 'package:domark/features/onboarding/presentation/splash_page.dart';
-import 'package:domark/shared/widgets/app_button.dart';
-import 'package:domark/shared/widgets/app_empty_state.dart';
-import 'package:domark/shared/widgets/app_skeleton.dart';
+import 'package:domark/views/onboarding/app_tour_page.dart';
+import 'package:domark/views/onboarding/onboarding_flow.dart';
+import 'package:domark/views/onboarding/premium_sheet.dart';
+import 'package:domark/views/onboarding/splash_page.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_empty_state.dart';
+import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

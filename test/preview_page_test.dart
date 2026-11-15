@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:domark/core/theme/app_theme.dart';
-import 'package:domark/features/preview/presentation/preview_page.dart';
+import 'package:domark/views/theme/app_theme.dart';
+import 'package:domark/views/preview/preview_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

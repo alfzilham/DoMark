@@ -1,10 +1,10 @@
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/navigation/app_shell.dart';
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/services/database_provider.dart';
-import 'package:domark/core/theme/app_theme.dart';
+import 'package:domark/views/theme/app_theme.dart';
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/checkpoint_service.dart';
-import 'package:domark/shared/widgets/app_empty_state.dart';
+import 'package:domark/views/widgets/app_empty_state.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';

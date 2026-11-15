@@ -30,7 +30,7 @@ import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
-import 'package:domark/features/convert/presentation/resume_section.dart';
+import 'package:domark/views/convert/resume_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

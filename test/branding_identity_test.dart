@@ -140,7 +140,7 @@ void main() {
 
     test('kalimat notifikasi memakai nama yang sama dengan label', () {
       final String sumber =
-          _baca('lib/features/settings/presentation/settings_page.dart');
+          _baca('lib/views/settings/settings_page.dart');
 
       // Kalimat inilah yang mengarahkan user ke setelan sistem, dan
       // setelan sistem menampilkan nama dari android:label. Kalau
