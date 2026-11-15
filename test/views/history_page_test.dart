@@ -27,7 +27,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'test_helpers.dart';
+import '../test_helpers.dart';
 
 const MethodChannel outputChannel = MethodChannel('com.domark/output');
 const MethodChannel converterChannel = MethodChannel('com.domark/converter');
