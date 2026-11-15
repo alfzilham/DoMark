@@ -121,7 +121,7 @@ void main() {
 
       // Sisi Dart harus baca key yang sama.
       final dart = File(
-        'lib/features/convert/application/conversion_controller.dart',
+        'lib/controllers/convert/conversion_controller.dart',
       ).readAsStringSync();
       expect(dart, contains("summary['items']"),
           reason: '_assetNames() harus membaca summary[\'items\']');
@@ -151,7 +151,7 @@ void main() {
       // mentah akan gagal pada penjelasannya sendiri - bukan pada bug.
       final code = _stripComments(
         File(
-          'lib/features/convert/application/conversion_controller.dart',
+          'lib/controllers/convert/conversion_controller.dart',
         ).readAsStringSync(),
       );
       expect(code, contains("output['path']"),
@@ -192,7 +192,7 @@ Set<String> _dartCodes() => {
 /// Pesan Dart untuk satu kode, dibaca dari sumber controller.
 String? _dartMessageFor(String code) {
   final file = File(
-    'lib/features/convert/application/conversion_controller.dart',
+    'lib/controllers/convert/conversion_controller.dart',
   );
   final source = file.readAsStringSync();
   final pattern = RegExp("'$code'\\s*=>\\s*([^,;]+?)(?:,|;)", dotAll: true);

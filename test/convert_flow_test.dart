@@ -17,10 +17,10 @@
 import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
-import 'package:domark/features/convert/application/convert_flow_controller.dart';
+import 'package:domark/services/database_provider.dart';
+import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/services/quota_guard.dart';
-import 'package:domark/features/subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

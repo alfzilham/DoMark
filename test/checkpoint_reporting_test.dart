@@ -17,7 +17,7 @@
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/platform/converter_channel.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';

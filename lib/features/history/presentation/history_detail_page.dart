@@ -33,7 +33,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/format_badge.dart';
 import '../../editor/presentation/markdown_editor_page.dart';
 import '../../preview/presentation/preview_page.dart';
-import '../../subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import '../../subscription/presentation/subscription_page.dart';
 import 'history_format.dart';
 

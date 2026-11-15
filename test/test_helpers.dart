@@ -6,7 +6,7 @@
 // `pumpAndSettle` tidak hang karena CircularProgressIndicator berputar.
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/core/theme/app_colors.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';

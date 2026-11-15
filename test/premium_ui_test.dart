@@ -12,7 +12,7 @@
 // mensyaratkan "Checkbox multi-select -> tombol Gabungkan (Premium)".
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/features/history/presentation/history_page.dart';
 import 'package:domark/features/subscription/presentation/subscription_page.dart';
 import 'package:domark/shared/widgets/app_button.dart';

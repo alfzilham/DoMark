@@ -32,11 +32,11 @@ import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/platform/notification_channel.dart';
 import 'package:domark/services/platform/output_store_channel.dart';
-import '../../../core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/checkpoint_service.dart';
-import 'conversion_controller.dart';
+import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
-import '../../subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 
 /// Tahap alur yang dilihat UI.
 enum FlowStage {

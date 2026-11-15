@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/core/theme/app_theme.dart';
-import 'package:domark/features/convert/application/convert_flow_controller.dart';
-import 'package:domark/features/convert/application/conversion_controller.dart';
+import 'package:domark/controllers/convert/convert_flow_controller.dart';
+import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
 import 'package:domark/features/convert/presentation/confirm_convert_page.dart';
 import 'package:domark/features/convert/presentation/convert_result_page.dart';
@@ -14,7 +14,7 @@ import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/features/onboarding/presentation/onboarding_flow.dart';
 import 'package:domark/features/preview/presentation/preview_page.dart';
-import 'package:domark/features/subscription/application/premium_access_provider.dart';
+import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';

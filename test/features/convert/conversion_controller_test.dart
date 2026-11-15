@@ -20,7 +20,7 @@ import 'package:domark/models/database/app_database.dart';
 import 'package:drift/native.dart';
 import 'package:domark/services/platform/conversion_progress.dart';
 import 'package:domark/models/validators/conversion_validator.dart';
-import 'package:domark/features/convert/application/conversion_controller.dart';
+import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

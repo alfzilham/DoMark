@@ -15,11 +15,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/generated/app_localizations.dart';
 import 'core/navigation/app_shell.dart';
-import 'core/providers.dart';
+import 'package:domark/services/database_provider.dart';
+import 'package:domark/controllers/app/theme_controller.dart';
+import 'package:domark/controllers/app/language_controller.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_typography.dart';
-import 'features/onboarding/application/onboarding_controller.dart';
+import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'features/onboarding/presentation/onboarding_flow.dart';
 

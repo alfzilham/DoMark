@@ -1,6 +1,6 @@
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
-import 'package:domark/features/onboarding/application/onboarding_controller.dart';
+import 'package:domark/services/database_provider.dart';
+import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/main.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';

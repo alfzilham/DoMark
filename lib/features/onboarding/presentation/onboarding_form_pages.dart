@@ -14,7 +14,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_line_art.dart';
 import '../../../shared/widgets/app_text_field.dart';
-import '../application/onboarding_controller.dart';
+import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 
