@@ -3,8 +3,8 @@
 // Fokusnya DOMAIN, bukan widget: conditional field "Lainnya" adalah aturan
 // bisnis yang salah-place-nya mahal, jadi harus ter-cover tanpa pump widget.
 
-import 'package:domark/features/onboarding/domain/onboarding_validation.dart';
-import 'package:domark/features/onboarding/domain/user_role.dart';
+import 'package:domark/models/onboarding/onboarding_validation.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
