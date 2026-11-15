@@ -194,6 +194,7 @@ Di luar `lib/`: kode harness on-device ada di `tools/harness/` dan dijalankan de
 - `services` hanya mengimpor `models`.
 - `controllers` mengimpor `services` dan `models`, tidak pernah `views`.
 - `views` mengambil data dan aksi lewat `controllers`.
+- Pemeriksa otomatis: `test/architecture_test.dart` gagal bila ada impor terbalik. Sembilan view lama masih mengimpor `services` langsung (daftar baseline di tes itu); daftar ini hanya boleh menyusut, view baru wajib lewat `controllers`.
 
 **Catatan:** Detail isi tiap folder (nama file provider, model, widget spesifik) ditentukan di **implementation plan**, bukan di dokumen ini - dokumen ini hanya menetapkan prinsip pembagiannya.
 

@@ -4,7 +4,7 @@
 // bisa diuji tanpa pump widget dan supaya UI hanya menampilkan apa yang
 // domain sudah putuskan.
 
-import 'user_role.dart';
+import 'package:domark/models/onboarding/user_role.dart';
 
 /// Step onboarding sesuai urutan SPEC.md section 9.
 enum OnboardingStep {
