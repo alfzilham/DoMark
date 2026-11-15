@@ -32,7 +32,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:domark/shared/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
