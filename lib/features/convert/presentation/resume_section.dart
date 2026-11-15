@@ -41,7 +41,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import 'package:domark/services/checkpoint_service.dart';
-import '../application/convert_flow_controller.dart';
+import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'resume_foreground_refresh.dart';
 
 /// Kartu "Lanjutkan" untuk Home, atau SizedBox kosong kalau tidak ada
