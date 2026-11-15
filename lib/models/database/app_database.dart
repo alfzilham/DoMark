@@ -19,7 +19,7 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import 'encryption_key.dart';
+import 'package:domark/models/database/encryption_key.dart';
 
 part 'app_database.g.dart';
 
