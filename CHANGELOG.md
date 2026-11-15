@@ -168,3 +168,23 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - PR #99: enam tes Flutter terarah, tiga tes kebijakan backup, analyzer, build validation ARM64, dan empat mode lifecycle pada SM-A075F Android 16/API 36 lulus. Lock/unlock layar, backup/restore nyata, transfer perangkat, dan install/update dengan signing key produksi belum diuji.
 - GitHub tidak melaporkan checks untuk PR #89, #91, #93, #95, #97, atau #99. Ketiadaan checks bukan hasil lulus.
 - Release ini menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah; Google Play Billing tetap ditunda dan akses Premium tetap berupa grant sementara untuk pengujian.
+
+## v1.0.8 - 15 November 2026
+
+### Arsitektur
+
+- Mengubah struktur `lib/` dari feature-first menjadi MVC (`models`, `services`, `controllers`, `views`) sesuai ADR-002, dalam beberapa tahap tanpa mengubah perilaku aplikasi. ([PR #159](https://github.com/alfzilham/DoMark-Mobile/pull/159), [PR #161](https://github.com/alfzilham/DoMark-Mobile/pull/161), [PR #163](https://github.com/alfzilham/DoMark-Mobile/pull/163), [PR #165](https://github.com/alfzilham/DoMark-Mobile/pull/165), [PR #167](https://github.com/alfzilham/DoMark-Mobile/pull/167), [PR #169](https://github.com/alfzilham/DoMark-Mobile/pull/169), [PR #171](https://github.com/alfzilham/DoMark-Mobile/pull/171))
+- Memindahkan kode harness dan spike ke `tools/harness/`, menghapus kode native spike yang tidak terpakai, dan mengganti authority FileProvider. ([PR #161](https://github.com/alfzilham/DoMark-Mobile/pull/161), [PR #163](https://github.com/alfzilham/DoMark-Mobile/pull/163))
+- Menyusun ulang `test/` mengikuti lapisan `lib/`, menambah README per lapisan, dan menulis ADR-002 di `docs/ARCHITECTURE.md`. ([PR #173](https://github.com/alfzilham/DoMark-Mobile/pull/173))
+- Menambah tes arah dependensi yang gagal bila impor antar lapisan terbalik. ([PR #174](https://github.com/alfzilham/DoMark-Mobile/pull/174))
+
+### Dokumentasi proyek
+
+- Mencatat status refactor MVC di `docs/PROJECT_STATUS.md`. ([PR #175](https://github.com/alfzilham/DoMark-Mobile/pull/175))
+
+### Validasi dan batas
+
+- `flutter analyze` bersih, 525 tes Flutter lulus, dan build APK debug berhasil pada PR #174.
+- Uji perangkat (empat format konversi, bagikan hasil, onboarding) dikonfirmasi lulus oleh pemilik setelah Tahap B dan setelah Tahap D sampai F.
+- Sembilan view masih mengimpor `services` langsung; daftarnya dibatasi oleh tes arsitektur dan belum dipindahkan ke `controllers`.
+- Release ini menerbitkan sumber dan catatan GitHub tanpa APK karena keystore produksi tidak tersedia. Versi aplikasi di `pubspec.yaml` menjadi 1.0.8+3. Google Play Billing, cloud backup GMS, serta skenario penyimpanan penuh dan database rusak tetap belum diuji; akses Premium tetap berupa grant sementara untuk pengujian.
