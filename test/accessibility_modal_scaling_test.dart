@@ -1,6 +1,6 @@
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/core/navigation/drawer_items.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/core/theme/app_theme.dart';
 import 'package:domark/features/history/presentation/history_page.dart';
 import 'package:domark/features/onboarding/presentation/premium_sheet.dart';
