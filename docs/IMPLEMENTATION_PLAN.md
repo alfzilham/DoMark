@@ -323,7 +323,7 @@ Tidak ada benchmark baru di fase ini — semua konversi masih on-device lewat pi
 | Python | `domark/api.py` | **pemilik reporter**, menutup `tulis` + `done()` setelah file ditulis |
 | Kotlin | `ProgressBridge.kt` | EventChannel `com.domark/progress`, `emit` hanya menerima primitif |
 | Dart | `lib/services/platform/conversion_progress.dart` | model + `ConversionProgressSource` (interface) + buffer event awal |
-| Dart | `features/convert/application/conversion_controller.dart` | `AsyncValue<ConversionState>`, gerbang validasi, peta error |
+| Dart | `lib/controllers/convert/conversion_controller.dart` | `AsyncValue<ConversionState>`, gerbang validasi, peta error |
 
 **Granularitas per format** (menentukan jarak antar checkpoint di Batch 2)
 
@@ -571,7 +571,7 @@ tidak bergantung pada jam device sama sekali.
 |---|---|---|
 | Native | `DocumentImporter.kt` | Picker SAF, salin ke internal storage, thumbnail PDF |
 | Dart | `lib/services/platform/document_importer_channel.dart` | `ImportedDocument`, `ImportFailure`, `DocumentThumbnail` |
-| Alur | `features/convert/application/convert_flow_controller.dart` | `ConvertFlowController`, orkestrasi 6 langkah |
+| Alur | `lib/controllers/convert/convert_flow_controller.dart` | `ConvertFlowController`, orkestrasi 6 langkah |
 | Database | `AppDatabase.addConversion` | Simpan entry Riwayat |
 
 **Pindahan spike ke produksi**
