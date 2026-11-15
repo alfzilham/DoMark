@@ -9,7 +9,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'test_helpers.dart';
+import '../test_helpers.dart';
 
 void _expectButtonSemantics(WidgetTester tester, Finder finder, String label) {
   expect(finder, findsOneWidget);
