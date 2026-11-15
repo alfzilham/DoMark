@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/core/providers.dart';
+import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/core/theme/app_theme.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
