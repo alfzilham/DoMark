@@ -22,16 +22,16 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../l10n/generated/app_localizations.dart';
-import '../../../features/onboarding/presentation/premium_sheet.dart';
-import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_card.dart';
-import '../../../shared/widgets/app_line_art.dart';
-import '../../../shared/widgets/app_premium_badge.dart';
-import '../../../shared/widgets/app_section_header.dart';
-import '../../../shared/widgets/page_header.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/onboarding/premium_sheet.dart';
+import 'package:domark/views/widgets/app_button.dart';
+import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/app_premium_badge.dart';
+import 'package:domark/views/widgets/app_section_header.dart';
+import 'package:domark/views/widgets/page_header.dart';
 
 /// Satu baris tabel perbandingan fitur.
 ///
