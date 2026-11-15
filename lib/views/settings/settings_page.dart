@@ -11,7 +11,7 @@
 //
 // Catatan: item lain sengaja tidak ditambahkan. Mengisi konten yang tidak ada
 // di dokumen sama dengan mengarang fitur. Soal ikon "filled" yang diminta
-// DESIGN.md section 4.2, lihat catatan di core/navigation/app_shell.dart.
+// DESIGN.md section 4.2, lihat catatan di views/navigation/app_shell.dart.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
