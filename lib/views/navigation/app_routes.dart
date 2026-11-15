@@ -7,7 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../l10n/generated/app_localizations.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
 
 /// DESAIN CATATAN: DESIGN.md section 4.2 meminta ikon "filled" untuk tab
 /// aktif, tapi Lucide Icons (library yang DESIGN.md tetapkan) tidak punya
