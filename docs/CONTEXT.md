@@ -40,6 +40,8 @@ Tidak boleh ditulis:
 | D-6 | 2026-12-09 | Backend situs dibatasi pada kebutuhan Landing Page dan Dokumentasi. Tanpa login dan tanpa pelacakan. Database server hanya bila terbukti perlu. |
 | D-7 | 2026-12-09 | Aturan Git digabung jadi satu bagian Git Guidelines di `AGENTS.md` dan `CLAUDE.md`; aturan non-Git dihapus dari kedua berkas. |
 | D-8 | 2026-12-09 | Tiga sesi agent: Frontend Developer, Fullstack Developer, Mobile Developer (`WORKFLOW.md`). |
+| D-11 | 2026-12-09 | Premium dibuka untuk semua. Tidak ada tier berbayar, tidak ada pembelian. Fitur Preview, Editor, Gabung File, dan multi-file tersedia untuk semua pengguna. Detail batas angka: O-1a. |
+| D-12 | 2026-12-09 | Kontak publik: email alfizilham@gmail.com dan WhatsApp +62 878-2206-5257 (WhatsApp hanya untuk pertanyaan umum; keamanan lewat email). |
 | D-9 | 2026-11-15 **[catatan]** | Rilis v1.0.8 hanya berisi catatan dan sumber, tanpa APK, karena keystore produksi tidak tersedia. Tidak pernah menerbitkan APK debug. |
 | D-10 | sebelumnya **[catatan]** | Refactor MVC (ADR-002) selesai dan merged (PR #157 sampai #176). Arah dependensi `views -> controllers -> services -> models`. |
 
@@ -47,8 +49,8 @@ Tidak boleh ditulis:
 
 | ID | Pertanyaan | Dibutuhkan oleh |
 |---|---|---|
-| O-1 | Status Premium tanpa pembayaran: terbuka untuk semua, atau dibatasi dengan cara lain? Mempengaruhi Preview, Editor, Gabung File, batas 50 MiB, multi-file, badge Pro, halaman Subscription, dan konten web. | Mobile, Frontend, semua konten publik |
-| O-2 | Domain situs dan kontak publik (email) untuk Kebijakan Privasi, Syarat Layanan, SECURITY.md, dan CODE_OF_CONDUCT.md. Saat ini placeholder `[EMAIL KONTAK - ISI OLEH PEMILIK]`. | Fullstack, Frontend |
+| O-1a | Setelah Premium dibuka untuk semua (D-11): apakah batas ukuran dan kuota Premium (50 MiB, tanpa batas harian) juga berlaku untuk semua, atau semua pengguna memakai batas Free 5 file per hari dan 15 MB (D-4)? Menentukan angka di aplikasi, web, dan Docs. | Mobile, Frontend, semua konten publik |
+| O-2 | Domain situs. Kontak publik sudah ditetapkan (D-12); domain masih dibutuhkan untuk Kebijakan Privasi, Syarat Layanan, dan deploy. | Fullstack, Frontend |
 | O-3 | Logo final dan aset brand untuk web. | Frontend |
 | O-4 | Keputusan XLSX yang tersisa: hyperlink, komentar sel, sel gabungan, peringatan kolom lebih dari 60. Kode sudah memuat penanganan hyperlink dan komentar di `xlsx_conv.py`; yang belum ada adalah keputusan formal di SPEC. | Mobile |
 | O-5 | Keystore produksi: apakah tersedia dan cadangannya aman? TODO.md mencatat "siapkan signing produksi" selesai, sedangkan ringkasan 16 November menyebut keystore tidak tersedia. Harus dicek langsung. | Mobile, Fullstack (release) |

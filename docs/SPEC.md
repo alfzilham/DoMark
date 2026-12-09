@@ -113,12 +113,14 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 | Resume proses gagal di tengah jalan | ✅ | ✅ |
 | Notifikasi lokal saat convert selesai | ✅ | ✅ |
 
-**Status tier (2026-12-09).** Tidak ada jalur pembelian. Akses Premium (Preview,
-Editor, Gabung File, batas 50 MiB, multi-file) masih dibuka sementara dan belum
-ada keputusan final: tetap terbuka untuk semua, atau dibatasi dengan cara lain
-yang tidak memerlukan pembayaran. Keputusan ini tercatat sebagai O-1 di
-`docs/CONTEXT.md`. Karena proyek open source, batas Free bukan kontrol
-keamanan: siapa pun dapat membangun ulang aplikasi tanpa batas tersebut.
+**Status tier (2026-12-09).** Keputusan pemilik (D-11): Premium dibuka untuk semua. Tidak ada
+jalur pembelian dan tidak ada tier berbayar. Preview, Editor, Gabung File, dan
+multi-file tersedia untuk semua pengguna. Yang masih terbuka adalah angka batas
+(O-1a di `docs/CONTEXT.md`): batas 50 MiB dan tanpa batas harian milik Premium
+tetap berlaku untuk semua, atau semua pengguna memakai batas 5 file per hari
+dan 15 MB. Kolom Gratis/Premium di tabel ini mengikuti draf awal sampai O-1a
+dijawab. Karena proyek open source, batas bukan kontrol keamanan: siapa pun
+dapat membangun ulang aplikasi tanpa batas tersebut.
 
 Untuk konversi multi-file Premium, setiap dokumen dikonversi berurutan dan
 menjadi entry Riwayat tersendiri. Kegagalan satu dokumen dicatat pada hasil
@@ -161,7 +163,7 @@ disetujui user dan ditulis di Fase 4, item 4.
 - **Tidak ada pembayaran.** Google Play Billing, entitlement pembelian, dan harga langganan dibatalkan dari rencana.
 - **Riwayat harga (tidak berlaku lagi):** draf awal menetapkan Rp34.999 per bulan (dicoret) dan Rp13.999 per bulan. Jangan dipakai di konten publik.
 - **Batas Free:** 5 file per hari, maksimal 15 MB per file (ditetapkan 2026-12-09).
-- **Premium:** statusnya menunggu keputusan O-1 (lihat bagian 4 dan `docs/CONTEXT.md`).
+- **Premium:** dibuka untuk semua (D-11). Angka batas menunggu O-1a (lihat bagian 4 dan `docs/CONTEXT.md`).
 - **Batas keras APK:** hanya APK rilis yang ditandatangani keystore rilis yang boleh dipublikasikan. APK debug tidak pernah dipublikasikan.
 
 ---
@@ -284,7 +286,7 @@ di Home, termasuk izin notifikasi, pemilih berkas, dan konfirmasi.
    - Jika bukan "Lainnya" → field tambahan bidang/jurusan (opsional) muncul, tombol Submit aktif begitu Role dipilih
    - Jika "Lainnya" → 2 field: Role (diketik manual) + bidang/jurusan (opsional), tombol Submit aktif begitu Role (teks) terisi
 3. **App Tour** - interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
-4. **Modal bottom-sheet penawaran premium** - DITANGGUHKAN selama tidak ada jalur pembelian (bagian 5). Isi akhir diputuskan bersama keputusan tier O-1.
+4. **Modal bottom-sheet penawaran premium** - tidak diperlukan karena Premium dibuka untuk semua (D-11). Langkah ini dihapus atau diganti penjelasan fitur singkat; bentuknya diputuskan di desain ulang.
 
 ---
 
@@ -383,7 +385,7 @@ berikutnya - padahal user sudah menekan "Abaikan".
 
 ### 10.7 Subscription Page
 
-> **Ditangguhkan (2026-12-09).** Tidak ada pembelian, jadi tombol Subscribe dan dialog Google Play Billing tidak dibuat. Halaman ini dapat diubah menjadi perbandingan Free vs Premium tanpa harga setelah keputusan O-1.
+> **Tidak diperlukan (2026-12-09).** Tidak ada pembelian dan Premium dibuka untuk semua, jadi tombol Subscribe, dialog Google Play Billing, dan badge Pro tidak dibuat. Halaman ini dapat diganti halaman "Fitur dan batas" tanpa harga setelah O-1a dijawab.
 - Rencana lama (dibatalkan): halaman custom dengan perbandingan fitur Gratis vs Premium dan harga langganan.
 - Rencana lama (dibatalkan): tombol "Subscribe" yang memicu dialog Google Play Billing.
 
@@ -418,7 +420,7 @@ Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat bu
 ## 14. Celah Terbuka untuk Implementation Plan
 
 Celah yang ditambahkan 2026-12-09 (rinci di `docs/CONTEXT.md` dan `docs/ROADMAP.md`):
-- O-1: status Premium tanpa pembayaran.
+- O-1a: angka batas setelah Premium dibuka untuk semua.
 - Menerapkan batas Free 5 file/hari dan 15 MB di kode, string l10n, dan tes.
 - Pemasangan APK dari luar Play Store: alur pembaruan (tanpa pembaruan otomatis) dan teks panduan di halaman unduh.
 - Halaman demo antarmuka di web (bagian PRD).

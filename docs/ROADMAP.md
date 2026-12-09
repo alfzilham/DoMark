@@ -17,7 +17,7 @@ Setiap fase punya kriteria keluar. Fase tidak dianggap selesai tanpa bukti. Peke
 | 2. Desain ulang | Frontend | 0 (paralel dengan 1) |
 | 3. Penerapan desain ke web | Frontend | ACC desain (2) |
 | 4. Backend, DevOps, keamanan situs | Fullstack | serah terima dari 3 |
-| 5. Aplikasi Android | Mobile | 1; O-1 untuk bagian Premium; serah terima desain dari 3 |
+| 5. Aplikasi Android | Mobile | 1; O-1a untuk angka batas; serah terima desain dari 3 |
 | 6. Hardening dan QA | Semua | 3, 4, 5 |
 | 7. Rilis | Mobile dan Fullstack | 6 |
 | 8. Setelah rilis | Semua | 7 |
@@ -33,7 +33,7 @@ Tambahan yang tersisa (dikerjakan sesi Mobile atau Fullstack sesuai batasnya):
 1. Audit kelayakan publik: pindai rahasia pada seluruh riwayat git (termasuk `.env`, keystore, token), periksa `spike_fixtures/` (sumber dan lisensi dokumen), `.anchor/`, `desktop.ini`, `domark.iml`. Hasil ditulis ke issue; penghapusan butuh izin pemilik.
 2. Perbarui `README.md`: lisensi, cara unduh APK, cara membangun, hapus pernyataan Google Play Billing, dan koreksi status fase.
 3. Templat issue dan PR di `.github/`, dan pengaturan repo (Private Vulnerability Reporting, branch protection, secret scanning).
-4. Kosongkan placeholder kontak (O-2) di SECURITY.md dan CODE_OF_CONDUCT.md.
+4. Placeholder kontak di SECURITY.md dan CODE_OF_CONDUCT.md sudah diisi (D-12).
 
 Keluar: audit selesai tanpa temuan terbuka tingkat tinggi; repo siap dibuka tanpa risiko kebocoran.
 
@@ -76,7 +76,7 @@ Berjalan paralel dengan fase 2 sampai 4 dan tidak menunggu desain untuk pekerjaa
 | ID | Pekerjaan | Catatan |
 |---|---|---|
 | M1 | Terapkan batas Free 5 file per hari dan 15 MB (`quota_guard.dart`, `kFreeMaxFileBytes`, string l10n ID/EN, tes) | D-4; kode saat ini 2 dan 10 MB |
-| M2 | Keputusan O-1 dan penerapannya (badge Pro, halaman Subscription, Onboarding langkah 4, Pengaturan) | menunggu pemilik |
+| M2 | Premium dibuka untuk semua (D-11): hapus gerbang Premium dan badge Pro, ganti halaman Subscription dan Onboarding langkah 4 sesuai desain, terapkan angka batas setelah O-1a | O-1a menunggu pemilik |
 | M3 | Database lokal: tes migrasi, error state penyimpanan penuh dan database rusak di lingkungan sintetis, perilaku cadangan dan pemulihan | berisiko data, hanya sintetis |
 | M4 | Keputusan XLSX yang tersisa dan peringatan kolom lebih dari 60 (O-4) | perbarui SPEC |
 | M5 | Kurangi baseline sembilan view yang mengimpor `services` | `test/architecture_test.dart` |
@@ -120,8 +120,8 @@ Pantau issue, perbaiki bug, rilis tambalan, dan tinjau F-Droid (ADR-003), pembuk
 | Pintu | Dibutuhkan sebelum |
 |---|---|
 | ACC desain | Fase 3 |
-| O-1 status Premium | M2, konten harga dan fitur di web |
-| O-2 domain dan kontak | Fase 4 deploy, hukum, SECURITY.md |
+| O-1a angka batas setelah Premium dibuka untuk semua | M1, M2, konten batas di web |
+| O-2 domain (kontak sudah ada, D-12) | Fase 4 deploy, halaman hukum |
 | O-3 logo final | Fase 3 |
 | O-5 keystore dan perangkat | M8, Fase 7 |
 | Izin menghapus atau membersihkan berkas (O-7) | pembersihan repo |

@@ -182,7 +182,7 @@ bukan PWA.
 - Tidak ada logo Google Play, tombol "Get on Google Play", harga, atau testimoni Play. Tombol utama: unduh APK dari GitHub Releases.
 - Format didukung: DOCX, PPTX, XLSX, dan PDF berisi teks. Jangan menulis XLS. Jangan menyiratkan OCR atau dukungan PDF hasil pindai.
 - Batas Free yang ditampilkan: 5 file per hari dan 15 MB per file. Kuota reset pukul 00:00 UTC (07:00 WIB).
-- Status Premium mengikuti keputusan O-1. Sebelum ada keputusan, jangan merancang halaman harga atau tombol langganan.
+- Premium dibuka untuk semua (D-11): jangan merancang halaman harga, tombol langganan, atau badge Pro. Angka batas yang ditampilkan menunggu O-1a; sampai dijawab, tampilkan hanya "5 file per hari dan 15 MB per file" sebagai batas Free yang sudah diputuskan dan beri tanda yang jelas pada bagian yang bergantung pada O-1a.
 - Demo antarmuka wajib berlabel jelas "Demo antarmuka" dan tidak memiliki kontrol unggah atau tombol yang berpura-pura mengonversi.
 - Jangan menggunakan testimoni atau ulasan buatan.
 

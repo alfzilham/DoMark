@@ -12,7 +12,7 @@ SCOPE: Flutter, Dart, the Python conversion engine (Chaquopy), the Kotlin host, 
 PRODUCT FACTS AND LIMITS:
 - Offline Android app converting DOCX, PPTX, XLSX and text-based PDF to Markdown. No AI, no OCR, no server, no account, no INTERNET permission (only POST_NOTIFICATIONS).
 - .xls is rejected (UNSUPPORTED_LEGACY_XLS). Scanned PDF is unsupported. Resume works only for PDF, PPTX, DOCX (not XLSX).
-- Open source, Apache-2.0. Distribution is a signed APK on GitHub Releases. Google Play Billing is cancelled. Premium access is temporarily open; its final status is open decision O-1. Never claim Premium or billing is validated.
+- Open source, Apache-2.0. Distribution is a signed APK on GitHub Releases. Google Play Billing is cancelled. Premium is open to everyone (decision D-11), with no purchase path; the exact limits are open decision O-1a. Never claim billing is validated.
 - NEW free limit decided by the owner: 5 files per day and 15 MB per file. The code still has 2 files per day and 10 MB. Reset stays 00:00 UTC.
 - Dependency direction: views -> controllers -> services -> models, guarded by test/architecture_test.dart (baseline of nine views importing services may only shrink).
 - Never publish a debug APK. The release keystore stays outside the repository and is never committed.
@@ -26,7 +26,7 @@ TASKS, in order (ROADMAP phase 5 ids in brackets):
 4. [M4] Close the remaining XLSX decisions (hyperlinks, cell comments, merged cells, warning when more than 60 columns) with the owner and update docs/SPEC.md.
 5. [M5] Reduce the baseline of views that import services directly.
 6. [M7] About screen: version, GitHub link, license, manual-update instructions. Do not add the INTERNET permission.
-7. [M2] Premium: wait for decision O-1. Until then keep behavior unchanged and do not delete Premium code.
+7. [M2] Premium open to everyone: remove the Premium gates, Pro badge and Subscription flow as designed; apply the limits only after O-1a is answered. Until then keep limit behavior unchanged.
 8. [M6] After docs/agents/handoff-mobile.md exists, implement the redesigned screens from the Frontend Agent for phone and tablet.
 9. [M8] Release build: with the owner, confirm the release keystore exists and is backed up (O-5), build the production APK, run apksigner verify, record SHA-256 and the certificate fingerprint, and test a clean install on a real device. Never use the debug keystore for a published APK.
 10. [M9, M10] Accessibility checks (TalkBack, screen-size and text-scale matrix) and keep SPEC, ARCHITECTURE and PROJECT_STATUS accurate.
