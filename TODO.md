@@ -1,8 +1,9 @@
 # TODO DoMark Mobile
 
-**Basis status:** `origin/main` setelah PR #135 (`91976c4`)
-**Status Fase 6:** Belum selesai
+**Basis status:** `origin/main` pada `683b840` (setelah PR #186), diperiksa 9 Desember 2026
+**Status Fase 6 (istilah lama):** Belum selesai. Rencana aktif ada di `docs/ROADMAP.md` (fase 5 sampai 7).
 **Issue pencatatan:** #134 untuk persiapan signing produksi; #136 untuk validasi APK production
+**Catatan:** butir di bawah belum diverifikasi ulang sejak 4 November 2026. Rilis v1.0.8 sudah terbit tanpa APK (keputusan pada butir distribusi). Baseline segar ada di `docs/PROJECT_STATUS.md`.
 
 Daftar ini hanya memuat acceptance Fase 6 yang belum diverifikasi atau keputusan cakupan yang masih perlu dicatat. Status tugas hanya boleh diubah setelah ada bukti validasi yang sesuai.
 
