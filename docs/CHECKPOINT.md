@@ -2978,3 +2978,56 @@ sehingga hanya menjadi bukti build lokal, bukan artefak distribusi.
 - Perubahan parser dan SPEC menunggu keputusan untuk perilaku yang belum
   memiliki kontrak. PR untuk catatan audit belum dibuat saat catatan ini ditulis.
 - Root yang memiliki perubahan lokal serta worktree agent `web/` tidak disentuh.
+
+---
+
+## 62. REFACTOR ARSITEKTUR MVC (ADR-002) - 15 NOVEMBER 2026
+
+Dicatat ulang pada 9 Desember 2026 dari CHANGELOG.md dan PROJECT_STATUS.md;
+tidak ada pengujian baru pada bagian ini.
+
+- `lib/` berubah dari feature-first menjadi `models/`, `services/`,
+  `controllers/`, `views/`. Perilaku aplikasi tidak diubah.
+- Tahap pemindahan: PR #159, #161, #163, #165, #167, #169, #171. Susun ulang
+  `test/` dan ADR-002: PR #173. Tes arah dependensi
+  (`test/architecture_test.dart`): PR #174. Catatan status: PR #175.
+- Arah dependensi: views -> controllers -> services -> models. Sembilan view
+  masih mengimpor `services` langsung; daftar baseline hanya boleh menyusut
+  (ROADMAP M5).
+- Bukti pada PR #174 menurut CHANGELOG: `flutter analyze` bersih, 525 tes
+  Flutter lulus, build APK debug berhasil. Pada 9 Desember 2026 hasil segarnya
+  berbeda untuk analyze dan build; lihat bagian 64.
+
+## 63. RILIS v1.0.8 - 15 NOVEMBER 2026
+
+- Terbit di GitHub (Latest, 2026-11-15), tag `v1.0.8` pada `12f901e`, versi
+  `pubspec.yaml` 1.0.8+3, disiapkan lewat PR #176.
+- Lampiran APK: 0 (diperiksa 9 Desember 2026). Keputusan 15 November 2026:
+  hanya catatan dan sumber karena keystore produksi tidak tersedia pada saat
+  itu. Rilis pertama yang menyertakan APK bertanda tangan adalah rilis pertama
+  yang boleh diumumkan (ROADMAP fase 7).
+- Belum diuji: Google Play Billing (kini dibatalkan, D-11), cloud backup GMS,
+  penyimpanan penuh dan database rusak, clean install APK production.
+- Sejak v1.0.8 baru PR #182 dan #186 (dokumen) yang merged ke `main`.
+
+## 64. UJI PERANGKAT DAN BASELINE SEGAR - 9 DESEMBER 2026
+
+Uji perangkat yang sudah tercatat (bukan pengujian baru):
+
+- Empat format konversi, bagikan hasil, dan onboarding dikonfirmasi lulus oleh
+  pemilik di perangkat setelah Tahap B, dan setelah Tahap D sampai F (CHANGELOG
+  v1.0.8). Perangkat uji sebelumnya: Samsung SM-A075F, Android 16/API 36
+  (bagian 54).
+- Validasi APK production: update versionCode 2 pada package yang sama
+  startup bersih; retensi Riwayat sintetis dan clean install belum
+  dikonfirmasi (TODO.md).
+
+Baseline segar pada sesi ini (Flutter 3.50.1, Windows, tanpa perangkat):
+
+- `flutter test`: 525 lulus. `pytests`: 26 lulus.
+- `flutter analyze`: 79 info `deprecated_member_use`, 0 error.
+- `flutter build apk --debug` (juga `--flavor development`): GAGAL karena AGP
+  9.1.0 lebih rendah dari minimum Flutter 3.50.1 (AGP 9.1.1).
+- Tidak ada perangkat terhubung, sehingga tidak ada uji perangkat baru.
+
+Rincian dan perintah ada di `docs/PROJECT_STATUS.md` (Issue #187).

@@ -1,8 +1,31 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
-**Diperiksa:** 4 November 2026
-**Basis kode:** `origin/main` setelah PR #139 (`d7859df`)
-**Pembaruan status:** Issue #142, keputusan pengujian penyimpanan penuh dan database rusak
+**Diperiksa:** 9 Desember 2026
+**Basis kode:** `origin/main` pada `683b840` (setelah PR #186)
+**Pembaruan status:** Issue #187, verifikasi baseline (bagian "Verifikasi baseline" di bawah)
+
+## Verifikasi baseline, 9 Desember 2026
+
+Dijalankan dari `main` (`683b840`) pada Flutter 3.50.1 stable (Windows). Hasil
+apa adanya, tanpa pembulatan.
+
+| Pemeriksaan | Perintah | Hasil |
+| --- | --- | --- |
+| Rilis | `gh release list` | v1.0.8 terbit (Latest, 2026-11-15, bukan draft, bukan pra-rilis), 0 lampiran APK. Tag `v1.0.8` menunjuk `12f901e`. O-6 terjawab. |
+| PR | `gh pr list --state all` | PR #176 (rilis v1.0.8) MERGED. Sejak itu hanya PR #182 dan #186 (dokumen) yang merged. |
+| Analisis statis | `flutter analyze` | 0 error, 0 warning, 79 info. Semuanya `deprecated_member_use` (`package:flutter/material.dart` ditandai usang oleh SDK ini). Catatan PR #174 menyebut "bersih"; selisihnya berasal dari SDK Flutter yang lebih baru, bukan dari kode proyek. |
+| Tes Flutter | `flutter test` | 525 lulus, 0 gagal ("All tests passed"). |
+| Tes Python | `python -m unittest discover -s pytests -p "*_test.py"` (Python 3.11.0) | 26 tes, OK. |
+| Tes Python tools | `python -m unittest discover -s tools/tests -p "test_*.py"` | Tidak dapat dijalankan sebagaimana tertulis di WORKFLOW.md. Dari akar repo satu modul gagal impor (`No module named 'domark'`). Dengan `PYTHONPATH=android/app/src/main/python` dari `tools/tests`, hanya 3 tes terkumpul dan lulus (OK) dari 24 berkas `test_*.py`. Hasil ini bukan bukti bahwa seluruh `tools/tests` lulus. |
+| Build debug | `flutter build apk --debug` dan `--flavor development` | GAGAL pada konfigurasi Gradle sebelum kompilasi: AGP 9.1.0 (`android/settings.gradle.kts`) lebih rendah dari minimum Flutter 3.50.1, yaitu AGP 9.1.1. APK lama di `build/` bertanggal Oktober-November 2026 bukan bukti build ini. |
+
+Temuan yang belum ditindaklanjuti (butuh keputusan pemilik, di luar issue #187):
+
+- Naikkan AGP ke 9.1.1 atau lebih, atau pin versi Flutter yang cocok dengan AGP 9.1.0. Sampai itu diputuskan, baseline "build debug berhasil" tidak terpenuhi pada SDK ini.
+- Skrip di `tools/tests` mengandung path lama `D:\2026\Workspace\...` (8 berkas) dan WORKFLOW.md/ARCHITECTURE.md menyebut perintah yang belum menjalankan seluruh tes tersebut.
+
+Tidak diuji pada sesi ini: perangkat fisik (tidak ada ADB), APK production, dan
+skenario penyimpanan penuh atau database rusak.
 
 Dokumen ini adalah ringkasan status fase dan backlog aktif. Status di sini
 disusun dari kode, tes, bukti perangkat, dan PR yang sudah merged. Catatan
