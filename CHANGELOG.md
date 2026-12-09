@@ -2,6 +2,20 @@
 
 Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikasi tidak otomatis berubah mengikuti tag release.
 
+## Belum dirilis
+
+### Proyek
+
+- Mengubah lisensi dari proprietary menjadi Apache-2.0 dan menjadikan DoMark proyek open source. Repository sekarang di `alfzilham/DoMark`.
+- Mengganti rencana distribusi: APK bertanda tangan diunduh dari GitHub Releases melalui tombol di Landing Page. Google Play Billing tidak lagi dalam rencana.
+- Menetapkan batas Free baru: 5 file per hari dan maksimal 15 MB per file. Nilai ini baru ditetapkan di dokumen; kode aplikasi masih memakai 2 file per hari dan 10 MB sampai Mobile Agent menerapkannya.
+
+### Dokumentasi
+
+- Menambahkan `AGENTS.md`, menyatukan aturan Git ke satu bagian Git Guidelines, dan menambahkan Skill Routing di `AGENTS.md` dan `CLAUDE.md`.
+- Menambahkan CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, CODEOWNERS, dan NOTICE.
+- Memperbarui `docs/ARCHITECTURE.md`, `docs/SPEC.md`, `docs/DESIGN.md`; menambahkan `docs/PRD.md`, `docs/CONTEXT.md`, `docs/WORKFLOW.md`, `docs/ROADMAP.md`, dan prompt tiga sesi agent.
+
 ## v1.0.0 - 26 Oktober 2026
 
 ### Fitur

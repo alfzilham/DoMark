@@ -1,0 +1,11 @@
+# Pemilik kode. Semua perubahan meminta review dari pemilik proyek.
+# Format: pola  pemilik
+
+*                       @alfzilham
+/android/               @alfzilham
+/lib/                   @alfzilham
+/docs/                  @alfzilham
+/web/                   @alfzilham
+/.githooks/             @alfzilham
+/LICENSE                @alfzilham
+/SECURITY.md            @alfzilham
