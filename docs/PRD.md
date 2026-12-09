@@ -44,10 +44,10 @@ Bukan tujuan:
 |---|---|---|
 | Konversi | DOCX, PPTX, XLSX, PDF berisi teks ke Markdown; gambar diekstrak ke `assets/`; keluaran `.md` atau `.zip` | P0 |
 | Penolakan jelas | `.xls` lama, PDF hasil pindai, file rusak, file berkata sandi, melebihi batas: pesan jelas, tanpa crash | P0 |
-| Batas dan kuota | Free: 5 file per hari, maksimal 15 MB per file; reset 00:00 UTC; anti-cheat lokal | P0 |
+| Batas dan kuota | 5 file per hari dan maksimal 15 MB per file untuk semua pengguna; reset 00:00 UTC; anti-cheat lokal | P0 |
 | Riwayat | Daftar hasil, cari, filter, hapus | P0 |
 | Lanjutkan konversi | Untuk PDF, PPTX, DOCX | P1 |
-| Preview, Editor (autosave), Gabung File, multi-file | Tersedia untuk semua pengguna (D-11). Batas 50 MiB menunggu O-1a | P1 |
+| Preview, Editor (autosave), Gabung File, multi-file | Tersedia untuk semua pengguna (D-11); multi-file tunduk pada kuota harian dan batas 15 MB | P1 |
 | Pengaturan | Tema, bahasa ID/EN, format wikilink gambar, hapus riwayat, statistik | P1 |
 | Database lokal | Drift + SQLCipher, kunci di Android Keystore, migrasi aman, penanganan penyimpanan penuh dan database rusak | P0 |
 | Aksesibilitas | TalkBack, tap target 48dp, kontras WCAG AA, skala teks | P0 |
@@ -57,7 +57,7 @@ Bukan tujuan:
 
 | Area | Kebutuhan | Prioritas |
 |---|---|---|
-| Landing Page | Pengenalan, format didukung, privasi, batas Free, FAQ, tombol unduh APK | P0 |
+| Landing Page | Pengenalan, format didukung, privasi, batas penggunaan, FAQ, tombol unduh APK | P0 |
 | Unduhan | APK terbaru dari GitHub Releases, SHA-256, sidik jari sertifikat, langkah pemasangan | P0 |
 | Dokumentasi | Panduan pengguna lengkap, pencarian, ID dan EN | P0 |
 | Changelog | Sinkron otomatis dengan GitHub Releases | P1 |
@@ -86,8 +86,8 @@ Rilis publik pertama yang menyertakan APK diizinkan hanya jika semua terpenuhi d
 2. APK production bertanda tangan rilis terpasang bersih di perangkat nyata, dan empat format diuji dari awal sampai Preview/berbagi. Jumlah dan jenis perangkat dicatat.
 3. `apksigner verify` lulus; SHA-256 dan sidik jari dipublikasikan.
 4. Error state penyimpanan penuh dan database rusak diuji di lingkungan sintetis terisolasi.
-5. Batas Free 5 file dan 15 MB berlaku di kode, string ID/EN, dan tes (SPEC.md bagian 4).
-6. O-1a (angka batas) dijawab dan konten publik konsisten dengan keputusan Premium dibuka untuk semua.
+5. Batas 5 file per hari dan 15 MB berlaku untuk semua di kode, string ID/EN, dan tes; gerbang Premium 50 MiB sudah dihapus (SPEC.md bagian 4).
+6. Konten publik konsisten dengan keputusan tanpa tier (D-11 dan D-13): tidak ada harga, badge Pro, atau klaim Premium.
 7. Tidak ada klaim publik yang melampaui kode (`CONTEXT.md` bagian 2).
 8. Audit keamanan proyek dilakukan dan temuan tingkat tinggi ditutup; pemindaian rahasia pada seluruh riwayat git bersih.
 9. Situs live dengan Landing, unduhan, Docs, hukum, dan changelog; kontak (D-12) dan domain (O-2) terisi; tiga lebar dan dua tema diperiksa.

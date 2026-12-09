@@ -11,7 +11,7 @@ SCOPE: backend, database only if justified, DevOps, CI/CD, security and deployme
 
 PRODUCT FACTS AND LIMITS:
 - DoMark is an offline Android app (no AI, no OCR, no server, no account, no INTERNET permission). The app has no server and its only database is the on-device Drift + SQLCipher database.
-- Open source, Apache-2.0. Distribution: signed APK on GitHub Releases. No Google Play, no Google Play Billing, no prices. Premium is open to everyone (D-11); exact limits are open decision O-1a.
+- Open source, Apache-2.0. Distribution: signed APK on GitHub Releases. No Google Play, no Google Play Billing, no prices. There are no tiers (D-11, D-13); limits are 5 files per day and 15 MB per file for everyone.
 - The website is NOT a converter. It has a UI demo of the app only. No document upload, ever.
 - No login, no user tracking, no analytics, no tracking cookies.
 
@@ -21,7 +21,7 @@ TASKS, in order:
 3. CI/CD in .github/ as separate PRs: ci.yml (flutter analyze, flutter test, Python tests in pytests and tools/tests, character audit, architecture test), web.yml (typecheck, lint, test, build), release.yml (on tag v*: build the production APK, sign with a keystore from GitHub Secrets, apksigner verify, compute SHA-256, upload to the GitHub Release), security workflows (secret scanning, dependency updates, code analysis). Never commit a keystore, .env or secret. Never publish a debug APK. Also add issue and PR templates and repository settings guidance (Private Vulnerability Reporting, branch protection).
 4. Website security: security headers, CSP, rate limiting, webhook signature validation, secrets via environment variables only, privacy-respecting defaults.
 5. Deployment: Vercel with Root Directory web/, environment variables documented, preview and production. The domain is not decided yet (O-2): use a clearly marked placeholder and ask me. Public contact is decided: email alfizilham@gmail.com, WhatsApp +62 878-2206-5257 (WhatsApp for general questions only; security reports by email).
-6. Update web/docs/* to the current decisions: remove Google Play CTA, Play ratings sync, prices and testimonials; repository is alfzilham/DoMark; XLSX only (no XLS); Free limit is 5 files per day and 15 MB per file.
+6. Update web/docs/* to the current decisions: remove Google Play CTA, Play ratings sync, prices and testimonials; repository is alfzilham/DoMark; XLSX only (no XLS); the limit for everyone is 5 files per day and 15 MB per file.
 7. Legal pages: write Privacy Policy and Terms of Service drafts that match real behavior (offline app, no data collection, no tracking). Mark everything that needs the owner's facts. State that you are not a lawyer.
 8. Security review of the website and pipeline with the security-audit skill; report findings by severity.
 

@@ -12,8 +12,8 @@ SCOPE: Flutter, Dart, the Python conversion engine (Chaquopy), the Kotlin host, 
 PRODUCT FACTS AND LIMITS:
 - Offline Android app converting DOCX, PPTX, XLSX and text-based PDF to Markdown. No AI, no OCR, no server, no account, no INTERNET permission (only POST_NOTIFICATIONS).
 - .xls is rejected (UNSUPPORTED_LEGACY_XLS). Scanned PDF is unsupported. Resume works only for PDF, PPTX, DOCX (not XLSX).
-- Open source, Apache-2.0. Distribution is a signed APK on GitHub Releases. Google Play Billing is cancelled. Premium is open to everyone (decision D-11), with no purchase path; the exact limits are open decision O-1a. Never claim billing is validated.
-- NEW free limit decided by the owner: 5 files per day and 15 MB per file. The code still has 2 files per day and 10 MB. Reset stays 00:00 UTC.
+- Open source, Apache-2.0. Distribution is a signed APK on GitHub Releases. Google Play Billing is cancelled. There are no tiers (decisions D-11, D-13): Premium is open to everyone with no purchase path. Never claim billing exists.
+- NEW limits decided by the owner, the same for everyone: 5 files per day and 15 MB per file. The code still has 2 files per day, 10 MB, and a 50 MiB Premium gate (PR #65). Reset stays 00:00 UTC.
 - Dependency direction: views -> controllers -> services -> models, guarded by test/architecture_test.dart (baseline of nine views importing services may only shrink).
 - Never publish a debug APK. The release keystore stays outside the repository and is never committed.
 
@@ -21,12 +21,12 @@ WORKING RULES: State your understanding in short bullets and wait for my explici
 
 TASKS, in order (ROADMAP phase 5 ids in brackets):
 1. [phase 1] Verify the baseline: gh release list and gh pr list --state all (is v1.0.8 published?), flutter analyze, flutter test, Python tests, debug build. Record fresh evidence in docs/PROJECT_STATUS.md. Fix the outdated TODO.md header and add the MVC, v1.0.8 and device-test sections to docs/CHECKPOINT.md.
-2. [M1] Apply the new free limit (5 files/day, 15 MB): quota_guard.dart, kFreeMaxFileBytes, l10n strings in ID and EN (for example subscriptionDailyLimit), user-facing messages, and tests.
+2. [M1] Unify the limits at 5 files/day and 15 MB for everyone: quota_guard.dart, kFreeMaxFileBytes, remove the 50 MiB Premium gate and its tests, l10n strings in ID and EN (for example subscriptionDailyLimit), user-facing messages, and tests. Multi-file runs count each file toward the daily quota.
 3. [M3] Local database work: migration tests, behavior when storage is full or the database is corrupt, backup and restore behavior. Only in an isolated synthetic environment, never on real user data.
 4. [M4] Close the remaining XLSX decisions (hyperlinks, cell comments, merged cells, warning when more than 60 columns) with the owner and update docs/SPEC.md.
 5. [M5] Reduce the baseline of views that import services directly.
 6. [M7] About screen: version, GitHub link, license, manual-update instructions. Do not add the INTERNET permission.
-7. [M2] Premium open to everyone: remove the Premium gates, Pro badge and Subscription flow as designed; apply the limits only after O-1a is answered. Until then keep limit behavior unchanged.
+7. [M2] Remove the Premium gates, Pro badge and Subscription flow as designed by the Frontend Agent.
 8. [M6] After docs/agents/handoff-mobile.md exists, implement the redesigned screens from the Frontend Agent for phone and tablet.
 9. [M8] Release build: with the owner, confirm the release keystore exists and is backed up (O-5), build the production APK, run apksigner verify, record SHA-256 and the certificate fingerprint, and test a clean install on a real device. Never use the debug keystore for a published APK.
 10. [M9, M10] Accessibility checks (TalkBack, screen-size and text-scale matrix) and keep SPEC, ARCHITECTURE and PROJECT_STATUS accurate.

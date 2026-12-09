@@ -17,7 +17,7 @@ Setiap fase punya kriteria keluar. Fase tidak dianggap selesai tanpa bukti. Peke
 | 2. Desain ulang | Frontend | 0 (paralel dengan 1) |
 | 3. Penerapan desain ke web | Frontend | ACC desain (2) |
 | 4. Backend, DevOps, keamanan situs | Fullstack | serah terima dari 3 |
-| 5. Aplikasi Android | Mobile | 1; O-1a untuk angka batas; serah terima desain dari 3 |
+| 5. Aplikasi Android | Mobile | 1; serah terima desain dari 3 |
 | 6. Hardening dan QA | Semua | 3, 4, 5 |
 | 7. Rilis | Mobile dan Fullstack | 6 |
 | 8. Setelah rilis | Semua | 7 |
@@ -75,8 +75,8 @@ Berjalan paralel dengan fase 2 sampai 4 dan tidak menunggu desain untuk pekerjaa
 
 | ID | Pekerjaan | Catatan |
 |---|---|---|
-| M1 | Terapkan batas Free 5 file per hari dan 15 MB (`quota_guard.dart`, `kFreeMaxFileBytes`, string l10n ID/EN, tes) | D-4; kode saat ini 2 dan 10 MB |
-| M2 | Premium dibuka untuk semua (D-11): hapus gerbang Premium dan badge Pro, ganti halaman Subscription dan Onboarding langkah 4 sesuai desain, terapkan angka batas setelah O-1a | O-1a menunggu pemilik |
+| M1 | Satukan batas menjadi 5 file per hari dan 15 MB untuk semua (`quota_guard.dart`, `kFreeMaxFileBytes`, hapus gerbang Premium 50 MiB, string l10n ID/EN, tes) | D-4 dan D-13; kode saat ini 2 file, 10 MB, dan 50 MiB untuk Premium |
+| M2 | Hapus gerbang Premium dan badge Pro (D-11); ganti halaman Subscription dan Onboarding langkah 4 sesuai desain | tidak ada keputusan tertunda |
 | M3 | Database lokal: tes migrasi, error state penyimpanan penuh dan database rusak di lingkungan sintetis, perilaku cadangan dan pemulihan | berisiko data, hanya sintetis |
 | M4 | Keputusan XLSX yang tersisa dan peringatan kolom lebih dari 60 (O-4) | perbarui SPEC |
 | M5 | Kurangi baseline sembilan view yang mengimpor `services` | `test/architecture_test.dart` |
@@ -120,7 +120,6 @@ Pantau issue, perbaiki bug, rilis tambalan, dan tinjau F-Droid (ADR-003), pembuk
 | Pintu | Dibutuhkan sebelum |
 |---|---|
 | ACC desain | Fase 3 |
-| O-1a angka batas setelah Premium dibuka untuk semua | M1, M2, konten batas di web |
 | O-2 domain (kontak sudah ada, D-12) | Fase 4 deploy, halaman hukum |
 | O-3 logo final | Fase 3 |
 | O-5 keystore dan perangkat | M8, Fase 7 |

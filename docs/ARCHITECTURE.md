@@ -390,8 +390,8 @@ tersedia dan APK debug tidak boleh diterbitkan.
 - Tidak ada pembaruan otomatis. Aplikasi tidak memiliki izin INTERNET (klaim produk), jadi tidak dapat memeriksa versi baru sendiri. Pengguna memperbarui manual lewat halaman unduh. Menambah izin INTERNET untuk memeriksa pembaruan akan merusak klaim "tanpa izin INTERNET" dan hanya boleh dilakukan lewat keputusan eksplisit pemilik.
 - Pengguna harus mengizinkan pemasangan dari sumber luar Play Store. Halaman unduh wajib menjelaskan langkahnya dan cara memverifikasi APK.
 - Kehilangan keystore rilis berarti pengguna tidak dapat memperbarui tanpa mencopot aplikasi. Keystore wajib punya cadangan terenkripsi di luar repository.
-- Google Play Billing, entitlement pembelian, dan harga tidak ada. Premium dibuka untuk semua (D-11); angka batas menunggu O-1a (`CONTEXT.md`).
-- Karena kode terbuka, batas Free bukan kontrol keamanan (lihat `SECURITY.md`).
+- Google Play Billing, entitlement pembelian, dan harga tidak ada. Premium dibuka untuk semua dan tidak ada tier (D-11, D-13); satu set batas 5 file per hari dan 15 MB (`CONTEXT.md`).
+- Karena kode terbuka, batas bukan kontrol keamanan (lihat `SECURITY.md`).
 
 ---
 
