@@ -15,7 +15,7 @@ Jangan membuka issue publik untuk kerentanan.
 2. Jelaskan dampak, langkah untuk mengulang, versi yang terdampak, dan bukti
    konsep jika ada.
 
-Jika fitur tersebut tidak tersedia, kirim email ke: [EMAIL KONTAK - ISI OLEH PEMILIK]
+Jika fitur tersebut tidak tersedia, kirim email ke alfizilham@gmail.com dengan subjek diawali "[SECURITY]". Jangan mengirim laporan kerentanan lewat WhatsApp atau issue publik.
 
 Target tanggapan: konfirmasi dalam 7 hari, kabar perkembangan tiap 14 hari
 hingga selesai. Ini target, bukan jaminan, karena proyek dikelola satu orang.

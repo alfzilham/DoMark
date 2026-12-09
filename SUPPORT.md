@@ -9,6 +9,14 @@ sebisanya, tanpa jaminan waktu respons.
 2. Cari di [Issues](https://github.com/alfzilham/DoMark/issues) (termasuk yang sudah ditutup).
 3. Belum ada jawaban? Buka issue baru dan jelaskan masalahnya.
 
+## Kontak langsung
+
+- Email: alfizilham@gmail.com
+- WhatsApp: +62 878-2206-5257 (pertanyaan umum saja, tanpa jaminan waktu balas)
+
+Untuk bug dan permintaan fitur, issue GitHub lebih diutamakan supaya jawabannya
+bisa dilihat pengguna lain. Kerentanan keamanan hanya lewat [SECURITY.md](SECURITY.md).
+
 ## Melaporkan bug
 
 Sertakan:

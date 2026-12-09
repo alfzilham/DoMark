@@ -8,7 +8,7 @@
 > **Perubahan 2026-12-09 (keputusan pemilik proyek):**
 > 1. DoMark menjadi proyek open source berlisensi Apache-2.0. Repository: https://github.com/alfzilham/DoMark
 > 2. Distribusi lewat APK bertanda tangan di GitHub Releases, dengan tombol unduh di Landing Page. Google Play dan Google Play Billing tidak dipakai.
-> 3. Batas Free ditetapkan 5 file per hari dan maksimal 15 MB per file. Kode saat ini masih 2 file per hari dan 10 MB; penerapannya tugas Mobile Agent (lihat `docs/ROADMAP.md`).
+> 3. Premium dibuka untuk semua dan tidak ada tier berbayar. Batas untuk semua pengguna: 5 file per hari dan maksimal 15 MB per file. Kode saat ini masih memakai 2 file per hari, 10 MB, dan gerbang Premium 50 MiB; penerapannya tugas Mobile Agent (lihat `docs/ROADMAP.md`).
 > 4. Format `.xls` lama tidak didukung (`UNSUPPORTED_LEGACY_XLS`). Draf lama yang menulis ".xlsx/.xls" sudah dikoreksi.
 > 5. Versi Web hanya demo antarmuka (tidak mengonversi dokumen) dan berfungsi sebagai iklan. Lihat `docs/PRD.md` dan `docs/CONTEXT.md`.
 
@@ -103,27 +103,28 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 
 ## 4. Fitur MVP
 
-| Fitur | Gratis | Premium |
-|---|---|---|
-| Convert (docx/pptx/xlsx/pdf) | 5 file/hari, maks 15 MB/file, 1 file per proses (nilai ditetapkan 2026-12-09; kode masih 2 file dan 10 MB) | Unlimited, maks 50 MB/file, multi-file per proses |
-| Riwayat/library hasil konversi | ✅ | ✅ |
-| Gabung file jadi satu | ❌ | ✅ |
-| Preview mode | ❌ | ✅ |
-| Editor mode | ❌ | ✅ |
-| Resume proses gagal di tengah jalan | ✅ | ✅ |
-| Notifikasi lokal saat convert selesai | ✅ | ✅ |
+| Fitur | Status |
+|---|---|
+| Convert (docx/pptx/xlsx/pdf) | 5 file/hari, maks 15 MB/file, untuk semua pengguna |
+| Multi-file per proses | Ya; setiap file dihitung ke kuota harian dan tunduk pada batas 15 MB |
+| Riwayat/library hasil konversi | Ya |
+| Gabung file jadi satu | Ya |
+| Preview mode | Ya |
+| Editor mode | Ya |
+| Resume proses gagal di tengah jalan | Ya (PDF, PPTX, DOCX) |
+| Notifikasi lokal saat convert selesai | Ya |
 
-**Status tier (2026-12-09).** Tidak ada jalur pembelian. Akses Premium (Preview,
-Editor, Gabung File, batas 50 MiB, multi-file) masih dibuka sementara dan belum
-ada keputusan final: tetap terbuka untuk semua, atau dibatasi dengan cara lain
-yang tidak memerlukan pembayaran. Keputusan ini tercatat sebagai O-1 di
-`docs/CONTEXT.md`. Karena proyek open source, batas Free bukan kontrol
-keamanan: siapa pun dapat membangun ulang aplikasi tanpa batas tersebut.
+**Tidak ada tier (keputusan 2026-12-09, D-11 dan D-13).** Premium dibuka untuk
+semua dan tidak ada jalur pembelian. Semua fitur di atas tersedia untuk semua
+pengguna dengan satu set batas: 5 file per hari dan 15 MB per file. Batas 50 MiB
+dan "tanpa batas harian" dari draf awal Premium dibatalkan. Karena proyek open
+source, batas adalah kebijakan produk, bukan kontrol keamanan: siapa pun dapat
+membangun ulang aplikasi tanpa batas tersebut.
 
-Untuk konversi multi-file Premium, setiap dokumen dikonversi berurutan dan
-menjadi entry Riwayat tersendiri. Kegagalan satu dokumen dicatat pada hasil
-file tersebut dan tidak menghentikan dokumen berikutnya. Batas 50 MB berlaku
-untuk setiap file yang dipilih.
+Untuk konversi multi-file, setiap dokumen dikonversi berurutan dan menjadi entry
+Riwayat tersendiri. Kegagalan satu dokumen dicatat pada hasil file tersebut dan
+tidak menghentikan dokumen berikutnya. Batas 15 MB berlaku untuk setiap file yang
+dipilih, dan jumlah file dalam satu proses tidak boleh melebihi sisa kuota harian.
 
 #### 4.0 Catatan istilah: "push" menjadi notifikasi lokal
 
@@ -160,8 +161,8 @@ disetujui user dan ditulis di Fase 4, item 4.
 - **Distribusi:** APK bertanda tangan di GitHub Releases. Landing Page menampilkan tombol unduh yang menuju APK rilis terbaru. Pengguna perlu mengizinkan pemasangan dari sumber luar Play Store; halaman unduh wajib menjelaskan langkahnya dan menampilkan sidik jari sertifikat untuk verifikasi.
 - **Tidak ada pembayaran.** Google Play Billing, entitlement pembelian, dan harga langganan dibatalkan dari rencana.
 - **Riwayat harga (tidak berlaku lagi):** draf awal menetapkan Rp34.999 per bulan (dicoret) dan Rp13.999 per bulan. Jangan dipakai di konten publik.
-- **Batas Free:** 5 file per hari, maksimal 15 MB per file (ditetapkan 2026-12-09).
-- **Premium:** statusnya menunggu keputusan O-1 (lihat bagian 4 dan `docs/CONTEXT.md`).
+- **Batas:** 5 file per hari, maksimal 15 MB per file, untuk semua pengguna (D-4, D-13).
+- **Tidak ada tier.** Premium dibuka untuk semua (D-11). Tidak ada status langganan, badge Pro, atau halaman harga.
 - **Batas keras APK:** hanya APK rilis yang ditandatangani keystore rilis yang boleh dipublikasikan. APK debug tidak pernah dipublikasikan.
 
 ---
@@ -189,11 +190,11 @@ disetujui user dan ditulis di Fase 4, item 4.
 | File corrupt/tidak bisa dibuka | Pesan jelas: "File tidak dapat dibaca - mungkin rusak atau bukan format yang valid", tidak crash |
 | File password-protected | Deteksi sebelum proses, minta input password (jika library support) atau pesan "File terkunci password" |
 | Format tidak didukung | Validasi ekstensi sebelum convert, tolak di awal + list format didukung |
-| Melebihi limit ukuran file | Pesan limit + ukuran dokumen vs batas + tawaran upgrade premium |
+| Melebihi limit ukuran file | Pesan limit + ukuran dokumen vs batas 15 MB |
 | Proses gagal di tengah jalan | Tangkap exception, simpan progress parsial untuk resume, opsi "Coba lagi" tanpa crash total |
 | Proses gagal di tengah jalan (xlsx) | Berbeda dari tiga format lain: **resume tidak lebih cepat dari konversi ulang** (1,59x-1,75x lebih lambat pada 120-5.200 baris/sheet, karena workbook di-load ulang). Di luar scope MVP; user offered "Coba lagi" yang mengulang dari nol. |
 
-| Melebihi limit convert harian | Pesan sisa kuota + waktu reset + tombol upgrade premium |
+| Melebihi limit convert harian | Pesan sisa kuota + waktu reset (00:00 UTC) |
 
 ### 7.1 Catatan: gambar DOCX di paragraf kosong (bug produksi, Fase 4)
 
@@ -284,7 +285,7 @@ di Home, termasuk izin notifikasi, pemilih berkas, dan konfirmasi.
    - Jika bukan "Lainnya" → field tambahan bidang/jurusan (opsional) muncul, tombol Submit aktif begitu Role dipilih
    - Jika "Lainnya" → 2 field: Role (diketik manual) + bidang/jurusan (opsional), tombol Submit aktif begitu Role (teks) terisi
 3. **App Tour** - interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
-4. **Modal bottom-sheet penawaran premium** - DITANGGUHKAN selama tidak ada jalur pembelian (bagian 5). Isi akhir diputuskan bersama keputusan tier O-1.
+4. **Modal bottom-sheet penawaran premium** - dihapus: tidak ada tier. Boleh diganti penjelasan fitur dan batas singkat; bentuknya diputuskan di desain ulang.
 
 ---
 
@@ -373,7 +374,7 @@ berikutnya - padahal user sudah menekan "Abaikan".
 
 ### 10.6 Settings
 - Toggle format wikilink gambar (default: Markdown standar)
-- Status akses (Free/Premium). Tombol upgrade/manage ditangguhkan (bagian 5)
+- Batas dan sisa kuota harian (tanpa status langganan)
 - Tentang aplikasi (versi, link GitHub DoMark), kebijakan privasi
 - Tema (Light/Dark/System), bahasa aplikasi (System/ID/EN). Pilihan awal
   mengikuti bahasa perangkat dan pilihan eksplisit disimpan secara lokal.
@@ -383,7 +384,7 @@ berikutnya - padahal user sudah menekan "Abaikan".
 
 ### 10.7 Subscription Page
 
-> **Ditangguhkan (2026-12-09).** Tidak ada pembelian, jadi tombol Subscribe dan dialog Google Play Billing tidak dibuat. Halaman ini dapat diubah menjadi perbandingan Free vs Premium tanpa harga setelah keputusan O-1.
+> **Tidak diperlukan (2026-12-09).** Tidak ada pembelian dan tidak ada tier, jadi tombol Subscribe, dialog Google Play Billing, dan badge Pro tidak dibuat. Halaman ini dapat diganti halaman "Fitur dan batas" tanpa harga.
 - Rencana lama (dibatalkan): halaman custom dengan perbandingan fitur Gratis vs Premium dan harga langganan.
 - Rencana lama (dibatalkan): tombol "Subscribe" yang memicu dialog Google Play Billing.
 
@@ -418,8 +419,7 @@ Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat bu
 ## 14. Celah Terbuka untuk Implementation Plan
 
 Celah yang ditambahkan 2026-12-09 (rinci di `docs/CONTEXT.md` dan `docs/ROADMAP.md`):
-- O-1: status Premium tanpa pembayaran.
-- Menerapkan batas Free 5 file/hari dan 15 MB di kode, string l10n, dan tes.
+- Menghapus gerbang Premium (50 MiB, badge Pro, halaman Subscription) dan menyatukan batas menjadi 5 file/hari dan 15 MB di kode (D-13).
 - Pemasangan APK dari luar Play Store: alur pembaruan (tanpa pembaruan otomatis) dan teks panduan di halaman unduh.
 - Halaman demo antarmuka di web (bagian PRD).
 

@@ -8,7 +8,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 
 - Mengubah lisensi dari proprietary menjadi Apache-2.0 dan menjadikan DoMark proyek open source. Repository sekarang di `alfzilham/DoMark`.
 - Mengganti rencana distribusi: APK bertanda tangan diunduh dari GitHub Releases melalui tombol di Landing Page. Google Play Billing tidak lagi dalam rencana.
-- Menetapkan batas Free baru: 5 file per hari dan maksimal 15 MB per file. Nilai ini baru ditetapkan di dokumen; kode aplikasi masih memakai 2 file per hari dan 10 MB sampai Mobile Agent menerapkannya.
+- Membuka Premium untuk semua dan menghapus tier. Batas untuk semua pengguna menjadi 5 file per hari dan maksimal 15 MB per file. Nilai ini baru ditetapkan di dokumen; kode aplikasi masih memakai 2 file per hari, 10 MB, dan gerbang Premium 50 MiB sampai Mobile Agent menerapkannya.
 
 ### Dokumentasi
 

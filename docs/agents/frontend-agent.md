@@ -11,8 +11,8 @@ PRODUCT: DoMark is an offline Android app that converts DOCX, PPTX, XLSX and tex
 
 PUBLIC-CONTENT RULES (never break them):
 - Never write that XLS is supported (only XLSX). Never imply OCR or scanned-PDF support.
-- Free limit shown to users: 5 files per day, max 15 MB per file, quota resets 00:00 UTC (07:00 WIB).
-- Premium status is an open decision (O-1). Do not design pricing pages or subscribe buttons. Do not claim Premium is validated.
+- Limits shown to users, the same for everyone: 5 files per day, max 15 MB per file, quota resets 00:00 UTC (07:00 WIB).
+- There are no tiers (decisions D-11, D-13): no pricing pages, no subscribe buttons, no Pro badge, no Free vs Premium comparison. Preview, Editor, Merge and multi-file are available to everyone.
 - No Google Play badges, no prices, no invented testimonials or reviews. Only real data.
 - The web demo of the app is a UI demo only: sample data, clearly labeled "UI demo", no upload control, nothing that pretends to convert.
 - Placeholders the owner must fill (mark them visibly, never invent): logo, contact email, domain, Privacy Policy and Terms text.
@@ -21,7 +21,7 @@ WORKING RULES: State your understanding in short bullets and wait for my explici
 
 PHASE 1 - DESIGN ONLY (use Claude Design; no application code yet):
 Design ALL of these pages, each at Desktop, Tablet (834) and Mobile (390), in light and dark theme:
-1. Landing Page (hero, how it works, formats, privacy, Free limits, FAQ, footer) with a prominent "Download APK" button.
+1. Landing Page (hero, how it works, formats, privacy, usage limits, FAQ, footer) with a prominent "Download APK" button.
 2. Download page (install steps for sideloading, SHA-256, signing certificate fingerprint, latest version).
 3. Documentation: home, article page, search, sidebar (Getting started, Conversion, Formats, Library, Limits and access, Settings and help).
 4. Changelog.

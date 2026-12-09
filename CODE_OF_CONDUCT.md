@@ -50,7 +50,7 @@ resmi mewakili komunitas di ruang publik.
 ## Penegakan
 
 Perilaku yang melanggar dapat dilaporkan kepada pemimpin komunitas di:
-[EMAIL KONTAK - ISI OLEH PEMILIK]
+alfizilham@gmail.com
 
 Semua laporan ditinjau dan diselidiki dengan cepat dan adil. Pemimpin wajib
 menjaga kerahasiaan pelapor.
