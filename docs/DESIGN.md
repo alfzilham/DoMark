@@ -2,6 +2,7 @@
 
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
+**Diperbarui:** 2026-12-09 (bagian 10: desain web, responsif, dan demo antarmuka)
 **Melengkapi:** SPEC.md (struktur fitur & halaman)
 
 Dokumen ini mencakup **design system visual**: warna, tipografi, komponen, motion, dan kualitas (aksesibilitas). Struktur/isi halaman sudah didefinisikan di `SPEC.md` section 8-10 dan tidak diulang di sini.
@@ -43,7 +44,7 @@ Rasio kontras hasil hitung untuk token primary dan foreground tombol:
 | Dark | 8.14:1 | 7.44:1 | 8.84:1 | 8.14:1 |
 | Light | 5.08:1 | 5.08:1 | 4.78:1 | 5.08:1 |
 
-Tes test/design_contrast_test.dart memvalidasi seluruh pasangan token sesuai WCAG AA serta warna tombol yang benar-benar dirender. Jalankan tes itu setiap kali token warna berubah.
+Tes test/views/design_contrast_test.dart memvalidasi seluruh pasangan token sesuai WCAG AA serta warna tombol yang benar-benar dirender. Jalankan tes itu setiap kali token warna berubah.
 
 ---
 
@@ -142,3 +143,59 @@ Struktur halaman, alur navigasi, dan spesifikasi fitur tempat token desain ini d
 - Section 8: Struktur Navigasi
 - Section 9: Alur Onboarding
 - Section 10: Spesifikasi Halaman
+
+---
+
+## 10. Desain Web, Responsif, dan Demo Antarmuka (2026-12-09)
+
+Desain ulang menyeluruh sedang dikerjakan oleh Frontend Developer Agent
+(lihat `WORKFLOW.md`). Bagian ini menetapkan batasnya. Hasil akhir wajib
+disetujui pemilik sebelum diterapkan ke kode.
+
+### 10.1 Cakupan halaman
+
+| Kelompok | Halaman |
+|---|---|
+| Landing | Landing Page lengkap dengan tombol unduh APK |
+| Dokumentasi | Beranda Docs, Artikel Docs, pencarian, sidebar |
+| Rilis | Changelog, halaman unduh (langkah pemasangan, SHA-256, sidik jari sertifikat) |
+| Hukum | Kebijakan Privasi, Syarat Layanan |
+| Demo aplikasi | Layar aplikasi Flutter yang dapat dilihat di web (Onboarding, Home, Konfirmasi Convert, Proses, Preview, Riwayat, Gabung, Editor, Pengaturan, empty state, error state) |
+| Aplikasi Flutter | Desain ulang layar aplikasi saat ini, diserahkan ke Mobile Agent |
+| Sistem | 404, halaman error |
+
+Setiap halaman dirancang pada tiga lebar (Desktop, Tablet 834, Mobile 390)
+dan dua tema (terang dan gelap). "Mobile" berarti layout mobile yang rapi,
+bukan PWA.
+
+### 10.2 Aturan visual yang dipertahankan
+
+- Token warna, tipografi, dan komponen bagian 2 sampai 4 berlaku sama di web dan Flutter. Biru brand `#1C64F0` (terang) dan `#74ACFB` (gelap). Font Manrope dan JetBrains Mono.
+- Referensi gaya dari desain statis sebelumnya (belum final, dipakai sebagai titik awal): hero gradien biru dengan tipografi besar dan tipis, gaya editorial dengan garis tipis dan label bernomor.
+- Latar biru boleh memakai efek Iridescence WebGL dengan fallback gradien statis dan menghormati `prefers-reduced-motion`.
+- Tombol ganti tema terang/gelap, scrollbar kustom, dan layout responsif berbasis lebar kontainer.
+- Struktur sidebar Docs: Memulai, Konversi, Format, Perpustakaan, Batas dan akses, Pengaturan dan bantuan.
+- Bahasa Indonesia dan Inggris. Tombol bahasa harus berfungsi dengan terjemahan nyata, bukan hanya tampilan.
+
+### 10.3 Aturan konten pada desain
+
+- Tidak ada logo Google Play, tombol "Get on Google Play", harga, atau testimoni Play. Tombol utama: unduh APK dari GitHub Releases.
+- Format didukung: DOCX, PPTX, XLSX, dan PDF berisi teks. Jangan menulis XLS. Jangan menyiratkan OCR atau dukungan PDF hasil pindai.
+- Batas Free yang ditampilkan: 5 file per hari dan 15 MB per file. Kuota reset pukul 00:00 UTC (07:00 WIB).
+- Status Premium mengikuti keputusan O-1. Sebelum ada keputusan, jangan merancang halaman harga atau tombol langganan.
+- Demo antarmuka wajib berlabel jelas "Demo antarmuka" dan tidak memiliki kontrol unggah atau tombol yang berpura-pura mengonversi.
+- Jangan menggunakan testimoni atau ulasan buatan.
+
+### 10.4 Aksesibilitas web
+
+Sama dengan bagian 7 ditambah: navigasi keyboard penuh, fokus terlihat,
+`prefers-reduced-motion` dihormati, kontras WCAG AA di kedua tema, dan
+semua animasi penting memiliki padanan statis.
+
+### 10.5 Serah terima ke Mobile Agent
+
+Frontend Agent menyerahkan spesifikasi layar Flutter (token, jarak, komponen,
+status, perilaku responsif untuk ponsel dan tablet) dalam
+`docs/agents/handoff-mobile.md` setelah desain disetujui. Mobile Agent
+menerapkannya di `lib/views/` tanpa melanggar arah dependensi (ARCHITECTURE.md bagian 6).
+

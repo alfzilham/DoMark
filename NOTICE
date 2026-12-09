@@ -1,0 +1,14 @@
+DoMark
+Copyright 2026 Alfiz Ilham
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The name "DoMark", its logo, and the files under assets/branding/ are
+trademarks and brand assets of the project owner. The Apache License does not
+grant permission to use them (see Section 6 of the License). Forks must use a
+different name and logo.
+
+DoMark bundles third-party components that keep their own licenses, including
+Flutter, Drift, SQLCipher, Chaquopy, python-docx, python-pptx, openpyxl, pypdf,
+and the Manrope and JetBrains Mono fonts. See docs/ARCHITECTURE.md and the
+dependency manifests (pubspec.yaml, android/app/build.gradle) for the full list.
