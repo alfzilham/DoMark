@@ -65,7 +65,7 @@ Ringkasnya:
 
 - Kode, komentar, dan nama berkas memakai karakter ASCII biasa. Pemeriksa commit menolak karakter di luar daftar yang diizinkan.
 - Tulis tes untuk perilaku baru. Untuk mesin konversi, bukti harus lewat `api.convert_document` dan `api.resume_parse`, bukan lewat modul konversi langsung.
-- Desain mengikuti `docs/DESIGN.md`. Perubahan token warna wajib menjalankan `test/design_contrast_test.dart`.
+- Desain mengikuti `docs/DESIGN.md`. Perubahan token warna wajib menjalankan `test/views/design_contrast_test.dart`.
 - Teks antarmuka ada di `lib/l10n/` (ID dan EN). Jangan menulis string langsung di widget.
 
 ## Lisensi kontribusi

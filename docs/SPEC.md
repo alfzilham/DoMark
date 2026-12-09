@@ -2,15 +2,23 @@
 
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
+**Diperbarui:** 2026-12-09
 **Motto:** "Save your AI tokens by converting document files to Markdown with 0 AI"
+
+> **Perubahan 2026-12-09 (keputusan pemilik proyek):**
+> 1. DoMark menjadi proyek open source berlisensi Apache-2.0. Repository: https://github.com/alfzilham/DoMark
+> 2. Distribusi lewat APK bertanda tangan di GitHub Releases, dengan tombol unduh di Landing Page. Google Play dan Google Play Billing tidak dipakai.
+> 3. Batas Free ditetapkan 5 file per hari dan maksimal 15 MB per file. Kode saat ini masih 2 file per hari dan 10 MB; penerapannya tugas Mobile Agent (lihat `docs/ROADMAP.md`).
+> 4. Format `.xls` lama tidak didukung (`UNSUPPORTED_LEGACY_XLS`). Draf lama yang menulis ".xlsx/.xls" sudah dikoreksi.
+> 5. Versi Web hanya demo antarmuka (tidak mengonversi dokumen) dan berfungsi sebagai iklan. Lihat `docs/PRD.md` dan `docs/CONTEXT.md`.
 
 ---
 
 ## 1. Ringkasan Produk
 
-DoMark Mobile adalah aplikasi Android yang mengonversi dokumen (.docx, .pptx, .xlsx/.xls, .pdf) menjadi Markdown, sepenuhnya **on-device** tanpa AI dan tanpa server. Target utama: mahasiswa/pelajar yang sering kehabisan token AI karena upload dokumen mentah.
+DoMark Mobile adalah aplikasi Android yang mengonversi dokumen (.docx, .pptx, .xlsx, .pdf berisi teks) menjadi Markdown, sepenuhnya **on-device** tanpa AI dan tanpa server. Target utama: mahasiswa/pelajar yang sering kehabisan token AI karena upload dokumen mentah.
 
-Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzilham/DoMark), sebagai evolusi ke platform mobile.
+Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform mobile. Repository ini sekarang berada di https://github.com/alfzilham/DoMark.
 
 ### 1.1 Target Pengguna
 - **Primer:** Mahasiswa/pelajar aktif pengguna AI (ChatGPT/Claude/dll)
@@ -34,13 +42,13 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 | UI Mobile | Flutter/Dart |
 | Engine Konversi | Python (dibundel on-device via Chaquopy/Python-for-Android) |
 | Database Lokal | Drift (ORM di atas SQLite) + SQLCipher untuk enkripsi |
-| Payment | Google Play Billing (native, subscription) |
+| Distribusi | APK bertanda tangan lewat GitHub Releases (open source, Apache-2.0). Tanpa Google Play Billing |
 | Platform MVP | Android saja (iOS & Desktop = roadmap masa depan, butuh riset teknis terpisah karena Chaquopy Android-only) |
 
 ### 2.1 Library Konversi per Format (perlu validasi teknis saat implementation plan)
 - **.docx** → `python-docx`
 - **.pptx** → `python-pptx`
-- **.xlsx/.xls** → `openpyxl`
+- **.xlsx** → `openpyxl`. File `.xls` (Excel 97-2003) ditolak dengan kode `UNSUPPORTED_LEGACY_XLS`; pengguna diminta menyimpan ulang sebagai `.xlsx`
 - **.pdf** → `pypdf` (tervalidasi Fase 0: bekerja di 3 ABI, memenuhi kedua jalur mapping - baca outline/bookmark dan ekstraksi teks untuk fallback heuristik font-size)
 
 ---
@@ -64,7 +72,7 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 - Teks dengan formatting asli dipertahankan (bold/italic)
 - Antar slide dipisahkan divider `---`
 
-### 3.3 XLSX/XLS
+### 3.3 XLSX
 - DoMark memeriksa visibilitas worksheet sebelum konversi. Sheet `hidden` dan `veryHidden` ditampilkan dalam dialog persetujuan; jika user memilih sheet terlihat saja, hanya sheet `visible` yang diekspor. Jika status visibilitas tidak dapat diperiksa, konversi diblokir agar isi tersembunyi tidak keluar tanpa persetujuan.
 - Setelah user menyetujui ekspor sheet tersembunyi, setiap sheet yang dipilih → tabel Markdown terpisah. Sheet tersembunyi diberi anotasi status pada output.
 - `## <Nama Sheet>` sebagai heading pemisah antar sheet
@@ -97,13 +105,20 @@ Nama produk melanjutkan proyek CLI sebelumnya, [DoMark](https://github.com/alfzi
 
 | Fitur | Gratis | Premium |
 |---|---|---|
-| Convert (docx/pptx/xlsx/pdf) | 2 file/hari, maks 10 MB/file, 1 file per proses | Unlimited, maks 50 MB/file, multi-file per proses |
+| Convert (docx/pptx/xlsx/pdf) | 5 file/hari, maks 15 MB/file, 1 file per proses (nilai ditetapkan 2026-12-09; kode masih 2 file dan 10 MB) | Unlimited, maks 50 MB/file, multi-file per proses |
 | Riwayat/library hasil konversi | ✅ | ✅ |
 | Gabung file jadi satu | ❌ | ✅ |
 | Preview mode | ❌ | ✅ |
 | Editor mode | ❌ | ✅ |
 | Resume proses gagal di tengah jalan | ✅ | ✅ |
 | Notifikasi lokal saat convert selesai | ✅ | ✅ |
+
+**Status tier (2026-12-09).** Tidak ada jalur pembelian. Akses Premium (Preview,
+Editor, Gabung File, batas 50 MiB, multi-file) masih dibuka sementara dan belum
+ada keputusan final: tetap terbuka untuk semua, atau dibatasi dengan cara lain
+yang tidak memerlukan pembayaran. Keputusan ini tercatat sebagai O-1 di
+`docs/CONTEXT.md`. Karena proyek open source, batas Free bukan kontrol
+keamanan: siapa pun dapat membangun ulang aplikasi tanpa batas tersebut.
 
 Untuk konversi multi-file Premium, setiap dokumen dikonversi berurutan dan
 menjadi entry Riwayat tersendiri. Kegagalan satu dokumen dicatat pada hasil
@@ -139,18 +154,21 @@ disetujui user dan ditulis di Fase 4, item 4.
 
 ---
 
-## 5. Model Bisnis & Pricing
+## 5. Model Distribusi & Tier
 
-- **Model:** Freemium
-- **Harga normal:** Rp34.999/bulan, ditampilkan tercoret.
-- **Harga diskon:** Rp13.999/bulan. Tidak menggunakan periode introductory tiga bulan.
-- **Payment:** Google Play Billing (subscription, auto-renewing)
-  - Integrasi dan entitlement pembelian ditunda sampai pemilik proyek siap menggunakan Play Console.
-  - Biaya layanan dan nilai bersih belum ditetapkan; tentukan saat produk Billing dikonfigurasi.
+- **Lisensi:** Apache-2.0. Sumber terbuka di https://github.com/alfzilham/DoMark. Nama dan logo DoMark tidak ikut dilisensikan (lihat `NOTICE`).
+- **Distribusi:** APK bertanda tangan di GitHub Releases. Landing Page menampilkan tombol unduh yang menuju APK rilis terbaru. Pengguna perlu mengizinkan pemasangan dari sumber luar Play Store; halaman unduh wajib menjelaskan langkahnya dan menampilkan sidik jari sertifikat untuk verifikasi.
+- **Tidak ada pembayaran.** Google Play Billing, entitlement pembelian, dan harga langganan dibatalkan dari rencana.
+- **Riwayat harga (tidak berlaku lagi):** draf awal menetapkan Rp34.999 per bulan (dicoret) dan Rp13.999 per bulan. Jangan dipakai di konten publik.
+- **Batas Free:** 5 file per hari, maksimal 15 MB per file (ditetapkan 2026-12-09).
+- **Premium:** statusnya menunggu keputusan O-1 (lihat bagian 4 dan `docs/CONTEXT.md`).
+- **Batas keras APK:** hanya APK rilis yang ditandatangani keystore rilis yang boleh dipublikasikan. APK debug tidak pernah dipublikasikan.
 
 ---
 
 ## 6. Keamanan & Validasi Kuota
+
+> Catatan 2026-12-09: sebagai proyek open source, kuota harian adalah kebijakan produk, bukan batas keamanan. Anti-cheat di bawah dipertahankan untuk menjaga perilaku build resmi, tetapi tidak dianggap tidak dapat dilewati (lihat `SECURITY.md`).
 
 - **Database:** Drift (SQLite) dengan enkripsi via SQLCipher
 - **Perlindungan kunci database:** di Android, kunci SQLCipher dibungkus AES-GCM dengan kunci AES non-exportable di Android Keystore. Saat migrasi dari file kunci lama, database yang sudah ada harus tetap memakai kunci yang sama; file lama hanya boleh dihapus setelah database berhasil dibuka dan dibaca. Jika database ada tetapi kunci tidak dapat dipulihkan, aplikasi harus gagal tertutup dan tidak boleh membuat kunci baru atau mengubah database. Database dan seluruh envelope kunci dikecualikan dari cloud backup dan device transfer.
@@ -266,7 +284,7 @@ di Home, termasuk izin notifikasi, pemilih berkas, dan konfirmasi.
    - Jika bukan "Lainnya" → field tambahan bidang/jurusan (opsional) muncul, tombol Submit aktif begitu Role dipilih
    - Jika "Lainnya" → 2 field: Role (diketik manual) + bidang/jurusan (opsional), tombol Submit aktif begitu Role (teks) terisi
 3. **App Tour** - interactive walkthrough (tooltip/spotlight highlight tombol penting di Home), bisa di-skip per step
-4. **Modal bottom-sheet penawaran premium** - judul + 3-4 bullet fitur premium + harga diskon Rp13.999/bulan dengan harga normal Rp34.999 dicoret + tombol "Berlangganan" / "Nanti saja"
+4. **Modal bottom-sheet penawaran premium** - DITANGGUHKAN selama tidak ada jalur pembelian (bagian 5). Isi akhir diputuskan bersama keputusan tier O-1.
 
 ---
 
@@ -355,7 +373,7 @@ berikutnya - padahal user sudah menekan "Abaikan".
 
 ### 10.6 Settings
 - Toggle format wikilink gambar (default: Markdown standar)
-- Status subscription + tombol upgrade/manage
+- Status akses (Free/Premium). Tombol upgrade/manage ditangguhkan (bagian 5)
 - Tentang aplikasi (versi, link GitHub DoMark), kebijakan privasi
 - Tema (Light/Dark/System), bahasa aplikasi (System/ID/EN). Pilihan awal
   mengikuti bahasa perangkat dan pilihan eksplisit disimpan secara lokal.
@@ -364,14 +382,16 @@ berikutnya - padahal user sudah menekan "Abaikan".
 - User Profile (Account): nama, role/bidang (dari onboarding, bisa diedit)
 
 ### 10.7 Subscription Page
-- Halaman custom dalam app: perbandingan tabel fitur Gratis vs Premium, harga diskon Rp13.999/bulan dari harga normal Rp34.999/bulan yang dicoret
-- Tombol "Subscribe" → memicu Google Play Billing dialog native
+
+> **Ditangguhkan (2026-12-09).** Tidak ada pembelian, jadi tombol Subscribe dan dialog Google Play Billing tidak dibuat. Halaman ini dapat diubah menjadi perbandingan Free vs Premium tanpa harga setelah keputusan O-1.
+- Rencana lama (dibatalkan): halaman custom dengan perbandingan fitur Gratis vs Premium dan harga langganan.
+- Rencana lama (dibatalkan): tombol "Subscribe" yang memicu dialog Google Play Billing.
 
 ---
 
 ## 11. Autentikasi
 
-- **Tanpa login/sign up** - subscription divalidasi langsung via Google Play Billing (terikat ke Google Play Account user)
+- **Tanpa login/sign up.** Tidak ada akun dan tidak ada validasi pembelian (Google Play Billing dibatalkan, bagian 5).
 - Tidak ada sinkronisasi data lintas device di MVP (konsisten dengan platform Android-only)
 
 ---
@@ -379,6 +399,8 @@ berikutnya - padahal user sudah menekan "Abaikan".
 ## 12. Kebijakan Platform (Validated)
 
 Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat build (bukan didownload dinamis setelah install). Ini sesuai dengan kebijakan update Google Play soal larangan memodifikasi diri sendiri di luar mekanisme update resmi dan larangan download kode executable dari luar Google Play - pengecualian berlaku untuk kode yang berjalan di virtual machine/interpreter yang dibundel bersama app.
+
+**Catatan 2026-12-09:** aplikasi tidak lagi didistribusikan lewat Google Play, jadi kebijakan Play tidak mengikat. Prinsip tetap dipertahankan sebagai disiplin teknis: seluruh kode dibundel saat build, tidak ada unduhan kode setelah instalasi, sehingga perilaku APK dapat diaudit dari sumbernya.
 
 **Batasan ke depan:** Tidak boleh menambahkan fitur "download plugin/library tambahan setelah install" - ini akan melanggar kebijakan di atas.
 
@@ -394,6 +416,14 @@ Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat bu
 ---
 
 ## 14. Celah Terbuka untuk Implementation Plan
+
+Celah yang ditambahkan 2026-12-09 (rinci di `docs/CONTEXT.md` dan `docs/ROADMAP.md`):
+- O-1: status Premium tanpa pembayaran.
+- Menerapkan batas Free 5 file/hari dan 15 MB di kode, string l10n, dan tes.
+- Pemasangan APK dari luar Play Store: alur pembaruan (tanpa pembaruan otomatis) dan teks panduan di halaman unduh.
+- Halaman demo antarmuka di web (bagian PRD).
+
+Celah lama:
 
 Hal-hal berikut disepakati secara prinsip namun detail teknisnya perlu divalidasi/diputuskan saat penyusunan implementation plan:
 - ~~Validasi final kelayakan library Python (python-docx, python-pptx, openpyxl, pypdf) berjalan stabil di Chaquopy/Python-for-Android dari sisi ukuran APK dan performa di device low-end~~ - **SELESAI (Fase 0)**. Terverifikasi di Galaxy A07 (Android 16, 3 ABI): `python-docx`, `python-pptx`, `openpyxl`, `pypdf` berjalan stabil di `armeabi-v7a`/`arm64-v8a`/`x86_64`. `PyMuPDF` dan `pdfplumber` tidak dapat dipakai - tidak ada wheel Android untuk `PyMuPDF`, dan `pypdfium2` (dependency `pdfplumber`) tidak punya wheel `x86_64`. Dokumen 50 MB text-heavy: ~71 detik, peak RSS 700 MB, tanpa OOM. Detail di `IMPLEMENTATION_PLAN.md` Fase 0.

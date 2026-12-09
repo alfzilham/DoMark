@@ -2,6 +2,7 @@
 
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
+**Diperbarui:** 2026-12-09 (ADR-003 distribusi APK dan open source, ADR-004 platform web, pipeline rilis)
 **Melengkapi:** SPEC.md (fitur & aturan mapping), DESIGN.md (visual)
 
 Dokumen ini mencakup **keputusan arsitektur teknis**: bagaimana sistem dibangun, layer komunikasi Flutter↔Python, strategi data, state management, dan struktur project level tinggi. Detail breakdown file/folder granular ditentukan di implementation plan, bukan di sini.
@@ -239,7 +240,7 @@ Mengacu pada konfigurasi standar Chaquopy:
   - Catatan: meski Chaquopy sendiri tidak memerlukan NDK (native libraries sudah pre-compiled), Android NDK tetap wajib terpasang karena Flutter Gradle Plugin menyuntikkan `ndkVersion` secara hardcode (lihat `FlutterExtension.kt`). Versi NDK mengikuti versi Flutter SDK yang dipakai, bukan pilihan bebas - dicatat sebagai prasyarat build, bukan keputusan arsitektur terpisah.
   - **Strategi ABI untuk distribusi:** karena Chaquopy mengemas komponen native secara monolitik (App Bundle/split APK *"won't help much"* menurut dokumentasi resmi Chaquopy), distribusi produksi memakai product flavor dengan dimensi ABI:
     - flavor `development`: 3 ABI (`armeabi-v7a`, `arm64-v8a`, `x86_64`) - dipakai untuk build development/testing
-    - flavor `production`: `arm64-v8a` + `x86_64` saja - dipakai untuk rilis Play Store, mengorbankan dukungan device 32-bit lama demi ukuran APK lebih kecil
+    - flavor `production`: `arm64-v8a` + `x86_64` saja - dipakai untuk rilis APK di GitHub Releases (ADR-003), mengorbankan dukungan device 32-bit lama demi ukuran APK lebih kecil
   - Ukuran APK **debug** 3-ABI: **209.99 MB** (baseline Fase 0, sebelum SQLCipher) → **253.58 MB** (setelah Fase 1, SQLCipher +43.6 MB / +21%). Breakdown komponen utama (persentase dihitung dari baseline Fase 0; proporsi tidak berubah signifikan setelah penambahan SQLCipher):
     - `libflutter.so` × 3 ABI: **106.8 MB** (51% dari total - x86_64 38.2 MB, arm64-v8a 37.0 MB, armeabi-v7a 31.6 MB)
     - `kernel_blob.bin`: 42.1 MB (debug-only, JIT)
@@ -357,7 +358,104 @@ Mengacu pada konfigurasi standar Chaquopy:
 
 ---
 
-## 9. Referensi Silang
+## 9. ADR-003: Distribusi APK dan Open Source (2026-12-09)
+
+### Context
+
+Google Play Console membutuhkan biaya pendaftaran yang tidak tersedia bagi
+pemilik proyek, sehingga Google Play dan Google Play Billing ditunda sejak
+rilis pertama dan kini dibatalkan. Pemilik memutuskan DoMark menjadi proyek
+open source dengan lisensi Apache-2.0. Rilis sebelumnya (termasuk rencana
+v1.0.8) hanya berisi catatan dan sumber karena keystore produksi belum
+tersedia dan APK debug tidak boleh diterbitkan.
+
+### Decision
+
+- Sumber di https://github.com/alfzilham/DoMark, lisensi Apache-2.0, nama dan logo dikecualikan lewat `NOTICE`.
+- Distribusi lewat APK bertanda tangan di GitHub Releases. Landing Page menampilkan tombol unduh yang menunjuk ke APK rilis terbaru.
+- Keystore rilis disimpan di luar repository. Penandatanganan dilakukan lokal oleh pemilik atau di CI dengan secret terenkripsi. Keystore tidak pernah di-commit.
+- Setiap rilis mencantumkan SHA-256 APK dan sidik jari sertifikat penandatangan di catatan rilis agar pengguna dapat memverifikasi.
+- Flavor `production` (arm64-v8a dan x86_64) menjadi artefak rilis utama (bagian 7).
+
+### Options Considered
+
+| Opsi | Penilaian |
+|---|---|
+| Google Play | Ditolak: biaya pendaftaran tidak tersedia. |
+| F-Droid atau toko alternatif | Ditunda: perlu dievaluasi terpisah (build dari sumber, kebijakan dependensi, tanda tangan). Tidak dikerjakan sebelum rilis APK pertama stabil. |
+| GitHub Releases dengan APK bertanda tangan | Dipilih: tanpa biaya, sejalan dengan open source, dapat diverifikasi. |
+
+### Consequences
+
+- Tidak ada pembaruan otomatis. Aplikasi tidak memiliki izin INTERNET (klaim produk), jadi tidak dapat memeriksa versi baru sendiri. Pengguna memperbarui manual lewat halaman unduh. Menambah izin INTERNET untuk memeriksa pembaruan akan merusak klaim "tanpa izin INTERNET" dan hanya boleh dilakukan lewat keputusan eksplisit pemilik.
+- Pengguna harus mengizinkan pemasangan dari sumber luar Play Store. Halaman unduh wajib menjelaskan langkahnya dan cara memverifikasi APK.
+- Kehilangan keystore rilis berarti pengguna tidak dapat memperbarui tanpa mencopot aplikasi. Keystore wajib punya cadangan terenkripsi di luar repository.
+- Google Play Billing, entitlement pembelian, dan harga tidak ada. Status Premium diputuskan di O-1 (`CONTEXT.md`).
+- Karena kode terbuka, batas Free bukan kontrol keamanan (lihat `SECURITY.md`).
+
+---
+
+## 10. ADR-004: Platform Web dan Backend (2026-12-09)
+
+Dokumen web yang rinci ada di `web/docs/`. Bagian ini hanya menetapkan batas
+keputusan antara aplikasi mobile dan situs web.
+
+### Context
+
+Aplikasi sengaja tanpa server dan tanpa izin INTERNET, sehingga changelog,
+panduan, kebijakan, dan tombol unduh harus berada di situs web terpisah.
+Pemilik ingin halaman aplikasi Flutter juga dapat dilihat langsung dari situs,
+sebagai iklan. Mesin konversi adalah Python lewat Chaquopy yang hanya berjalan
+di Android.
+
+### Decision
+
+- Situs web (Next.js di `web/`, Vercel) memuat: Landing Page, Dokumentasi, Changelog dan unduhan (sumber: GitHub Releases), halaman hukum, dan **halaman demo antarmuka aplikasi**.
+- **Demo antarmuka bukan konverter.** Layar aplikasi ditampilkan dengan data contoh, diberi label jelas "Demo antarmuka", tanpa unggah dokumen dan tanpa konversi sungguhan. Alasannya: tidak melanggar prinsip 0 Server dan 0 AI, tidak ada risiko ketidaksamaan hasil dengan mesin Android, dan tidak ada beban biaya server.
+- Backend situs dibatasi pada kebutuhan Landing Page dan Dokumentasi: sinkronisasi rilis dari GitHub (webhook dan revalidasi cache), penyajian metadata unduhan terbaru (URL APK, SHA-256, sidik jari), pencarian dokumentasi, dan penanganan kegagalan. Tidak ada login, tidak ada pelacakan pengguna, tidak ada penyimpanan dokumen.
+- Database server dipakai hanya jika Fullstack Agent dapat membuktikan kebutuhannya. Bawaan: tanpa database, memakai GitHub API dan cache Next.js. Database lokal aplikasi (Drift + SQLCipher) tetap satu-satunya penyimpanan data pengguna.
+- Implementasi demo bawaan: komponen React di situs dari desain yang disetujui. Build Flutter web hanya jika Frontend dan Mobile Agent dapat menunjukkan bahwa itu lebih baik pada kesetiaan desain, ukuran, dan SEO.
+
+### Options Considered
+
+| Opsi | Penilaian |
+|---|---|
+| (a) Demo antarmuka saja | Dipilih oleh pemilik (2026-12-09). |
+| (b) Konversi nyata di browser (Pyodide/WASM) | Ditolak untuk saat ini: ukuran muatan besar, risiko hasil berbeda dari build Android, cakupan besar. Dapat ditinjau ulang setelah rilis stabil. |
+| (c) Konversi lewat server | Ditolak: melanggar prinsip 0 Server dan privasi. |
+
+### Consequences
+
+- Teks di situs tidak boleh menyiratkan bahwa situs dapat mengonversi dokumen.
+- Fakta produk (batas, format, status fitur) berasal dari dokumen mobile; situs tidak boleh mendahului aplikasi.
+- Bagian di `web/docs/` yang menyebut Google Play, harga, ulasan Play, atau `.xls` sudah usang (daftar di `CONTEXT.md`).
+
+---
+
+## 11. Pipeline Build dan Rilis (usulan, belum ada)
+
+Saat ini belum ada `.github/workflows`. Usulan untuk Fullstack Agent (DevOps),
+dikerjakan sebagai PR terpisah:
+
+| Workflow | Pemicu | Isi |
+|---|---|---|
+| `ci.yml` | PR dan push ke `main` | `flutter analyze`, `flutter test`, tes Python (`pytests`, `tools/tests`), audit karakter, `test/architecture_test.dart` |
+| `web.yml` | PR yang menyentuh `web/` | typecheck, lint, build, tes |
+| `release.yml` | tag `v*` | build APK `production`, tanda tangan dengan secret, hitung SHA-256, unggah ke GitHub Release, isi catatan dari CHANGELOG |
+| keamanan | terjadwal dan PR | pemindaian rahasia, pembaruan dependensi, analisis kode |
+
+Syarat: secret keystore hanya di GitHub Secrets, workflow rilis hanya berjalan
+untuk tag di `main`, dan hasilnya diverifikasi (`apksigner verify`) sebelum
+dipublikasikan.
+
+---
+
+## 12. Referensi Silang
 
 - `SPEC.md` - fitur, aturan mapping konversi, model bisnis, error handling
-- `DESIGN.md` - design tokens, komponen visual, aksesibilitas
+- `DESIGN.md` - design tokens, komponen visual, aksesibilitas, desain web dan responsif
+- `PRD.md` - kebutuhan produk dan kriteria siap production
+- `CONTEXT.md` - konteks cepat, keputusan, dan keputusan terbuka
+- `WORKFLOW.md` - alur kerja tiga sesi agent dan definisi selesai
+- `ROADMAP.md` - rencana final menuju production
+- `../web/docs/ARCHITECTURE.md` - arsitektur situs web
