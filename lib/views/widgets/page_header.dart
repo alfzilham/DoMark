@@ -73,10 +73,7 @@ class AppPageHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              // Handoff bagian 3: judul tab 27/700, judul halaman yang
-              // di-push (punya tombol kembali) 21/700.
-              style: (onBack != null ? AppTypography.h2 : AppTypography.h1)
-                  .copyWith(color: colors.textPrimary),
+              style: AppTypography.h1.copyWith(color: colors.textPrimary),
             ),
           ),
           if (showMenu)

@@ -25,7 +25,6 @@ import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/views/widgets/app_liquid_fill_progress.dart';
 import 'package:domark/views/widgets/page_header.dart';
-import 'package:domark/views/widgets/quota_segments.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
@@ -355,14 +354,6 @@ class _QuotaCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (ok) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  QuotaSegments(
-                    total: q.dailyLimit,
-                    remaining: q.remaining,
-                    emptyColor: colors.border,
-                  ),
-                ],
                 if (!ok && q.message != null) ...[
                   const SizedBox(height: 2),
                   Text(

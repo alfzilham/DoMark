@@ -15,13 +15,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('DESIGN.md section 2 - token & kontras', () {
-    test('token dark dan light memakai hex dari handoff desain', () {
-      expect(AppColors.dark.primary, const Color(0xFFE8B44F));
-      expect(AppColors.light.primary, const Color(0xFF16473A));
-      expect(AppColors.dark.background, const Color(0xFF112E23));
-      expect(AppColors.light.background, const Color(0xFFF3EBE0));
-      expect(AppColors.dark.gold, const Color(0xFFE8B44F));
-      expect(AppColors.light.gold, const Color(0xFFE8B44F));
+    test('token dark dan light memakai hex yang ditentukan DESIGN.md', () {
+      expect(AppColors.dark.primary, const Color(0xFF74ACFB));
+      expect(AppColors.light.primary, const Color(0xFF1C64F0));
+      expect(AppColors.dark.background, const Color(0xFF0D1117));
+      expect(AppColors.light.background, const Color(0xFFFFFFFF));
+      expect(AppColors.dark.premium, const Color(0xFFD4A72C));
+      expect(AppColors.light.premium, const Color(0xFF9A6700));
     });
 
     test('semana token dark/light punya nilai berbeda', () {
@@ -42,7 +42,7 @@ void main() {
       final colors = theme.extension<AppColors>()!;
       expect(theme.brightness, Brightness.dark);
       expect(theme.scaffoldBackgroundColor, colors.background);
-      expect(colors.background, const Color(0xFF112E23));
+      expect(colors.background, const Color(0xFF0D1117));
     });
 
     test('light theme memakai background token light', () {
@@ -50,7 +50,7 @@ void main() {
       final colors = theme.extension<AppColors>()!;
       expect(theme.brightness, Brightness.light);
       expect(theme.scaffoldBackgroundColor, colors.background);
-      expect(colors.background, const Color(0xFFF3EBE0));
+      expect(colors.background, const Color(0xFFFFFFFF));
     });
 
     test('font family Manrope dipakai di text theme', () {
