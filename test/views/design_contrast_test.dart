@@ -1,5 +1,5 @@
 // Tes kontras token dan warna tombol yang benar-benar dirender.
-// Warna biru primer mengacu pada sampel terukur dari aset logo DoMark.
+// Palet mengikuti docs/agents/handoff-mobile.md bagian 2 (D-17).
 // Perhitungan memakai pasangan warna literal dalam rumus WCAG, lalu
 // memeriksa juga warna foreground/background dari AppButton yang dipump.
 
@@ -87,19 +87,32 @@ List<_Pair> _pairsFor(AppColors c) => [
     c.backgroundAlternate,
     kNormalText,
   ),
-  _Pair('premium di atas surface', c.premium, c.surface, kNormalText),
-  _Pair('premium di atas background', c.premium, c.background, kNormalText),
+  _Pair('emas di atas surface', c.onGold, c.gold, kNormalText),
+  _Pair('terra di atas terrasoft', c.terra, c.terraSoft, kNormalText),
+  _Pair('teks utama di atas soft', c.textPrimary, c.soft, kNormalText),
+  _Pair('teks utama di atas goldsoft', c.textPrimary, c.goldSoft, kNormalText),
+  _Pair('teks hero di atas hero1', c.onHero, c.heroStart, kNormalText),
+  _Pair('teks hero di atas hero2', c.onHero, c.heroEnd, kNormalText),
   _Pair(
-    'premium di atas background alternatif',
-    c.premium,
-    c.backgroundAlternate,
+    'teks hero redup di atas hero1',
+    c.onHeroMuted,
+    c.heroStart,
     kNormalText,
   ),
+  _Pair(
+    'teks hero redup di atas hero2',
+    c.onHeroMuted,
+    c.heroEnd,
+    kNormalText,
+  ),
+  _Pair('teks di atas errsoft', c.textPrimary, c.errorSoft, kNormalText),
   // Ikonografi tidak wajib 4.5 (DESIGN.md section 7), tapi tetap 3.0.
   _Pair('ikon gambar di atas surface', c.textSecondary, c.surface, kLargeText),
   // Ikon hapus duduk di atas merah, bukan di atas surface: foreground-nya
-  // adalah warna background app, jadi yang diukur.background di atas error.
+  // adalah warna background app, jadi yang diukur background di atas error.
   _Pair('ikon hapus di atas latar error', c.background, c.error, kLargeText),
+  // Batas kontrol dan input (edge) adalah komponen UI, bukan teks.
+  _Pair('batas kontrol di atas background', c.edge, c.background, kLargeText),
   // Tombol utama. Foreground TIDAK boleh ditebak dari luminansi.
   _Pair('tombol primary', c.onPrimary, c.primary, kNormalText),
 ];
@@ -149,9 +162,10 @@ void main() {
       }
     }
 
-    test('token primary memakai sampel biru aset branding', () {
-      expect(AppColors.dark.primary, const Color(0xFF74ACFB));
-      expect(AppColors.light.primary, const Color(0xFF1C64F0));
+    test('token utama memakai nilai handoff desain', () {
+      expect(AppColors.dark.primary, const Color(0xFFE8B44F));
+      expect(AppColors.light.primary, const Color(0xFF16473A));
+      expect(AppColors.light.gold, const Color(0xFFE8B44F));
     });
 
     test('onPrimary memenuhi kontras teks normal di kedua mode', () {

@@ -360,17 +360,23 @@ class _HomeHeader extends StatelessWidget {
               ],
             ),
           ),
-          // DESIGN.md section 7: 48x48dp.
+          // DESIGN.md section 7: 48x48dp. Di tablet tidak ada drawer (rail
+          // menggantikan navigasi), jadi tombol menu tidak ditampilkan.
           Builder(
-            builder: (context) => IconButton(
-              onPressed: Scaffold.of(context).openDrawer,
-              icon: Icon(LucideIcons.menu, color: colors.textPrimary),
-              tooltip: l10n.menu,
-              constraints: const BoxConstraints(
-                minWidth: AppSpacing.minTapTarget,
-                minHeight: AppSpacing.minTapTarget,
-              ),
-            ),
+            builder: (context) {
+              if (!(Scaffold.maybeOf(context)?.hasDrawer ?? false)) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                onPressed: Scaffold.of(context).openDrawer,
+                icon: Icon(LucideIcons.menu, color: colors.textPrimary),
+                tooltip: l10n.menu,
+                constraints: const BoxConstraints(
+                  minWidth: AppSpacing.minTapTarget,
+                  minHeight: AppSpacing.minTapTarget,
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -385,16 +391,40 @@ class _FormatGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
-    final items = <(String, String, String)>[
-      ('DOCX', l10n.formatDocx, l10n.formatDocxDetails),
-      ('PPTX', l10n.formatPptx, l10n.formatPptxDetails),
-      ('XLSX', l10n.formatXlsx, l10n.formatXlsxDetails),
-      ('PDF', l10n.formatPdf, l10n.formatPdfDetails),
+    final items = <(String, String, String, Color, Color)>[
+      (
+        'DOCX',
+        l10n.formatDocx,
+        l10n.formatDocxDetails,
+        colors.primary,
+        colors.onPrimary,
+      ),
+      (
+        'PPTX',
+        l10n.formatPptx,
+        l10n.formatPptxDetails,
+        colors.terraSoft,
+        colors.terra,
+      ),
+      (
+        'XLSX',
+        l10n.formatXlsx,
+        l10n.formatXlsxDetails,
+        colors.goldSoft,
+        colors.textPrimary,
+      ),
+      (
+        'PDF',
+        l10n.formatPdf,
+        l10n.formatPdfDetails,
+        colors.soft,
+        colors.textPrimary,
+      ),
     ];
 
     return Column(
       children: [
-        for (final (ext, title, desc) in items)
+        for (final (ext, formatTitle, desc, tileBg, tileFg) in items)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: AppCard(
@@ -406,15 +436,14 @@ class _FormatGrid extends StatelessWidget {
                     height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: colors.backgroundAlternate,
+                      color: tileBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: colors.border),
                     ),
                     child: Text(
                       ext,
                       style: AppTypography.rawMarkdown.copyWith(
                         fontSize: 11,
-                        color: colors.primary,
+                        color: tileFg,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -425,7 +454,7 @@ class _FormatGrid extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          title,
+                          formatTitle,
                           style: AppTypography.body.copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w600,
