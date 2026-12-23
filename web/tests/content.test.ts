@@ -1,0 +1,69 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const src = fileURLToPath(new URL('../src', import.meta.url));
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+const files = walk(src).map((f) => [relative(src, f).replace(/\\/g, '/'), readFileSync(f, 'utf8')] as const);
+const md = (kind: string, lang: string) =>
+  readdirSync(join(src, 'content', kind, lang)).filter((f) => f.endsWith('.md')).sort();
+const meta = (kind: string, lang: string, file: string) => {
+  const text = readFileSync(join(src, 'content', kind, lang, file), 'utf8');
+  return {
+    group: /^group: (\w+)$/m.exec(text)?.[1],
+    order: /^order: (\d+)$/m.exec(text)?.[1],
+    headings: (text.match(/^## /gm) ?? []).length,
+  };
+};
+
+describe('language parity', () => {
+  for (const kind of ['docs', 'legal']) {
+    it(`${kind}: both languages have the same files, groups and sections`, () => {
+      expect(md(kind, 'en')).toEqual(md(kind, 'id'));
+      for (const f of md(kind, 'id')) expect(meta(kind, 'en', f), f).toEqual(meta(kind, 'id', f));
+    });
+  }
+  it('ships 21 documentation articles per language', () => {
+    expect(md('docs', 'id')).toHaveLength(21);
+  });
+});
+
+describe('public content rules', () => {
+  const forbidden: [string, RegExp][] = [
+    ['OCR', /\bOCR\b/i],
+    ['paid tier', /premium|langganan|subscri|\bpro badge/i],
+    ['Google Play', /google play|play store/i],
+    ['price', /\bRp ?\d|\$\d{2,}/],
+    ['old limit', /\b2 (files|file) (per|a) (day|hari)|\b10 MB\b/i],
+  ];
+  // Release history may name things the app had before; everything else must not.
+  const checked = files.filter(([name]) => name !== 'data/changelog.ts');
+
+  it.each(forbidden)('never mentions %s', (_, pattern) => {
+    expect(checked.filter(([, text]) => pattern.test(text)).map(([n]) => n)).toEqual([]);
+  });
+
+  it('mentions .xls only to say it is rejected', () => {
+    const lines = checked.flatMap(([n, text]) => text.split('\n').filter((l) => /\.xls\b/i.test(l)).map((l) => [n, l] as const));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const [n, l] of lines) expect(l, n).toMatch(/not (accepted|supported)|tidak (diterima|didukung)/i);
+  });
+
+  it('has no upload control anywhere', () => {
+    expect(files.filter(([, text]) => /type=["']file["']/.test(text)).map(([n]) => n)).toEqual([]);
+  });
+
+  it('keeps legal pages marked as drafts', () => {
+    for (const [n, text] of files.filter(([n]) => n.startsWith('content/legal/'))) expect(text, n).toMatch(/draft|draf/i);
+  });
+
+  it('states the backup behaviour in both privacy policies', () => {
+    const read = (lang: string) => readFileSync(join(src, 'content/legal', lang, 'privacy.md'), 'utf8');
+    expect(read('en')).toMatch(/excluded from Android backup/);
+    expect(read('en')).toMatch(/do not move to a new phone/);
+    expect(read('id')).toMatch(/tidak disertakan dalam cadangan Android/);
+    expect(read('id')).toMatch(/tidak berpindah ke ponsel baru/);
+  });
+});
