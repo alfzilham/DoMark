@@ -3031,3 +3031,14 @@ Baseline segar pada sesi ini (Flutter 3.50.1, Windows, tanpa perangkat):
 - Tidak ada perangkat terhubung, sehingga tidak ada uji perangkat baru.
 
 Rincian dan perintah ada di `docs/PROJECT_STATUS.md` (Issue #187).
+
+## 65. AGP 9.1.1 DAN BASELINE ULANG - 24 DESEMBER 2026
+
+- `android/settings.gradle.kts`: AGP `9.1.0` -> `9.1.1` (minimum Flutter
+  3.50.1). `flutter build apk --debug` berhasil membangun
+  `app-debug.apk` pada Flutter 3.50.1/Windows.
+- Baseline sesi: `flutter analyze` 79 info `deprecated_member_use`, 0 error;
+  `flutter test --no-pub` 525 lulus; `pytests` 26 lulus.
+- `pubspec.lock` disinkronkan oleh `flutter pub get` pada SDK ini
+  (`test_api` 0.7.14, `vector_math` 2.4.4).
+- Perangkat fisik tidak tersedia; tidak ada uji perangkat baru.

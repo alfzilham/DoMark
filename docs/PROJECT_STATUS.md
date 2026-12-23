@@ -1,8 +1,32 @@
 # Status Proyek dan Daftar Pekerjaan DoMark
 
-**Diperiksa:** 9 Desember 2026
-**Basis kode:** `origin/main` pada `683b840` (setelah PR #186)
-**Pembaruan status:** Issue #187, verifikasi baseline (bagian "Verifikasi baseline" di bawah)
+**Diperiksa:** 24 Desember 2026
+**Basis kode:** `origin/main` pada `492ce18` (setelah PR #197)
+**Pembaruan status:** Sesi Mobile Agent 24 Desember 2026, AGP 9.1.1 (bagian "Verifikasi baseline, 24 Desember 2026")
+
+## Verifikasi baseline, 24 Desember 2026
+
+Dijalankan dari `main` (`492ce18`) pada Flutter 3.50.1 stable (Windows,
+Dart 3.14.0) dan Python 3.11.0. Hasil apa adanya.
+
+| Pemeriksaan | Perintah | Hasil |
+| --- | --- | --- |
+| Rilis | `gh release list` | `v1.0.9` Latest (23 Desember 2026, 0 lampiran APK). `v1.0.8`, `v1.0.7`, ... juga tanpa APK. |
+| PR | `gh pr list --state all` | PR #197 (dokumen web) MERGED 23 Desember 2026; PR #195 (web Astro) MERGED. |
+| Analisis statis | `flutter analyze` | 0 error, 0 warning, 79 info `deprecated_member_use` (semua di impor `package:flutter/material.dart` atau `GlobalMaterialLocalizations`). Exit code 1 karena info, bukan karena error. |
+| Tes Flutter | `flutter test --no-pub` | 525 lulus, 0 gagal ("All tests passed"). |
+| Tes Python | `python -m unittest discover -s pytests -p "*_test.py"` | 26 tes, OK. |
+| Build debug | `flutter build apk --debug` setelah AGP dinaikkan ke 9.1.1 | BERHASIL: `build\app\outputs\flutter-apk\app-debug.apk` (Gradle `assembleDebug`, 548,5 detik). |
+
+Perbaikan: `android/settings.gradle.kts` memakai AGP `9.1.1` (sebelumnya
+`9.1.0`, di bawah minimum Flutter 3.50.1). Tanpa perbaikan ini build debug gagal
+pada konfigurasi Gradle (tercatat pada baseline 9 Desember 2026). `pubspec.lock`
+ikut diperbarui oleh `flutter pub get`: `test_api` 0.7.12 -> 0.7.14 dan
+`vector_math` 2.4.0 -> 2.4.4, dua paket transitive yang ditentukan oleh SDK
+Flutter yang terpasang; versi lama tidak lagi tersedia di cache lokal.
+
+Tidak diuji pada sesi ini: perangkat fisik (tidak ada ADB), APK production,
+dan skenario penyimpanan penuh atau database rusak.
 
 ## Verifikasi baseline, 9 Desember 2026
 
