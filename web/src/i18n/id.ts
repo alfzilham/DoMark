@@ -1,0 +1,95 @@
+import type { Dict } from './types';
+
+export const id: Dict = {
+  htmlLang: 'id',
+  numberLocale: 'id-ID',
+  meta: {
+    landingTitle: 'DoMark: ubah dokumen jadi Markdown di ponsel',
+    landingDescription: 'Ubah DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown di perangkat Android. Tanpa AI, tanpa server konversi, tanpa akun.',
+  },
+  common: {
+    skip: 'Langsung ke isi', download: 'Unduh APK', docs: 'Dokumentasi', downloadNav: 'Unduh', changelog: 'Changelog', demo: 'Demo',
+    privacy: 'Privasi', terms: 'Ketentuan', mainNav: 'Utama', openMenu: 'Buka menu', theme: 'Ganti tema terang atau gelap', language: 'Bahasa',
+    onThisPage: 'Di halaman ini', home: 'Ke beranda',
+  },
+  footer: {
+    blurb: 'Konversi dokumen ke Markdown di perangkat Android Anda. Sumber terbuka, lisensi Apache-2.0.',
+    app: 'Aplikasi', help: 'Bantuan', contact: 'Kontak', uiDemo: 'Demo antarmuka',
+    contactNote: 'WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email.',
+  },
+  landing: {
+    badge: 'Panduan DoMark',
+    title: 'Ubah dokumen jadi Markdown, langsung di ponsel',
+    lede: 'DoMark mengubah DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown di perangkat Android Anda. Tanpa AI, tanpa server konversi, tanpa akun.',
+    demoButton: 'Lihat demo antarmuka', androidMin: 'Android 7.0 ke atas', noRelease: 'APK belum dirilis', released: 'Versi',
+    phoneLabel: 'Tampilan beranda aplikasi DoMark dengan data contoh',
+    toc: { how: 'Cara kerja', formats: 'Format yang didukung', privacy: 'Privasi', limits: 'Batas pemakaian', faq: 'Pertanyaan umum' },
+    tipTitle: 'Kenapa Markdown?', tipText: 'Ringkas, mudah dibaca, dan siap ditempel ke asisten AI.',
+    specimen: {
+      caption: 'Contoh ilustrasi: isi dokumen di kiri, Markdown hasil konversi di kanan.',
+      source: 'laporan.docx', result: 'laporan.md', title: 'Laporan Praktikum', before: 'Pengukuran dilakukan', strong: 'tiga kali', after: 'untuk setiap sampel.',
+      section: 'Hasil', colA: 'Sampel', colB: 'Massa (g)', a: '12,4', b: '11,9',
+    },
+    steps: [
+      ['Pilih file', 'Ketuk Pilih file, lalu ambil dokumen lewat pemilih file Android. Beberapa file bisa dipilih sekaligus.'],
+      ['Periksa, lalu konversi', 'Layar konfirmasi menampilkan ukuran, format, dan sisa kuota. Jika file tidak memenuhi syarat, alasannya tertulis.'],
+      ['Baca, salin, atau bagikan', 'Buka pratinjau, salin Markdown, bagikan sebagai .md atau .zip, atau rapikan di editor.'],
+    ],
+    formats: { DOCX: 'Heading, tebal, tabel, gambar', PPTX: 'Per slide, termasuk gambar', XLSX: 'Satu tabel per sheet', PDF: 'Berbasis teks, pakai outline' },
+    formatsNote: 'PDF hasil pindaian dan file .xls lama tidak diterima.',
+    privacyTitle: 'Dokumen diproses di perangkat ini',
+    privacyPoints: [
+      'Konversi berjalan di ponsel. Dokumen tidak diunggah ke server konversi.',
+      'Tidak ada akun dan tidak ada pendaftaran.',
+      'Riwayat disimpan di perangkat dalam basis data terenkripsi.',
+    ],
+    filesPerDay: 'file per hari', maxSize: 'Maksimal 15 MB per file.',
+    limitsText: 'Kuota diatur ulang setiap hari pukul 07.00 WIB (00.00 UTC). Batas ini sama untuk semua orang.',
+    faq: [
+      ['Apakah DoMark memakai AI?', 'Tidak. Konversi dikerjakan pustaka pembaca dokumen di perangkat Anda, sehingga tidak ada token AI yang terpakai.'],
+      ['Apakah perlu internet?', 'Tidak untuk mengonversi. Semua proses berjalan di ponsel.'],
+      ['Bisakah membaca PDF hasil pindaian?', 'Tidak. DoMark hanya membaca PDF yang berisi teks.'],
+      ['Apakah ada versi berbayar?', 'Tidak ada. Semua fitur dan batas pemakaian sama untuk semua orang.'],
+      ['Bagaimana cara memasangnya?', 'Unduh APK bertanda tangan dari GitHub Releases, lalu buka file tersebut di ponsel.'],
+      ['Apa yang terjadi jika kuota habis?', 'Konversi baru menunggu sampai pukul 07.00 WIB. Riwayat, pratinjau, dan editor tetap bisa dipakai.'],
+    ],
+    ctaTitle: 'Pasang DoMark di ponsel Anda', ctaText: 'APK bertanda tangan tersedia melalui GitHub Releases setelah rilis pertama.',
+  },
+  download: {
+    title: 'Unduh DoMark', description: 'Cara memasang APK DoMark dan memeriksa keaslian berkasnya.',
+    lede: 'APK bertanda tangan untuk Android, dibagikan lewat GitHub Releases.',
+    pending: 'Belum ada APK yang dirilis. Tombol ini membuka halaman GitHub Releases.',
+    install: 'Cara memasang', details: 'Detail rilis', verify: 'Periksa keaslian file', verifyText: 'Cocokkan hasil perintah berikut dengan nilai di atas sebelum memasang.',
+    steps: [
+      ['Unduh APK', 'Buka halaman ini di ponsel, lalu ketuk Unduh APK.'],
+      ['Izinkan pemasangan', 'Android meminta izin "Instal aplikasi tidak dikenal" untuk browser atau pengelola file Anda.'],
+      ['Pasang', 'Ketuk Instal, lalu buka DoMark.'],
+      ['Matikan izin', 'Setelah terpasang, matikan lagi izin tersebut.'],
+    ],
+    fields: { version: 'Versi terbaru', releasedAt: 'Tanggal rilis', size: 'Ukuran file', sha256: 'SHA-256 APK', cert: 'Sidik jari sertifikat' },
+    placeholders: { version: '[diisi saat rilis]', releasedAt: '[diisi saat rilis]', size: '[diisi saat rilis]', sha256: '[hash APK belum ada]', cert: '[sidik jari belum ada]' },
+    windows: 'Windows (PowerShell)', unix: 'Linux atau macOS', certTool: 'Sertifikat (Android build-tools)',
+  },
+  docs: {
+    title: 'Dokumentasi', description: 'Cara memasang, mengonversi, dan mengelola hasil di DoMark.', lede: 'Cara memasang, mengonversi, dan mengelola hasil di DoMark.',
+    search: 'Cari dokumentasi', searchShort: 'Cari', menu: 'Menu dokumentasi', breadcrumb: 'Jejak halaman', prev: 'Sebelumnya', next: 'Berikutnya',
+    groups: { start: 'Memulai', convert: 'Konversi', formats: 'Format', results: 'Hasil Anda', limits: 'Batas dan akses', settings: 'Pengaturan dan bantuan' },
+  },
+  search: {
+    title: 'Hasil pencarian', prompt: 'Ketik kata kunci, lalu tekan Enter.', none: 'Tidak ada hasil untuk "{q}".', count: '{n} artikel cocok dengan "{q}".',
+    emptyTitle: 'Tidak ada artikel yang cocok', emptyText: 'Coba kata yang lebih pendek, misalnya "PDF" atau "kuota".', all: 'Semua dokumentasi', contact: 'Hubungi kami',
+    error: 'Indeks pencarian gagal dimuat. Muat ulang halaman.', noscript: 'Pencarian membutuhkan JavaScript. Buka daftar dokumentasi.',
+  },
+  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'Rilis yang sudah ada berisi kode sumber dan catatan, belum menyertakan APK.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
+  legal: { draft: 'Status: draf', effective: 'Tanggal berlaku: belum ditentukan', banner: 'Dokumen ini masih draf, belum berlaku, dan perlu tinjauan hukum.', toc: 'Isi dokumen' },
+  errors: {
+    notFoundTitle: 'Halaman tidak ditemukan', notFoundText: 'Alamatnya mungkin salah ketik atau halaman sudah dipindahkan.',
+    serverTitle: 'Halaman gagal dimuat', serverText: 'Terjadi masalah di server situs. Aplikasi di ponsel Anda tidak terpengaruh.',
+    openDocs: 'Buka dokumentasi', reload: 'Coba muat ulang',
+  },
+  demo: {
+    title: 'Demo antarmuka', badge: 'UI demo', description: 'Demo antarmuka aplikasi DoMark dengan data contoh.',
+    note: 'Data contoh. Tidak ada unggahan dan tidak ada konversi sungguhan.', pick: 'Pilih layar', frame: 'Layar contoh: {name}',
+    screens: { onboarding: 'Onboarding', home: 'Beranda', confirm: 'Konfirmasi', progress: 'Progres', result: 'Hasil', preview: 'Pratinjau', history: 'Riwayat', merge: 'Gabungkan', editor: 'Editor', settings: 'Pengaturan', empty: 'Riwayat kosong', error: 'Keadaan error' },
+  },
+};

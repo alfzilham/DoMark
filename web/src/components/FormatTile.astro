@@ -1,0 +1,18 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  format: 'DOCX' | 'PPTX' | 'XLSX' | 'PDF' | 'MD';
+  size?: number;
+}
+const { format, size = 48 } = Astro.props;
+const map = {
+  DOCX: ['file-text', 'tile-docx'],
+  PPTX: ['presentation', 'tile-terra'],
+  XLSX: ['table-2', 'tile-gold'],
+  PDF: ['file-type', ''],
+  MD: ['file-code', ''],
+} as const;
+const [name, tone] = map[format];
+---
+<span class:list={['tile', tone]} style={`--s:${size}px`}><Icon name={name} size={Math.round(size * 0.46)} /></span>

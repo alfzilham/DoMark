@@ -1,0 +1,21 @@
+---
+import { screen, type DemoScreen } from '../demo/screens';
+import type { Locale } from '../i18n';
+
+/** A scaled app screen used as product imagery. It is inert: nothing inside can be used. */
+interface Props {
+  lang: Locale;
+  name: DemoScreen;
+  label: string;
+  scale?: string; // CSS number, may reference a custom property
+}
+const { lang, name, label, scale = '0.7' } = Astro.props;
+---
+<div class="phone" role="img" aria-label={label} style={`--z:${scale}`}>
+  <div class="device" inert aria-hidden="true" set:html={screen(name, lang)} />
+</div>
+
+<style>
+  .phone { width: calc(406px * var(--z)); height: calc(860px * var(--z)); flex: none; }
+  .device { width: 406px; height: 860px; border: 8px solid #0b1f17; border-radius: 52px; overflow: hidden; transform: scale(var(--z)); transform-origin: top left; box-shadow: 0 40px 60px -30px rgba(0, 0, 0, 0.6); text-align: left; }
+</style>

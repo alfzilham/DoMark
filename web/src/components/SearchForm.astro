@@ -1,0 +1,19 @@
+---
+import { t, path, type Locale } from '../i18n';
+import Icon from './Icon.astro';
+
+interface Props { lang: Locale; small?: boolean }
+const { lang, small = false } = Astro.props;
+const d = t(lang);
+---
+<form role="search" action={path(lang, 'docs/search')} method="get" class:list={{ small }}>
+  <Icon name="search" size={20} />
+  <input type="search" name="q" aria-label={d.docs.search} placeholder={small ? d.docs.searchShort : d.docs.search} />
+</form>
+
+<style>
+  form { display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 20px; border: 1.5px solid var(--edge); border-radius: var(--r-pill); background: var(--sf); color: var(--t); }
+  form:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+  input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; }
+  .small { height: 48px; padding: 0 16px; }
+</style>

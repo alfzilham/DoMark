@@ -1,0 +1,95 @@
+import type { Dict } from './types';
+
+export const en: Dict = {
+  htmlLang: 'en',
+  numberLocale: 'en-US',
+  meta: {
+    landingTitle: 'DoMark: turn documents into Markdown on your phone',
+    landingDescription: 'Turn DOCX, PPTX, XLSX and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
+  },
+  common: {
+    skip: 'Skip to content', download: 'Download APK', docs: 'Documentation', downloadNav: 'Download', changelog: 'Changelog', demo: 'Demo',
+    privacy: 'Privacy', terms: 'Terms', mainNav: 'Main', openMenu: 'Open menu', theme: 'Switch between light and dark theme', language: 'Language',
+    onThisPage: 'On this page', home: 'Go to home',
+  },
+  footer: {
+    blurb: 'Convert documents to Markdown on your Android device. Open source under the Apache-2.0 license.',
+    app: 'App', help: 'Help', contact: 'Contact', uiDemo: 'UI demo',
+    contactNote: 'WhatsApp is for general questions. Send security reports by email.',
+  },
+  landing: {
+    badge: 'DoMark guide',
+    title: 'Turn documents into Markdown, right on your phone',
+    lede: 'DoMark turns DOCX, PPTX, XLSX and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
+    demoButton: 'See the UI demo', androidMin: 'Android 7.0 or newer', noRelease: 'APK not released yet', released: 'Version',
+    phoneLabel: 'The DoMark home screen with sample data',
+    toc: { how: 'How it works', formats: 'Supported formats', privacy: 'Privacy', limits: 'Usage limits', faq: 'Common questions' },
+    tipTitle: 'Why Markdown?', tipText: 'Compact, easy to read, and ready to paste into an AI assistant.',
+    specimen: {
+      caption: 'Illustration: the document on the left, the converted Markdown on the right.',
+      source: 'report.docx', result: 'report.md', title: 'Lab Report', before: 'Each sample was measured', strong: 'three times', after: 'in total.',
+      section: 'Results', colA: 'Sample', colB: 'Mass (g)', a: '12.4', b: '11.9',
+    },
+    steps: [
+      ['Choose a file', 'Tap Choose file, then pick a document in the Android file picker. You can select several files at once.'],
+      ['Check, then convert', 'The confirmation screen shows size, format and remaining quota. If a file does not qualify, the reason is written out.'],
+      ['Read, copy or share', 'Open the preview, copy the Markdown, share it as .md or .zip, or tidy it up in the editor.'],
+    ],
+    formats: { DOCX: 'Headings, bold, tables, images', PPTX: 'Slide by slide, with images', XLSX: 'One table per sheet', PDF: 'Text-based, uses the outline' },
+    formatsNote: 'Scanned PDFs and old .xls files are not accepted.',
+    privacyTitle: 'Documents are processed on this device',
+    privacyPoints: [
+      'Conversion runs on the phone. Documents are not uploaded to a conversion server.',
+      'There is no account and no sign-up.',
+      'History is kept on the device in an encrypted database.',
+    ],
+    filesPerDay: 'files per day', maxSize: 'Up to 15 MB per file.',
+    limitsText: 'The quota resets every day at 00:00 UTC (07:00 WIB). The limit is the same for everyone.',
+    faq: [
+      ['Does DoMark use AI?', 'No. Document reading libraries on your device do the conversion, so no AI tokens are used.'],
+      ['Do I need the internet?', 'Not to convert. Everything runs on the phone.'],
+      ['Can it read scanned PDFs?', 'No. DoMark only reads PDFs that contain text.'],
+      ['Is there a paid version?', 'No. All features and limits are the same for everyone.'],
+      ['How do I install it?', 'Download the signed APK from GitHub Releases, then open the file on your phone.'],
+      ['What happens when the quota runs out?', 'New conversions wait until 00:00 UTC. History, preview and editor keep working.'],
+    ],
+    ctaTitle: 'Install DoMark on your phone', ctaText: 'The signed APK will be available on GitHub Releases after the first release.',
+  },
+  download: {
+    title: 'Download DoMark', description: 'How to install the DoMark APK and verify the file.',
+    lede: 'A signed APK for Android, shared through GitHub Releases.',
+    pending: 'No APK has been released yet. This button opens the GitHub Releases page.',
+    install: 'How to install', details: 'Release details', verify: 'Verify the file', verifyText: 'Compare the output of these commands with the values above before you install.',
+    steps: [
+      ['Download the APK', 'Open this page on your phone, then tap Download APK.'],
+      ['Allow the installation', 'Android asks you to allow "Install unknown apps" for your browser or file manager.'],
+      ['Install', 'Tap Install, then open DoMark.'],
+      ['Turn the permission off', 'After installing, turn that permission off again.'],
+    ],
+    fields: { version: 'Latest version', releasedAt: 'Release date', size: 'File size', sha256: 'APK SHA-256', cert: 'Certificate fingerprint' },
+    placeholders: { version: '[filled at release]', releasedAt: '[filled at release]', size: '[filled at release]', sha256: '[no APK hash yet]', cert: '[no fingerprint yet]' },
+    windows: 'Windows (PowerShell)', unix: 'Linux or macOS', certTool: 'Certificate (Android build-tools)',
+  },
+  docs: {
+    title: 'Documentation', description: 'How to install, convert and manage results in DoMark.', lede: 'How to install, convert and manage results in DoMark.',
+    search: 'Search documentation', searchShort: 'Search', menu: 'Documentation menu', breadcrumb: 'Breadcrumb', prev: 'Previous', next: 'Next',
+    groups: { start: 'Getting started', convert: 'Conversion', formats: 'Formats', results: 'Your results', limits: 'Limits and access', settings: 'Settings and help' },
+  },
+  search: {
+    title: 'Search results', prompt: 'Type a keyword, then press Enter.', none: 'No results for "{q}".', count: 'Articles matching "{q}": {n}.',
+    emptyTitle: 'No matching article', emptyText: 'Try a shorter word, for example "PDF" or "quota".', all: 'All documentation', contact: 'Contact us',
+    error: 'The search index could not be loaded. Reload the page.', noscript: 'Search needs JavaScript. Open the documentation list.',
+  },
+  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'Existing releases contain source code and notes only. They do not include an APK.', unreleased: 'Unreleased', next: 'Next' },
+  legal: { draft: 'Status: draft', effective: 'Effective date: not set', banner: 'This document is a draft. It is not in effect and needs legal review.', toc: 'Contents' },
+  errors: {
+    notFoundTitle: 'Page not found', notFoundText: 'The address may be mistyped or the page has moved.',
+    serverTitle: 'The page failed to load', serverText: 'Something went wrong on the website server. The app on your phone is not affected.',
+    openDocs: 'Open documentation', reload: 'Reload',
+  },
+  demo: {
+    title: 'UI demo', badge: 'UI demo', description: 'A UI demo of the DoMark app with sample data.',
+    note: 'Sample data. Nothing is uploaded and nothing is really converted.', pick: 'Choose a screen', frame: 'Sample screen: {name}',
+    screens: { onboarding: 'Onboarding', home: 'Home', confirm: 'Confirm', progress: 'Progress', result: 'Result', preview: 'Preview', history: 'History', merge: 'Merge', editor: 'Editor', settings: 'Settings', empty: 'Empty history', error: 'Error state' },
+  },
+};

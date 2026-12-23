@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+import { groups, groupIcons, docsFor, slugOf } from '../lib/docs';
+import { t, path, type Locale } from '../i18n';
+
+interface Props { lang: Locale; current: string }
+const { lang, current } = Astro.props;
+const d = t(lang);
+const docs = await docsFor(lang);
+---
+<nav class="docs-nav" aria-label={d.docs.title}>
+  {groups.map((g) => (
+    <div>
+      <p><Icon name={groupIcons[g][0]} size={16} />{d.docs.groups[g]}</p>
+      {docs.filter((x) => x.data.group === g).map((x) => (
+        <a href={path(lang, `docs/${slugOf(x)}`)} aria-current={slugOf(x) === current ? 'page' : undefined}>{x.data.title}</a>
+      ))}
+    </div>
+  ))}
+</nav>
+
+<style>
+  .docs-nav { display: flex; flex-direction: column; gap: 18px; }
+  p { font-weight: 700; font-size: 14px; margin-bottom: 4px; display: flex; gap: 8px; align-items: center; }
+  a { display: block; padding: 6px 12px; border-radius: var(--r-pill); font-size: 14px; color: var(--t2); }
+  a[aria-current='page'] { background: var(--p); color: var(--op); font-weight: 700; }
+</style>
