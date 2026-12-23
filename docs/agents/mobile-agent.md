@@ -11,7 +11,7 @@ SCOPE: Flutter, Dart, the Python conversion engine (Chaquopy), the Kotlin host, 
 
 PRODUCT FACTS AND LIMITS:
 - Offline Android app converting DOCX, PPTX, XLSX and text-based PDF to Markdown. No AI, no OCR, no server, no account, no INTERNET permission (only POST_NOTIFICATIONS).
-- .xls is rejected (UNSUPPORTED_LEGACY_XLS). Scanned PDF is unsupported. Resume works only for PDF, PPTX, DOCX (not XLSX).
+- .xls is rejected (UNSUPPORTED_LEGACY_XLS). Scanned PDF is unsupported. Resume works only for PDF and PPTX (not DOCX or XLSX).
 - Open source, Apache-2.0. Distribution is a signed APK on GitHub Releases. Google Play Billing is cancelled. There are no tiers (decisions D-11, D-13): Premium is open to everyone with no purchase path. Never claim billing exists.
 - NEW limits decided by the owner, the same for everyone: 5 files per day and 15 MB per file. The code still has 2 files per day, 10 MB, and a 50 MiB Premium gate (PR #65). Reset stays 00:00 UTC.
 - Dependency direction: views -> controllers -> services -> models, guarded by test/architecture_test.dart (baseline of nine views importing services may only shrink).

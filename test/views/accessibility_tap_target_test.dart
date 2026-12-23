@@ -7,10 +7,7 @@ import 'package:domark/views/history/history_merge_page.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/views/onboarding/app_tour_page.dart';
 import 'package:domark/views/onboarding/onboarding_flow.dart';
-import 'package:domark/views/onboarding/premium_sheet.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 import 'package:domark/views/widgets/app_empty_state.dart';
-import 'package:domark/views/widgets/app_premium_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -67,10 +64,6 @@ void main() {
     await tester.pumpAndSettle();
     await expectTargets();
 
-    await tester.tap(find.text('Detail langganan'));
-    await tester.pumpAndSettle();
-    await expectTargets();
-
     await unmountApp(tester);
     semantics.dispose();
     await db.close();
@@ -100,7 +93,7 @@ void main() {
     }
   });
 
-  testWidgets('tour dan layar premium memenuhi tap target Android', (
+  testWidgets('tour memenuhi tap target Android', (
     tester,
   ) async {
     final db = createTestDatabase();
@@ -113,18 +106,6 @@ void main() {
           db: db,
           theme: AppTheme.light(),
         ),
-      );
-      await tester.pumpAndSettle();
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-
-      await tester.pumpWidget(
-        wrapTestApp(const PremiumSheet(), db: db, theme: AppTheme.light()),
-      );
-      await tester.pumpAndSettle();
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-
-      await tester.pumpWidget(
-        wrapTestApp(const SubscriptionPage(), db: db, theme: AppTheme.light()),
       );
       await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -195,26 +176,6 @@ void main() {
       await unmountApp(tester);
       semantics.dispose();
       await db.close();
-    }
-  });
-
-  testWidgets('badge Premium hanya mengumumkan label semantik', (tester) async {
-    final semantics = tester.ensureSemantics();
-    try {
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AppPremiumBadge())),
-      );
-
-      final badge = find.byWidgetPredicate(
-        (widget) =>
-            widget is Semantics && widget.properties.label == 'Fitur Pro',
-      );
-      final node = tester.getSemantics(badge);
-
-      expect(badge, findsOneWidget);
-      expect(node.label, 'Fitur Pro');
-    } finally {
-      semantics.dispose();
     }
   });
 }

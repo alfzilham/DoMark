@@ -183,19 +183,28 @@ class SettingsPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
 
+              SectionHeader(l10n.settingsLimitsTitle),
+              AppCard(
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.gauge, color: colors.textSecondary),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        l10n.settingsLimitsBody,
+                        style: AppTypography.body.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
               SectionHeader(l10n.settingsNotifications),
               const _NotificationCard(),
               const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(l10n.settingsComingSoon),
-              AppCard(
-                child: Text(
-                  l10n.settingsBillingPending,
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
             ],
           ),
         ),

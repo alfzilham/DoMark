@@ -1,16 +1,15 @@
 // Halaman hasil konversi (SPEC.md section 10.2).
 //
-// PENTING soal paket gratis: sesuai SPEC.md section 4, Preview mode adalah
-// fitur Premium. Jadi di free tier halaman ini TIDAK merender markdown -
-// hanya memberi Copy / Share / Download. Menampilkan preview penuh di sini
-// akan membuka fitur premium tanpa payment.
+// Halaman ini tidak merender markdown: yang ditampilkan adalah status,
+// statistik, dan aksi. Preview penuh ada di PreviewPage dan terbuka
+// untuk semua pengguna (D-11).
 //
-// Yang ditampilkan di free tier:
+// Yang ditampilkan:
 //   - Berhasil / gagal
 //   - Nama file hasil dan ukurannya
 //   - Jumlah karakter dan aset gambar
 //   - Warning validasi kalau ada (mis. gambar tidak semuanya terekstraksi)
-//   - Aksi: Copy, Share, Download, Convert lagi
+//   - Aksi: Copy, Share, Preview, Convert lagi
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,8 +27,6 @@ import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/views/preview/preview_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 
 class ConvertResultPage extends ConsumerWidget {
   const ConvertResultPage({super.key});
@@ -96,10 +93,6 @@ class ConvertResultPage extends ConsumerWidget {
                         color: colors.textSecondary,
                       ),
                     ),
-                  ],
-                  if (!ref.watch(premiumAccessProvider)) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    const _FreeTierNote(),
                   ],
                 ],
               ),
@@ -379,14 +372,14 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _Actions extends ConsumerWidget {
+class _Actions extends StatelessWidget {
   const _Actions({required this.flow, required this.failed});
 
   final ConvertFlowState flow;
   final bool failed;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final path = flow.conversion?.asData?.value.outputPath;
     if (failed || path == null || path.isEmpty) return const SizedBox.shrink();
@@ -427,17 +420,13 @@ class _Actions extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
-            label: l10n.previewPremium,
+            label: l10n.previewResult,
             icon: LucideIcons.eye,
-            variant: AppButtonVariant.premium,
             expand: true,
             onPressed: () {
-              final hasPremiumAccess = ref.read(premiumAccessProvider);
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => hasPremiumAccess
-                      ? PreviewPage(outputPath: path)
-                      : const SubscriptionPage(),
+                  builder: (_) => PreviewPage(outputPath: path),
                 ),
               );
             },
@@ -459,33 +448,6 @@ class _Actions extends ConsumerWidget {
     if (message != null) {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }
-  }
-}
-
-class _FreeTierNote extends StatelessWidget {
-  const _FreeTierNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.lock, size: 18, color: colors.premium),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              l10n.freeTierPreviewNote,
-              style: AppTypography.caption.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

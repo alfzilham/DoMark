@@ -8,8 +8,6 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_card.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 import 'package:domark/controllers/history/history_merge_controller.dart';
 
 class HistoryMergePage extends ConsumerStatefulWidget {
@@ -38,9 +36,6 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
-    if (!ref.watch(premiumAccessProvider)) {
-      return const SubscriptionPage();
-    }
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -138,7 +133,6 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
                   AppButton(
                     label: l10n.mergeAction,
                     icon: LucideIcons.merge,
-                    variant: AppButtonVariant.premium,
                     isLoading: _saving,
                     onPressed: _saving ? null : _merge,
                   ),
@@ -176,10 +170,6 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
     switch (outcome) {
       case HistoryMergeCreated():
         Navigator.of(context).pop(true);
-      case HistoryMergeAccessLocked():
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const SubscriptionPage()),
-        );
       case HistoryMergeUnavailable(:final message):
         setState(() => _error = message);
       case HistoryMergeReadFailed(:final message):

@@ -1,12 +1,12 @@
 // SPEC.md section 9 - orkestrator alur onboarding.
 //
-// Menjalankan 4 step berurutan: nama -> role -> app tour -> modal premium,
-// lalu baru boleh masuk Home. Urutannya memenuhi acceptance criteria Fase 3:
-// "splash -> onboarding 4 step berjalan berurutan sebelum sampai Home".
+// Menjalankan step berurutan: nama -> role -> app tour, lalu onboarding
+// selesai dan Home boleh dipakai. Urutannya memenuhi acceptance criteria
+// Fase 3: "splash -> onboarding berjalan berurutan sebelum sampai Home".
 //
-// App Tour dan modal premium dijalankan lewat Navigator (bukan step state),
-// karena keduanya adalah overlay di atas Home - user harus melihat Home
-// sungguhan di bawahnya, dan itu justru inti walkthrough-nya.
+// App Tour dijalankan lewat Navigator (bukan step state), karena tour
+// adalah overlay di atas Home - user harus melihat Home sungguhan di
+// bawahnya, dan itu justru inti walkthrough-nya.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +16,6 @@ import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/views/onboarding/app_tour_page.dart';
 import 'package:domark/views/onboarding/onboarding_form_pages.dart';
-import 'package:domark/views/onboarding/premium_sheet.dart';
 import 'package:domark/views/onboarding/splash_page.dart';
 
 class OnboardingFlow extends ConsumerStatefulWidget {
@@ -49,12 +48,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       case OnboardingStep.role:
         return;
       case OnboardingStep.tour:
-        // `_runTour` memanggil `_runPremium` sendiri setelah selesai, jadi
-        // jangan panggil lagi di sini atau premium sheet muncul dua kali.
+        // `_runTour` menandai onboarding selesai setelah tour ditutup.
         await _runTour();
-      case OnboardingStep.premium:
-        // Hanya relevan saat test/lompat langsung ke step ini.
-        await _runPremium();
     }
   }
 
@@ -85,34 +80,19 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       ),
     );
     if (!mounted) return;
-    setState(() => _step = OnboardingStep.premium);
+    setState(() => _step = OnboardingStep.tour);
 
     // Rantai kelanjutannya DI sini, bukan cuma lewat post-frame callback di
     // initState. Callback itu hanya berjalan sekali saat app start, ketika
-    // step masih `splash` - jadi kalau step ke premium hanya di-setState,
-    // tidak ada yang pernah memanggil `_runPremium()` dan modal premium
-    // tidak pernah muncul sama sekali.
-    await _runPremium();
+    // step masih `splash`.
+    await _completeOnboarding();
   }
 
-  /// Step 4 - modal bottom sheet premium, lalu tandai selesai.
-  Future<void> _runPremium() async {
-    final wantsSubscribe = await showPremiumSheet(context);
-    if (!mounted) return;
+  /// Simpan profil dan tandai onboarding selesai setelah tour ditutup.
+  Future<void> _completeOnboarding() async {
     await ref
         .read(onboardingGateProvider.notifier)
         .completeFrom(ref.read(onboardingFormProvider));
-    if (!mounted) return;
-
-    // Google Play Billing baru ada di Fase 5. Keputusan langganan dicatat
-    // terpisah dari status "onboarding selesai", supaya user yang memilih
-    // Berlangganan lalu menutup app tidak kehilangan pilihan itu.
-    if (wantsSubscribe) {
-      debugPrint(
-        'DoMark: user memilih berlangganan di step onboarding. '
-        'Routing ke Subscription Page akan aktif di Fase 5.',
-      );
-    }
   }
 
   @override
@@ -128,7 +108,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           onNext: _finishForms,
         );
       case OnboardingStep.tour:
-      case OnboardingStep.premium:
         // tourAnchors WAJIB diteruskan. Tanpa ini, GlobalKey yang dibaca
         // AppTourPage tidak pernah menempel ke elemen Home mana pun, sehingga
         // `_SpotlightOverlay` selalu jatuh ke fallback "seluruh layar

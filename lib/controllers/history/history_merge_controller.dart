@@ -5,7 +5,6 @@ import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/platform/output_store_channel.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/models/validators/conversion_validator.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 
 final historyMergeControllerProvider = Provider<HistoryMergeController>(
   (ref) => HistoryMergeController(ref),
@@ -22,9 +21,6 @@ class HistoryMergeController {
     required String title,
     required bool includeToc,
   }) async {
-    if (!_ref.read(premiumAccessProvider)) {
-      return const HistoryMergeAccessLocked();
-    }
     if (entries.length < 2 ||
         entries.any((entry) => entry.outputPath.isEmpty)) {
       return const HistoryMergeUnavailable(
@@ -110,10 +106,6 @@ final class HistoryMergeCreated extends HistoryMergeOutcome {
   const HistoryMergeCreated({required this.id});
 
   final int id;
-}
-
-final class HistoryMergeAccessLocked extends HistoryMergeOutcome {
-  const HistoryMergeAccessLocked();
 }
 
 final class HistoryMergeUnavailable extends HistoryMergeOutcome {

@@ -8,7 +8,7 @@
 > **Perubahan 2026-12-09 (keputusan pemilik proyek):**
 > 1. DoMark menjadi proyek open source berlisensi Apache-2.0. Repository: https://github.com/alfzilham/DoMark
 > 2. Distribusi lewat APK bertanda tangan di GitHub Releases, dengan tombol unduh di Landing Page. Google Play dan Google Play Billing tidak dipakai.
-> 3. Premium dibuka untuk semua dan tidak ada tier berbayar. Batas untuk semua pengguna: 5 file per hari dan maksimal 15 MB per file. Kode saat ini masih memakai 2 file per hari, 10 MB, dan gerbang Premium 50 MiB; penerapannya tugas Mobile Agent (lihat `docs/ROADMAP.md`).
+> 3. Premium dibuka untuk semua dan tidak ada tier berbayar. Batas untuk semua pengguna: 5 file per hari dan maksimal 15 MB per file, diterapkan di kode pada 24 Desember 2026 (Issue #193). Gerbang Premium 50 MiB, badge Pro, dan halaman langganan sudah dihapus.
 > 4. Format `.xls` lama tidak didukung (`UNSUPPORTED_LEGACY_XLS`). Draf lama yang menulis ".xlsx/.xls" sudah dikoreksi.
 > 5. Versi Web hanya demo antarmuka (tidak mengonversi dokumen) dan berfungsi sebagai iklan. Lihat `docs/PRD.md` dan `docs/CONTEXT.md`.
 
@@ -111,7 +111,7 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 | Gabung file jadi satu | Ya |
 | Preview mode | Ya |
 | Editor mode | Ya |
-| Resume proses gagal di tengah jalan | Ya (PDF, PPTX, DOCX) |
+| Resume proses gagal di tengah jalan | Ya (PDF, PPTX) |
 | Notifikasi lokal saat convert selesai | Ya |
 
 **Tidak ada tier (keputusan 2026-12-09, D-11 dan D-13).** Premium dibuka untuk
@@ -179,7 +179,7 @@ disetujui user dan ditulis di Fase 4, item 4.
   - Deteksi anomali: jika device time mundur drastis dibanding `last_reset_at` tersimpan, kuota TIDAK direset (anggap indikasi kecurangan)
   - Perbandingan rollback memakai kolom `date` yang tersimpan, bukan jam device. Kalau memakai jam device, jam yang dimundurkan justru akan mencari baris kosong - dan cheat-nya berhasil justru karena mekanisme anti-cheat.
   - Toleransi 5 menit untuk selisih milidetik dari sinkronisasi NTP sistem, supaya penyimpangan normal tidak salah terbaca sebagai cheat
-  - **Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan): DITUNDA ke v2 / roadmap - tidak untuk MVP.** Alasannya: kuota gratis (2 file/hari) tidak sepadan dengan kompleksitas dan risiko tambahan (dependency eksternal, pemilihan endpoint, perilaku saat offline/gagal). MVP memakai deteksi rollback berbasis device-clock (antarmuka `TrustedClock`, sudah divalidasi di Fase 4 Batch 2) sebagai mitigasi yang cukup untuk skala kuota gratis. Proteksi ini berguna untuk **mencegah cheat kasual**, bukan keamanan kritis seperti payment. NTP dipertimbangkan kembali jika data pasca-rilis menunjukkan eksploitasi signifikan.
+  - **Sinkronisasi periodik ke time-server (NTP publik/endpoint waktu ringan): DITUNDA ke v2 / roadmap - tidak untuk MVP.** Alasannya: kuota harian (5 file/hari) tidak sepadan dengan kompleksitas dan risiko tambahan (dependency eksternal, pemilihan endpoint, perilaku saat offline/gagal). MVP memakai deteksi rollback berbasis device-clock (antarmuka `TrustedClock`, sudah divalidasi di Fase 4 Batch 2) sebagai mitigasi yang cukup untuk skala kuota ini. Proteksi ini berguna untuk **mencegah cheat kasual**, bukan keamanan kritis seperti payment. NTP dipertimbangkan kembali jika data pasca-rilis menunjukkan eksploitasi signifikan.
 
 ---
 
@@ -350,7 +350,7 @@ baris Drift), Python lebih dulu. Kalau hanya baris SQLite yang hilang,
 syarat pertama tetap terpenuhi dan kartunya muncul lagi di build
 berikutnya - padahal user sudah menekan "Abaikan".
 
-### 10.2 Preview Mode (Premium)
+### 10.2 Preview Mode
 - Full-screen rendering Markdown rapi
 - Toolbar: Copy, Share/Download (.md atau .zip), Edit (buka di Editor)
 - Toggle Preview ↔ Raw Markdown
@@ -358,16 +358,16 @@ berikutnya - padahal user sudah menekan "Abaikan".
 ### 10.3 Riwayat
 - List: nama file, tanggal convert, icon format asal
 - Search/filter (nama, format, tanggal) + swipe-to-delete
-- Checkbox multi-select → tombol "Gabungkan" (Premium)
+- Checkbox multi-select → tombol "Gabungkan"
 
-### 10.4 Gabung File (Premium)
+### 10.4 Gabung File
 1. Pilih beberapa riwayat via checkbox → tap "Gabungkan"
 2. Halaman preview urutan - drag-reorder file
 3. Opsi: judul custom untuk file gabungan, toggle Table of Contents otomatis
 4. Dipisah `---` antar file asal
 5. Tap "Gabungkan" final → hasil masuk sebagai entry baru di Riwayat
 
-### 10.5 Editor Mode (Premium)
+### 10.5 Editor Mode
 - Masuk dari Preview (tombol "Edit") atau Riwayat (long-press)
 - Edit teks bebas, syntax highlighting Markdown, auto-save
 - Toolbar formatting cepat (Bold, Italic, Heading, Insert Table, Insert Link) sebagai **floating pill bottom bar**

@@ -14,7 +14,6 @@ import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/views/onboarding/app_tour_page.dart';
 import 'package:domark/views/onboarding/onboarding_flow.dart';
-import 'package:domark/views/onboarding/premium_sheet.dart';
 import 'package:domark/views/onboarding/splash_page.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_empty_state.dart';
@@ -211,90 +210,6 @@ void main() {
     });
   });
 
-  group('PremiumSheet (SPEC.md section 9 step 4)', () {
-    Future<void> openSheet(WidgetTester tester) async {
-      await pumpApp(
-        tester,
-        Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () => showPremiumSheet(context),
-                child: const Text('buka'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('buka'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('harga diskon ditampilkan dengan harga normal tercoret', (
-      tester,
-    ) async {
-      await openSheet(tester);
-
-      expect(find.text('Rp13.999'), findsOneWidget);
-      expect(find.text('Rp34.999'), findsOneWidget);
-      expect(find.text('Berlangganan'), findsOneWidget);
-      expect(find.text('Nanti saja'), findsOneWidget);
-
-      final strike = tester.widget<Text>(find.text('Rp34.999'));
-      expect(strike.style?.decoration, TextDecoration.lineThrough);
-    });
-
-    testWidgets('"Nanti saja" menutup sheet dan mengembalikan false', (
-      tester,
-    ) async {
-      bool? result;
-      await pumpApp(
-        tester,
-        Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () async {
-                  result = await showPremiumSheet(context);
-                },
-                child: const Text('buka'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('buka'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Nanti saja'));
-      await tester.pumpAndSettle();
-      expect(result, isFalse);
-    });
-
-    testWidgets('"Berlangganan" mengembalikan true', (tester) async {
-      bool? result;
-      await pumpApp(
-        tester,
-        Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                onPressed: () async {
-                  result = await showPremiumSheet(context);
-                },
-                child: const Text('buka'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('buka'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Berlangganan'));
-      await tester.pumpAndSettle();
-      expect(result, isTrue);
-    });
-  });
-
   // Home memuat `ResumeSection`, yang memanggil `resumeSupported()` lewat
   // channel native. Tanpa handler, panggilan itu menggantung dan timer
   // `.timeout()`-nya membuat test gagal karena timer menggantung.
@@ -362,7 +277,6 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.menu));
       await tester.pumpAndSettle();
 
-      expect(find.text('Detail langganan'), findsOneWidget);
       expect(find.text('Tentang Aplikasi'), findsOneWidget);
       expect(find.text('Bantuan / FAQ'), findsOneWidget);
       expect(find.text('Kebijakan Privasi'), findsOneWidget);

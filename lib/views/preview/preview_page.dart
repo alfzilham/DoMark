@@ -10,11 +10,8 @@ import 'package:domark/services/platform/output_store_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_card.dart';
-import 'package:domark/views/widgets/app_premium_badge.dart';
 import 'package:domark/views/editor/markdown_editor_page.dart';
 
 enum _PreviewMode { rendered, raw }
@@ -45,9 +42,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPremiumAccess = ref.watch(premiumAccessProvider);
     final l10n = AppLocalizations.of(context);
-    if (!hasPremiumAccess) return _lockedPage(context);
 
     final markdownFuture = _markdown ??= _load();
     return FutureBuilder<MarkdownLoad>(
@@ -141,60 +136,6 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                     ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _lockedPage(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.previewTitle)),
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: AppCard(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.lockKeyhole,
-                    color: colors.premium,
-                    size: 32,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  const AppPremiumBadge(),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    l10n.previewLocked,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.h2.copyWith(color: colors.textPrimary),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    l10n.previewBillingPending,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton(
-                    label: l10n.viewPremium,
-                    icon: LucideIcons.crown,
-                    expand: true,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SubscriptionPage(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

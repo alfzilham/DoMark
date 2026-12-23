@@ -10,9 +10,6 @@ import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
-import 'package:domark/views/widgets/app_premium_badge.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 
 class MarkdownEditorPage extends ConsumerStatefulWidget {
   const MarkdownEditorPage({super.key, required this.outputPath});
@@ -272,7 +269,6 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!ref.watch(premiumAccessProvider)) return _lockedPage(context);
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.editorMarkdown)),
@@ -365,44 +361,6 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
                   onTable: _insertTable,
                   onLink: _insertLink,
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _lockedPage(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.editorMarkdown)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(LucideIcons.lockKeyhole, color: context.colors.premium),
-              const SizedBox(height: AppSpacing.md),
-              const AppPremiumBadge(),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.editorPremiumLocked,
-                textAlign: TextAlign.center,
-                style: AppTypography.h2.copyWith(
-                  color: context.colors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SubscriptionPage(),
-                  ),
-                ),
-                icon: const Icon(LucideIcons.crown),
-                label: Text(l10n.viewPremium),
               ),
             ],
           ),

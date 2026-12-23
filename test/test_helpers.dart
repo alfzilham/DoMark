@@ -40,8 +40,7 @@ class LocalizedTestApp extends StatelessWidget {
 }
 
 /// Ukuran layar logical yang dipakai test: 400x900, cukup tinggi supaya
-/// bottom sheet premium (tombol "Nanti saja" di paling bawah) tidak keluar
-/// dari viewport.
+/// dialog dan sheet tidak keluar dari viewport.
 const Size kTestSurface = Size(400, 900);
 
 /// Bungkus [child] dengan MaterialApp + ProviderScope + database in-memory.

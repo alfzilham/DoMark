@@ -36,7 +36,7 @@ void main() {
 
   QuotaGuard guard() => QuotaGuard(db, clock: clock);
 
-  const smallFile = 1024; // di bawah 10 MB
+  const smallFile = 1024; // jauh di bawah 15 MB
 
   group('cek format', () {
     for (final fmt in ['docx', 'pptx', 'xlsx', 'pdf', 'DOCX', '.pdf']) {
@@ -56,93 +56,49 @@ void main() {
     });
   });
 
-  group('batas ukuran file (SPEC.md section 4: maks 10 MB gratis)', () {
-    test('tepat 10 MB masih boleh', () async {
+  group('batas ukuran file (D-13: maks 15 MB untuk semua)', () {
+    test('tepat 15 MB masih boleh', () async {
       final r = await guard().check(
-        fileSizeBytes: 10 * 1024 * 1024,
+        fileSizeBytes: 15 * 1024 * 1024,
         format: 'docx',
       );
       expect(r.allowed, isTrue, reason: r.message ?? '');
     });
 
-    test('10 MB + 1 byte ditolak', () async {
+    test('15 MB + 1 byte ditolak', () async {
       final r = await guard().check(
-        fileSizeBytes: 10 * 1024 * 1024 + 1,
+        fileSizeBytes: 15 * 1024 * 1024 + 1,
         format: 'docx',
       );
       expect(r.allowed, isFalse);
       expect(r.reason, 'file_too_large');
-      expect(r.message, contains('10 MB'));
-    });
-
-    test('tepat 50 MiB masih boleh untuk Premium', () async {
-      final r = await guard().check(
-        fileSizeBytes: 50 * 1024 * 1024,
-        format: 'docx',
-        premium: true,
-      );
-      expect(r.allowed, isTrue, reason: r.message ?? '');
-    });
-
-    test('50 MiB + 1 byte ditolak untuk Premium', () async {
-      final r = await guard().check(
-        fileSizeBytes: 50 * 1024 * 1024 + 1,
-        format: 'docx',
-        premium: true,
-      );
-      expect(r.allowed, isFalse);
-      expect(r.reason, 'premium_file_too_large');
-      expect(r.message, contains('50 MB'));
+      expect(r.message, contains('15 MB'));
     });
   });
 
-  group('multi-file (gratis hanya 1 file per proses)', () {
-    test('gratis ditolak', () async {
-      final r = await guard().check(
-        fileSizeBytes: smallFile,
-        format: 'docx',
-        multipleFiles: true,
-      );
-      expect(r.allowed, isFalse);
-      expect(r.reason, 'multiple_files');
-      expect(r.message, contains('premium'));
-    });
-
-    test('premium boleh', () async {
-      final r = await guard().check(
-        fileSizeBytes: smallFile,
-        format: 'docx',
-        premium: true,
-        multipleFiles: true,
-      );
-      expect(r.allowed, isTrue);
-    });
-  });
-
-  group('kuota harian 2 file (SPEC.md section 4)', () {
-    test('dua file pertama boleh, yang ketiga ditolak', () async {
+  group('kuota harian 5 file (D-13)', () {
+    test('lima file pertama boleh, yang keenam ditolak', () async {
       final g = guard();
-      expect((await g.check(fileSizeBytes: smallFile, format: 'docx'))
-          .allowed, isTrue);
-      await g.recordSuccess();
+      for (var i = 0; i < 5; i++) {
+        expect((await g.check(fileSizeBytes: smallFile, format: 'docx'))
+            .allowed, isTrue);
+        await g.recordSuccess();
+      }
 
-      expect((await g.check(fileSizeBytes: smallFile, format: 'docx'))
-          .allowed, isTrue);
-      await g.recordSuccess();
-
-      final third = await g.check(fileSizeBytes: smallFile, format: 'docx');
-      expect(third.allowed, isFalse);
-      expect(third.reason, 'daily_limit');
-      expect(third.usedToday, 2);
-      expect(third.remaining, 0);
+      final sixth = await g.check(fileSizeBytes: smallFile, format: 'docx');
+      expect(sixth.allowed, isFalse);
+      expect(sixth.reason, 'daily_limit');
+      expect(sixth.usedToday, 5);
+      expect(sixth.remaining, 0);
     });
 
     test('pesan limit menyebut kuota terpakai dan waktu reset', () async {
       final g = guard();
-      await g.recordSuccess();
-      await g.recordSuccess();
+      for (var i = 0; i < 5; i++) {
+        await g.recordSuccess();
+      }
       final r = await g.check(fileSizeBytes: smallFile, format: 'docx');
-      expect(r.message, contains('2 dari 2'));
+      expect(r.message, contains('5 dari 5'));
       expect(r.message, contains('UTC'));
     });
 
@@ -167,8 +123,9 @@ void main() {
   group('reset berbasis UTC 00:00 (SPEC.md section 6)', () {
     test('lewat tengah malam UTC kuota direset', () async {
       final g = guard();
-      await g.recordSuccess();
-      await g.recordSuccess();
+      for (var i = 0; i < 5; i++) {
+        await g.recordSuccess();
+      }
       expect(
         (await g.check(fileSizeBytes: smallFile, format: 'docx')).allowed,
         isFalse,
@@ -193,8 +150,9 @@ void main() {
 
     test('lompat beberapa hari ke depan juga mereset', () async {
       final g = guard();
-      await g.recordSuccess();
-      await g.recordSuccess();
+      for (var i = 0; i < 5; i++) {
+        await g.recordSuccess();
+      }
       clock.value = DateTime.utc(2026, 3, 20, 8);
       expect(
         (await g.check(fileSizeBytes: smallFile, format: 'docx')).allowed,
@@ -286,21 +244,6 @@ void main() {
       final r = await g.check(fileSizeBytes: smallFile, format: 'docx');
       expect(r.anomaly, ClockAnomaly.jumpedForward);
       expect(r.allowed, isTrue, reason: 'lompat maju bukan cheat');
-    });
-  });
-
-  group('premium', () {
-    test('premium tidak dibatasi kuota harian', () async {
-      final g = guard();
-      for (var i = 0; i < 5; i++) {
-        await g.recordSuccess();
-      }
-      final r = await g.check(
-        fileSizeBytes: smallFile,
-        format: 'docx',
-        premium: true,
-      );
-      expect(r.allowed, isTrue, reason: r.message ?? '');
     });
   });
 

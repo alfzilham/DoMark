@@ -3065,3 +3065,28 @@ Issue #192, keputusan pemilik D-16.
   hasil konversi tidak ikut cadangan, riwayat dan kunci juga tidak, dan
   pengaturan tampilan bisa ikut. Teks aplikasi "Dokumen Anda tidak pernah
   meninggalkan perangkat ini" kini sejalan dengan aturan backup.
+
+## 67. BATAS 5 FILE/HARI DAN 15 MB TANPA TIER - 24 DESEMBER 2026
+
+Issue #193, keputusan D-11 dan D-13.
+
+- `quota_guard.dart`: satu set batas untuk semua pengguna,
+  `kDailyFileLimit = 5` dan `kMaxFileBytes = 15 MB`. Parameter `premium`,
+  `multipleFiles`, `kPremiumMaxFileBytes`, dan alasan penolakan Premium
+  dihapus. Nama lama `kFreeDailyLimit`/`kFreeMaxFileBytes` diganti karena
+  tidak ada lagi paket gratis.
+- Multi-file: tidak ada gerbang tier. Setiap file diperiksa ulang sebelum
+  dikonversi dan `recordSuccess()` dipanggil per file yang berhasil.
+- Paywall dihapus dari Home, halaman hasil, Riwayat, detail Riwayat, Gabung
+  File, Preview, Editor, drawer, dan onboarding (step Premium). Berkas
+  `premium_access_provider.dart`, `premium_sheet.dart`,
+  `subscription_page.dart`, dan `app_premium_badge.dart` dihapus.
+- ARB ID/EN: label Preview dan Editor tidak lagi menyebut Premium; tambah
+  teks batas pemakaian di Pengaturan; kunci khusus langganan dihapus.
+- Tes: `quota_guard_test.dart` menguji tepat 15 MB/15 MB + 1 byte dan 5 file
+  (file keenam ditolak); `convert_flow_test.dart` menambah tes batch dua file
+  yang menaikkan kuota dua kali. Total `flutter test --no-pub`: 489 lulus.
+  `flutter analyze --no-pub`: 0 error, 0 warning, sisanya info
+  `deprecated_member_use` (79).
+- Tidak diuji di perangkat (tidak ada ADB). Batas file 15 MB dan sisa kuota
+  hanya diuji lewat widget/unit test.

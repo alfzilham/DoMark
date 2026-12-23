@@ -20,7 +20,6 @@ import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/services/quota_guard.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,11 +117,10 @@ void main() {
     await db.close();
   });
 
-  ProviderContainer makeContainer({bool premium = true}) {
+  ProviderContainer makeContainer() {
     final c = ProviderContainer(
       overrides: [
         databaseProvider.overrideWith((ref) async => db),
-        premiumAccessProvider.overrideWith((ref) => premium),
         // Kuota dibatasi 2 file/hari; untuk tes ini jam device apa adanya,
         // jadi tidak perlu TrustedClock palsu kecuali tes rollback.
         quotaGuardProvider.overrideWith(
@@ -139,11 +137,11 @@ void main() {
     return (await db.usageForUtcDate(now)).usageCount;
   }
 
-  test('akses Premium sementara tetap terbuka secara default', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    expect(container.read(premiumAccessProvider), isTrue);
+  test('kuota memakai batas yang sama untuk semua pengguna', () async {
+    final guard = QuotaGuard(db, clock: DeviceClock());
+    final check = await guard.check(fileSizeBytes: 1024, format: 'docx');
+    expect(check.dailyLimit, kDailyFileLimit);
+    expect(check.allowed, isTrue);
   });
 
   group('Konfirmasi sheet tersembunyi XLSX', () {
@@ -201,12 +199,12 @@ void main() {
     //     ke `confirming` supaya tombol jadi "Convert" yang grey dengan
     //     alasannya.
     test('kuota habis mengembalikan stage ke confirming', () async {
-      final c = makeContainer(premium: false);
+      final c = makeContainer();
 
       // Habiskan kuota hari ini lewat API yang SAMA dengan yang dipakai
       // user. Kalau diisi langsung ke tabel, tesnya tidak menguji
       // jalur yang benar.
-      for (var i = 0; i < kFreeDailyLimit; i++) {
+      for (var i = 0; i < kDailyFileLimit; i++) {
         await QuotaGuard(db, clock: DeviceClock()).recordSuccess();
       }
 
@@ -437,7 +435,7 @@ void main() {
       expect(s.quota!.message, isNot(contains('null')));
     });
 
-    test('file melebihi 10 MB -> tombol mati DAN kuota utuh', () async {
+    test('file melebihi 15 MB -> tombol mati DAN kuota utuh', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(importChannel, (call) async {
         return <String, Object?>{
@@ -445,57 +443,15 @@ void main() {
           'displayName': 'besar.pdf',
           'path': '/data/x/besar.pdf',
           'format': 'pdf',
-          'copiedBytes': 11 * 1024 * 1024,
+          'copiedBytes': 15 * 1024 * 1024 + 1,
         };
       });
-      final c = makeContainer(premium: false);
+      final c = makeContainer();
       await c.read(convertFlowProvider.notifier).pick();
 
       final s = c.read(convertFlowProvider);
       expect(s.canConvert, isFalse);
       expect(s.quota!.reason, 'file_too_large');
-      expect(await usageToday(), 0);
-    });
-
-    test('file tepat 50 MiB lolos dengan grant Premium sementara', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(importChannel, (call) async {
-        return <String, Object?>{
-          'uri': 'content://sim/premium-limit',
-          'displayName': 'dokumen-premium.docx',
-          'path': '/data/x/dokumen-premium.docx',
-          'format': 'docx',
-          'copiedBytes': 50 * 1024 * 1024,
-        };
-      });
-      final c = makeContainer();
-      expect(c.read(premiumAccessProvider), isTrue);
-      await c.read(convertFlowProvider.notifier).pick();
-
-      final s = c.read(convertFlowProvider);
-      expect(s.canConvert, isTrue);
-      expect(s.quota!.allowed, isTrue);
-    });
-
-    test('file 50 MiB + 1 byte ditolak sebelum konversi Premium', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(importChannel, (call) async {
-        return <String, Object?>{
-          'uri': 'content://sim/premium-limit-plus-one',
-          'displayName': 'dokumen-premium-besar.docx',
-          'path': '/data/x/dokumen-premium-besar.docx',
-          'format': 'docx',
-          'copiedBytes': 50 * 1024 * 1024 + 1,
-        };
-      });
-      final c = makeContainer();
-      expect(c.read(premiumAccessProvider), isTrue);
-      await c.read(convertFlowProvider.notifier).pick();
-
-      final s = c.read(convertFlowProvider);
-      expect(s.canConvert, isFalse);
-      expect(s.quota!.reason, 'premium_file_too_large');
-      expect(s.quota!.message, contains('50 MB'));
       expect(await usageToday(), 0);
     });
   });
@@ -579,20 +535,21 @@ void main() {
     });
   });
 
-  group('limit kuota mencegah konversi ketiga', () {
-    test('dua file pertama boleh, ketiga ditolak sebelum convert', () async {
+  group('limit kuota mencegah konversi keenam', () {
+    test('lima file pertama boleh, keenam ditolak sebelum convert', () async {
       // Isi kuota sampai penuh.
-      await db.incrementUsage(DateTime.now().toUtc());
-      await db.incrementUsage(DateTime.now().toUtc());
+      for (var i = 0; i < kDailyFileLimit; i++) {
+        await db.incrementUsage(DateTime.now().toUtc());
+      }
 
-      final c = makeContainer(premium: false);
+      final c = makeContainer();
       final flow = c.read(convertFlowProvider.notifier);
       await flow.pick();
 
       final s = c.read(convertFlowProvider);
       expect(s.canConvert, isFalse);
       expect(s.quota!.reason, 'daily_limit');
-      expect(s.quota!.message, contains('2 dari 2'));
+      expect(s.quota!.message, contains('5 dari 5'));
       expect(s.quota!.message, contains('UTC'));
 
       // convert() juga harus menolak walau dipanggil langsung.
@@ -611,6 +568,44 @@ void main() {
       final ok = await flow.convert();
       // Yang diuji: tidak melempar keluar ke UI.
       expect(ok, isA<bool>());
+    });
+  });
+
+  group('batch menghitung tiap file ke kuota', () {
+    test('dua file batch menambah kuota dua kali', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(importChannel, (call) async {
+        if (call.method != 'pickAndCopyMultiple') return null;
+        return <Map<String, Object?>>[
+          {
+            'uri': 'content://sim/a',
+            'displayName': 'a.docx',
+            'path': '/data/user/0/com.domark.domark/files/imported/a.docx',
+            'format': 'docx',
+            'copiedBytes': 1024,
+          },
+          {
+            'uri': 'content://sim/b',
+            'displayName': 'b.docx',
+            'path': '/data/user/0/com.domark.domark/files/imported/b.docx',
+            'format': 'docx',
+            'copiedBytes': 1024,
+          },
+        ];
+      });
+
+      final c = makeContainer();
+      final flow = c.read(convertFlowProvider.notifier);
+      await flow.pickBatch();
+      expect(c.read(convertFlowProvider).isBatch, isTrue);
+
+      final ok = await flow.convert();
+      expect(ok, isTrue);
+      expect(
+        await usageToday(),
+        2,
+        reason: 'setiap file dalam batch dihitung ke kuota harian',
+      );
     });
   });
 

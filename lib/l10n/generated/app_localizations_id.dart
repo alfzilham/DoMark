@@ -77,19 +77,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get quotaChecking => 'Memeriksa kuota...';
 
   @override
-  String get quotaPremiumUnlimited =>
-      'Kuota harian tidak dibatasi untuk Premium';
-
-  @override
   String quotaRemaining(int remaining, int limit) {
     return '$remaining dari $limit kuota tersisa';
   }
 
   @override
   String get quotaUnavailable => 'Tidak bisa dikonversi';
-
-  @override
-  String get quotaViewPremium => 'Lihat paket Premium';
 
   @override
   String get actionCancel => 'Batal';
@@ -140,6 +133,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsRepeatOnboarding => 'Ulangi onboarding';
 
   @override
+  String get settingsLimitsTitle => 'Batas pemakaian';
+
+  @override
+  String get settingsLimitsBody =>
+      '5 file per hari, maksimal 15 MB per file. Kuota reset pukul 00:00 UTC.';
+
+  @override
   String get settingsNotifications => 'Notifikasi';
 
   @override
@@ -159,13 +159,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get settingsNotificationHelp =>
       'Buka setelan sistem > Notifikasi > DoMark untuk mengaktifkan.';
-
-  @override
-  String get settingsComingSoon => 'Segera';
-
-  @override
-  String get settingsBillingPending =>
-      'Kuota harian dan reset data menunggu integrasi Google Play Billing.';
 
   @override
   String get settingsThemeSystem => 'Sistem';
@@ -370,15 +363,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get drawerUnconfigured => 'Belum diatur';
 
   @override
-  String get drawerSubscriptionDetail => 'Detail langganan';
-
-  @override
-  String get drawerNotSubscribed => 'Belum berlangganan';
-
-  @override
-  String get drawerCheckSubscription => 'Cek paket dan status langganan';
-
-  @override
   String get drawerAbout => 'Tentang Aplikasi';
 
   @override
@@ -395,43 +379,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Semua konversi berjalan di perangkat ini. Dokumen Anda tidak pernah diunggah ke server.';
 
   @override
-  String get drawerFreePlan =>
-      'Paket gratis: 2 file per hari, maksimal 10 MB per file.';
-
-  @override
-  String get drawerBillingPending =>
-      'Integrasi Google Play Billing belum tersedia.';
-
-  @override
   String get close => 'Tutup';
-
-  @override
-  String get premiumTitle => 'DoMark Premium';
-
-  @override
-  String get premiumSummary => 'Hemat token AI dan konversi tanpa batas.';
-
-  @override
-  String get premiumFeatureUnlimited =>
-      'Konversi tanpa batas, tanpa batas 2 file per hari';
-
-  @override
-  String get premiumFeatureLargeFiles => 'File hingga 50 MB dan konversi batch';
-
-  @override
-  String get premiumFeaturePreview => 'Preview hasil sebelum disimpan';
-
-  @override
-  String get premiumFeatureMerge =>
-      'Gabungkan beberapa file menjadi satu Markdown';
-
-  @override
-  String get perMonth => '/bulan';
-
-  @override
-  String discountPriceNote(String discounted, String original) {
-    return 'Harga diskon $discounted/bulan dari harga normal $original.';
-  }
 
   @override
   String get emptyEditorTitle => 'Editor Markdown';
@@ -441,10 +389,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Buka hasil dari Riwayat, lalu pilih Edit Markdown.';
 
   @override
-  String get emptyEditorTipPremium =>
-      'Edit hasil konversi dengan akses Premium.';
-
-  @override
   String get emptyHistoryTitle => 'Belum ada riwayat konversi';
 
   @override
@@ -452,17 +396,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get openHistory => 'Buka Riwayat';
-
-  @override
-  String get viewPremium => 'Lihat paket Premium';
-
-  @override
-  String get premiumEditorNotice =>
-      'Gunakan Edit Markdown dari Preview atau Riwayat.';
-
-  @override
-  String get premiumBillingNotice =>
-      'Akses Editor Premium menunggu integrasi Billing.';
 
   @override
   String get conversionComplete => 'Konversi selesai';
@@ -499,10 +432,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get resultActionsHeading => 'Simpan atau bagikan hasilnya';
 
   @override
-  String get freeTierPreviewNote =>
-      'Preview tersedia di paket Premium. Akses gratis tetap bisa menyalin, membagikan, dan menyimpan hasil.';
-
-  @override
   String get markdownWithAssets => 'Markdown + aset';
 
   @override
@@ -518,7 +447,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get shareFile => 'Bagikan file';
 
   @override
-  String get previewPremium => 'Buka Preview Premium';
+  String get previewResult => 'Preview hasil';
 
   @override
   String get previewTitle => 'Preview';
@@ -542,13 +471,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get previewRawMode => 'Markdown';
 
   @override
-  String get previewLocked => 'Preview tersedia di paket Premium.';
-
-  @override
-  String get previewBillingPending =>
-      'Akses Premium tersedia setelah integrasi pembayaran aktif.';
-
-  @override
   String get previewUnavailable =>
       'Hasil belum bisa dimuat. Silakan coba lagi.';
 
@@ -569,17 +491,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get detailCopiedLabel => 'Tersalin';
 
   @override
-  String get editMarkdownPremium => 'Edit Markdown Premium';
+  String get editMarkdown => 'Edit Markdown';
 
   @override
   String get imageUnavailable => 'Gambar tidak tersedia';
 
   @override
   String get editorWriteMarkdown => 'Tulis Markdown di sini';
-
-  @override
-  String get editorPremiumLocked =>
-      'Editor Markdown tersedia di paket Premium.';
 
   @override
   String get editorSaving => 'Menyimpan';
@@ -607,61 +525,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get editorTable => 'Tabel';
-
-  @override
-  String get subscriptionComparison => 'Perbandingan fitur';
-
-  @override
-  String get subscriptionPrice => 'Harga';
-
-  @override
-  String get subscriptionFeature => 'Fitur';
-
-  @override
-  String get subscriptionFree => 'Gratis';
-
-  @override
-  String get subscriptionPremium => 'Premium';
-
-  @override
-  String get subscriptionFeatureConversion =>
-      'Konversi DOCX, PPTX, XLSX, dan PDF';
-
-  @override
-  String get subscriptionFeatureDailyCount => 'Jumlah file per hari';
-
-  @override
-  String get subscriptionFeatureMaxSize => 'Ukuran maksimum file';
-
-  @override
-  String get subscriptionFeatureMerge => 'Gabung beberapa file jadi satu';
-
-  @override
-  String get subscriptionFeaturePreview => 'Preview sebelum disimpan';
-
-  @override
-  String get subscriptionFeatureEditor => 'Editor hasil Markdown';
-
-  @override
-  String get subscriptionFeatureNotifications =>
-      'Notifikasi saat konversi selesai';
-
-  @override
-  String get subscriptionFeatureResume => 'Resume proses gagal di tengah jalan';
-
-  @override
-  String get subscriptionDailyLimit => '2 file per hari';
-
-  @override
-  String get subscriptionFileLimit => '10 MB per file';
-
-  @override
-  String get subscriptionFreeLimitNote =>
-      'Paket gratis: 2 file per hari, maksimal 10 MB per file, 1 file per proses.';
-
-  @override
-  String get subscriptionBillingNotice =>
-      'Pembayaran Google Play belum tersedia di versi ini. Tombol Berlangganan aktif setelah integrasi Billing.';
 
   @override
   String get characters => 'Karakter';
@@ -770,12 +633,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get historyDelete => 'Hapus';
-
-  @override
-  String get premiumSubscribe => 'Berlangganan';
-
-  @override
-  String get premiumLater => 'Nanti saja';
 
   @override
   String get menu => 'Menu';

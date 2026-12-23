@@ -4,13 +4,10 @@
 // memori: halaman ini dibangun ulang dari baris database, jadi harus
 // membaca file hasilnya sendiri lewat `readResultMarkdown`.
 //
-// FREE TIER (sesuai SPEC.md section 4 dan section 10.2)
+// SEMUA PENGGUNA
 //   Copy  -> butuh teks markdown, dibaca dari file hasil
 //   Share -> perlu path file, tidak perlu teks
-//   Preview RENDER -> fitur premium, jadi TIDAK dirender di sini.
-//     Yang ditampilkan adalah catatan paywall, bukan teks yangYA dipotong
-//     sebagian. Preview yang masih setengah jadi lebih buruk dikunci penuh
-//     karena user mengira aplikasinya rusak.
+//   Preview dan Editor terbuka untuk semua pengguna (D-11).
 //
 // Kalau file hasilnya sudah hilang (user membersihnya lewat file manager,
 // atau tersimpan di device lain), halaman ini harus tetap berguna untuk
@@ -33,8 +30,6 @@ import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/views/widgets/format_badge.dart';
 import 'package:domark/views/editor/markdown_editor_page.dart';
 import 'package:domark/views/preview/preview_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 import 'package:domark/views/history/history_format.dart';
 
 class HistoryDetailPage extends ConsumerStatefulWidget {
@@ -100,10 +95,6 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
                 onRetryLoad: _load,
               ),
             ),
-            if (!ref.watch(premiumAccessProvider)) ...[
-              const SizedBox(height: AppSpacing.md),
-              const _PremiumNote(),
-            ],
           ],
         ),
       ),
@@ -131,24 +122,18 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
   }
 
   void _openPreview(String path) {
-    final hasPremiumAccess = ref.read(premiumAccessProvider);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => hasPremiumAccess
-            ? PreviewPage(outputPath: path)
-            : const SubscriptionPage(),
+        builder: (_) => PreviewPage(outputPath: path),
       ),
     );
   }
 
   void _openEditor(String path) {
-    final hasPremiumAccess = ref.read(premiumAccessProvider);
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(
-            builder: (_) => hasPremiumAccess
-                ? MarkdownEditorPage(outputPath: path)
-                : const SubscriptionPage(),
+            builder: (_) => MarkdownEditorPage(outputPath: path),
           ),
         )
         .then((_) {
@@ -374,17 +359,16 @@ class _Actions extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: AppLocalizations.of(context).previewPremium,
+              label: AppLocalizations.of(context).previewResult,
               icon: LucideIcons.eye,
-              variant: AppButtonVariant.premium,
               expand: true,
               onPressed: onPreview,
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
-              label: AppLocalizations.of(context).editMarkdownPremium,
+              label: AppLocalizations.of(context).editMarkdown,
               icon: LucideIcons.pencilLine,
-              variant: AppButtonVariant.premium,
+              variant: AppButtonVariant.secondary,
               expand: true,
               onPressed: onEdit,
             ),
@@ -462,33 +446,6 @@ class _UnreadableNote extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _PremiumNote extends StatelessWidget {
-  const _PremiumNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.lock, size: 18, color: colors.premium),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              AppLocalizations.of(context).freeTierPreviewNote,
-              style: AppTypography.caption.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -23,7 +23,7 @@ Tidak boleh ditulis:
 
 - "XLS didukung". File `.xls` ditolak (`UNSUPPORTED_LEGACY_XLS`). **[terverifikasi]**
 - Dukungan PDF hasil pindai. Belum ada.
-- Melanjutkan konversi untuk XLSX. Hanya PDF, PPTX, DOCX.
+- Melanjutkan konversi untuk XLSX. Hanya PDF dan PPTX.
 - Premium, Billing, atau tier berbayar. Tidak ada pembelian dan tidak ada tier (D-11).
 - Google Play, harga langganan, atau ulasan Play.
 - Batas 5 file per hari dan 15 MB untuk semua pengguna sebagai perilaku aplikasi yang sudah berjalan. Nilai itu baru keputusan; kode masih 2 file per hari dan 10 MB. **[terverifikasi: `lib/l10n/app_en.arb` "2 files per day", `kFreeMaxFileBytes`]**
