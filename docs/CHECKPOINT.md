@@ -3134,3 +3134,14 @@ Issue #193, keputusan D-11 dan D-13.
   `NativeDatabase`), transport backup Android dan enkripsi produksi tidak
   diuji, dan tidak ada perangkat fisik. Tes ini bukan pengganti uji
   backup/restore GMS atau D2D.
+
+## 71. M5: BASELINE VIEW YANG MENGIMPOR SERVICES BERKURANG - 24 DESEMBER 2026
+
+- `lib/controllers/app/notification_controller.dart` baru: membungkus
+  `NotificationChannel` (status izin, permintaan izin, buka setelan) dan
+  mengembalikan tipe miliknya sendiri.
+- `settings_page.dart` dan `convert_page.dart` memakai controller itu, bukan
+  channel native langsung.
+- `test/architecture_test.dart`: baseline 9 -> 8 view (`settings_page.dart`
+  keluar). Tujuh view lain masih mengimpor services dan tercatat sebagai
+  pekerjaan lanjutan.

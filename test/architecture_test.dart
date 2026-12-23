@@ -29,7 +29,6 @@ const _viewsServicesBaseline = <String>{
   'lib/views/editor/markdown_editor_page.dart',
   'lib/views/history/history_detail_page.dart',
   'lib/views/preview/preview_page.dart',
-  'lib/views/settings/settings_page.dart',
 };
 
 final _importRe = RegExp(
