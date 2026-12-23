@@ -18,7 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/l10n/generated/app_localizations.dart';
-import 'package:domark/services/platform/notification_channel.dart';
+import 'package:domark/controllers/app/notification_controller.dart';
 import 'package:domark/controllers/app/theme_controller.dart';
 import 'package:domark/controllers/app/language_controller.dart';
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
@@ -259,14 +259,14 @@ class SettingsPage extends ConsumerWidget {
 /// akan membangun ulang berkali-kali tiap frame saat ada state lain yang
 /// berubah; di sini status-nya dimuat sekali dan hanya di-refresh saat
 /// user menekan baris.
-class _NotificationCard extends StatefulWidget {
+class _NotificationCard extends ConsumerStatefulWidget {
   const _NotificationCard();
 
   @override
-  State<_NotificationCard> createState() => _NotificationCardState();
+  ConsumerState<_NotificationCard> createState() => _NotificationCardState();
 }
 
-class _NotificationCardState extends State<_NotificationCard> {
+class _NotificationCardState extends ConsumerState<_NotificationCard> {
   bool _granted = false;
   bool _loading = true;
 
@@ -277,7 +277,9 @@ class _NotificationCardState extends State<_NotificationCard> {
   }
 
   Future<void> _load() async {
-    final granted = await NotificationChannel.canNotify();
+    final granted = await ref
+        .read(notificationControllerProvider)
+        .canNotify();
     if (!mounted) return;
     setState(() {
       _granted = granted;
@@ -295,12 +297,16 @@ class _NotificationCardState extends State<_NotificationCard> {
       // untuk sesuatu yang sudah dua ketukan di tempat lain.
       return;
     }
-    final res = await NotificationChannel.requestPermission();
+    final res = await ref
+        .read(notificationControllerProvider)
+        .requestPermission();
     if (!mounted) return;
     if (res.needsSystemSettings) {
       // Dialog tidak muncul (sudah ditolak sebelumnya) atau tidak ada
       // di Android 12 ke bawah. Setelan sistem adalah satu-satunya jalan.
-      final opened = await NotificationChannel.openNotificationSettings();
+      final opened = await ref
+          .read(notificationControllerProvider)
+          .openSettings();
       if (!mounted) return;
       if (!opened) {
         ScaffoldMessenger.of(context).showSnackBar(

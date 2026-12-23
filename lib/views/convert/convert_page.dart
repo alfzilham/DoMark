@@ -17,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/models/database/app_database.dart';
-import 'package:domark/services/platform/notification_channel.dart';
+import 'package:domark/controllers/app/notification_controller.dart';
 import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
 import 'package:domark/controllers/history/history_providers.dart';
@@ -153,8 +153,8 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     //
     // Panggilan ini tidak boleh menggagalkan konversi: user yang tidak
     // care soal notifikasi tetap harus bisa mengonversi dokumennya.
-    if (!await NotificationChannel.canNotify()) {
-      await NotificationChannel.requestPermission();
+    if (!await ref.read(notificationControllerProvider).canNotify()) {
+      await ref.read(notificationControllerProvider).requestPermission();
     }
 
     await flow.pick();
@@ -177,8 +177,8 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
   }
 
   Future<void> _startBatchFlow(BuildContext context, WidgetRef ref) async {
-    if (!await NotificationChannel.canNotify()) {
-      await NotificationChannel.requestPermission();
+    if (!await ref.read(notificationControllerProvider).canNotify()) {
+      await ref.read(notificationControllerProvider).requestPermission();
     }
     await ref.read(convertFlowProvider.notifier).pickBatch();
     if (!context.mounted) return;
