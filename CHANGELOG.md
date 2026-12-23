@@ -4,17 +4,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 
 ## Belum dirilis
 
-### Proyek
-
-- Mengubah lisensi dari proprietary menjadi Apache-2.0 dan menjadikan DoMark proyek open source. Repository sekarang di `alfzilham/DoMark`.
-- Mengganti rencana distribusi: APK bertanda tangan diunduh dari GitHub Releases melalui tombol di Landing Page. Google Play Billing tidak lagi dalam rencana.
-- Membuka Premium untuk semua dan menghapus tier. Batas untuk semua pengguna menjadi 5 file per hari dan maksimal 15 MB per file. Nilai ini baru ditetapkan di dokumen; kode aplikasi masih memakai 2 file per hari, 10 MB, dan gerbang Premium 50 MiB sampai Mobile Agent menerapkannya.
-
-### Dokumentasi
-
-- Menambahkan `AGENTS.md`, menyatukan aturan Git ke satu bagian Git Guidelines, dan menambahkan Skill Routing di `AGENTS.md` dan `CLAUDE.md`.
-- Menambahkan CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, CODEOWNERS, dan NOTICE.
-- Memperbarui `docs/ARCHITECTURE.md`, `docs/SPEC.md`, `docs/DESIGN.md`; menambahkan `docs/PRD.md`, `docs/CONTEXT.md`, `docs/WORKFLOW.md`, `docs/ROADMAP.md`, dan prompt tiga sesi agent.
+Belum ada perubahan.
 
 ## v1.0.0 - 26 Oktober 2026
 
@@ -202,3 +192,27 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Uji perangkat (empat format konversi, bagikan hasil, onboarding) dikonfirmasi lulus oleh pemilik setelah Tahap B dan setelah Tahap D sampai F.
 - Sembilan view masih mengimpor `services` langsung; daftarnya dibatasi oleh tes arsitektur dan belum dipindahkan ke `controllers`.
 - Release ini menerbitkan sumber dan catatan GitHub tanpa APK karena keystore produksi tidak tersedia. Versi aplikasi di `pubspec.yaml` menjadi 1.0.8+3. Google Play Billing, cloud backup GMS, serta skenario penyimpanan penuh dan database rusak tetap belum diuji; akses Premium tetap berupa grant sementara untuk pengujian.
+
+## v1.0.9 - 24 Desember 2026
+
+### Proyek
+
+- Mengubah lisensi dari proprietary menjadi Apache-2.0 dan menjadikan DoMark proyek open source. Repository sekarang di `alfzilham/DoMark`.
+- Mengganti rencana distribusi: APK bertanda tangan diunduh dari GitHub Releases melalui tombol di Landing Page. Google Play Billing tidak lagi dalam rencana.
+- Membuka Premium untuk semua dan menghapus tier. Batas untuk semua pengguna menjadi 5 file per hari dan maksimal 15 MB per file. Nilai ini baru ditetapkan di dokumen; kode aplikasi masih memakai 2 file per hari, 10 MB, dan gerbang Premium 50 MiB sampai Mobile Agent menerapkannya.
+
+### Dokumentasi
+
+- Menambahkan `AGENTS.md`, menyatukan aturan Git ke satu bagian Git Guidelines, dan menambahkan Skill Routing di `AGENTS.md` dan `CLAUDE.md`.
+- Menambahkan CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, CODEOWNERS, dan NOTICE.
+- Memperbarui `docs/ARCHITECTURE.md`, `docs/SPEC.md`, `docs/DESIGN.md`; menambahkan `docs/PRD.md`, `docs/CONTEXT.md`, `docs/WORKFLOW.md`, `docs/ROADMAP.md`, dan prompt tiga sesi agent.
+
+### Situs web
+
+- Membangun ulang situs sebagai Astro statis dengan desain baru, bahasa Indonesia dan Inggris, tema terang dan gelap, pencarian dokumentasi, dan demo antarmuka. ([PR #195](https://github.com/alfzilham/DoMark/pull/195))
+- Menetapkan domain domark.alfizilham.my.id. Situs belum dideploy.
+- Menambahkan serah terima untuk Mobile dan Fullstack Agent serta memperbarui token desain.
+
+### Catatan penggunaan
+
+- Release v1.0.9 menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi tidak diubah.
