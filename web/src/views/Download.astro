@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Mark from '../components/Mark.astro';
+import { site } from '../config/site';
+import { release, formatSize } from '../lib/release';
+import { t, type Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const d = t(lang);
+const p = d.download;
+const date = release.releasedAt
+  ? new Date(`${release.releasedAt}T00:00:00Z`).toLocaleDateString(d.numberLocale, { dateStyle: 'long', timeZone: 'UTC' })
+  : null;
+const rows: [string, string | null, string][] = [
+  [p.fields.version, release.version, p.placeholders.version],
+  [p.fields.releasedAt, date, p.placeholders.releasedAt],
+  [p.fields.size, release.sizeBytes === null ? null : formatSize(release.sizeBytes, d.numberLocale), p.placeholders.size],
+  [p.fields.sha256, release.sha256, p.placeholders.sha256],
+  [p.fields.cert, release.certSha256, p.placeholders.cert],
+];
+const commands = [
+  [p.windows, 'Get-FileHash .\\DoMark.apk -Algorithm SHA256'],
+  [p.unix, 'sha256sum DoMark.apk'],
+  [p.certTool, 'apksigner verify --print-certs DoMark.apk'],
+];
+---
+<Base lang={lang} page="download" title={p.title} description={p.description} active="download">
+  <div class="wrap page">
+    <div class="hero">
+      <div class="top">
+        <div class="copy">
+          <span class="pill pill-gold"><Icon name="smartphone" size={14} />{d.landing.androidMin}</span>
+          <h1 class="h1">{p.title}</h1>
+          <p class="muted">{p.lede}</p>
+          <a class="btn btn-gold btn-block-mobile" href={release.apkUrl ?? site.releases} rel="noopener"><Icon name="download" size={19} />{d.common.download}</a>
+          {!release.apkUrl && <p class="muted small">{p.pending}</p>}
+        </div>
+        <div class="art"><Mark size={220} onHero /></div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <section class="stack">
+        <h2 class="h2">{p.install}</h2>
+        <ol class="num-list">{p.steps.map(([a, b]) => <li><h3>{a}</h3><p>{b}</p></li>)}</ol>
+      </section>
+      <section class="stack">
+        <h2 class="h2">{p.details}</h2>
+        <dl>
+          {rows.map(([label, value, pending]) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value ? <code>{value}</code> : <span class="placeholder">{pending}</span>}</dd>
+            </div>
+          ))}
+        </dl>
+        <h2 class="h2 gap">{p.verify}</h2>
+        <p class="muted">{p.verifyText}</p>
+        {commands.map(([label, cmd]) => (
+          <div><p class="cmd">{label}</p><pre class="code">{cmd}</pre></div>
+        ))}
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page { gap: 40px; padding-top: 20px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; }
+  .copy { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+  .small { font-size: 13.5px; }
+  .art { display: none; justify-content: center; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+  dl { background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-row); overflow: hidden; }
+  dl div { padding: 14px 20px; display: flex; flex-direction: column; gap: 2px; }
+  dl div + div { border-top: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { min-width: 0; }
+  code { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+  .gap { margin-top: 12px; }
+  .cmd { font-weight: 700; margin-bottom: 8px; }
+  @media (min-width: 700px) { .page { max-width: calc(760px + 2 * var(--gutter)); } .cols { gap: 32px; } }
+  @media (min-width: 1100px) {
+    .page { max-width: calc(1200px + 2 * var(--gutter)); }
+    .top { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    .art { display: flex; }
+    .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+  }
+</style>

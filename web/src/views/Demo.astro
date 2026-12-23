@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { demoScreens, screen } from '../demo/screens';
+import { t, type Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const d = t(lang);
+const m = d.demo;
+---
+<Base lang={lang} page="demo" title={m.title} description={m.description} active="demo">
+  <div class="wrap page">
+    <h1 class="h1">{m.title}</h1>
+    <div class="tip">
+      <span class="tip-icon"><Icon name="flask-conical" size={18} /></span>
+      <div><span class="tip-title">{m.badge}</span><p>{m.note}</p></div>
+    </div>
+    <div class="stage">
+      <div class="menu" role="group" aria-label={m.pick}>
+        {demoScreens.map((s, i) => <button type="button" data-screen={s} aria-pressed={i === 0 ? 'true' : 'false'}>{m.screens[s]}</button>)}
+      </div>
+      <div class="phone">
+        <div class="device">
+          {demoScreens.map((s, i) => (
+            <div data-panel={s} hidden={i !== 0} role="img" aria-label={m.frame.replace('{name}', m.screens[s])}>
+              <div inert aria-hidden="true" set:html={screen(s, lang)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-screen]');
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
+        p.hidden = p.dataset.panel !== b.dataset.screen;
+      });
+    }),
+  );
+</script>
+
+<style>
+  .page { --max: 900px; gap: 22px; }
+  .stage { --z: 0.86; background: var(--sf2); border-radius: 36px; padding: 16px 2px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .menu { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px; }
+  button { min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 1.5px solid var(--edge); background: var(--sf); color: var(--t); text-align: left; font-weight: 700; font-size: 14px; }
+  button[aria-pressed='true'] { background: var(--p); border-color: var(--p); color: var(--op); }
+  .phone { width: calc(406px * var(--z)); height: calc(860px * var(--z)); }
+  .device { width: 406px; height: 860px; border: 8px solid #0b1f17; border-radius: 52px; overflow: hidden; transform: scale(var(--z)); transform-origin: top left; }
+  @media (max-width: 389px) { .stage { --z: 0.76; } }
+  @media (min-width: 700px) {
+    .stage { --z: 0.92; flex-direction: row; justify-content: center; align-items: flex-start; padding: 28px 24px; gap: 28px; }
+    .menu { flex-direction: column; flex-wrap: nowrap; width: 210px; flex: none; padding: 0; }
+  }
+  @media (min-width: 1100px) { .stage { padding: 36px; gap: 48px; } }
+</style>

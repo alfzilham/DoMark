@@ -1,0 +1,32 @@
+---
+import Icon from '../components/Icon.astro';
+import { t, path, type Locale } from '../i18n';
+
+interface Props { lang: Locale; code: '404' | '500' }
+const { lang, code } = Astro.props;
+const e = t(lang).errors;
+const is404 = code === '404';
+---
+<div class="hero block">
+  <span class="badge"><Icon name={is404 ? 'file-question' : 'server-crash'} size={50} stroke={1.6} /></span>
+  <p class="num">{code}</p>
+  <h1>{is404 ? e.notFoundTitle : e.serverTitle}</h1>
+  <p class="muted text">{is404 ? e.notFoundText : e.serverText}</p>
+  <div class="actions">
+    <a class="btn btn-gold" href={path(lang)}><Icon name="house" size={19} />{t(lang).common.home}</a>
+    {is404
+      ? <a class="btn btn-onhero" href={path(lang, 'docs')}>{e.openDocs}</a>
+      : <a class="btn btn-onhero" href="">{e.reload}</a>}
+  </div>
+</div>
+
+<style>
+  .block { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding-block: 32px; }
+  .badge { width: 104px; height: 104px; border-radius: 50%; background: var(--gold); color: var(--ongold); display: flex; align-items: center; justify-content: center; }
+  .num { font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
+  h1 { font-size: 27px; line-height: 1.2; }
+  .text { max-width: 440px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  @media (min-width: 700px) { .block { padding-block: 64px; } .num { font-size: 110px; } h1 { font-size: 34px; } }
+  @media (min-width: 1100px) { .block { padding-block: 96px; } .num { font-size: 120px; } h1 { font-size: 38px; } }
+</style>

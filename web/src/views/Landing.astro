@@ -1,0 +1,209 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import FormatTile from '../components/FormatTile.astro';
+import Phone from '../components/Phone.astro';
+import { site, limits } from '../config/site';
+import { release } from '../lib/release';
+import { words } from '../demo/words';
+import { t, path, type Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const d = t(lang);
+const l = d.landing;
+const s = l.specimen;
+const toc = [
+  ['how', l.toc.how], ['formats', l.toc.formats], ['privacy', l.toc.privacy], ['limits', l.toc.limits], ['faq', l.toc.faq],
+];
+const formats = ['DOCX', 'PPTX', 'XLSX', 'PDF'] as const;
+const jsonLd = {
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: site.name, operatingSystem: `Android ${site.minAndroid}+`,
+  applicationCategory: 'UtilitiesApplication', description: d.meta.landingDescription, license: 'https://www.apache.org/licenses/LICENSE-2.0',
+};
+---
+<Base lang={lang} page="" title={d.meta.landingTitle} description={d.meta.landingDescription} jsonLd={jsonLd}>
+  <div class="wrap top">
+    <div class="hero">
+      <div class="hero-grid">
+        <div class="copy">
+          <span class="pill pill-gold"><Icon name="book-open" size={14} />{l.badge}</span>
+          <h1>{l.title}</h1>
+          <p class="lede">{l.lede}</p>
+          <div class="actions">
+            <a class="btn btn-gold btn-block-mobile" href={path(lang, 'download')}><Icon name="download" size={19} />{d.common.download}</a>
+            <a class="btn btn-onhero btn-block-mobile" href={path(lang, 'demo')}>{l.demoButton}</a>
+          </div>
+          <ul class="meta">
+            <li><Icon name="smartphone" size={16} />{l.androidMin}</li>
+            <li><Icon name="scale" size={16} />{site.license}</li>
+            <li><Icon name="package" size={16} />{release.version ? `${l.released} ${release.version}` : l.noRelease}</li>
+          </ul>
+        </div>
+        <div class="shot"><Phone lang={lang} name="home" label={l.phoneLabel} scale="var(--hz)" /></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap body">
+    <aside>
+      <nav class="card toc" aria-labelledby="toc-title">
+        <p id="toc-title">{d.common.onThisPage}</p>
+        {toc.map(([id, label]) => <a href={`#${id}`}>{label}<Icon name="arrow-down" size={15} /></a>)}
+      </nav>
+      <div class="tip why">
+        <span class="tip-icon"><Icon name="sparkles" size={18} /></span>
+        <div><span class="tip-title">{l.tipTitle}</span><p>{l.tipText}</p></div>
+      </div>
+    </aside>
+
+    <article>
+      <figure class="specimen">
+        <div class="pair">
+          <div class="side">
+            <span class="label"><FormatTile format="DOCX" size={34} />{s.source}</span>
+            <div class="page">
+              <p class="page-title">{s.title}</p>
+              <p>{s.before} <b>{s.strong}</b> {s.after}</p>
+              <p class="page-sub">{s.section}</p>
+              <div class="grid"><span class="th">{s.colA}</span><span class="th">{s.colB}</span><span>A</span><span>{s.a}</span><span>B</span><span>{s.b}</span></div>
+            </div>
+          </div>
+          <div class="side">
+            <span class="label"><FormatTile format="MD" size={34} />{s.result}</span>
+            <pre class="md">{words[lang].markdown.slice(0, 11).map((line) => <span class:list={['line', { head: line.startsWith('#') }]}>{line}</span>)}</pre>
+          </div>
+        </div>
+        <figcaption>{s.caption}</figcaption>
+      </figure>
+
+      <section class="stack">
+        <h2 class="h2" id="how">{l.toc.how}</h2>
+        <ol class="num-list">{l.steps.map(([a, b]) => <li><h3>{a}</h3><p>{b}</p></li>)}</ol>
+      </section>
+
+      <section class="stack">
+        <h2 class="h2" id="formats">{l.toc.formats}</h2>
+        <div class="formats">
+          {formats.map((f) => (
+            <div class="card format"><FormatTile format={f} size={54} /><div><h3>{f}</h3><p>{l.formats[f]}</p></div></div>
+          ))}
+        </div>
+        <p class="muted small">{l.formatsNote}</p>
+      </section>
+
+      <section class="stack">
+        <h2 class="h2" id="privacy">{l.privacyTitle}</h2>
+        <div class="card pad"><ul class="check-list">{l.privacyPoints.map((p) => <li>{p}</li>)}</ul></div>
+      </section>
+
+      <section class="stack">
+        <h2 class="h2" id="limits">{l.toc.limits}</h2>
+        <div class="hero quota">
+          <div class="quota-grid">
+            <p class="big"><b>{limits.filesPerDay}</b><span>{l.filesPerDay}</span></p>
+            <div class="quota-text">
+              <div class="segments" aria-hidden="true">{Array.from({ length: limits.filesPerDay }, () => <span />)}</div>
+              <p><strong>{l.maxSize}</strong></p>
+              <p class="muted small">{l.limitsText}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stack">
+        <h2 class="h2" id="faq">{l.toc.faq}</h2>
+        <div class="faq">
+          {l.faq.map(([q, a], i) => (
+            <details open={i === 0}>
+              <summary>{q}<span class="plus"><Icon name="plus" size={17} /></span></summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <div class="cta">
+        <h2>{l.ctaTitle}</h2>
+        <p>{l.ctaText}</p>
+        <a class="btn btn-block-mobile" href={path(lang, 'download')}><Icon name="download" size={19} />{d.common.download}</a>
+      </div>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .top { padding-top: 20px; }
+  .hero-grid { --hz: 0.7; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: center; }
+  .copy { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; min-width: 0; }
+  h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
+  .lede { max-width: 54ch; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; width: 100%; }
+  .meta { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13.5px; color: var(--onhero2); }
+  .meta li { display: flex; align-items: center; gap: 7px; }
+  .shot { display: flex; justify-content: center; margin-bottom: -194px; }
+  .body { --max: 1100px; gap: 32px; }
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  .why { display: none; }
+  article { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+  .specimen { background: var(--sf2); border-radius: 32px; padding: 14px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .label { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+  .page { background: #fffdf8; color: #12291f; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+  .page-title { font-size: 21px; font-weight: 700; }
+  .page-sub { font-size: 16px; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .grid span { border-bottom: 1px solid #e2d6c0; padding: 5px 12px; }
+  .grid .th { background: #ede3d1; font-weight: 700; }
+  .md { background: #0e2a20; color: #f3ebe0; border-radius: 20px; padding: 22px; font: 400 12px/1.7 var(--mono); overflow: hidden; }
+  .md .line { display: block; min-height: 20px; white-space: pre-wrap; }
+  .md .head { color: #f2c770; }
+  figcaption { font-size: 13px; color: var(--t2); margin-top: 12px; }
+  .formats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .format { display: flex; gap: 14px; align-items: center; padding: 16px; }
+  .format h3 { font-size: 17px; font-weight: 700; }
+  .format p, .small { font-size: 14px; }
+  .format p { color: var(--t2); }
+  .pad { padding: 22px; }
+  .quota { padding: 28px; }
+  .quota-grid { display: flex; flex-direction: column; gap: 24px; }
+  .big b { display: block; font-size: 72px; line-height: 1; }
+  .big span { color: var(--onhero2); }
+  .quota-text { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .faq { display: flex; flex-direction: column; gap: 10px; }
+  details { background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-row); }
+  summary { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 18px 20px; font-weight: 700; border-radius: var(--r-row); }
+  details p { padding: 0 20px 20px; color: var(--t2); max-width: 60ch; }
+  .plus { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--soft); display: flex; align-items: center; justify-content: center; }
+  details[open] .plus { transform: rotate(45deg); }
+  .cta { background: var(--gold); color: var(--ongold); border-radius: 32px; padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .cta h2 { font-size: 23px; line-height: 1.2; }
+  .cta .btn { background: #14332a; color: #f8f2e7; }
+
+  @media (min-width: 700px) {
+    h1 { font-size: 48px; }
+    .actions { width: auto; }
+    .hero-grid { --hz: 0.62; }
+    .shot { margin-bottom: -186px; }
+    .body { gap: 32px; }
+    article { gap: 48px; }
+    .specimen { padding: 20px; }
+    .pair, .formats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quota-grid { flex-direction: row; align-items: center; }
+    .cta { padding: 32px; }
+    .cta h2 { font-size: 26px; }
+  }
+  @media (min-width: 1100px) {
+    h1 { font-size: 58px; }
+    .hero-grid { --hz: 0.66; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+    .shot { margin-bottom: -192px; }
+    .body { display: grid; grid-template-columns: 260px minmax(0, 760px); justify-content: center; gap: 48px; align-items: start; }
+    .why { display: flex; }
+    article { gap: 56px; }
+    .specimen { padding: 24px; }
+    .md { font-size: 13px; }
+    .cta { padding: 36px; }
+    .cta h2 { font-size: 28px; }
+  }
+</style>

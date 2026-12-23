@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://domark.alfizilham.my.id/sitemap.xml

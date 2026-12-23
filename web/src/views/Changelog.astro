@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { changelog } from '../data/changelog';
+import { t, type Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const d = t(lang);
+const c = d.changelog;
+const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(d.numberLocale, { dateStyle: 'long', timeZone: 'UTC' });
+---
+<Base lang={lang} page="changelog" title={c.title} description={c.description} active="changelog">
+  <div class="wrap page">
+    <h1 class="h1">{c.title}</h1>
+    <p class="banner"><Icon name="info" size={19} />{c.note}</p>
+    <ol>
+      {changelog.map((e) => (
+        <li class:list={{ next: !e.version }}>
+          <div class="card">
+            <div class="head">
+              <h2>{e.version ?? c.unreleased}</h2>
+              {e.date
+                ? <span class="pill"><Icon name="calendar" size={14} /><time datetime={e.date}>{date(e.date)}</time></span>
+                : <span class="pill pill-gold">{c.next}</span>}
+            </div>
+            <ul class="check-list">{e.notes[lang].map((n) => <li>{n}</li>)}</ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+
+<style>
+  .page { --max: 820px; }
+  ol { list-style: none; display: flex; flex-direction: column; gap: 14px; position: relative; }
+  ol::before { content: ''; position: absolute; left: 8px; top: 30px; bottom: 30px; width: 2px; background: var(--line); }
+  ol > li { position: relative; padding-left: 28px; }
+  ol > li::before { content: ''; position: absolute; left: 0; top: 22px; width: 18px; height: 18px; border-radius: 50%; background: var(--p); border: 4px solid var(--bg); }
+  ol > li.next::before { background: var(--gold); }
+  .card { padding: 16px; }
+  .head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  h2 { font-size: 20px; }
+  @media (min-width: 700px) { ol > li { padding-left: 34px; } .card { padding: 20px; } }
+  @media (min-width: 1100px) { ol > li { padding-left: 38px; } .card { padding: 24px; } }
+</style>

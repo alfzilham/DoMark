@@ -1,0 +1,15 @@
+---
+interface Props {
+  size?: number;
+  onHero?: boolean; // the green surfaces always use the dark-surface mark
+}
+const { size = 32, onHero = false } = Astro.props;
+---
+{onHero ? (
+  <img src="/brand/mark-dark.png" alt="" height={size} style={`height:${size}px;width:auto`} />
+) : (
+  <Fragment>
+    <img class="only-light" src="/brand/mark-light.png" alt="" height={size} style={`height:${size}px;width:auto`} />
+    <img class="only-dark" src="/brand/mark-dark.png" alt="" height={size} style={`height:${size}px;width:auto`} />
+  </Fragment>
+)}

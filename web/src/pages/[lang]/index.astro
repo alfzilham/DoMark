@@ -1,0 +1,8 @@
+---
+import Landing from '../../views/Landing.astro';
+import { localePaths, type Locale } from '../../i18n';
+
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as Locale;
+---
+<Landing lang={lang} />

@@ -1,0 +1,42 @@
+/* DoMark design tokens. Source: the approved design. Keep docs/DESIGN.md in sync. */
+:root {
+  color-scheme: light;
+  --bg: #f3ebe0; --sf: #fcfaf3; --sf2: #ede3d1; --line: #e2d6c0; --edge: #8c8069;
+  --t: #12291f; --t2: #4f6156; --p: #16473a; --op: #fbf7ec; --link: #16473a;
+  --gold: #e8b44f; --ongold: #14332a; --terra: #9c4526; --terrasoft: #f6e0d4;
+  --soft: #e2ebdd; --goldsoft: #faedcc; --hero1: #1b5142; --hero2: #12352a;
+  --onhero: #f8f2e7; --onhero2: #c6d6ca; --err: #a33a22; --errsoft: #f8e0d8;
+  --sh: 0 10px 28px -18px rgba(38, 54, 40, 0.35); --scrim: rgba(9, 28, 21, 0.56);
+
+  --sans: 'Space Grotesk', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --r-card: 24px; --r-row: 22px; --r-hero: 30px; --r-pill: 999px;
+  --gutter: 16px;
+}
+
+/* The dark values are declared twice: once for the system setting, once for the toggle. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #112e23; --sf: #19392e; --sf2: #224739; --line: #2e5546; --edge: #6f9a87;
+    --t: #f3ebe0; --t2: #b5c6ba; --p: #e8b44f; --op: #14332a; --link: #efc56e;
+    --gold: #e8b44f; --ongold: #14332a; --terra: #ec9a76; --terrasoft: #4a3226;
+    --soft: #27503f; --goldsoft: #40422a; --hero1: #245c49; --hero2: #1a4536;
+    --onhero: #f8f2e7; --onhero2: #c6d6ca; --err: #ffa58c; --errsoft: #472c24;
+    --sh: 0 14px 30px -18px rgba(0, 0, 0, 0.6); --scrim: rgba(3, 14, 10, 0.68);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #112e23; --sf: #19392e; --sf2: #224739; --line: #2e5546; --edge: #6f9a87;
+  --t: #f3ebe0; --t2: #b5c6ba; --p: #e8b44f; --op: #14332a; --link: #efc56e;
+  --gold: #e8b44f; --ongold: #14332a; --terra: #ec9a76; --terrasoft: #4a3226;
+  --soft: #27503f; --goldsoft: #40422a; --hero1: #245c49; --hero2: #1a4536;
+  --onhero: #f8f2e7; --onhero2: #c6d6ca; --err: #ffa58c; --errsoft: #472c24;
+  --sh: 0 14px 30px -18px rgba(0, 0, 0, 0.6); --scrim: rgba(3, 14, 10, 0.68);
+}
+
+@media (min-width: 700px) { :root { --gutter: 28px; } }
+@media (min-width: 1100px) { :root { --gutter: 40px; } }

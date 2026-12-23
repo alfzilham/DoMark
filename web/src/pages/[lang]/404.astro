@@ -1,0 +1,13 @@
+---
+// Per-language 404. A host that supports it can serve /en/404/ for missing pages under /en/.
+import Base from '../../layouts/Base.astro';
+import ErrorBlock from '../../views/ErrorBlock.astro';
+import { localePaths, t, type Locale } from '../../i18n';
+
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as Locale;
+const e = t(lang).errors;
+---
+<Base lang={lang} page="404" title={e.notFoundTitle} description={e.notFoundText} noindex>
+  <div class="wrap" style="--max:900px"><ErrorBlock lang={lang} code="404" /></div>
+</Base>
