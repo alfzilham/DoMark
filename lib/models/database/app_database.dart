@@ -288,7 +288,7 @@ class AppDatabase extends _$AppDatabase {
         // data lama yang harus dimigrasi - `createTable` cukup.
         await m.createTable(conversionCheckpoints);
       }
-      if (from < 4) {
+      if (from == 3) {
         // Ukuran sumber. Diperlukan sebagai bagian dari identitas
         // dokumen: tanpa itu, dua impor ulang dokumen yang sama tidak
         // bisa dibedakan dari dokumen berbeda yang kebetulan - dan
@@ -296,6 +296,12 @@ class AppDatabase extends _$AppDatabase {
         // berubah tiap impor.
         //
         // Kolom BARU dengan default 0, jadi baris lama tetap terbaca.
+        //
+        // HANYA dari v3. Jalur from < 3 membuat tabel lewat
+        // `createTable`, dan itu memakai skema TERBARU yang sudah punya
+        // `sourceSize` - menambah kolomnya lagi gagal dengan
+        // "duplicate column name". Ditemukan oleh
+        // test/models/database/migration_test.dart (v1 -> v5 dan v2 -> v5).
         await m.addColumn(
           conversionCheckpoints,
           conversionCheckpoints.sourceSize,
