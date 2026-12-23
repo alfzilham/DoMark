@@ -54,7 +54,7 @@ class AppButton extends StatelessWidget {
     final colors = context.colors;
     final enabled = onPressed != null && !isLoading;
 
-    final height = size == AppButtonSize.large ? 56.0 : AppSpacing.minTapTarget;
+    final height = size == AppButtonSize.large ? 56.0 : 52.0;
 
     final (bg, fg) = switch (variant) {
       // Foreground memakai token eksplisit per mode agar memenuhi
@@ -91,7 +91,8 @@ class AppButton extends StatelessWidget {
           );
 
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.control),
+      // Handoff bagian 4: tombol berbentuk pil.
+      borderRadius: BorderRadius.circular(AppRadii.pill),
       side: variant == AppButtonVariant.secondary
           ? BorderSide(color: colors.border)
           : BorderSide.none,
