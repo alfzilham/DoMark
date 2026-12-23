@@ -1,0 +1,90 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SearchForm from '../components/SearchForm.astro';
+import DocsNav from '../components/DocsNav.astro';
+import { docsFor, slugOf, type Doc } from '../lib/docs';
+import { t, path, type Locale } from '../i18n';
+
+interface Props { lang: Locale; doc: Doc }
+const { lang, doc } = Astro.props;
+const d = t(lang);
+const slug = slugOf(doc);
+const { Content, headings } = await render(doc);
+const docs = await docsFor(lang);
+const i = docs.findIndex((x) => x.id === doc.id);
+const prev = docs[i - 1];
+const next = docs[i + 1];
+const sections = headings.filter((h) => h.depth === 2);
+---
+<Base lang={lang} page={`docs/${slug}`} title={doc.data.title} description={doc.data.description} active="docs">
+  <div class="wrap page">
+    <div class="layout">
+      <aside class="side">
+        <div class="card side-card">
+          <div class="side-search"><SearchForm lang={lang} small /></div>
+          <DocsNav lang={lang} current={slug} />
+        </div>
+      </aside>
+
+      <details class="mobile-menu">
+        <summary>{d.docs.menu}<Icon name="chevron-down" size={18} /></summary>
+        <div><SearchForm lang={lang} small /><DocsNav lang={lang} current={slug} /></div>
+      </details>
+
+      <article>
+        <nav class="crumb" aria-label={d.docs.breadcrumb}>
+          <a href={path(lang, 'docs')}>{d.docs.title}</a><Icon name="chevron-right" size={14} />
+          <span>{d.docs.groups[doc.data.group]}</span><Icon name="chevron-right" size={14} />
+          <span aria-current="page">{doc.data.title}</span>
+        </nav>
+        <h1>{doc.data.title}</h1>
+        <p class="lede">{doc.data.description}</p>
+        <div class="prose"><Content /></div>
+        <div class="pager">
+          {prev ? <a href={path(lang, `docs/${slugOf(prev)}`)}><span>{d.docs.prev}</span><b>{prev.data.title}</b></a> : <span class="gap" />}
+          {next ? <a class="next" href={path(lang, `docs/${slugOf(next)}`)}><span>{d.docs.next}</span><b>{next.data.title}</b></a> : <span class="gap" />}
+        </div>
+      </article>
+
+      <aside class="right">
+        <nav class="card toc" aria-label={d.common.onThisPage}>
+          <p>{d.common.onThisPage}</p>
+          {sections.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+        </nav>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page { --max: 1280px; }
+  .layout { display: flex; flex-direction: column; gap: 20px; }
+  .side, .right { display: none; }
+  .side-card { padding: 14px; }
+  .side-search { margin-bottom: 16px; }
+  .mobile-menu { background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-row); }
+  .mobile-menu summary { display: flex; justify-content: space-between; padding: 14px 18px; font-weight: 700; border-radius: var(--r-row); }
+  .mobile-menu > div { display: flex; flex-direction: column; gap: 16px; padding: 0 14px 16px; }
+  article { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 760px; }
+  h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; }
+  .crumb { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--t2); }
+  .pager { display: flex; gap: 12px; margin-top: 20px; }
+  .pager a, .pager .gap { flex: 1; min-width: 0; }
+  .pager a { background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-row); padding: 14px 18px; color: var(--t); }
+  .pager a span { display: block; font-size: 12.5px; color: var(--t2); }
+  .pager .next { text-align: right; }
+  @media (min-width: 700px) {
+    h1 { font-size: 38px; }
+    .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+    .side { display: block; }
+    .mobile-menu { display: none; }
+  }
+  @media (min-width: 1100px) {
+    h1 { font-size: 44px; }
+    .layout { grid-template-columns: 250px minmax(0, 1fr) 220px; gap: 44px; }
+    .side-card { padding: 16px; }
+    .right { display: block; }
+  }
+</style>

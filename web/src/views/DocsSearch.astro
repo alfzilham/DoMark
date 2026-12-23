@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { icon } from '../lib/icon';
+import { t, path, type Locale } from '../i18n';
+import { site } from '../config/site';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const d = t(lang);
+const s = d.search;
+---
+<Base lang={lang} page="docs/search" title={s.title} description={d.docs.description} active="docs" noindex>
+  <div class="wrap page">
+    <h1 class="h1">{s.title}</h1>
+    <form role="search" method="get" id="search-form">
+      <Icon name="search" size={20} />
+      <input type="search" name="q" id="q" aria-label={d.docs.search} placeholder={d.docs.search} autocomplete="off" />
+    </form>
+    <noscript><p class="banner">{s.noscript} <a href={path(lang, 'docs')}>{d.common.docs}</a></p></noscript>
+    <p class="muted" role="status" id="status" data-prompt={s.prompt} data-none={s.none} data-count={s.count} data-error={s.error}></p>
+    <ul id="results" data-index={`/${lang}/search-index.json`} data-base={path(lang, 'docs')}></ul>
+    <template id="row">
+      <li class="card">
+        <span class="tile" style="--s:46px" set:html={icon('file-text', 21)} />
+        <div><span class="pill"></span><a></a><p></p></div>
+      </li>
+    </template>
+    <div class="card empty" id="empty" hidden>
+      <span class="tile tile-gold" style="--s:92px"><Icon name="search-x" size={42} /></span>
+      <h2>{s.emptyTitle}</h2>
+      <p class="muted">{s.emptyText}</p>
+      <div class="actions">
+        <a class="btn btn-primary" href={path(lang, 'docs')}><Icon name="book-open" size={19} />{s.all}</a>
+        <a class="btn btn-secondary" href={`mailto:${site.email}`}><Icon name="mail" size={19} />{s.contact}</a>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { searchEntries, type SearchEntry } from '../lib/search';
+
+  const input = document.getElementById('q') as HTMLInputElement;
+  const status = document.getElementById('status') as HTMLElement;
+  const list = document.getElementById('results') as HTMLUListElement;
+  const empty = document.getElementById('empty') as HTMLElement;
+  const row = document.getElementById('row') as HTMLTemplateElement;
+  let index: SearchEntry[] = [];
+
+  const fill = (s: string, q: string, n: number) => s.replace('{q}', () => q).replace('{n}', String(n));
+
+  function show() {
+    const q = input.value.trim();
+    const hits = searchEntries(index, q);
+    list.replaceChildren(
+      ...hits.map((h) => {
+        const li = row.content.cloneNode(true) as DocumentFragment;
+        li.querySelector('.pill')!.textContent = h.group;
+        const a = li.querySelector('a')!;
+        a.textContent = h.title;
+        a.href = h.url;
+        li.querySelector('p')!.textContent = h.description;
+        return li;
+      }),
+    );
+    empty.hidden = !q || hits.length > 0;
+    const d = status.dataset;
+    status.textContent = !q ? d.prompt! : fill(hits.length ? d.count! : d.none!, q, hits.length);
+  }
+
+  input.value = new URLSearchParams(location.search).get('q') ?? '';
+  fetch(list.dataset.index!)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((data: SearchEntry[]) => {
+      index = data;
+      show();
+      input.addEventListener('input', show);
+    })
+    .catch(() => {
+      status.textContent = status.dataset.error!;
+    });
+  document.getElementById('search-form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    history.replaceState(null, '', `?q=${encodeURIComponent(input.value.trim())}`);
+    show();
+  });
+</script>
+
+<style is:global>
+  #results { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  #results li { display: flex; gap: 16px; align-items: center; }
+  #results li > div { flex: 1; min-width: 0; }
+  #results a { display: block; font-size: 19px; font-weight: 700; margin-top: 6px; }
+  #results p { color: var(--t2); font-size: 14.5px; }
+</style>
+<style>
+  .page { --max: 760px; gap: 18px; }
+  form { display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 20px; border: 1.5px solid var(--edge); border-radius: var(--r-pill); background: var(--sf); }
+  form:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+  input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; }
+  .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 34px 24px; }
+  .empty h2 { font-size: 23px; }
+  .empty p { max-width: 40ch; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  @media (min-width: 1100px) { .empty { padding-block: 58px; } }
+</style>

@@ -1,0 +1,22 @@
+---
+// One static 404 for the whole site. The script shows English under /en/.
+import Base from '../layouts/Base.astro';
+import ErrorBlock from '../views/ErrorBlock.astro';
+import { t } from '../i18n';
+
+const e = t('id').errors;
+---
+<Base lang="id" page="404" title={e.notFoundTitle} description={e.notFoundText} noindex>
+  <div class="wrap" style="--max:900px">
+    <div data-locale="id"><ErrorBlock lang="id" code="404" /></div>
+    <div data-locale="en" lang="en" hidden><ErrorBlock lang="en" code="404" /></div>
+  </div>
+</Base>
+
+<script is:inline>
+  if (location.pathname.startsWith('/en/') || location.pathname === '/en') {
+    document.querySelector('[data-locale="id"]').hidden = true;
+    document.querySelector('[data-locale="en"]').hidden = false;
+    document.documentElement.lang = 'en';
+  }
+</script>

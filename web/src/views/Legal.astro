@@ -1,0 +1,47 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { t, type Locale } from '../i18n';
+
+interface Props { lang: Locale; kind: 'privacy' | 'terms' }
+const { lang, kind } = Astro.props;
+const d = t(lang);
+const entry = await getEntry('legal', `${lang}/${kind}`);
+if (!entry) throw new Error(`Missing legal text: ${lang}/${kind}`);
+const { Content, headings } = await render(entry);
+---
+<Base lang={lang} page={kind} title={entry.data.title} description={entry.data.description}>
+  <div class="wrap page">
+    <h1 class="h1">{entry.data.title}</h1>
+    <div class="status"><span class="placeholder">{d.legal.draft}</span><span class="placeholder">{d.legal.effective}</span></div>
+    <div class="layout">
+      <aside>
+        <nav class="card toc" aria-label={d.legal.toc}>
+          <p>{d.legal.toc}</p>
+          {headings.filter((h) => h.depth === 2).map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+        </nav>
+      </aside>
+      <article class="stack">
+        <p class="banner"><Icon name="triangle-alert" size={19} />{d.legal.banner}</p>
+        <div class="card text prose"><Content /></div>
+      </article>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page { --max: 760px; gap: 22px; }
+  .status { display: flex; gap: 10px; flex-wrap: wrap; }
+  aside { display: none; }
+  .text { padding: 20px; border-radius: var(--r-hero); }
+  .text :global(h2) { font-size: 20px; margin-top: 8px; }
+  .text :global(h2:not(:first-child)) { border-top: 1px solid var(--line); padding-top: 20px; }
+  @media (min-width: 700px) { .text { padding: 28px; } }
+  @media (min-width: 1100px) {
+    .page { --max: 1060px; }
+    .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; }
+    aside { display: block; }
+    .text { padding: 32px; }
+  }
+</style>

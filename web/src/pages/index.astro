@@ -1,0 +1,21 @@
+---
+// "/" sends visitors to their language: a saved choice first, then the browser language, then Indonesian.
+import { site } from '../config/site';
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.name}</title>
+    <link rel="canonical" href={`${site.url}/id/`} />
+    <script is:inline>
+      let lang = null;
+      try { lang = localStorage.getItem('lang'); } catch { /* storage can be blocked */ }
+      if (lang !== 'id' && lang !== 'en') lang = (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'id';
+      location.replace('/' + lang + '/' + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/id/" /></noscript>
+  </head>
+  <body><a href="/id/">DoMark (Bahasa Indonesia)</a> <a href="/en/">DoMark (English)</a></body>
+</html>

@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SearchForm from '../components/SearchForm.astro';
+import { groups, groupIcons, docsFor, slugOf } from '../lib/docs';
+import { t, path, type Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const d = t(lang);
+const docs = await docsFor(lang);
+---
+<Base lang={lang} page="docs" title={d.docs.title} description={d.docs.description} active="docs">
+  <div class="wrap page">
+    <div class="hero">
+      <div class="intro">
+        <h1 class="h1">{d.docs.title}</h1>
+        <p class="muted">{d.docs.lede}</p>
+        <SearchForm lang={lang} />
+      </div>
+    </div>
+    <div class="groups">
+      {groups.map((g) => (
+        <section class="card">
+          <div class="group-head">
+            <span class:list={['tile', groupIcons[g][1]]} style="--s:46px"><Icon name={groupIcons[g][0]} size={21} /></span>
+            <h2>{d.docs.groups[g]}</h2>
+          </div>
+          {docs.filter((x) => x.data.group === g).map((x) => (
+            <a href={path(lang, `docs/${slugOf(x)}`)}>{x.data.title}<Icon name="chevron-right" size={16} /></a>
+          ))}
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page { padding-top: 20px; }
+  .intro { max-width: 620px; display: flex; flex-direction: column; gap: 14px; }
+  .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .card { padding: 20px; }
+  .group-head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  h2 { font-size: 18px; }
+  a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--t); font-size: 15px; }
+  @media (min-width: 700px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
