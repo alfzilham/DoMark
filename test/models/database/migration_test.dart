@@ -99,7 +99,7 @@ void main() {
       }
       raw.execute('PRAGMA user_version = $version');
     } finally {
-      raw.dispose();
+      raw.close();
     }
   }
 
