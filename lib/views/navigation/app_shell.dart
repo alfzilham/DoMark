@@ -29,6 +29,7 @@ import 'package:domark/views/history/history_page.dart';
 import 'package:domark/views/settings/settings_page.dart';
 import 'package:domark/views/navigation/app_routes.dart';
 import 'package:domark/views/navigation/drawer_items.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
 
 /// Key elemen yang boleh disorot App Tour (SPEC.md section 9 step 3).
 class TourAnchors {
@@ -79,6 +80,9 @@ class AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
   final _convertPageKey = GlobalKey<ConvertPageState>();
 
+  /// Lebar mulai rail tablet: handoff bagian 7 (834 = lebar tablet).
+  static const double railBreakpoint = 834;
+
   /// Dipanggil dari dalam tab (misal tombol CTA empty state Riwayat) untuk
   /// pindah tab tanpa memunculkan navigator baru.
   static void goToTab(BuildContext context, AppTab tab) {
@@ -95,6 +99,8 @@ class AppShellState extends ConsumerState<AppShell> {
     final colors = context.colors;
     final anchors = widget.tourAnchors;
     final profile = ref.watch(currentProfileProvider).value;
+    final isWide =
+        MediaQuery.sizeOf(context).width >= AppShellState.railBreakpoint;
 
     // DESIGN.md section 4.4: transisi navigasi lain di luar liquid fill
     // TIDAK dikustomisasi, jadi pakai fade bawaan IndexedStack.
@@ -107,20 +113,34 @@ class AppShellState extends ConsumerState<AppShell> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      drawer: AppDrawer(profile: profile),
+      drawer: isWide ? null : AppDrawer(profile: profile),
       body: SafeArea(
         // IndexedStack, bukan PageView: tiap tab harus mempertahankan
         // scroll & state-nya sendiri saat user pindah-pindah tab.
-        child: IndexedStack(index: _index, children: pages),
+        child: Row(
+          children: [
+            if (isWide)
+              _NavRail(
+                current: AppTab.values[_index],
+                onSelect: (t) => select(t),
+                onConvert: () async {
+                  await _convertPageKey.currentState?.startFromBottomBar();
+                },
+              ),
+            Expanded(child: IndexedStack(index: _index, children: pages)),
+          ],
+        ),
       ),
-      bottomNavigationBar: _BottomNav(
-        current: AppTab.values[_index],
-        onSelect: (t) => select(t),
-        onConvert: () async {
-          await _convertPageKey.currentState?.startFromBottomBar();
-        },
-        anchors: anchors,
-      ),
+      bottomNavigationBar: isWide
+          ? null
+          : _BottomNav(
+              current: AppTab.values[_index],
+              onSelect: (t) => select(t),
+              onConvert: () async {
+                await _convertPageKey.currentState?.startFromBottomBar();
+              },
+              anchors: anchors,
+            ),
     );
   }
 }
@@ -144,6 +164,7 @@ class _BottomNav extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return Container(
+      key: const Key('bottom-nav'),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.border)),
@@ -216,7 +237,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
-    final color = isActive ? colors.primary : colors.textSecondary;
+    final color = isActive ? colors.textPrimary : colors.textSecondary;
 
     return Expanded(
       child: Semantics(
@@ -235,7 +256,22 @@ class _NavItem extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(tab.iconFor(isActive: isActive), size: 20, color: color),
+                // Handoff bagian 5: tab aktif berlatar goldsoft.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isActive ? colors.goldSoft : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                  ),
+                  child: Icon(
+                    tab.iconFor(isActive: isActive),
+                    size: 20,
+                    color: color,
+                  ),
+                ),
                 const SizedBox(height: 1),
                 Text(
                   tab.labelFor(l10n),
@@ -248,6 +284,128 @@ class _NavItem extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rail kiri untuk tablet (handoff bagian 5 dan 7): lebar 104, mark, FAB
+/// konversi, lalu 4 tab. Menggantikan bottom nav.
+class _NavRail extends StatelessWidget {
+  const _NavRail({
+    required this.current,
+    required this.onSelect,
+    required this.onConvert,
+  });
+
+  final AppTab current;
+  final ValueChanged<AppTab> onSelect;
+  final Future<void> Function() onConvert;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+
+    return Container(
+      key: const Key('nav-rail'),
+      width: 104,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.horizontal(
+          right: Radius.circular(AppRadii.sheet),
+        ),
+        border: Border(right: BorderSide(color: colors.border)),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: AppSpacing.lg),
+            const AppLineArtLogo(size: 40),
+            const SizedBox(height: AppSpacing.lg),
+            FloatingActionButton(
+              heroTag: 'rail-convert',
+              tooltip: l10n.actionStartConversion,
+              onPressed: onConvert,
+              child: const Icon(LucideIcons.fileText),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            for (final tab in AppTab.values)
+              _RailItem(
+                tab: tab,
+                isActive: current == tab,
+                onTap: onSelect,
+              ),
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.tab,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final AppTab tab;
+  final bool isActive;
+  final ValueChanged<AppTab> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final color = isActive ? colors.textPrimary : colors.textSecondary;
+
+    return Semantics(
+      selected: isActive,
+      button: true,
+      label: tab.labelFor(l10n),
+      excludeSemantics: true,
+      onTap: () => onTap(tab),
+      child: InkWell(
+        onTap: () => onTap(tab),
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: isActive ? colors.goldSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadii.control),
+                ),
+                child: Icon(
+                  tab.iconFor(isActive: isActive),
+                  size: 22,
+                  color: color,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                tab.labelFor(l10n),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  color: color,
+                  fontSize: 11,
+                ),
+              ),
+            ],
           ),
         ),
       ),

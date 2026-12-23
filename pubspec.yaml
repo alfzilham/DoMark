@@ -87,6 +87,8 @@ flutter:
   assets:
     - assets/branding/light-theme/logo-mark.webp
     - assets/branding/dark-theme/logo-mark.webp
+    - assets/branding/light-theme/mark.png
+    - assets/branding/dark-theme/mark.png
 
   # DESIGN.md section 3: Manrope for the whole UI, JetBrains Mono for the raw
   # Markdown view. Fonts are bundled as assets rather than fetched at runtime

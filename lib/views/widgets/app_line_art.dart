@@ -6,9 +6,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:domark/views/theme/app_colors.dart';
 
 const String kDoMarkLightLogoAssetPath =
-    'assets/branding/light-theme/logo-mark.webp';
+    'assets/branding/light-theme/mark.png';
 const String kDoMarkDarkLogoAssetPath =
-    'assets/branding/dark-theme/logo-mark.webp';
+    'assets/branding/dark-theme/mark.png';
 
 class AppLineArtLogo extends StatelessWidget {
   const AppLineArtLogo({super.key, this.size = 96});

@@ -80,7 +80,7 @@ class AppTheme {
           foregroundColor: _onPrimary(c),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
           ),
         ),
       ),
@@ -94,7 +94,7 @@ class AppTheme {
           side: BorderSide(color: c.border),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
           ),
         ),
       ),
@@ -164,7 +164,7 @@ class AppTheme {
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.card),
+          borderRadius: BorderRadius.circular(AppRadii.dialog),
         ),
       ),
     );

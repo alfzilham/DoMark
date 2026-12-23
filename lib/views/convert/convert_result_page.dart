@@ -310,7 +310,7 @@ class _OutputCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
-                color: colors.premium.withValues(alpha: 0.12),
+                color: colors.gold.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(AppRadii.control),
               ),
               child: Row(
@@ -319,7 +319,7 @@ class _OutputCard extends StatelessWidget {
                   Icon(
                     LucideIcons.triangleAlert,
                     size: 16,
-                    color: colors.premium,
+                    color: colors.gold,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
