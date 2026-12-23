@@ -8,9 +8,9 @@ export interface Entry {
 }
 
 export const changelog: Entry[] = [
-  { version: null, date: null, notes: {
-    id: ['DoMark menjadi proyek sumber terbuka dengan lisensi Apache-2.0.', 'APK bertanda tangan akan dibagikan lewat GitHub Releases.', 'Semua fitur terbuka untuk semua orang, dengan batas 5 file per hari dan 15 MB per file. Kode aplikasi belum menerapkan batas baru ini.'],
-    en: ['DoMark is now an open source project under the Apache-2.0 license.', 'A signed APK will be shared through GitHub Releases.', 'All features are open to everyone, with a limit of 5 files per day and 15 MB per file. The app code does not apply the new limit yet.'] } },
+  { version: 'v1.0.9', date: '2026-12-24', notes: {
+    id: ['DoMark menjadi proyek sumber terbuka dengan lisensi Apache-2.0.', 'Situs web dibangun ulang dengan desain baru.', 'APK bertanda tangan akan dibagikan lewat GitHub Releases.', 'Semua fitur terbuka untuk semua orang, dengan batas 5 file per hari dan 15 MB per file. Kode aplikasi belum menerapkan batas baru ini.'],
+    en: ['DoMark is now an open source project under the Apache-2.0 license.', 'The website was rebuilt with a new design.', 'A signed APK will be shared through GitHub Releases.', 'All features are open to everyone, with a limit of 5 files per day and 15 MB per file. The app code does not apply the new limit yet.'] } },
   { version: 'v1.0.8', date: '2026-11-15', notes: {
     id: ['Kode disusun ulang menjadi model, layanan, kontroler, dan tampilan tanpa mengubah perilaku aplikasi.'],
     en: ['The code was reorganized into models, services, controllers and views without changing how the app behaves.'] } },
