@@ -1,6 +1,6 @@
 # TODO DoMark Mobile
 
-**Basis status:** `origin/main` pada `683b840` (setelah PR #186), diperiksa 9 Desember 2026
+**Basis status:** `origin/main` pada `492ce18` (setelah PR #197), diperiksa 24 Desember 2026
 **Status Fase 6 (istilah lama):** Belum selesai. Rencana aktif ada di `docs/ROADMAP.md` (fase 5 sampai 7).
 **Issue pencatatan:** #134 untuk persiapan signing produksi; #136 untuk validasi APK production
 **Catatan:** butir di bawah belum diverifikasi ulang sejak 4 November 2026. Rilis v1.0.8 sudah terbit tanpa APK (keputusan pada butir distribusi). Baseline segar ada di `docs/PROJECT_STATUS.md`.
