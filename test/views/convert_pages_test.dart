@@ -8,10 +8,8 @@
 //      penjelasan. Kalau suatu saat tombol diaktifkan tanpa penjelasan,
 //      test ini harus gagal.
 //
-//   2. Free tier TIDAK boleh merender isi markdown. Preview mode adalah
-//      fitur premium (SPEC.md section 4). Halaman hasil hanya boleh
-//      menawarkan Copy / Share. Kalau markdown ikut dirender di sini,
-//      premium paywall dilewati tanpa payment.
+//   2. Preview dan Editor terbuka untuk semua pengguna (D-11). Halaman
+//      hasil tidak boleh menyembunyikan Markdown-nya di balik paywall.
 //
 //   3. Preview singkat halaman pertama hanya untuk PDF. Format lain pakai
 //      ikon format - keputusan Fase 4, tidak menambah renderer.
@@ -28,7 +26,6 @@ import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
 import 'package:domark/views/convert/confirm_convert_page.dart';
 import 'package:domark/views/convert/convert_result_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,13 +74,11 @@ QuotaCheck _quota({
   required bool allowed,
   int used = 0,
   String? reason,
-  bool premium = false,
 }) {
   return QuotaCheck(
     allowed: allowed,
     usedToday: used,
-    dailyLimit: 2,
-    premium: premium,
+    dailyLimit: kDailyFileLimit,
     reason: reason,
     resetAtUtc: DateTime.utc(2026, 9, 29),
   );
@@ -190,7 +185,7 @@ void main() {
     testWidgets('kuota cukup: tombol Convert aktif', (tester) async {
       await pumpConfirm(tester, _flow(quota: _quota(allowed: true, used: 0)));
 
-      expect(find.text('2 dari 2 kuota tersisa'), findsOneWidget);
+      expect(find.text('5 dari 5 kuota tersisa'), findsOneWidget);
 
       final button = tester.widget<AppButton>(find.byType(AppButton));
       expect(
@@ -200,45 +195,21 @@ void main() {
       );
     });
 
-    testWidgets('Premium tidak menampilkan hitungan kuota harian gratis', (
-      tester,
-    ) async {
-      await pumpConfirm(
-        tester,
-        _flow(quota: _quota(allowed: true, premium: true)),
-      );
-
-      expect(
-        find.text('Kuota harian tidak dibatasi untuk Premium'),
-        findsOneWidget,
-      );
-      expect(find.text('2 dari 2 kuota tersisa'), findsNothing);
-
-      final button = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Convert'),
-      );
-      expect(
-        button.onPressed,
-        isNotNull,
-        reason: 'status Premium yang diizinkan harus tetap dapat dikonversi',
-      );
-    });
-
     testWidgets('kuota habis: tombol Convert NONAKTIF, alasan terlihat', (
       tester,
     ) async {
       await pumpConfirm(
         tester,
-        _flow(quota: _quota(allowed: false, used: 2, reason: 'daily_limit')),
+        _flow(
+          quota: _quota(
+            allowed: false,
+            used: kDailyFileLimit,
+            reason: 'daily_limit',
+          ),
+        ),
       );
 
       // Aturan yang dikunci: tombol grey DAN alasannya di layar yang sama.
-      //
-      // Pencarian HARUS spesifik ke tombol Convert. Sebelumnya test ini
-      // memakai `find.byType(AppButton)` lalu mengambil yang pertama - itu
-      // kebetulan benar karena tombol Convert satu-satunya. Sekarang kartu
-      // kuota punya CTA upgrade sebelum tombol Convert, jadi "yang pertama"
-      // menunjuk CTA yang justru harus AKTIF.
       final button = tester.widget<AppButton>(
         find.widgetWithText(AppButton, 'Convert'),
       );
@@ -253,19 +224,6 @@ void main() {
         findsOneWidget,
         reason: 'user harus tahu APA yang menahannya, bukan hanya "tidak bisa"',
       );
-
-      // SPEC.md section 4 dan section 7: kuota habis harus punya jalan
-      // keluar. Tanpa CTA, user hanya melihat tombol mati dan tidak ada
-      // yang bisa dilakukan - itu kondisi buntu, bukan paywall.
-      final upgrade = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Lihat paket Premium'),
-      );
-      expect(
-        upgrade.onPressed,
-        isNotNull,
-        reason: 'CTA upgrade harus bisa ditekan dan membuka SubscriptionPage',
-      );
-      expect(upgrade.variant, AppButtonVariant.premium);
     });
 
     testWidgets('error impor ditampilkan sebagai pesan terpisah', (
@@ -293,9 +251,8 @@ void main() {
   group('Halaman hasil (SPEC.md section 10.2)', () {
     Future<void> pumpResult(
       WidgetTester tester,
-      ConvertFlowState state, {
-      bool premium = false,
-    }) async {
+      ConvertFlowState state,
+    ) async {
       useTallTestSurface(tester);
       final db = createTestDatabase();
       addTearDown(db.close);
@@ -303,7 +260,6 @@ void main() {
         _WithState(
           wrapTestApp(const ConvertResultPage(), db: db),
           state,
-          premium: premium,
         ),
       );
       await tester.pumpAndSettle();
@@ -339,37 +295,18 @@ void main() {
       }
     });
 
-    testWidgets('free tier: markdown TIDAK dirender di halaman', (
+    testWidgets('halaman hasil menawarkan Preview untuk semua pengguna', (
       tester,
     ) async {
       await pumpResult(tester, _flow(conversion: AsyncData(_converted())));
 
-      // Isi markdown harus tidak terlihat. Ini inti paywall.
+      // Isi markdown tidak dirender di halaman hasil; Preview yang
+      // merendernya. Halaman ini tetap memberi jalur Copy dan Share.
       expect(find.textContaining('Paragraf pertama'), findsNothing);
 
-      // Tapi jalur yang jujur untuk free tier tetap ada.
       expect(find.text('Salin teks Markdown'), findsOneWidget);
       expect(find.text('Bagikan file'), findsOneWidget);
-      expect(
-        find.textContaining('Preview tersedia di paket Premium'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('Premium aktif: catatan batas Preview tidak tampil', (
-      tester,
-    ) async {
-      await pumpResult(
-        tester,
-        _flow(conversion: AsyncData(_converted())),
-        premium: true,
-      );
-
-      expect(
-        find.textContaining('Preview tersedia di paket Premium'),
-        findsNothing,
-      );
-      expect(find.text('Buka Preview Premium'), findsOneWidget);
+      expect(find.text('Preview hasil'), findsOneWidget);
     });
 
     testWidgets('warning validasi tetap terlihat although hasil dipakai', (
@@ -415,18 +352,16 @@ void main() {
 
 /// Bungkus app dengan override provider yang mengembalikan state tetap.
 class _WithState extends StatelessWidget {
-  const _WithState(this.child, this.state, {this.premium = false});
+  const _WithState(this.child, this.state);
 
   final Widget child;
   final ConvertFlowState state;
-  final bool premium;
 
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
       overrides: [
         convertFlowProvider.overrideWith(() => _StubFlowController(state)),
-        premiumAccessProvider.overrideWith((ref) => premium),
       ],
       child: child,
     );

@@ -19,7 +19,6 @@ import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/views/history/history_detail_page.dart';
 import 'package:domark/views/history/history_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:domark/views/widgets/app_empty_state.dart';
 import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
@@ -97,7 +96,6 @@ void main() {
   /// tidak akan pernah selesai selama skeleton terlihat.
   Future<void> pumpHistory(
     WidgetTester tester, {
-    bool premium = false,
     TextScaler? textScaler,
     Size surface = const Size(400, 900),
   }) async {
@@ -108,7 +106,6 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
-          premiumAccessProvider.overrideWith((ref) => premium),
         ],
         child: LocalizedTestApp(
           builder: (context, child) {
@@ -351,39 +348,18 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('free tier: markdown TIDAK dirender, paywall ditampilkan', (
-      tester,
-    ) async {
-      // Inti paywall: isi markdown tidak boleh bocor lewat jalur Riwayat.
+    testWidgets('detail riwayat menawarkan Preview dan Editor', (tester) async {
       await seed('Rahasia.docx', output: '/data/rahasia.md');
       await pumpHistory(tester);
 
       await tester.tap(find.text('Rahasia.docx'));
       await pumpUntilFound(tester, find.byType(HistoryDetailPage));
 
+      // Isi markdown tidak dirender di halaman detail; Preview yang
+      // merendernya. Tidak ada paywall yang menghalangi keduanya.
       expect(find.textContaining('# Judul'), findsNothing);
-      expect(find.textContaining('Isi.'), findsNothing);
-      expect(
-        find.textContaining('Preview tersedia di paket Premium'),
-        findsOneWidget,
-      );
-
-      await unmountApp(tester);
-    });
-
-    testWidgets('Premium aktif: catatan paywall tidak tampil', (tester) async {
-      await seed('Premium.docx', output: '/data/premium.md');
-      await pumpHistory(tester, premium: true);
-
-      await tester.tap(find.text('Premium.docx'));
-      await pumpUntilFound(tester, find.byType(HistoryDetailPage));
-
-      expect(
-        find.textContaining('Preview tersedia di paket Premium'),
-        findsNothing,
-      );
-      expect(find.text('Buka Preview Premium'), findsOneWidget);
-      expect(find.text('Edit Markdown Premium'), findsOneWidget);
+      expect(find.text('Preview hasil'), findsOneWidget);
+      expect(find.text('Edit Markdown'), findsOneWidget);
 
       await unmountApp(tester);
     });

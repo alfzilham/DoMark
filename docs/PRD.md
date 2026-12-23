@@ -46,7 +46,7 @@ Bukan tujuan:
 | Penolakan jelas | `.xls` lama, PDF hasil pindai, file rusak, file berkata sandi, melebihi batas: pesan jelas, tanpa crash | P0 |
 | Batas dan kuota | 5 file per hari dan maksimal 15 MB per file untuk semua pengguna; reset 00:00 UTC; anti-cheat lokal | P0 |
 | Riwayat | Daftar hasil, cari, filter, hapus | P0 |
-| Lanjutkan konversi | Untuk PDF, PPTX, DOCX | P1 |
+| Lanjutkan konversi | Untuk PDF dan PPTX | P1 |
 | Preview, Editor (autosave), Gabung File, multi-file | Tersedia untuk semua pengguna (D-11); multi-file tunduk pada kuota harian dan batas 15 MB | P1 |
 | Pengaturan | Tema, bahasa ID/EN, format wikilink gambar, hapus riwayat, statistik | P1 |
 | Database lokal | Drift + SQLCipher, kunci di Android Keystore, migrasi aman, penanganan penyimpanan penuh dan database rusak | P0 |

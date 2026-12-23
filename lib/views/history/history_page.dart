@@ -24,12 +24,9 @@ import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/views/widgets/app_empty_state.dart';
-import 'package:domark/views/widgets/app_premium_badge.dart';
 import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/controllers/history/history_filter.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 import 'package:domark/views/history/history_detail_page.dart';
 import 'package:domark/views/history/history_entry_line.dart';
 import 'package:domark/views/history/history_merge_page.dart';
@@ -55,7 +52,6 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final ref = this.ref;
     final async = ref.watch(recentConversionsProvider);
     final filter = ref.watch(historyFilterProvider);
-    final hasPremiumAccess = ref.watch(premiumAccessProvider);
     final l10n = AppLocalizations.of(context);
 
     return Column(
@@ -70,10 +66,10 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
               // pendek atau saat skala teks sistem diperbesar.
               const SliverToBoxAdapter(child: _HistoryFilterPanel()),
               SliverToBoxAdapter(
-                child: _GabungkanPremiumBar(
+                child: _MergeBar(
                   selectionMode: _selectionMode,
                   selectedCount: _selected.length,
-                  onPressed: () => _onMergePressed(hasPremiumAccess),
+                  onPressed: _onMergePressed,
                   onCancel: _selectionMode ? _cancelSelection : null,
                   onMerge: _selected.length >= 2 ? _openMergePage : null,
                 ),
@@ -117,13 +113,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     );
   }
 
-  void _onMergePressed(bool hasPremiumAccess) {
-    if (!hasPremiumAccess) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const SubscriptionPage()));
-      return;
-    }
+  void _onMergePressed() {
     setState(() {
       _selectionMode = true;
       _selected.clear();
@@ -158,8 +148,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
 }
 
 /// Kontrol pemilihan dan tindakan Gabung File (SPEC.md section 10.3).
-class _GabungkanPremiumBar extends StatelessWidget {
-  const _GabungkanPremiumBar({
+class _MergeBar extends StatelessWidget {
+  const _MergeBar({
     required this.selectionMode,
     required this.selectedCount,
     required this.onPressed,
@@ -186,7 +176,7 @@ class _GabungkanPremiumBar extends StatelessWidget {
       child: AppCard(
         child: Row(
           children: [
-            Icon(LucideIcons.merge, size: 18, color: colors.premium),
+            Icon(LucideIcons.merge, size: 18, color: colors.primary),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -205,8 +195,6 @@ class _GabungkanPremiumBar extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.xs),
-                      const AppPremiumBadge(),
                     ],
                   ),
                   const SizedBox(height: 2),

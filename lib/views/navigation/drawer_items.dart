@@ -19,7 +19,6 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/models/onboarding/user_role.dart';
-import 'package:domark/views/widgets/app_button.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key, this.profile, this.onProfileTap});
@@ -126,17 +125,6 @@ class AppDrawer extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
 
             _DrawerItem(
-              icon: LucideIcons.crown,
-              label: l10n.drawerSubscriptionDetail,
-              subtitle: p == null
-                  ? l10n.drawerNotSubscribed
-                  : l10n.drawerCheckSubscription,
-              onTap: () => _showSubscription(context),
-            ),
-            Divider(color: colors.border, height: 1),
-            const SizedBox(height: AppSpacing.sm),
-
-            _DrawerItem(
               icon: LucideIcons.info,
               label: l10n.drawerAbout,
               subtitle: l10n.drawerComingSoon,
@@ -170,61 +158,6 @@ class AppDrawer extends StatelessWidget {
       ),
     );
   }
-
-  /// Detail subscription. Eksekusi Play Billing ada di Fase 5; di Fase 3
-  /// modal ini hanya menampilkan status static supaya tidak_maps ke
-  /// halaman yang belum ada.
-  void _showSubscription(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadii.sheet),
-          ),
-        ),
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.drawerSubscriptionDetail,
-                  style: AppTypography.h2.copyWith(color: colors.textPrimary),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l10n.drawerFreePlan,
-                  style: AppTypography.body.copyWith(color: colors.textPrimary),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.drawerBillingPending,
-                  style: AppTypography.body.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppButton(
-                  label: l10n.close,
-                  variant: AppButtonVariant.secondary,
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _DrawerItem extends StatelessWidget {
@@ -232,14 +165,12 @@ class _DrawerItem extends StatelessWidget {
     required this.icon,
     required this.label,
     this.subtitle,
-    this.onTap,
     this.enabled = true,
   });
 
   final IconData icon;
   final String label;
   final String? subtitle;
-  final VoidCallback? onTap;
   final bool enabled;
 
   @override
@@ -248,7 +179,6 @@ class _DrawerItem extends StatelessWidget {
     final color = enabled ? colors.textPrimary : colors.textSecondary;
 
     return ListTile(
-      onTap: enabled ? onTap : null,
       enabled: enabled,
       // DESIGN.md section 7: ListTile harus >= 48dp.
       minVerticalPadding: 12,

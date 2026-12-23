@@ -184,24 +184,6 @@ void main() {
         );
       });
 
-      testWidgets('$mode: tombol premium yang dirender >= 3.0', (tester) async {
-        // _premiumForeground memilih foreground dari luminance. Berbeda dari
-        // primary, ini ternyata bekerja - tapi tetap diuji lewat render nyata,
-        // bukan lewat tiruan logikanya.
-        final (fg, bg) = await _renderedButton(
-          tester,
-          brightness: brightness,
-          variant: AppButtonVariant.premium,
-        );
-        final r = contrast(fg, bg);
-        expect(
-          r,
-          greaterThanOrEqualTo(kLargeText),
-          reason:
-              'tombol premium $mode: ${_hex(fg)} di atas ${_hex(bg)} '
-              '= ${r.toStringAsFixed(2)}',
-        );
-      });
     }
 
     testWidgets('tombol primary dark mode memakai foreground token eksplisit', (

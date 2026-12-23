@@ -77,18 +77,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quotaChecking => 'Checking quota...';
 
   @override
-  String get quotaPremiumUnlimited => 'Daily quota is unlimited for Premium';
-
-  @override
   String quotaRemaining(int remaining, int limit) {
     return '$remaining of $limit quota remaining';
   }
 
   @override
   String get quotaUnavailable => 'Conversion unavailable';
-
-  @override
-  String get quotaViewPremium => 'View Premium plans';
 
   @override
   String get actionCancel => 'Cancel';
@@ -139,6 +133,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRepeatOnboarding => 'Repeat onboarding';
 
   @override
+  String get settingsLimitsTitle => 'Usage limits';
+
+  @override
+  String get settingsLimitsBody =>
+      '5 files per day, up to 15 MB per file. Quota resets at 00:00 UTC.';
+
+  @override
   String get settingsNotifications => 'Notifications';
 
   @override
@@ -157,13 +158,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsNotificationHelp =>
       'Open system settings > Notifications > DoMark to enable.';
-
-  @override
-  String get settingsComingSoon => 'Coming soon';
-
-  @override
-  String get settingsBillingPending =>
-      'Daily quota and data reset are waiting for Google Play Billing integration.';
 
   @override
   String get settingsThemeSystem => 'System';
@@ -369,15 +363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerUnconfigured => 'Not set up';
 
   @override
-  String get drawerSubscriptionDetail => 'Subscription details';
-
-  @override
-  String get drawerNotSubscribed => 'Not subscribed';
-
-  @override
-  String get drawerCheckSubscription => 'View plan and subscription status';
-
-  @override
   String get drawerAbout => 'About the app';
 
   @override
@@ -394,44 +379,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'All conversions run on this device. Your documents are never uploaded to a server.';
 
   @override
-  String get drawerFreePlan =>
-      'Free plan: 2 files per day, up to 10 MB per file.';
-
-  @override
-  String get drawerBillingPending =>
-      'Google Play Billing is not integrated yet.';
-
-  @override
   String get close => 'Close';
-
-  @override
-  String get premiumTitle => 'DoMark Premium';
-
-  @override
-  String get premiumSummary => 'Save AI tokens and convert without limits.';
-
-  @override
-  String get premiumFeatureUnlimited =>
-      'Unlimited conversions, no 2-file daily limit';
-
-  @override
-  String get premiumFeatureLargeFiles =>
-      'Files up to 50 MB and batch conversion';
-
-  @override
-  String get premiumFeaturePreview => 'Preview results before saving';
-
-  @override
-  String get premiumFeatureMerge =>
-      'Merge multiple files into one Markdown file';
-
-  @override
-  String get perMonth => '/month';
-
-  @override
-  String discountPriceNote(String discounted, String original) {
-    return 'Discounted price $discounted/month, reduced from $original.';
-  }
 
   @override
   String get emptyEditorTitle => 'Markdown Editor';
@@ -441,10 +389,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open a result from History, then choose Edit Markdown.';
 
   @override
-  String get emptyEditorTipPremium =>
-      'Edit a conversion result with Premium access.';
-
-  @override
   String get emptyHistoryTitle => 'No conversion history yet';
 
   @override
@@ -452,17 +396,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openHistory => 'Open History';
-
-  @override
-  String get viewPremium => 'View Premium plan';
-
-  @override
-  String get premiumEditorNotice =>
-      'Use Edit Markdown from Preview or History.';
-
-  @override
-  String get premiumBillingNotice =>
-      'Premium Editor access is waiting for Billing integration.';
 
   @override
   String get conversionComplete => 'Conversion complete';
@@ -499,10 +432,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resultActionsHeading => 'Save or share the result';
 
   @override
-  String get freeTierPreviewNote =>
-      'Preview is available with Premium. Free access still lets you copy, share, and save the result.';
-
-  @override
   String get markdownWithAssets => 'Markdown + assets';
 
   @override
@@ -518,7 +447,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareFile => 'Share file';
 
   @override
-  String get previewPremium => 'Open Premium Preview';
+  String get previewResult => 'Preview result';
 
   @override
   String get previewTitle => 'Preview';
@@ -542,13 +471,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewRawMode => 'Markdown';
 
   @override
-  String get previewLocked => 'Preview is available with Premium.';
-
-  @override
-  String get previewBillingPending =>
-      'Premium access will be available when payment integration is enabled.';
-
-  @override
   String get previewUnavailable =>
       'The result could not be loaded. Please try again.';
 
@@ -569,17 +491,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailCopiedLabel => 'Copied';
 
   @override
-  String get editMarkdownPremium => 'Edit Markdown with Premium';
+  String get editMarkdown => 'Edit Markdown';
 
   @override
   String get imageUnavailable => 'Image unavailable';
 
   @override
   String get editorWriteMarkdown => 'Write Markdown here';
-
-  @override
-  String get editorPremiumLocked =>
-      'The Markdown Editor is available with Premium.';
 
   @override
   String get editorSaving => 'Saving';
@@ -607,61 +525,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorTable => 'Table';
-
-  @override
-  String get subscriptionComparison => 'Feature comparison';
-
-  @override
-  String get subscriptionPrice => 'Price';
-
-  @override
-  String get subscriptionFeature => 'Feature';
-
-  @override
-  String get subscriptionFree => 'Free';
-
-  @override
-  String get subscriptionPremium => 'Premium';
-
-  @override
-  String get subscriptionFeatureConversion =>
-      'Convert DOCX, PPTX, XLSX, and PDF';
-
-  @override
-  String get subscriptionFeatureDailyCount => 'Files per day';
-
-  @override
-  String get subscriptionFeatureMaxSize => 'Maximum file size';
-
-  @override
-  String get subscriptionFeatureMerge => 'Merge multiple files into one';
-
-  @override
-  String get subscriptionFeaturePreview => 'Preview before saving';
-
-  @override
-  String get subscriptionFeatureEditor => 'Markdown result editor';
-
-  @override
-  String get subscriptionFeatureNotifications =>
-      'Notification when conversion completes';
-
-  @override
-  String get subscriptionFeatureResume => 'Resume an interrupted conversion';
-
-  @override
-  String get subscriptionDailyLimit => '2 files per day';
-
-  @override
-  String get subscriptionFileLimit => '10 MB per file';
-
-  @override
-  String get subscriptionFreeLimitNote =>
-      'Free plan: 2 files per day, up to 10 MB per file, 1 file per conversion.';
-
-  @override
-  String get subscriptionBillingNotice =>
-      'Google Play payment is not available in this version. Subscribe will work after Billing integration.';
 
   @override
   String get characters => 'Characters';
@@ -770,12 +633,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyDelete => 'Delete';
-
-  @override
-  String get premiumSubscribe => 'Subscribe';
-
-  @override
-  String get premiumLater => 'Not now';
 
   @override
   String get menu => 'Menu';

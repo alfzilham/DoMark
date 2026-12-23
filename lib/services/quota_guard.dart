@@ -2,8 +2,8 @@
 //
 // Aturan yang ditegakkan di sini:
 //
-//   * User gratis: 2 file per hari, maksimal 10 MB per file, 1 file per
-//     proses (SPEC.md section 4).
+//   * Semua pengguna: 5 file per hari, maksimal 15 MB per file
+//     (keputusan pemilik D-4 dan D-13). Tidak ada tier.
 //   * Reset berbasis UTC 00:00, bukan jam lokal device (SPEC.md section 6).
 //   * Penurunan jam device drastis TIDAK boleh mereset kuota.
 //
@@ -100,7 +100,6 @@ class QuotaCheck {
     required this.allowed,
     required this.usedToday,
     required this.dailyLimit,
-    required this.premium,
     this.reason,
     this.anomaly = ClockAnomaly.none,
     this.resetAtUtc,
@@ -112,8 +111,6 @@ class QuotaCheck {
   final int usedToday;
 
   final int dailyLimit;
-
-  final bool premium;
 
   /// Kode alasan penolakan, atau null kalau diizinkan.
   ///
@@ -137,17 +134,11 @@ class QuotaCheck {
         'Kuota hari ini habis. Kamu sudah memakai $usedToday dari '
             '$dailyLimit file. Reset pukul ${_resetClock()}.',
       'file_too_large' =>
-        'File terlalu besar untuk paket gratis. Ukuran maksimum satu file '
-            'adalah ${kFreeMaxFileBytes ~/ (1024 * 1024)} MB.',
-      'premium_file_too_large' =>
-        'File terlalu besar untuk paket Premium. Ukuran maksimum satu file '
-            'adalah ${kPremiumMaxFileBytes ~/ (1024 * 1024)} MB.',
+        'File terlalu besar. Ukuran maksimum satu file adalah '
+            '${kMaxFileBytes ~/ (1024 * 1024)} MB.',
       'unsupported_format' =>
-        'Format file ini belum didukung. Paket gratis mendukung .docx, '
+        'Format file ini belum didukung. Format yang didukung: .docx, '
             '.pptx, .xlsx, dan .pdf.',
-      'multiple_files' =>
-        'Paket gratis hanya mengonversi satu file per proses. '
-            'Penggabungan file tersedia di paket premium.',
       'clock_rollback' =>
         'Waktu perangkat terlihat dimundurkan, jadi kuota tidak direset. '
             'Reset pukul ${_resetClock()}.',
@@ -164,14 +155,11 @@ class QuotaCheck {
   }
 }
 
-/// Batas paket gratis, dari SPEC.md section 4.
-const int kFreeDailyLimit = 2;
+/// Batas harian untuk semua pengguna (D-13).
+const int kDailyFileLimit = 5;
 
-/// Maksimal ukuran file untuk paket gratis, dari SPEC.md section 4.
-const int kFreeMaxFileBytes = 10 * 1024 * 1024;
-
-/// Maksimal ukuran file paket Premium, dari SPEC.md section 4.
-const int kPremiumMaxFileBytes = 50 * 1024 * 1024;
+/// Maksimal ukuran file untuk semua pengguna (D-13).
+const int kMaxFileBytes = 15 * 1024 * 1024;
 
 /// Format yang didukung, untuk pesan penolakan.
 const Set<String> kSupportedFormats = {'docx', 'pptx', 'xlsx', 'pdf'};
@@ -225,8 +213,6 @@ class QuotaGuard {
   Future<QuotaCheck> check({
     required int fileSizeBytes,
     required String format,
-    bool premium = false,
-    bool multipleFiles = false,
   }) async {
     final anomaly = await _detectAnomaly();
     if (anomaly == ClockAnomaly.rolledBack) {
@@ -236,8 +222,7 @@ class QuotaGuard {
       return QuotaCheck(
         allowed: false,
         usedToday: latest?.usageCount ?? 0,
-        dailyLimit: kFreeDailyLimit,
-        premium: premium,
+        dailyLimit: kDailyFileLimit,
         reason: 'clock_rollback',
         anomaly: anomaly,
         resetAtUtc: _nextUtcMidnight(clock.now().toUtc()),
@@ -249,80 +234,38 @@ class QuotaGuard {
       return QuotaCheck(
         allowed: false,
         usedToday: 0,
-        dailyLimit: kFreeDailyLimit,
-        premium: premium,
+        dailyLimit: kDailyFileLimit,
         reason: 'unsupported_format',
         anomaly: anomaly,
       );
     }
 
-    if (!premium) {
-      if (multipleFiles) {
-        return QuotaCheck(
-          allowed: false,
-          usedToday: 0,
-          dailyLimit: kFreeDailyLimit,
-          premium: premium,
-          reason: 'multiple_files',
-          anomaly: anomaly,
-        );
-      }
-      if (fileSizeBytes > kFreeMaxFileBytes) {
-        return QuotaCheck(
-          allowed: false,
-          usedToday: 0,
-          dailyLimit: kFreeDailyLimit,
-          premium: premium,
-          reason: 'file_too_large',
-          anomaly: anomaly,
-        );
-      }
-    } else if (fileSizeBytes > kPremiumMaxFileBytes) {
+    if (fileSizeBytes > kMaxFileBytes) {
       return QuotaCheck(
         allowed: false,
         usedToday: 0,
-        dailyLimit: kFreeDailyLimit,
-        premium: premium,
-        reason: 'premium_file_too_large',
+        dailyLimit: kDailyFileLimit,
+        reason: 'file_too_large',
         anomaly: anomaly,
       );
     }
 
     final now = clock.now().toUtc();
-    // Kuota harian TIDAK berlaku untuk premium (SPEC.md section 4:
-    // "Unlimited, maks 50 MB/file"). Yang tetap berlaku untuk premium
-    // hanyalah format yang didukung.
-    if (!premium) {
-      final usage = await _usageFor(now);
-      if (usage.usageCount >= kFreeDailyLimit) {
-        return QuotaCheck(
-          allowed: false,
-          usedToday: usage.usageCount,
-          dailyLimit: kFreeDailyLimit,
-          premium: premium,
-          reason: 'daily_limit',
-          anomaly: anomaly,
-          resetAtUtc: _nextUtcMidnight(now),
-        );
-      }
+    final usage = await _usageFor(now);
+    if (usage.usageCount >= kDailyFileLimit) {
       return QuotaCheck(
-        allowed: true,
+        allowed: false,
         usedToday: usage.usageCount,
-        dailyLimit: kFreeDailyLimit,
-        premium: premium,
+        dailyLimit: kDailyFileLimit,
+        reason: 'daily_limit',
         anomaly: anomaly,
         resetAtUtc: _nextUtcMidnight(now),
       );
     }
-
-    final latest = await db.latestUsage();
     return QuotaCheck(
       allowed: true,
-      usedToday: latest?.usageCount ?? 0,
-      // Premium tidak punya batas harian, jadi angka ini hanya untuk
-      // ditampilkan sebagai konteks, bukan sebagai penentu.
-      dailyLimit: kFreeDailyLimit,
-      premium: premium,
+      usedToday: usage.usageCount,
+      dailyLimit: kDailyFileLimit,
       anomaly: anomaly,
       resetAtUtc: _nextUtcMidnight(now),
     );

@@ -47,14 +47,13 @@ class ImportedDocument {
 
   double get sizeMb => copiedBytes / (1024 * 1024);
 
-  /// File lebih besar dari batas paket gratis.
+  /// File lebih besar dari batas ukuran (D-13).
   ///
   /// Memakai konstanta yang SAMA dengan yang dipakai `QuotaGuard`. Versi
   /// sebelumnya menulis ulang `10 * 1024 * 1024` di sini, jadi kalau kuota
-  /// diubah ke 20 MB, `QuotaGuard` mau menerima file 15 MB sementara
-  /// getter ini tetap bilang terlalu besar - dua sumber kebenaran untuk
-  /// aturan yang sama, dan yang salah diam-diam.
-  bool get exceedsFreeLimit => copiedBytes > kFreeMaxFileBytes;
+  /// diubah, `QuotaGuard` dan getter ini bisa berbeda - dua sumber
+  /// kebenaran untuk aturan yang sama, dan yang salah diam-diam.
+  bool get exceedsSizeLimit => copiedBytes > kMaxFileBytes;
 
   /// Hanya PDF yang punya renderer bawaan Android. Format lain memakai
   /// ikon format - sesuai keputusan Fase 4: tidak menambah renderer

@@ -36,7 +36,6 @@ import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 
 /// Tahap alur yang dilihat UI.
 enum FlowStage {
@@ -106,7 +105,7 @@ class ConvertFlowState {
   /// Id entry Riwayat, kalau sudah tersimpan.
   final int? historyId;
 
-  /// Dokumen terpilih untuk proses batch Premium.
+  /// Dokumen terpilih untuk proses batch.
   final List<ImportedDocument> documents;
 
   /// Hasil setiap dokumen setelah proses batch selesai.
@@ -237,15 +236,10 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     }
   }
 
-  /// Impor batch hanya setelah memeriksa entitlement Premium.
+  /// Impor batch. Tidak ada gerbang tier: semua pengguna boleh memilih
+  /// beberapa file sekaligus (D-13).
   Future<void> pickBatch() async {
     state = const ConvertFlowState();
-    if (!ref.read(premiumAccessProvider)) {
-      state = const ConvertFlowState(
-        message: 'Konversi beberapa file tersedia di paket Premium.',
-      );
-      return;
-    }
     var imported = <ImportedDocument>[];
     try {
       final docs = imported =
@@ -275,8 +269,6 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         final check = await guard.check(
           fileSizeBytes: doc.copiedBytes,
           format: doc.format,
-          premium: true,
-          multipleFiles: true,
         );
         results.add(
           BatchDocumentResult(
@@ -347,7 +339,6 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       final quota = await guard.check(
         fileSizeBytes: doc.copiedBytes,
         format: doc.format,
-        premium: ref.read(premiumAccessProvider),
       );
       // Penolakan kembali ke `confirming`, BUKAN `validating`.
       //
@@ -529,8 +520,8 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     // Kalau tagih dulu baru buang, ada jendela di mana proses bisa mati
     // dan checkpoint masih hidup. User lalu menekan "Lanjutkan", hasil
     // keluar, dan `recordSuccess()` jalan lagi - satu dokumen, dua kuota.
-    // Pada paket gratis 2 file per hari itu berarti satu dokumen
-    // menghabiskan seluruh jatah harian.
+    // Dengan 5 file per hari, satu dokumen bisa menghabiskan sebagian
+    // besar jatah harian.
     //
     // Kalau buang dulu, proses yang mati sesudahnya hanya kehilangan
     // checkpoint: user bisa convert ulang dan kuantanya baru ditagih sekali. Jadi
@@ -562,7 +553,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     );
 
     // SPEC.md section 4: "Notifikasi push saat convert selesai", untuk
-    // gratis dan premium alike. `unawaited` supaya notifikasi tidak pernah
+    // untuk semua pengguna. `unawaited` supaya notifikasi tidak pernah
     // menahan alur yang sebenarnya sudah sukses - file sudah tertulis,
     // kuota sudah tercatat, state sudah `done`.
     unawaited(_notifyFinished(doc));
@@ -580,25 +571,39 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
   }
 
   /// Konversi batch secara berurutan dan simpan hasil tiap dokumen sendiri.
+  ///
+  /// Setiap file dihitung ke kuota harian. Kuota diperiksa ulang sebelum
+  /// tiap file, jadi batch yang melewati sisa kuota berhenti di file yang
+  /// tidak diizinkan, bukan mengonversi semuanya.
   Future<bool> convertBatch() async {
     if (!state.isBatch || !state.canConvert) return false;
-    if (!ref.read(premiumAccessProvider)) {
-      state = state.copyWith(
-        stage: FlowStage.failed,
-        message: 'Akses Premium tidak tersedia untuk proses ini.',
-      );
-      return false;
-    }
 
     var results = List<BatchDocumentResult>.of(state.batchResults);
     state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
     final controller = ref.read(conversionControllerProvider.notifier);
+    final db = await ref.read(databaseProvider.future);
+    final guard = QuotaGuard(db);
     var succeeded = 0;
 
     for (var index = 0; index < state.documents.length; index++) {
       final item = results[index];
       if (item.message != null) continue;
       final doc = item.document;
+
+      final check = await guard.check(
+        fileSizeBytes: doc.copiedBytes,
+        format: doc.format,
+      );
+      if (!check.allowed) {
+        results[index] = BatchDocumentResult(
+          document: doc,
+          success: false,
+          message: check.message,
+        );
+        state = state.copyWith(batchResults: results);
+        continue;
+      }
+
       state = state.copyWith(batchIndex: index, document: doc);
 
       await controller.start(
@@ -629,6 +634,21 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       }
 
       await _dropCheckpoint();
+      try {
+        await guard.recordSuccess();
+      } catch (e) {
+        results[index] = BatchDocumentResult(
+          document: doc,
+          success: true,
+          message: 'Hasil siap, tetapi pencatatan kuota gagal: $e',
+          outputPath: converted.outputPath,
+        );
+        state = state.copyWith(batchResults: results);
+        succeeded++;
+        unawaited(_notifyFinished(doc));
+        await _dropImportCopy(doc.path);
+        continue;
+      }
       final historyId = await _saveHistory(doc, converted);
       results[index] = BatchDocumentResult(
         document: doc,

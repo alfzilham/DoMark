@@ -35,28 +35,6 @@ class AppLineArtLogo extends StatelessWidget {
   }
 }
 
-/// Ikon Premium dalam kotak ilustrasi berukuran tetap.
-class AppLineArtCrown extends StatelessWidget {
-  const AppLineArtCrown({super.key, this.size = 96});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SizedBox(
-      width: size,
-      height: size,
-      child: ExcludeSemantics(
-        child: Icon(
-          LucideIcons.crown,
-          size: size * 0.68,
-          color: context.colors.premium,
-        ),
-      ),
-    ),
-  );
-}
-
 /// Ikon pointer untuk app tour dalam kotak ilustrasi berukuran tetap.
 class AppLineArtPointer extends StatelessWidget {
   const AppLineArtPointer({super.key, this.size = 96});

@@ -28,7 +28,6 @@ import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/services/quota_guard.dart';
-import 'package:domark/views/subscription/subscription_page.dart';
 import 'package:domark/views/convert/convert_result_page.dart';
 
 class ConfirmConvertPage extends ConsumerWidget {
@@ -348,9 +347,7 @@ class _QuotaCard extends StatelessWidget {
               children: [
                 Text(
                   ok
-                      ? q.premium
-                            ? l10n.quotaPremiumUnlimited
-                            : l10n.quotaRemaining(q.remaining, q.dailyLimit)
+                      ? l10n.quotaRemaining(q.remaining, q.dailyLimit)
                       : l10n.quotaUnavailable,
                   style: AppTypography.body.copyWith(
                     color: ok ? colors.textPrimary : colors.error,
@@ -363,28 +360,6 @@ class _QuotaCard extends StatelessWidget {
                     q.message!,
                     style: AppTypography.caption.copyWith(
                       color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-                // CTA upgrade. SPEC.md section 4 dan section 7 keduanya
-                // menyebutnya untuk kondisi kuota habis, dan tanpa ini
-                // user hanya melihat tombol Convert yang mati - tidak ada
-                // jalan keluar dari layar ini.
-                //
-                // Menuju SubscriptionPage, bukan Billing: billing masih
-                // Fase 5, dan halaman itu sendiri baru dibuat di Fase 4
-                // ini. Tombol Subscribe di sana sengaja nonaktif dengan
-                // alasan yang tertulis terbuka.
-                if (!ok) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  AppButton(
-                    label: l10n.quotaViewPremium,
-                    variant: AppButtonVariant.premium,
-                    icon: LucideIcons.crown,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SubscriptionPage(),
-                      ),
                     ),
                   ),
                 ],

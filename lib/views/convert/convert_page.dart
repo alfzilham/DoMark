@@ -29,7 +29,6 @@ import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/views/widgets/app_section_header.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:domark/views/history/history_detail_page.dart';
 import 'package:domark/views/history/history_entry_line.dart';
 import 'package:domark/models/onboarding/user_role.dart';
@@ -76,14 +75,12 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
                 size: AppButtonSize.large,
                 onPressed: () => _startFlow(context, ref),
               ),
-              if (ref.watch(premiumAccessProvider)) ...[
-                const SizedBox(height: AppSpacing.sm),
-                AppButton(
-                  label: l10n.homeBatchConvert,
-                  variant: AppButtonVariant.premium,
-                  onPressed: () => _startBatchFlow(context, ref),
-                ),
-              ],
+              const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                label: l10n.homeBatchConvert,
+                variant: AppButtonVariant.secondary,
+                onPressed: () => _startBatchFlow(context, ref),
+              ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 l10n.homeSupportedFormats,
@@ -180,7 +177,6 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
   }
 
   Future<void> _startBatchFlow(BuildContext context, WidgetRef ref) async {
-    if (!ref.read(premiumAccessProvider)) return;
     if (!await NotificationChannel.canNotify()) {
       await NotificationChannel.requestPermission();
     }

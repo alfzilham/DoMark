@@ -1,22 +1,12 @@
-import 'package:domark/views/navigation/drawer_items.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/views/theme/app_theme.dart';
 import 'package:domark/views/history/history_page.dart';
-import 'package:domark/views/onboarding/premium_sheet.dart';
 import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test_helpers.dart';
-
-void _expectButtonSemantics(WidgetTester tester, Finder finder, String label) {
-  expect(finder, findsOneWidget);
-  final semantics = tester.getSemantics(finder).getSemanticsData();
-  expect(semantics.label, label);
-  expect(semantics.hasAction(SemanticsAction.tap), isTrue);
-}
 
 void main() {
   testWidgets('dialog hapus menjelaskan akibat dan Batal menjaga entri', (
@@ -74,97 +64,6 @@ void main() {
       await unmountApp(tester);
       semanticsHandle.dispose();
       await db.close();
-    }
-  });
-
-  testWidgets('sheet Premium mengekspos label dan aksi kedua tombol', (
-    tester,
-  ) async {
-    final semanticsHandle = tester.ensureSemantics();
-    bool? result;
-    try {
-      await tester.pumpWidget(
-        LocalizedTestApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () async {
-                  result = await showPremiumSheet(context);
-                },
-                child: const Text('Buka penawaran'),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Buka penawaran'));
-      await tester.pumpAndSettle();
-      expect(
-        tester.getSemantics(find.text('DoMark Premium')).label,
-        'DoMark Premium',
-      );
-      _expectButtonSemantics(tester, find.text('Berlangganan'), 'Berlangganan');
-      _expectButtonSemantics(tester, find.text('Nanti saja'), 'Nanti saja');
-
-      await tester.ensureVisible(find.text('Berlangganan'));
-      await tester.tap(find.text('Berlangganan'));
-      await tester.pumpAndSettle();
-      expect(result, isTrue);
-
-      await tester.tap(find.text('Buka penawaran'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Nanti saja'));
-      await tester.tap(find.text('Nanti saja'));
-      await tester.pumpAndSettle();
-      expect(result, isFalse);
-    } finally {
-      semanticsHandle.dispose();
-    }
-  });
-
-  testWidgets('sheet detail subscription mengekspos aksi Tutup', (
-    tester,
-  ) async {
-    final semanticsHandle = tester.ensureSemantics();
-    try {
-      await tester.pumpWidget(
-        LocalizedTestApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            drawer: const AppDrawer(),
-            body: Builder(
-              builder: (context) => IconButton(
-                key: const Key('buka-drawer'),
-                onPressed: () => Scaffold.of(context).openDrawer(),
-                icon: const Icon(Icons.menu),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.byKey(const Key('buka-drawer')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Detail langganan'));
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.getSemantics(find.text('Detail langganan').last).label,
-        'Detail langganan',
-      );
-      _expectButtonSemantics(
-        tester,
-        find.widgetWithText(OutlinedButton, 'Tutup'),
-        'Tutup',
-      );
-
-      await tester.tap(find.text('Tutup'));
-      await tester.pumpAndSettle();
-      expect(find.text('Detail langganan'), findsOneWidget);
-      expect(find.text('Belum berlangganan'), findsOneWidget);
-    } finally {
-      semanticsHandle.dispose();
     }
   });
 }

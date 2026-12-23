@@ -65,8 +65,8 @@ digunakan sebagai status terkini tanpa pemeriksaan ulang.
 | 1. Fondasi | Selesai | Tema, Drift/SQLCipher, dan komponen dasar tersedia. Perlindungan kunci dengan Android Keystore masuk PR #83; migrasi dan fail-closed UI divalidasi memakai data sintetis pada perangkat dan merged melalui PR #85. |
 | 2. Engine konversi | Selesai | DOCX, PPTX, XLSX/XLS, PDF, layer validasi, dan ekstraksi aset tersedia. |
 | 3. Onboarding dan navigasi | Selesai | Verifikasi perangkat dan perubahan contoh nama generik sudah dicatat; lihat checkpoint bagian 27. |
-| 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF, PPTX, dan DOCX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
-| 5. Premium | Implementasi tersedia; acceptance Preview, Editor, Gabung File, dan gerbang batas ukuran sudah diuji di perangkat | File sintetis 50 MiB tepat diterima oleh gerbang konfirmasi; 50 MiB + 1 byte ditolak. Konversi dokumen 50 MiB penuh tidak diuji. Billing dan entitlement pembelian ditunda. |
+| 4. Home, Convert, Riwayat | Selesai | Batch 0-5 ditutup di implementation plan. Resume produksi didukung untuk PDF dan PPTX. Resume XLSX sengaja tidak dibuat karena biaya `openpyxl` non-read-only; jangan dianggap backlog. |
+| 5. Premium | Dihapus 24 Desember 2026 (D-11, D-13) | Tidak ada tier, badge Pro, halaman langganan, atau gerbang 50 MiB. Preview, Editor, Gabung File, dan multi-file terbuka untuk semua pengguna. Batas: 5 file per hari dan 15 MB per file. Bukti di CHECKPOINT bagian 67. |
 | 6. Hardening dan kesiapan rilis | Belum selesai | Menurut bukti PR #137, APK production bertanda tangan pemilik versionCode 2 berhasil dibangun dan dipasang sebagai update; startup tidak menunjukkan error registrasi plugin atau crash. Retensi Riwayat sintetis setelah update belum dikonfirmasi, dan clean install APK perbaikan belum diuji. Pemeriksaan ADB pada 4 November 2026 tidak menemukan perangkat, sehingga dua hal tersebut belum diuji ulang. Keputusan sementara: GitHub Release hanya berisi catatan dan sumber, tanpa lampiran APK, sampai validasi point 5 tuntas. Skenario penyimpanan penuh dan database rusak belum diuji dan secara eksplisit ditunda sampai tersedia lingkungan terisolasi yang aman. |
 
 ## Refactor arsitektur MVC (ADR-002)
@@ -94,11 +94,11 @@ Batas yang diketahui:
 Validasi gerbang batas 50 MiB selesai. Konversi dokumen nyata berukuran penuh
 belum diuji; Billing tetap ditunda.
 
-### Kondisi akses Premium sementara
+### Kondisi akses Premium
 
-`premiumAccessProvider` tetap mengembalikan `true` agar fitur Premium dapat
-diuji. Grant ini baru diganti dengan entitlement pembelian ketika Billing
-siap.
+`premiumAccessProvider`, badge Pro, sheet penawaran, dan halaman langganan
+dihapus pada 24 Desember 2026 (Issue #193). Tidak ada status langganan yang
+tersisa di kode; semua fitur memakai batas yang sama.
 
 ### Fase 6: QA dan kesiapan rilis
 

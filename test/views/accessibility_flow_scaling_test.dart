@@ -14,7 +14,6 @@ import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/views/onboarding/onboarding_flow.dart';
 import 'package:domark/views/preview/preview_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -63,8 +62,7 @@ ImportedDocument _document() => ImportedDocument(
 QuotaCheck _quota() => QuotaCheck(
   allowed: true,
   usedToday: 0,
-  dailyLimit: 2,
-  premium: true,
+  dailyLimit: kDailyFileLimit,
   resetAtUtc: DateTime.utc(2026, 10, 31),
 );
 
@@ -201,7 +199,6 @@ void main() {
           const ConvertResultPage(),
           scale: surface.scale,
           overrides: [
-            premiumAccessProvider.overrideWith((ref) => true),
             convertFlowProvider.overrideWith(
               () => _FixedFlowController(
                 _flow(
@@ -252,7 +249,6 @@ void main() {
         _scaledApp(
           const PreviewPage(outputPath: '/internal/sample.md'),
           scale: surface.scale,
-          overrides: [premiumAccessProvider.overrideWith((ref) => true)],
         ),
       );
       await tester.pumpAndSettle();
@@ -275,7 +271,6 @@ void main() {
           const MarkdownEditorPage(outputPath: '/internal/sample.md'),
           scale: surface.scale,
           database: db,
-          overrides: [premiumAccessProvider.overrideWith((ref) => true)],
         ),
       );
       await tester.pumpAndSettle();

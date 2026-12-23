@@ -5,7 +5,6 @@ import 'package:domark/services/database_provider.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/views/convert/confirm_convert_page.dart';
 import 'package:domark/views/convert/convert_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +29,6 @@ void main() {
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWith((ref) async => db),
-        premiumAccessProvider.overrideWith((ref) => false),
       ],
     );
 

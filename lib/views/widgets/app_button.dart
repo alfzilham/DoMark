@@ -1,7 +1,7 @@
-// DESIGN.md section 2 - tombol primer & premium.
+// DESIGN.md section 2 - tombol primer dan sekunder.
 //
-// `primary`   : CTA utama, warna `primary` (biru brand).
-// `premium`   : CTA upgrade / elemen berbayar, warna `premium` (gold/amber).
+// `primary`   : CTA utama, warna `primary`.
+// `secondary` : aksi pendamping dengan garis tepi.
 //
 // DESIGN.md section 7: tap target minimal 48x48dp - dijamin oleh
 // minimumSize di setiap style, bukan dengan menebak padding.
@@ -12,11 +12,8 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 
 enum AppButtonVariant {
-  /// CTA utama - biru brand.
+  /// CTA utama.
   primary,
-
-  /// Tombol upgrade / elemen premium - gold/amber.
-  premium,
 
   /// Aksi sekunder yang tidak boleh bersaing dengan CTA utama.
   secondary,
@@ -63,7 +60,6 @@ class AppButton extends StatelessWidget {
       // Foreground memakai token eksplisit per mode agar memenuhi
       // kontras teks normal. Lihat DESIGN.md section 2.
       AppButtonVariant.primary => (colors.primary, colors.onPrimary),
-      AppButtonVariant.premium => (colors.premium, _premiumForeground(colors)),
       AppButtonVariant.secondary => (Colors.transparent, colors.textPrimary),
     };
 
@@ -135,14 +131,5 @@ class AppButton extends StatelessWidget {
               child: child,
             ),
     );
-  }
-
-  /// `premium` di dark mode (#D4A72C) cukup kontras dengan teks gelap,
-  /// sedangkan di light mode (#9A6700, lebih gelap) teks putih lebih baik.
-  static Color _premiumForeground(AppColors colors) {
-    return ThemeData.estimateBrightnessForColor(colors.premium) ==
-            Brightness.dark
-        ? Colors.white
-        : const Color(0xFF1F2328);
   }
 }

@@ -141,7 +141,6 @@ void main() {
       expect(OnboardingStep.role.hasForm, isTrue);
       expect(OnboardingStep.splash.hasForm, isFalse);
       expect(OnboardingStep.tour.hasForm, isFalse);
-      expect(OnboardingStep.premium.hasForm, isFalse);
     });
 
     test('urutan step sesuai urutan di SPEC.md section 9', () {
@@ -150,7 +149,6 @@ void main() {
         OnboardingStep.name,
         OnboardingStep.role,
         OnboardingStep.tour,
-        OnboardingStep.premium,
       ]);
     });
   });

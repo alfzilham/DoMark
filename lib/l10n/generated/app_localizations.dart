@@ -224,12 +224,6 @@ abstract class AppLocalizations {
   /// **'Checking quota...'**
   String get quotaChecking;
 
-  /// No description provided for @quotaPremiumUnlimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily quota is unlimited for Premium'**
-  String get quotaPremiumUnlimited;
-
   /// No description provided for @quotaRemaining.
   ///
   /// In en, this message translates to:
@@ -241,12 +235,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conversion unavailable'**
   String get quotaUnavailable;
-
-  /// No description provided for @quotaViewPremium.
-  ///
-  /// In en, this message translates to:
-  /// **'View Premium plans'**
-  String get quotaViewPremium;
 
   /// No description provided for @actionCancel.
   ///
@@ -344,6 +332,18 @@ abstract class AppLocalizations {
   /// **'Repeat onboarding'**
   String get settingsRepeatOnboarding;
 
+  /// No description provided for @settingsLimitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limits'**
+  String get settingsLimitsTitle;
+
+  /// No description provided for @settingsLimitsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'5 files per day, up to 15 MB per file. Quota resets at 00:00 UTC.'**
+  String get settingsLimitsBody;
+
   /// No description provided for @settingsNotifications.
   ///
   /// In en, this message translates to:
@@ -379,18 +379,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open system settings > Notifications > DoMark to enable.'**
   String get settingsNotificationHelp;
-
-  /// No description provided for @settingsComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get settingsComingSoon;
-
-  /// No description provided for @settingsBillingPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily quota and data reset are waiting for Google Play Billing integration.'**
-  String get settingsBillingPending;
 
   /// No description provided for @settingsThemeSystem.
   ///
@@ -758,24 +746,6 @@ abstract class AppLocalizations {
   /// **'Not set up'**
   String get drawerUnconfigured;
 
-  /// No description provided for @drawerSubscriptionDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription details'**
-  String get drawerSubscriptionDetail;
-
-  /// No description provided for @drawerNotSubscribed.
-  ///
-  /// In en, this message translates to:
-  /// **'Not subscribed'**
-  String get drawerNotSubscribed;
-
-  /// No description provided for @drawerCheckSubscription.
-  ///
-  /// In en, this message translates to:
-  /// **'View plan and subscription status'**
-  String get drawerCheckSubscription;
-
   /// No description provided for @drawerAbout.
   ///
   /// In en, this message translates to:
@@ -806,71 +776,11 @@ abstract class AppLocalizations {
   /// **'All conversions run on this device. Your documents are never uploaded to a server.'**
   String get drawerOfflineNote;
 
-  /// No description provided for @drawerFreePlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Free plan: 2 files per day, up to 10 MB per file.'**
-  String get drawerFreePlan;
-
-  /// No description provided for @drawerBillingPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Play Billing is not integrated yet.'**
-  String get drawerBillingPending;
-
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
   /// **'Close'**
   String get close;
-
-  /// No description provided for @premiumTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'DoMark Premium'**
-  String get premiumTitle;
-
-  /// No description provided for @premiumSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Save AI tokens and convert without limits.'**
-  String get premiumSummary;
-
-  /// No description provided for @premiumFeatureUnlimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited conversions, no 2-file daily limit'**
-  String get premiumFeatureUnlimited;
-
-  /// No description provided for @premiumFeatureLargeFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Files up to 50 MB and batch conversion'**
-  String get premiumFeatureLargeFiles;
-
-  /// No description provided for @premiumFeaturePreview.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview results before saving'**
-  String get premiumFeaturePreview;
-
-  /// No description provided for @premiumFeatureMerge.
-  ///
-  /// In en, this message translates to:
-  /// **'Merge multiple files into one Markdown file'**
-  String get premiumFeatureMerge;
-
-  /// No description provided for @perMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'/month'**
-  String get perMonth;
-
-  /// No description provided for @discountPriceNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Discounted price {discounted}/month, reduced from {original}.'**
-  String discountPriceNote(String discounted, String original);
 
   /// No description provided for @emptyEditorTitle.
   ///
@@ -883,12 +793,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open a result from History, then choose Edit Markdown.'**
   String get emptyEditorTip;
-
-  /// No description provided for @emptyEditorTipPremium.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit a conversion result with Premium access.'**
-  String get emptyEditorTipPremium;
 
   /// No description provided for @emptyHistoryTitle.
   ///
@@ -907,24 +811,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open History'**
   String get openHistory;
-
-  /// No description provided for @viewPremium.
-  ///
-  /// In en, this message translates to:
-  /// **'View Premium plan'**
-  String get viewPremium;
-
-  /// No description provided for @premiumEditorNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Use Edit Markdown from Preview or History.'**
-  String get premiumEditorNotice;
-
-  /// No description provided for @premiumBillingNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Premium Editor access is waiting for Billing integration.'**
-  String get premiumBillingNotice;
 
   /// No description provided for @conversionComplete.
   ///
@@ -986,12 +872,6 @@ abstract class AppLocalizations {
   /// **'Save or share the result'**
   String get resultActionsHeading;
 
-  /// No description provided for @freeTierPreviewNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview is available with Premium. Free access still lets you copy, share, and save the result.'**
-  String get freeTierPreviewNote;
-
   /// No description provided for @markdownWithAssets.
   ///
   /// In en, this message translates to:
@@ -1022,11 +902,11 @@ abstract class AppLocalizations {
   /// **'Share file'**
   String get shareFile;
 
-  /// No description provided for @previewPremium.
+  /// No description provided for @previewResult.
   ///
   /// In en, this message translates to:
-  /// **'Open Premium Preview'**
-  String get previewPremium;
+  /// **'Preview result'**
+  String get previewResult;
 
   /// No description provided for @previewTitle.
   ///
@@ -1070,18 +950,6 @@ abstract class AppLocalizations {
   /// **'Markdown'**
   String get previewRawMode;
 
-  /// No description provided for @previewLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview is available with Premium.'**
-  String get previewLocked;
-
-  /// No description provided for @previewBillingPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Premium access will be available when payment integration is enabled.'**
-  String get previewBillingPending;
-
   /// No description provided for @previewUnavailable.
   ///
   /// In en, this message translates to:
@@ -1118,11 +986,11 @@ abstract class AppLocalizations {
   /// **'Copied'**
   String get detailCopiedLabel;
 
-  /// No description provided for @editMarkdownPremium.
+  /// No description provided for @editMarkdown.
   ///
   /// In en, this message translates to:
-  /// **'Edit Markdown with Premium'**
-  String get editMarkdownPremium;
+  /// **'Edit Markdown'**
+  String get editMarkdown;
 
   /// No description provided for @imageUnavailable.
   ///
@@ -1135,12 +1003,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write Markdown here'**
   String get editorWriteMarkdown;
-
-  /// No description provided for @editorPremiumLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'The Markdown Editor is available with Premium.'**
-  String get editorPremiumLocked;
 
   /// No description provided for @editorSaving.
   ///
@@ -1195,108 +1057,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Table'**
   String get editorTable;
-
-  /// No description provided for @subscriptionComparison.
-  ///
-  /// In en, this message translates to:
-  /// **'Feature comparison'**
-  String get subscriptionComparison;
-
-  /// No description provided for @subscriptionPrice.
-  ///
-  /// In en, this message translates to:
-  /// **'Price'**
-  String get subscriptionPrice;
-
-  /// No description provided for @subscriptionFeature.
-  ///
-  /// In en, this message translates to:
-  /// **'Feature'**
-  String get subscriptionFeature;
-
-  /// No description provided for @subscriptionFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Free'**
-  String get subscriptionFree;
-
-  /// No description provided for @subscriptionPremium.
-  ///
-  /// In en, this message translates to:
-  /// **'Premium'**
-  String get subscriptionPremium;
-
-  /// No description provided for @subscriptionFeatureConversion.
-  ///
-  /// In en, this message translates to:
-  /// **'Convert DOCX, PPTX, XLSX, and PDF'**
-  String get subscriptionFeatureConversion;
-
-  /// No description provided for @subscriptionFeatureDailyCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Files per day'**
-  String get subscriptionFeatureDailyCount;
-
-  /// No description provided for @subscriptionFeatureMaxSize.
-  ///
-  /// In en, this message translates to:
-  /// **'Maximum file size'**
-  String get subscriptionFeatureMaxSize;
-
-  /// No description provided for @subscriptionFeatureMerge.
-  ///
-  /// In en, this message translates to:
-  /// **'Merge multiple files into one'**
-  String get subscriptionFeatureMerge;
-
-  /// No description provided for @subscriptionFeaturePreview.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview before saving'**
-  String get subscriptionFeaturePreview;
-
-  /// No description provided for @subscriptionFeatureEditor.
-  ///
-  /// In en, this message translates to:
-  /// **'Markdown result editor'**
-  String get subscriptionFeatureEditor;
-
-  /// No description provided for @subscriptionFeatureNotifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Notification when conversion completes'**
-  String get subscriptionFeatureNotifications;
-
-  /// No description provided for @subscriptionFeatureResume.
-  ///
-  /// In en, this message translates to:
-  /// **'Resume an interrupted conversion'**
-  String get subscriptionFeatureResume;
-
-  /// No description provided for @subscriptionDailyLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'2 files per day'**
-  String get subscriptionDailyLimit;
-
-  /// No description provided for @subscriptionFileLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'10 MB per file'**
-  String get subscriptionFileLimit;
-
-  /// No description provided for @subscriptionFreeLimitNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Free plan: 2 files per day, up to 10 MB per file, 1 file per conversion.'**
-  String get subscriptionFreeLimitNote;
-
-  /// No description provided for @subscriptionBillingNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Google Play payment is not available in this version. Subscribe will work after Billing integration.'**
-  String get subscriptionBillingNotice;
 
   /// No description provided for @characters.
   ///
@@ -1501,18 +1261,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get historyDelete;
-
-  /// No description provided for @premiumSubscribe.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe'**
-  String get premiumSubscribe;
-
-  /// No description provided for @premiumLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get premiumLater;
 
   /// No description provided for @menu.
   ///

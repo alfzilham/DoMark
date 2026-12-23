@@ -43,7 +43,7 @@ class OnboardingFormState {
   bool get canAdvance => switch (step) {
     OnboardingStep.name => isNameStepValid,
     OnboardingStep.role => isRoleStepValid,
-    OnboardingStep.splash || OnboardingStep.tour || OnboardingStep.premium => true,
+    OnboardingStep.splash || OnboardingStep.tour => true,
   };
 
   /// Error yang harus ditampilkan di bawah field, atau null kalau valid.
@@ -142,9 +142,12 @@ class OnboardingGateNotifier extends AsyncNotifier<OnboardingGateState> {
   }
 
   static OnboardingStep _stepFromIndex(int index) {
-    if (index < 0 || index >= OnboardingStep.values.length) {
-      return OnboardingStep.splash;
-    }
+    if (index < 0) return OnboardingStep.splash;
+    // Indeks dari versi lama bisa menunjuk step yang sudah dihapus
+    // (misalnya "Premium"). Semua nilai di luar daftar diperlakukan
+    // sebagai tour terakhir, bukan splash, supaya user yang sudah mengisi
+    // form tidak diminta mengulang dari awal.
+    if (index >= OnboardingStep.values.length) return OnboardingStep.tour;
     return OnboardingStep.values[index];
   }
 
@@ -163,12 +166,12 @@ class OnboardingGateNotifier extends AsyncNotifier<OnboardingGateState> {
         customRole: form.customRole,
         major: form.major,
         onboardingCompleted: true,
-        onboardingStep: OnboardingStep.premium.index,
+        onboardingStep: OnboardingStep.tour.index,
       );
       final saved = await db.loadProfile();
       return OnboardingGateState(
         profile: saved,
-        resumedStep: OnboardingStep.premium,
+        resumedStep: OnboardingStep.tour,
       );
     });
   }

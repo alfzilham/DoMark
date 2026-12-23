@@ -11,8 +11,7 @@ enum OnboardingStep {
   splash('Splash'),
   name('Nama'),
   role('Role'),
-  tour('App Tour'),
-  premium('Premium');
+  tour('App Tour');
 
   const OnboardingStep(this.label);
 

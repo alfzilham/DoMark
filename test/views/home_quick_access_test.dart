@@ -17,7 +17,6 @@ import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/views/convert/convert_page.dart';
 import 'package:domark/views/history/history_detail_page.dart';
-import 'package:domark/controllers/subscription/premium_access_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -75,7 +74,6 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
-          premiumAccessProvider.overrideWith((ref) => false),
         ],
         child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
       ),
@@ -127,7 +125,6 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWith((ref) async => db),
-          premiumAccessProvider.overrideWith((ref) => false),
         ],
         child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
       ),
@@ -179,7 +176,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('Preview tersedia di paket Premium'),
+      find.descendant(
+        of: find.byType(HistoryDetailPage),
+        matching: find.text('Preview hasil'),
+      ),
       findsOneWidget,
     );
 
