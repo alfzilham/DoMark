@@ -1,7 +1,7 @@
 # CONTEXT.md - DoMark
 
 **Tujuan:** konteks cepat untuk manusia dan agent di awal sesi baru. Baca ini dulu, lalu `AGENTS.md`, lalu dokumen yang relevan.
-**Diperbarui:** 2026-12-09
+**Diperbarui:** 2026-12-24
 **Peringatan nama berkas:** dokumen di root `docs/` mencakup DoMark secara keseluruhan dengan fokus aplikasi Android. Dokumen situs web ada di `web/docs/` (PRD, SPEC, ARCHITECTURE, DESIGN, CONTEXT dengan nama yang sama).
 
 Tanda status: **[terverifikasi]** dicek langsung di repo pada tanggal di atas.
@@ -13,7 +13,7 @@ Tanda status: **[terverifikasi]** dicek langsung di repo pada tanggal di atas.
 
 Aplikasi Android offline yang mengubah DOCX, PPTX, XLSX, dan PDF berisi teks menjadi Markdown, sepenuhnya di perangkat. Tagline: "Save your AI token with 0 AI". Pemilik dan satu-satunya developer: Alfiz Ilham. Bahasa kerja: Indonesia.
 
-Teknologi: Flutter dan Dart, Riverpod 3, Drift dengan SQLCipher, mesin Python lewat Chaquopy, host Kotlin lewat MethodChannel. Situs web: Next.js di `web/`, rencana deploy Vercel.
+Teknologi: Flutter dan Dart, Riverpod 3, Drift dengan SQLCipher, mesin Python lewat Chaquopy, host Kotlin lewat MethodChannel. Situs web: Astro statis di `web/`, domain domark.alfizilham.my.id, belum dideploy.
 
 ## 2. Klaim produk
 
@@ -45,18 +45,19 @@ Tidak boleh ditulis:
 | D-12 | 2026-12-09 | Kontak publik: email alfizilham@gmail.com dan WhatsApp +62 878-2206-5257 (WhatsApp hanya untuk pertanyaan umum; keamanan lewat email). |
 | D-9 | 2026-11-15 **[catatan]** | Rilis v1.0.8 hanya berisi catatan dan sumber, tanpa APK, karena keystore produksi tidak tersedia. Tidak pernah menerbitkan APK debug. |
 | D-10 | sebelumnya **[catatan]** | Refactor MVC (ADR-002) selesai dan merged (PR #157 sampai #176). Arah dependensi `views -> controllers -> services -> models`. |
+| D-14 | 2026-12-24 | Situs memakai Astro dengan keluaran statis. Tanpa backend, tanpa Rust, tanpa login, tanpa pelacakan. Menggantikan Next.js. |
+| D-15 | 2026-12-24 | Domain: domark.alfizilham.my.id. DNS diubah oleh pemilik. |
+| D-16 | 2026-12-24 | Dokumen yang diimpor dan hasil konversi dikecualikan dari cadangan Android dan tidak pindah ke ponsel baru. Belum diterapkan di kode (#192). Privasi dan Syarat tidak boleh dipublikasikan sebelum itu merged. |
+| D-17 | 2026-12-21 | Desain baru (hijau tua, krem, emas, logo dua dokumen) disetujui dan menggantikan token biru. |
 
 ## 4. Keputusan yang masih terbuka
 
 | ID | Pertanyaan | Dibutuhkan oleh |
 |---|---|---|
-| O-2 | Domain situs. Kontak publik sudah ditetapkan (D-12); domain masih dibutuhkan untuk Kebijakan Privasi, Syarat Layanan, dan deploy. | Fullstack, Frontend |
-| O-3 | Logo final dan aset brand untuk web. | Frontend |
 | O-4 | Keputusan XLSX yang tersisa: hyperlink, komentar sel, sel gabungan, peringatan kolom lebih dari 60. Kode sudah memuat penanganan hyperlink dan komentar di `xlsx_conv.py`; yang belum ada adalah keputusan formal di SPEC. | Mobile |
 | O-5 | Keystore produksi: apakah tersedia dan cadangannya aman? TODO.md mencatat "siapkan signing produksi" selesai, sedangkan ringkasan 16 November menyebut keystore tidak tersedia. Harus dicek langsung. | Mobile, Fullstack (release) |
 | O-6 | Status GitHub Release v1.0.8 (tag lokal tidak ada). Cek dengan `gh release list`. | Mobile |
 | O-7 | Pembersihan repo: 3 stash lama, banyak branch lama, `spike/` dan `spike_fixtures/` (sekitar 100 MB), `main.py`, `test_engine.py`, `pyproject.toml`, `uv.lock`, `desktop.ini`, `domark.iml`. Ditinjau juga untuk kelayakan publik (lisensi dan kerahasiaan isi dokumen fixture). | Mobile, Fullstack |
-| O-8 | Folder `.agents/skills/` yang dirujuk Skill Routing belum ada di repo. Pemilik akan mengisinya. | Semua |
 
 ## 5. Kondisi repo (per 2026-12-09)
 
@@ -66,20 +67,17 @@ Tidak boleh ditulis:
 
 Struktur `lib/`: `app.dart`, `main.dart`, `models`, `services`, `controllers`, `views`, `l10n`. Sembilan view masih mengimpor `services` langsung (baseline di `test/architecture_test.dart`, hanya boleh menyusut).
 
-## 6. Dokumen web yang usang
+## 6. Kondisi web (per 2026-12-24)
 
-Folder `web/` hanya berisi sisa berkas (README, content, docs, messages, public, src, mdx.d.ts) tanpa `package.json` atau `vercel.json`. Proyek web yang utuh perlu dipulihkan atau dibuat ulang oleh Fullstack Agent; jangan menebak `package.json`. Isi `web/docs/` yang bertentangan dengan keputusan terbaru dan harus diperbarui:
+`web/` adalah proyek Astro (PR #195). Cara menjalankan ada di `web/README.md`; serah terima di `docs/agents/handoff-fullstack.md`. Isi `web/docs/` menggambarkan rancangan Next.js lama dan sudah usang; Fullstack Agent yang memperbaruinya.
 
-- CTA "Get in Google Play Store", URL Play Store, sinkron rating dan ulasan Google Play (ADR-005), bagian Free vs Premium dengan harga, bagian Testimonial.
-- Rujukan repo `alfzilham/DoMark-Mobile` (sekarang `alfzilham/DoMark`).
-- Format ".xlsx/.xls" (koreksi: XLSX saja).
-- Placeholder: logo, harga, detail kuota (kini 5 file dan 15 MB), daftar fitur Premium, detail batas file, Kebijakan Privasi, Syarat Layanan, kontak.
+Belum ada: deploy, CI, rilis APK, dan teks legal final.
 
 ## 7. Sesi kerja
 
 | Sesi | Peran | Prompt |
 |---|---|---|
-| Frontend Developer Agent | Mendesain ulang semua halaman di Claude Design, lalu menerapkannya ke kode web setelah disetujui | `docs/agents/frontend-agent.md` |
+| Frontend Developer Agent | Desain dan penerapan web selesai (2026-12-24) | `docs/agents/frontend-agent.md` |
 | Fullstack Developer Agent | Backend, database bila perlu, DevOps, CI/CD, keamanan, deploy | `docs/agents/fullstack-agent.md` |
 | Mobile Developer Agent | Flutter dan Dart, mesin Python, database lokal, rilis APK | `docs/agents/mobile-agent.md` |
 

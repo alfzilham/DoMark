@@ -2,7 +2,7 @@
 
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
-**Diperbarui:** 2026-12-09 (bagian 10: desain web, responsif, dan demo antarmuka)
+**Diperbarui:** 2026-12-24 (token, tipografi, komponen, dan logo dari desain yang disetujui 2026-12-21)
 **Melengkapi:** SPEC.md (struktur fitur & halaman)
 
 Dokumen ini mencakup **design system visual**: warna, tipografi, komponen, motion, dan kualitas (aksesibilitas). Struktur/isi halaman sudah didefinisikan di `SPEC.md` section 8-10 dan tidak diulang di sini.
@@ -11,86 +11,56 @@ Dokumen ini mencakup **design system visual**: warna, tipografi, komponen, motio
 
 ## 1. Referensi & Arah Visual
 
-Referensi struktur layout: rounded card besar, bottom nav dengan FAB aksi konversi di tengah, stacked avatar, progress bar - diadaptasi dari referensi UI Design (navy blue theme).
+Desain yang disetujui pemilik pada 2026-12-21: https://claude.ai/artifact/3cQg5YwggvMa1nSH33Rtoh. Ia menggantikan arah biru sebelumnya.
 
-Ikon antarmuka memakai Lucide yang dibundel di aplikasi agar tetap tersedia
-tanpa jaringan. Logo dan aset merek DoMark memakai aset branding, bukan ikon
-pengganti.
+**Arah warna:** krem hangat, hijau tua, aksen emas, dan terracotta sebagai pendukung. Kartu utama memakai gradien hijau dengan dua cincin emas samar. Tombol dan chip berbentuk pil, kartu membulat besar.
 
-**Arah warna:** **Royal Blue & Navy**, selaras dengan palet biru, navy, dan krem pada logo resmi DoMark. Bentuk rounded dan soft menjaga tampilan tetap ramah untuk audiens mahasiswa umum.
+**Logo:** dua dokumen bertumpuk dengan simbol konversi, versi terang dan gelap (`web/public/brand/`). Aset aplikasi diganti oleh Mobile Agent.
+
+Ikon antarmuka memakai Lucide yang dibundel di aplikasi agar tetap tersedia tanpa jaringan.
 
 ---
 
 ## 2. Design Tokens: Warna
 
-Seluruh warna adaptif mengikuti system dark/light mode perangkat.
+Nilai lengkap terang dan gelap ada di `docs/agents/handoff-mobile.md` bagian 2. Sumber untuk web: `web/src/styles/tokens.css`. Ringkasan:
 
-| Token | Dark Mode | Light Mode | Kegunaan |
+| Token | Terang | Gelap | Kegunaan |
 |---|---|---|---|
-| background | #0D1117 | #FFFFFF / #F6F8FA | Latar utama |
-| surface | #161B22 | #FFFFFF (border #D0D7DE) | Card, komponen elevasi |
-| primary, biru logo | #74ACFB | #1C64F0 | CTA, progress, ikon aktif, link |
-| on-primary | #0D1117 | #FFFFFF | Glyph dan teks di atas primary |
-| text-primary | #E6EDF3 | #1F2328 | Teks utama |
-| text-secondary | #8B949E | #656D76 | Label, caption |
-| error | #F85149 | #CF222E | Pesan error, validasi gagal |
-| premium | #D4A72C | #9A6700 | Badge Pro, tombol upgrade, elemen premium |
+| bg | #F3EBE0 | #112E23 | latar |
+| sf | #FCFAF3 | #19392E | kartu |
+| t | #12291F | #F3EBE0 | teks utama |
+| t2 | #4F6156 | #B5C6BA | teks sekunder |
+| p | #16473A | #E8B44F | aksi utama |
+| gold | #E8B44F | #E8B44F | aksen |
+| terra | #9C4526 | #EC9A76 | pendukung |
+| err | #A33A22 | #FFA58C | error |
 
-Nilai biru diukur dari `assets/branding/light-theme/logo-mark.webp` dan `assets/branding/dark-theme/logo-mark.webp`. Token light memakai median biru #1C64F0. Median biru dark #317AF5 tidak mencapai kontras 4.5:1 terhadap surface gelap, sehingga token dark memakai sampel biru terang #74ACFB yang ditemukan pada artwork dark. Foreground on-primary ditentukan eksplisit per mode agar teks tombol tidak bergantung pada tebakan luminansi.
-
-Rasio kontras hasil hitung untuk token primary dan foreground tombol:
-| Mode | primary terhadap background | primary terhadap surface | primary terhadap background alternatif | on-primary terhadap primary |
-|---|---:|---:|---:|---:|
-| Dark | 8.14:1 | 7.44:1 | 8.84:1 | 8.14:1 |
-| Light | 5.08:1 | 5.08:1 | 4.78:1 | 5.08:1 |
-
-Tes test/views/design_contrast_test.dart memvalidasi seluruh pasangan token sesuai WCAG AA serta warna tombol yang benar-benar dirender. Jalankan tes itu setiap kali token warna berubah.
+Pasangan teks dan latar yang dipakai memenuhi kontras WCAG AA (4.5:1 untuk teks, 3:1 untuk batas kontrol). Token `premium` dihapus (D-11).
 
 ---
 
 ## 3. Tipografi
 
-| Elemen | Font | Size | Weight |
-|---|---|---|---|
-| H1 (judul halaman) | Manrope | 28px | Bold (700) |
-| H2 (section header) | Manrope | 20px | SemiBold (600) |
-| Body | Manrope | 15px | Regular (400) |
-| Caption/label | Manrope | 13px | Medium (500) |
-| Raw Markdown view | JetBrains Mono | 14px | Regular (400) |
+| Font | Pemakaian |
+|---|---|
+| Space Grotesk 400, 500, 700 | semua UI |
+| Instrument Serif italic | tagline dan judul kartu tips |
+| JetBrains Mono 400, 500 | Markdown mentah dan kode |
 
-- **Manrope** dipakai di seluruh UI umum (heading, body, label, button)
-- **JetBrains Mono** khusus untuk tampilan Raw Markdown (toggle di halaman Preview)  -  memperkuat identitas "developer tool" tanpa mengorbankan keterbacaan UI harian
+Ukuran per elemen ada di `docs/agents/handoff-mobile.md` bagian 3. Font dibundel, tidak diambil dari jaringan.
 
 ---
 
 ## 4. Komponen Visual
 
-### 4.1 Card
-- Rounded radius besar: **16-20px**
-- Soft shadow (bukan flat/border tipis)
-- Konsisten dipakai di: card riwayat, card konfirmasi convert, modal bottom-sheet
+- Kartu: radius 24, baris daftar 22, hero 30; bayangan lembut dan garis tipis.
+- Tombol: pil, tinggi 52 sampai 56.
+- Ikon: Lucide; tab aktif memakai garis lebih tebal dan latar pil.
+- Kuota: 5 segmen. Progres konversi: donut. Keduanya menggantikan animasi liquid fill.
+- Skeleton loader: tetap dipakai di Riwayat dan Preview.
 
-### 4.2 Ikon
-- Library: **Lucide Icons**
-- Kombinasi state: **outline** untuk state tidak aktif, **filled** untuk state aktif (misal tab bottom nav terpilih)
-
-### 4.3 Ilustrasi
-- Gaya: **line-art/outline** sederhana  -  hanya garis, tanpa fill warna solid (netral terhadap palet tema)
-- Diterapkan di 3 momen: **onboarding**, **empty state Riwayat**, **modal premium**
-
-### 4.4 Progress & Indikator Kuota  -  Liquid Fill
-- **Signature motion** aplikasi  -  satu-satunya animasi kustom yang di-highlight
-- Diterapkan di 2 tempat:
-  1. Progress bar proses konversi (loading saat convert)
-  2. Indikator kuota harian (2/2)
-- Efek: cairan bergelombang mengisi (liquid fill), warna `primary` biru brand
-- Transisi/navigasi lain di luar ini tetap pakai standar Flutter (fade/slide bawaan)  -  tidak dikustomisasi
-
-### 4.5 Skeleton Loader
-- Shimmer effect (bentuk menyerupai konten asli, tanpa warna, animasi shimmer halus)
-- Diterapkan di:
-  1. Tab Riwayat (saat daftar konversi dimuat)
-  2. Halaman Preview (saat render Markdown besar sedang diproses)
+Rincian komponen dan status layar ada di `docs/agents/handoff-mobile.md`.
 
 ---
 
@@ -112,10 +82,8 @@ Tes test/views/design_contrast_test.dart memvalidasi seluruh pasangan token sesu
 - Tip singkat: **"Convert dokumen mu dan hemat token AI"**
 
 ### 6.2 Error State
-- Warna: merah standar untuk pesan error, terpisah dari palet biru brand demi kejelasan komunikasi
-  - Dark: `#F85149` | Light: `#CF222E`
-- Ikon: warning triangle / X-circle (outline style, senada Lucide Icons)
-- Berlaku untuk seluruh skenario error yang didefinisikan di `SPEC.md` section 7 (file corrupt, password-protected, limit terlampaui, dll)
+- Warna `err` dan `errsoft` dari token, selalu disertai ikon dan teks
+- Berlaku untuk seluruh skenario error di `SPEC.md` section 7
 
 ---
 
@@ -126,7 +94,7 @@ Tes test/views/design_contrast_test.dart memvalidasi seluruh pasangan token sesu
 | Tap target minimum | 48x48dp untuk semua elemen interaktif (tombol, ikon nav, checkbox) |
 | Kontras teks normal | Rasio minimal **4.5:1** (WCAG AA) |
 | Kontras teks besar (≥18pt / bold ≥14pt) | Rasio minimal **3:1** (WCAG AA) |
-| Validasi kontras token warna | Wajib dicek saat implementasi untuk `primary`, `error`, `premium` terhadap `background`/`surface` di kedua mode |
+| Validasi kontras token warna | Wajib dicek saat implementasi untuk `p`, `err`, `terra` terhadap `bg`/`sf` di kedua mode |
 
 ---
 
@@ -146,11 +114,10 @@ Struktur halaman, alur navigasi, dan spesifikasi fitur tempat token desain ini d
 
 ---
 
-## 10. Desain Web, Responsif, dan Demo Antarmuka (2026-12-09)
+## 10. Desain Web, Responsif, dan Demo Antarmuka
 
-Desain ulang menyeluruh sedang dikerjakan oleh Frontend Developer Agent
-(lihat `WORKFLOW.md`). Bagian ini menetapkan batasnya. Hasil akhir wajib
-disetujui pemilik sebelum diterapkan ke kode.
+Desain ulang disetujui pemilik pada 2026-12-21 dan sudah diterapkan ke web.
+Bagian ini menetapkan batasnya.
 
 ### 10.1 Cakupan halaman
 
@@ -168,14 +135,13 @@ Setiap halaman dirancang pada tiga lebar (Desktop, Tablet 834, Mobile 390)
 dan dua tema (terang dan gelap). "Mobile" berarti layout mobile yang rapi,
 bukan PWA.
 
-### 10.2 Aturan visual yang dipertahankan
+### 10.2 Penerapan web
 
-- Token warna, tipografi, dan komponen bagian 2 sampai 4 berlaku sama di web dan Flutter. Biru brand `#1C64F0` (terang) dan `#74ACFB` (gelap). Font Manrope dan JetBrains Mono.
-- Referensi gaya dari desain statis sebelumnya (belum final, dipakai sebagai titik awal): hero gradien biru dengan tipografi besar dan tipis, gaya editorial dengan garis tipis dan label bernomor.
-- Latar biru boleh memakai efek Iridescence WebGL dengan fallback gradien statis dan menghormati `prefers-reduced-motion`.
-- Tombol ganti tema terang/gelap, scrollbar kustom, dan layout responsif berbasis lebar kontainer.
-- Struktur sidebar Docs: Memulai, Konversi, Format, Perpustakaan, Batas dan akses, Pengaturan dan bantuan.
-- Bahasa Indonesia dan Inggris. Tombol bahasa harus berfungsi dengan terjemahan nyata, bukan hanya tampilan.
+- Situs statis Astro di `web/`. Token bagian 2 di `web/src/styles/tokens.css`.
+- Breakpoint: di bawah 700 (ponsel), 700 sampai 1099 (tablet), 1100 ke atas (desktop).
+- Tema mengikuti sistem, bisa diganti lewat tombol. Bahasa Indonesia dan Inggris dengan rute `/id/` dan `/en/`.
+- Sidebar Docs: Memulai, Konversi, Format, Hasil Anda, Batas dan akses, Pengaturan dan bantuan.
+- Tidak ada animasi dekoratif.
 
 ### 10.3 Aturan konten pada desain
 
@@ -194,7 +160,7 @@ semua animasi penting memiliki padanan statis.
 
 ### 10.5 Serah terima ke Mobile Agent
 
-Frontend Agent menyerahkan spesifikasi layar Flutter (token, jarak, komponen,
+Desain sudah disetujui. Frontend Agent menyerahkan spesifikasi layar Flutter (token, jarak, komponen,
 status, perilaku responsif untuk ponsel dan tablet) dalam
 `docs/agents/handoff-mobile.md` setelah desain disetujui. Mobile Agent
 menerapkannya di `lib/views/` tanpa melanggar arah dependensi (ARCHITECTURE.md bagian 6).
