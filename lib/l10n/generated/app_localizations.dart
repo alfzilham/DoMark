@@ -752,6 +752,48 @@ abstract class AppLocalizations {
   /// **'About the app'**
   String get drawerAbout;
 
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get aboutVersionLabel;
+
+  /// No description provided for @aboutGithubLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get aboutGithubLabel;
+
+  /// No description provided for @aboutLicenseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get aboutLicenseLabel;
+
+  /// No description provided for @aboutLicenseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Apache-2.0. The DoMark name and logo are not covered by the license (see NOTICE).'**
+  String get aboutLicenseBody;
+
+  /// No description provided for @aboutUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating the app'**
+  String get aboutUpdateTitle;
+
+  /// No description provided for @aboutUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the latest APK from GitHub Releases, open it, allow installs from this source, then install it over the old version without uninstalling. History stays on this device and is not part of the Android backup.'**
+  String get aboutUpdateBody;
+
   /// No description provided for @drawerHelp.
   ///
   /// In en, this message translates to:

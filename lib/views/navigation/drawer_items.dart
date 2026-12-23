@@ -19,6 +19,7 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/models/onboarding/user_role.dart';
+import 'package:domark/views/settings/about_page.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key, this.profile, this.onProfileTap});
@@ -127,8 +128,12 @@ class AppDrawer extends StatelessWidget {
             _DrawerItem(
               icon: LucideIcons.info,
               label: l10n.drawerAbout,
-              subtitle: l10n.drawerComingSoon,
-              enabled: false,
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AboutPage()),
+                );
+              },
             ),
             _DrawerItem(
               icon: LucideIcons.helpCircle,
@@ -165,12 +170,14 @@ class _DrawerItem extends StatelessWidget {
     required this.icon,
     required this.label,
     this.subtitle,
+    this.onTap,
     this.enabled = true,
   });
 
   final IconData icon;
   final String label;
   final String? subtitle;
+  final VoidCallback? onTap;
   final bool enabled;
 
   @override
@@ -179,6 +186,7 @@ class _DrawerItem extends StatelessWidget {
     final color = enabled ? colors.textPrimary : colors.textSecondary;
 
     return ListTile(
+      onTap: enabled ? onTap : null,
       enabled: enabled,
       // DESIGN.md section 7: ListTile harus >= 48dp.
       minVerticalPadding: 12,

@@ -17,6 +17,7 @@ Dart 3.14.0) dan Python 3.11.0. Hasil apa adanya.
 | Tes Flutter | `flutter test --no-pub` | 525 lulus, 0 gagal ("All tests passed"). |
 | Tes Python | `python -m unittest discover -s pytests -p "*_test.py"` | 26 tes, OK. |
 | Build debug | `flutter build apk --debug` setelah AGP dinaikkan ke 9.1.1 | BERHASIL: `build\app\outputs\flutter-apk\app-debug.apk` (Gradle `assembleDebug`, 548,5 detik). |
+| Manifest rilis | `.\gradlew :app:processProductionReleaseMainManifest` | BUILD SUCCESSFUL. Merged manifest production release hanya memuat `POST_NOTIFICATIONS` dan izin internal receiver AndroidX; `INTERNET` 0 kemunculan. |
 
 Perbaikan: `android/settings.gradle.kts` memakai AGP `9.1.1` (sebelumnya
 `9.1.0`, di bawah minimum Flutter 3.50.1). Tanpa perbaikan ini build debug gagal
