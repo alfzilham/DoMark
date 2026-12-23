@@ -3042,3 +3042,26 @@ Rincian dan perintah ada di `docs/PROJECT_STATUS.md` (Issue #187).
 - `pubspec.lock` disinkronkan oleh `flutter pub get` pada SDK ini
   (`test_api` 0.7.14, `vector_math` 2.4.4).
 - Perangkat fisik tidak tersedia; tidak ada uji perangkat baru.
+
+## 66. CADANGAN ANDROID: ISI DOKUMEN DIKECUALIKAN - 24 DESEMBER 2026
+
+Issue #192, keputusan pemilik D-16.
+
+- Lokasi isi dokumen di runtime (dibaca dari kode): `imported/` (salinan
+  impor; `DocumentImporter.kt:231`), `converted/` (hasil Markdown dan
+  gambar; `domark/api.py`), dan `checkpoints/` (`domark/checkpoint.py:206`),
+  semuanya di `filesDir` (domain `file`).
+- `backup_rules.xml` dan `data_extraction_rules.xml` (cloud-backup dan
+  device-transfer) kini mengecualikan ketiga folder itu selain database,
+  jurnal/WAL, kunci/envelope, dan runtime yang sudah ada.
+- `python -m unittest tools.tests.test_keystore_backup_policy -v`:
+  3 tes lulus (manifest, aturan legacy, aturan Android 12+ untuk cloud dan
+  transfer).
+- Uji transport backup nyata di perangkat TIDAK dilakukan (tidak ada ADB).
+  Tes kebijakan hanya membaca XML dan manifest; perilaku vendor backup tetap
+  belum terbukti.
+- Perbandingan dengan `web/src/content/legal/id/privacy.md` dan
+  `en/privacy.md`: tidak ada selisih. Keduanya menyatakan dokumen impor dan
+  hasil konversi tidak ikut cadangan, riwayat dan kunci juga tidak, dan
+  pengaturan tampilan bisa ikut. Teks aplikasi "Dokumen Anda tidak pernah
+  meninggalkan perangkat ini" kini sejalan dengan aturan backup.

@@ -1,4 +1,7 @@
-"""Kontrak statis aturan backup bagi database dan kunci SQLCipher DoMark."""
+"""Kontrak statis aturan backup bagi database dan kunci SQLCipher DoMark,
+serta isi dokumen yang tidak boleh ikut cadangan atau pindah perangkat
+(D-16, Issue #192)."""
+
 
 import unittest
 import xml.etree.ElementTree as ET
@@ -24,13 +27,20 @@ RUNTIME_DIRECTORIES = {
     ("root", "app_flutter/flutter_assets"),
     ("file", "chaquopy"),
 }
+# Isi dokumen: salinan impor, hasil konversi (Markdown + gambar), dan
+# checkpoint resume. Ketiganya berada di filesDir (domain "file").
+DOCUMENT_CONTENT_DIRECTORIES = {
+    ("file", "imported/"),
+    ("file", "converted/"),
+    ("file", "checkpoints/"),
+}
 ROOT_DATABASE_FILES = {
     ("root", f"app_flutter/{path}") for path in DATABASE_FILES
 }
 EXPECTED_EXCLUSIONS = {
     *(('database', path) for path in DATABASE_FILES),
     *(('file', path) for path in DATABASE_FILES | KEY_FILES),
-} | RUNTIME_DIRECTORIES | ROOT_DATABASE_FILES
+} | RUNTIME_DIRECTORIES | ROOT_DATABASE_FILES | DOCUMENT_CONTENT_DIRECTORIES
 
 
 def _exclusions(parent):

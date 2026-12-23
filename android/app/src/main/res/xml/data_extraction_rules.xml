@@ -18,6 +18,12 @@
         <exclude domain="file" path=".domark_db_key" />
         <exclude domain="file" path=".domark_db_key_v1.json" />
         <exclude domain="file" path=".domark_db_key_v1.json.tmp" />
+        <!-- Isi dokumen: salinan impor, hasil konversi (Markdown dan gambar),
+             dan checkpoint resume. Tidak ikut cadangan maupun pindah perangkat
+             (D-16). -->
+        <exclude domain="file" path="imported/" />
+        <exclude domain="file" path="converted/" />
+        <exclude domain="file" path="checkpoints/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="app_flutter/flutter_assets" />
@@ -37,5 +43,9 @@
         <exclude domain="file" path=".domark_db_key" />
         <exclude domain="file" path=".domark_db_key_v1.json" />
         <exclude domain="file" path=".domark_db_key_v1.json.tmp" />
+        <!-- Sama seperti cloud-backup: isi dokumen tidak pindah perangkat. -->
+        <exclude domain="file" path="imported/" />
+        <exclude domain="file" path="converted/" />
+        <exclude domain="file" path="checkpoints/" />
     </device-transfer>
 </data-extraction-rules>

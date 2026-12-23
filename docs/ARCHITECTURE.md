@@ -27,8 +27,11 @@ Prioritas utama: **reliability di atas kemudahan development**. Setiap keputusan
   startup gagal tertutup. Aplikasi tidak boleh menghasilkan kunci pengganti,
   menghapus database, atau mengubah data kuota/checkpoint.
 - File database termasuk file jurnal/WAL dan file kunci/envelope dikecualikan
-  dari Android cloud backup dan device transfer. Backup selain cakupan tersebut
-  tidak diubah.
+  dari Android cloud backup dan device transfer. Isi dokumen juga dikecualikan:
+  salinan impor (`imported/`), hasil konversi beserta gambar (`converted/`), dan
+  checkpoint resume (`checkpoints/`) tidak ikut cadangan maupun pindah
+  perangkat (D-16, Issue #192). Pengaturan aplikasi lain tetap boleh ikut
+  cadangan sistem.
 
 ---
 
