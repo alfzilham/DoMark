@@ -17,4 +17,4 @@ Ketuk satu entri untuk melihat durasi, jumlah karakter, jumlah gambar, dan prati
 
 ## Menghapus
 
-Geser item atau ketuk ikon tempat sampah, lalu konfirmasi.
+Geser item, lalu konfirmasi.

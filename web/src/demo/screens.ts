@@ -112,8 +112,7 @@ export function screen(name: DemoScreen, lang: Locale): string {
       const top = hero(`<div style="display:flex;justify-content:center">${thumb(140)}</div>`);
       const info = row(ftile('DOCX', 46), w.confirmFile, 'DOCX, 1.2 MB', pill(w.ready, 'soft', 'check'));
       const note = `<div style="display:flex;gap:11px;padding:13px 16px;border-radius:18px;background:${V('soft')}">${ic('gauge', 19)}${T(w.remaining, 14)}</div>`;
-      const opt = card(`<div style="display:flex;align-items:center;gap:12px"><span style="flex:1">${T(w.wikilink, 15, 700)}${T(w.wikilinkSub, 12.5, 500, V('t2'))}</span>${toggle(false)}</div>`, 16, '', 22);
-      return F(bar(w.confirm) + col(top + info + note + opt, 12) + bottom(btn(w.convert, 'wand-sparkles', { full: true, h: 56 })));
+      return F(bar(w.confirm) + col(top + info + note, 12) + bottom(btn(w.convert, 'wand-sparkles', { full: true, h: 56 })));
     }
     case 'progress': {
       const donut = `<div style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${V('gold')} 0 40%,${V('sf2')} 40% 100%);display:flex;align-items:center;justify-content:center"><div style="width:184px;height:184px;border-radius:50%;background:${V('bg')};display:flex;flex-direction:column;align-items:center;justify-content:center">${T('40%', 44, 700)}${T(w.page, 13, 500, V('t2'))}</div></div>`;
@@ -158,9 +157,8 @@ export function screen(name: DemoScreen, lang: Locale): string {
       const group = (h: string, x: string) => `<div style="display:flex;flex-direction:column;gap:6px">${T(h, 14, 700)}<div style="background:${V('sf')};border:1px solid ${V('line')};border-radius:22px;overflow:hidden">${x}</div></div>`;
       const profile = hero(`<div style="display:flex;gap:14px;align-items:center">${avatar(52)}<span style="flex:1">${T('Alfiz', 19, 700)}${T(w.role, 13, 500, V('onhero2'))}</span>${ibtn('pencil', V('onhero'))}</div>`, 14, 26);
       const theme = card(T(w.themeLabel, 13, 700) + '<div style="height:6px"></div>' + chips(w.themes, 2) + '<div style="height:10px"></div>' + T(w.languageLabel, 13, 700) + '<div style="height:6px"></div>' + chips(w.languages, 0), 14, '', 22);
-      const conv = group(w.conversion, li('image', w.wikilink, toggle(false)) + li('bell', w.notify, toggle(true)));
-      const data = group(w.data, li('trash-2', `<span style="color:${V('err')}">${w.deleteAll}</span>`, ic('chevron-right', 18)));
-      return F(bar(w.settings, null) + col(profile + theme + conv + data, 8, '0 18px 8px'), 3);
+      const conv = group(w.conversion, li('bell', w.notify, toggle(true)));
+      return F(bar(w.settings, null) + col(profile + theme + conv, 8, '0 18px 8px'), 3);
     }
     case 'error': {
       const art = `<div style="width:150px;height:150px;border-radius:50%;background:${V('errsoft')};display:flex;align-items:center;justify-content:center;color:${V('err')}">${ic('scan-line', 66, 1.5)}</div>`;

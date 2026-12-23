@@ -9,7 +9,6 @@ order: 4
 
 - File name, format and size.
 - Conversions left today.
-- The wikilink option for images.
 
 ## If a file is rejected
 

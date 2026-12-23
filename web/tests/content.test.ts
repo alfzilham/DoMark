@@ -45,6 +45,11 @@ describe('public content rules', () => {
     expect(checked.filter(([, text]) => pattern.test(text)).map(([n]) => n)).toEqual([]);
   });
 
+  it('does not describe features the app does not have yet', () => {
+    const planned = /wikilink|delete all history|hapus semua riwayat/i;
+    expect(checked.filter(([, text]) => planned.test(text)).map(([n]) => n)).toEqual([]);
+  });
+
   it('mentions .xls only to say it is rejected', () => {
     const lines = checked.flatMap(([n, text]) => text.split('\n').filter((l) => /\.xls\b/i.test(l)).map((l) => [n, l] as const));
     expect(lines.length).toBeGreaterThan(0);

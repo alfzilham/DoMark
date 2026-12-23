@@ -1,18 +1,14 @@
 ---
 title: "Delete history"
-description: "Delete one result or all of them."
+description: "Delete results you no longer need."
 group: settings
 order: 19
 ---
 
 ## One entry
 
-1. **Open History** Swipe the item left or tap the bin icon.
+1. **Open History** Swipe the item you want to delete.
 2. **Confirm** Tap Delete.
-
-## All history
-
-Open Settings, then choose Delete all history.
 
 ## Careful
 

@@ -17,4 +17,4 @@ Tap an entry to see the duration, character count, image count and a preview.
 
 ## Delete
 
-Swipe an item or tap the bin icon, then confirm.
+Swipe an item, then confirm.

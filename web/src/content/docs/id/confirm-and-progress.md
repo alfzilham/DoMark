@@ -9,7 +9,6 @@ order: 4
 
 - Nama, format, dan ukuran file.
 - Sisa kuota hari ini.
-- Pilihan wikilink untuk gambar.
 
 ## Jika file ditolak
 
