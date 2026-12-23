@@ -366,6 +366,29 @@ class AppLocalizationsId extends AppLocalizations {
   String get drawerAbout => 'Tentang Aplikasi';
 
   @override
+  String get aboutTitle => 'Tentang';
+
+  @override
+  String get aboutVersionLabel => 'Versi';
+
+  @override
+  String get aboutGithubLabel => 'Kode sumber';
+
+  @override
+  String get aboutLicenseLabel => 'Lisensi';
+
+  @override
+  String get aboutLicenseBody =>
+      'Apache-2.0. Nama dan logo DoMark tidak termasuk lisensi (lihat NOTICE).';
+
+  @override
+  String get aboutUpdateTitle => 'Memperbarui aplikasi';
+
+  @override
+  String get aboutUpdateBody =>
+      'Unduh APK terbaru dari GitHub Releases, buka filenya, izinkan pemasangan dari sumber ini, lalu pasang di atas versi lama tanpa mencopot aplikasi. Riwayat tetap di perangkat ini dan tidak ikut cadangan Android.';
+
+  @override
   String get drawerHelp => 'Bantuan / FAQ';
 
   @override

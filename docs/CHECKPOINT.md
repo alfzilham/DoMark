@@ -3090,3 +3090,25 @@ Issue #193, keputusan D-11 dan D-13.
   `deprecated_member_use` (79).
 - Tidak diuji di perangkat (tidak ada ADB). Batas file 15 MB dan sisa kuota
   hanya diuji lewat widget/unit test.
+
+## 68. MANIFEST RILIS TANPA IZIN INTERNET - 24 DESEMBER 2026
+
+- Merged manifest production release dibuat tanpa membangun APK:
+  `.\gradlew :app:processProductionReleaseMainManifest` (JAVA_HOME dari
+  Android Studio jbr) -> BUILD SUCCESSFUL.
+- Berkas hasil: `build/app/intermediates/merged_manifest/productionRelease/processProductionReleaseMainManifest/AndroidManifest.xml`.
+- `uses-permission` yang ditemukan hanya `POST_NOTIFICATIONS` dan
+  `com.domark.domark.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (izin internal
+  receiver AndroidX). Pencarian `INTERNET`: 0 kemunculan.
+- Manifest debug memang memuat INTERNET (kebutuhan hot reload Flutter); yang
+  diverifikasi di sini adalah varian release.
+- APK production belum dibangun (M8 menunggu persetujuan pemilik).
+
+## 69. LAYAR TENTANG - 24 DESEMBER 2026
+
+- `lib/views/settings/about_page.dart` baru: versi, URL GitHub (teks dapat
+  dipilih, tanpa membuka tautan karena tidak ada izin INTERNET), lisensi,
+  dan petunjuk update manual. Dibuka dari drawer dan tab Pengaturan.
+- `lib/app_info.dart` menyimpan versi; `test/app_info_test.dart` membaca
+  `pubspec.yaml` dan gagal kalau keduanya berbeda.
+- `test/views/about_page_test.dart` lulus. Tidak ada izin baru di manifest.

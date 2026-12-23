@@ -366,6 +366,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerAbout => 'About the app';
 
   @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutVersionLabel => 'Version';
+
+  @override
+  String get aboutGithubLabel => 'Source code';
+
+  @override
+  String get aboutLicenseLabel => 'License';
+
+  @override
+  String get aboutLicenseBody =>
+      'Apache-2.0. The DoMark name and logo are not covered by the license (see NOTICE).';
+
+  @override
+  String get aboutUpdateTitle => 'Updating the app';
+
+  @override
+  String get aboutUpdateBody =>
+      'Download the latest APK from GitHub Releases, open it, allow installs from this source, then install it over the old version without uninstalling. History stays on this device and is not part of the Android backup.';
+
+  @override
   String get drawerHelp => 'Help / FAQ';
 
   @override

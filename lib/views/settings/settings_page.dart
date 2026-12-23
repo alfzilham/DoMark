@@ -29,6 +29,7 @@ import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/views/widgets/app_card.dart';
 import 'package:domark/views/widgets/app_section_header.dart';
 import 'package:domark/views/widgets/page_header.dart';
+import 'package:domark/views/settings/about_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key, this.tourAnchorKey});
@@ -204,6 +205,29 @@ class SettingsPage extends ConsumerWidget {
 
               SectionHeader(l10n.settingsNotifications),
               const _NotificationCard(),
+              const SizedBox(height: AppSpacing.lg),
+
+              SectionHeader(l10n.aboutTitle),
+              AppCard(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AboutPage()),
+                ),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.info, color: colors.textSecondary),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        l10n.drawerAbout,
+                        style: AppTypography.body.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    Icon(LucideIcons.chevronRight, color: colors.textSecondary),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
             ],
           ),
