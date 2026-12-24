@@ -23,6 +23,7 @@ import traceback
 
 from . import checkpoint
 from . import pipeline
+from . import texts
 from .common import escape_md, unique_output_path
 from .images import MODE_OBSIDIAN
 from .progress import (ConversionCancelled, ProgressReporter,
@@ -58,7 +59,7 @@ def _timed(fn, *a, **kw):
 
 def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
                      job_id=None, display_name=None, checkpoint_id=None,
-                     include_hidden_sheets=False):
+                     include_hidden_sheets=False, language=texts.DEFAULT):
     """
     Konversi lengkap: parse -> ekstraksi aset -> tulis .md atau .zip.
 
@@ -100,7 +101,7 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
 
         result = _convert_common(path, reporter, image_mode, write_output,
                                  display_name, checkpoint_id, None,
-                                 include_hidden_sheets)
+                                 include_hidden_sheets, language)
         if not result.get("ok"):
             return result
 
@@ -258,13 +259,15 @@ def drop_checkpoint(checkpoint_id):
 
 
 def _convert_common(path, reporter, image_mode, keep_blobs, display_name,
-                    checkpoint_id, resume_state, include_hidden_sheets=False):
+                    checkpoint_id, resume_state, include_hidden_sheets=False,
+                    language=texts.DEFAULT):
     """Bagian yang sama untuk konversi baru dan kelanjutan."""
     result = pipeline.convert(
         path, image_mode=image_mode, keep_blobs=keep_blobs,
         reporter=reporter, display_name=display_name,
         checkpoint_id=checkpoint_id, resume_state=resume_state,
         include_hidden_sheets=include_hidden_sheets,
+        language=language,
     )
     return result
 
@@ -342,7 +345,7 @@ def _result_envelope(result, out):
 
 
 def resume_parse(path, checkpoint_id, image_mode=MODE_OBSIDIAN, job_id=None,
-                 display_name=None):
+                 display_name=None, language=texts.DEFAULT):
     """
     Lanjutkan parse dari checkpoint, lalu tulis hasil seperti biasa.
 
@@ -378,7 +381,8 @@ def resume_parse(path, checkpoint_id, image_mode=MODE_OBSIDIAN, job_id=None,
                 "error": "Pekerjaan ini tidak bisa dilanjutkan: %s." % exc,
             }
         result = _convert_common(path, reporter, image_mode, True,
-                                 display_name, checkpoint_id, state)
+                                 display_name, checkpoint_id, state,
+                                 language=language)
         if not result.get("ok"):
             return result
         out = _write_output(result, reporter)
@@ -687,7 +691,8 @@ def _read_result_markdown(path, max_bytes=_MARKDOWN_READ_LIMIT):
         }
 
 
-def merge_result_markdown(paths, source_names, title, include_toc):
+def merge_result_markdown(paths, source_names, title, include_toc,
+                          language=texts.DEFAULT):
     """Gabungkan beberapa output lokal menjadi satu hasil `.md` atau `.zip`."""
     if not isinstance(paths, list) or len(paths) < 2:
         return _dump({"ok": False, "error_code": "INVALID_SELECTION"})
@@ -801,19 +806,22 @@ def merge_result_markdown(paths, source_names, title, include_toc):
 
     sections = []
     toc = []
-    for index, source in enumerate(sources, start=1):
-        source_title = re.sub(
-            r"\s+", " ", os.path.splitext(source["name"])[0]
-        ).strip() or "Dokumen %d" % index
-        toc.append("- [%s](#dokumen-%d)" % (escape_md(source_title), index))
-        sections.append(
-            "## Dokumen %d\n\n**Sumber: %s**\n\n%s"
-            % (index, escape_md(source_title), source["markdown"].strip())
-        )
+    with texts.use(language):
+        for index, source in enumerate(sources, start=1):
+            source_title = re.sub(
+                r"\s+", " ", os.path.splitext(source["name"])[0]
+            ).strip() or texts.tr("document_n") % index
+            anchor = texts.tr("document_anchor") % index
+            toc.append("- [%s](#%s)" % (escape_md(source_title), anchor))
+            sections.append(
+                "## %s\n\n**%s: %s**\n\n%s"
+                % (texts.tr("document_n") % index, texts.tr("source"),
+                   escape_md(source_title), source["markdown"].strip())
+            )
 
-    parts = ["# %s" % escape_md(safe_title)]
-    if include_toc:
-        parts.extend(["", "## Daftar Isi", "", *toc])
+        parts = ["# %s" % escape_md(safe_title)]
+        if include_toc:
+            parts.extend(["", "## %s" % texts.tr("contents"), "", *toc])
     parts.extend(["", "---", "", ("\n\n---\n\n".join(sections))])
     markdown = "\n".join(parts).strip() + "\n"
     encoded = markdown.encode("utf-8")

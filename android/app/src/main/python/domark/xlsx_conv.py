@@ -11,6 +11,7 @@ error state yang benar (SPEC.md section 7).
 """
 
 from .common import normalize_ws, table_to_markdown
+from .texts import tr
 
 MAX_ROWS_PER_SHEET = 5000
 MAX_COLS = 60
@@ -147,11 +148,10 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                     for row_no, col_no, formula in sheet["formulas"]:
                         cached = cached_ws.cell(row=row_no + 1, column=col_no + 1).value
                         if cached is None:
-                            suffix = "nilai cache tidak tersedia"
+                            text = tr("formula_uncached") % formula
                         else:
-                            suffix = "nilai cache: %s" % _fmt(cached)
-                        sheet["rows"][row_no][col_no] = "Rumus: %s; %s" % (
-                            formula, suffix)
+                            text = tr("formula_cached") % (formula, _fmt(cached))
+                        sheet["rows"][row_no][col_no] = text
                     for chart in sheet["charts"]:
                         chart["markdown"] = _render_chart(chart, values_wb)
             finally:
@@ -160,7 +160,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
             for sheet in sheets:
                 for row_no, col_no, formula in sheet["formulas"]:
                     sheet["rows"][row_no][col_no] = (
-                        "Rumus: %s; nilai cache tidak tersedia" % formula)
+                        tr("formula_uncached") % formula)
                 for chart in sheet["charts"]:
                     chart["markdown"] = _render_chart(chart, None)
 
@@ -174,7 +174,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                 value = "[%s](<%s>)" % (_escape_markdown_link(display), destination)
             if comment:
                 annotation = _escape_markdown_comment(comment)
-                value = (value + "<br>" if value else "") + "Komentar: %s" % annotation
+                value = (value + "<br>" if value else "") + tr("comment") % annotation
             sheet["rows"][row_no][col_no] = value
 
     if progress is not None:
@@ -186,16 +186,16 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
     for s in sheets:
         blocks.append("## %s" % s["name"])
         if s["state"] != "visible":
-            blocks.append("_Sheet tersembunyi (%s), diekspor atas konfirmasi._" % s["state"])
+            blocks.append(tr("hidden_sheet") % s["state"])
         blocks.append(table_to_markdown(s["rows"]))
         if s["truncated"]:
             blocks.append(
-                "_Menampilkan %d baris pertama (sheet punya %s baris)._"
+                tr("sheet_rows")
                 % (max_rows, s["max_row"])
             )
         if s["max_column"] > MAX_COLS:
             blocks.append(
-                "_Peringatan: menampilkan %d dari %d kolom; kolom setelah batas tidak diekspor._"
+                tr("columns_cut")
                 % (MAX_COLS, s["max_column"])
             )
         blocks.extend(chart["markdown"] for chart in s["charts"])
@@ -307,7 +307,7 @@ def _describe_chart(chart, chart_no):
     for series_no, item in enumerate(getattr(chart, "series", None) or [], start=1):
         name, name_ref, name_cache = _series_name(item.tx)
         series.append({
-            "name": name or "Seri %d" % series_no,
+            "name": name or tr("series_n") % series_no,
             "name_ref": name_ref,
             "name_cache": name_cache,
             "categories": _chart_data_source(item.cat),
@@ -408,7 +408,7 @@ def _render_chart(chart, values_wb):
             title = "" if title_values[0] is None else _fmt(title_values[0])
     title = title or "Chart %d" % chart["number"]
     lines = ["### Chart %d: %s" % (chart["number"], title),
-             "Jenis: %s" % chart["kind"]]
+             tr("chart_kind") % chart["kind"]]
     series_data = []
     for index, series in enumerate(chart["series"], start=1):
         name = series["name"]
@@ -419,22 +419,21 @@ def _render_chart(chart, values_wb):
                 name = _fmt(name_values[0])
         categories = _resolve_chart_source(series["categories"], values_wb)
         values = _resolve_chart_source(series["values"], values_wb)
-        series_data.append({"name": name or "Seri %d" % index,
+        series_data.append({"name": name or tr("series_n") % index,
                             "categories": categories, "values": values})
 
     available = [item for item in series_data if item["values"] is not None]
     missing_series = len(series_data) - len(available)
     if not available or not any(any(value is not None for value in item["values"])
                                 for item in available):
-        lines.append("_Data chart tidak tersedia pada cache atau referensi sel; "
-                     "nilai tidak dihitung ulang._")
+        lines.append(tr("chart_no_data"))
         return "\n\n".join(lines)
 
     categories = next((item["categories"] for item in available
                        if item["categories"] is not None), None)
     row_count = max([len(item["values"]) for item in available] +
                     ([len(categories)] if categories is not None else [0]))
-    table_rows = [["Kategori"] + [item["name"] for item in available]]
+    table_rows = [[tr("category")] + [item["name"] for item in available]]
     for row_no in range(row_count):
         category = "" if categories is None or row_no >= len(categories) else categories[row_no]
         row = ["" if category is None else _fmt(category)]
@@ -445,8 +444,7 @@ def _render_chart(chart, values_wb):
     has_empty_points = any(value is None for item in available
                            for value in item["values"])
     if missing_series or has_empty_points:
-        lines.append("_Sebagian seri atau titik data chart kosong atau tidak "
-                     "tersedia pada cache/referensi sel._")
+        lines.append(tr("chart_partial"))
     return "\n\n".join(lines)
 
 

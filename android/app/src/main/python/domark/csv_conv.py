@@ -15,6 +15,7 @@ import itertools
 
 from .common import normalize_ws, table_to_markdown
 from .xlsx_conv import MAX_COLS, MAX_ROWS_PER_SHEET
+from .texts import tr
 
 DELIMITERS = (",", ";", "\t")
 SNIFF_ROWS = 100
@@ -127,12 +128,9 @@ def convert(path, extract_images=False, image_sink=None,
     truncated = total_rows > max_rows
     blocks = ["## %s" % (title or "CSV"), table_to_markdown(rows)]
     if truncated:
-        blocks.append("_Menampilkan %d baris pertama (file punya %d baris)._"
-                      % (max_rows, total_rows))
+        blocks.append(tr("file_rows") % (max_rows, total_rows))
     if max_columns > MAX_COLS:
-        blocks.append(
-            "_Peringatan: menampilkan %d dari %d kolom; kolom setelah batas tidak diekspor._"
-            % (MAX_COLS, max_columns))
+        blocks.append(tr("columns_cut") % (MAX_COLS, max_columns))
     if progress is not None:
         progress.stage_complete("parse", total=1)
         progress.stage_complete("gambar", total=0)
