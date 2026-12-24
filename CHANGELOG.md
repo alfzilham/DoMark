@@ -2,6 +2,14 @@
 
 Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikasi tidak otomatis berubah mengikuti tag release.
 
+## v0.1.0 - 24 Desember 2026
+
+Penomoran versi dimulai ulang: 0.1.0 (versionCode 5) menggantikan 1.1.2 (versionCode 4) sebagai rilis publik pertama. Release dan tag v1.0.0 sampai v1.1.2 dihapus; catatannya tetap di bawah sebagai riwayat.
+
+- Unduhan tetap di https://domark.xyz/apk, mengarah ke DoMark.apk pada rilis terbaru.
+- Situs memakai header keamanan, halaman 404 bahasa Inggris, dan pemeriksaan CI.
+- Kesetiaan konverter diaudit; hasilnya di [docs/FIDELITY.md](docs/FIDELITY.md). Perilaku konversi tidak berubah.
+
 ## v1.1.2 - 24 Desember 2026
 
 Rilis APK pertama. Memperbarui dari versi lama (menimpa instalasi yang sudah ada) belum diuji.

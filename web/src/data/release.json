@@ -1,8 +1,8 @@
 {
-  "version": "1.1.2",
+  "version": "0.1.0",
   "releasedAt": "2026-12-24",
-  "sizeBytes": 95918400,
-  "apkUrl": "https://github.com/alfzilham/DoMark/releases/download/v1.1.2/DoMark-v1.1.2.apk",
-  "sha256": "bfdaaca0d63fcb7c55431af586b4ae5fba2ff20270c5652fa889727f7c7ff476",
+  "sizeBytes": 95918404,
+  "apkUrl": "https://github.com/alfzilham/DoMark/releases/download/v0.1.0/DoMark.apk",
+  "sha256": "576ab7b3d188581a2f2b455b1b4cccb955098648806b8f406e54c85bc37c115c",
   "certSha256": "00bb759e5c46854f5e551d3fda13dd3a4858a59512b982c96fdc53888a29d30f"
 }

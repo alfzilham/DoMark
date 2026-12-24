@@ -8,7 +8,10 @@ export interface Entry {
 }
 
 export const changelog: Entry[] = [
-  { version: null, date: null, notes: {
+  { version: 'v0.1.0', date: '2026-12-24', notes: {
+    id: ['Penomoran versi dimulai ulang dari 0.1.0. Bisa menimpa 1.1.2 tanpa menghapus aplikasi.', 'Alamat unduh tetap: domark.xyz/apk.'],
+    en: ['Version numbering restarts at 0.1.0. It installs over 1.1.2 without removing the app.', 'Stable download address: domark.xyz/apk.'] } },
+  { version: 'v1.1.2', date: '2026-12-24', notes: {
     id: ['Konversi CSV.', 'Toggle wikilink, batalkan konversi, hapus satu file dari daftar, hapus semua riwayat, dan ubah profil.', 'Privasi dan Ketentuan dalam bentuk final.'],
     en: ['CSV conversion.', 'Wikilink toggle, cancel a conversion, remove a file from the list, delete all history and edit profile.', 'Final Privacy Policy and Terms.'] } },
   { version: 'v1.1.1', date: '2026-12-24', notes: {

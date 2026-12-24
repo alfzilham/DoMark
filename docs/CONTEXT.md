@@ -52,6 +52,7 @@ Tidak boleh ditulis:
 | D-18 | 2026-12-24 | Privasi dan Ketentuan final (hukum Indonesia, UU 27/2022). Satu sumber di web/src/content/legal, dipakai juga oleh aplikasi. Tanggal berlaku di web/src/data/legal.json, diisi saat publikasi. |
 | D-17 | 2026-12-21 | Desain baru (hijau tua, krem, emas, logo dua dokumen) disetujui dan menggantikan token biru. |
 | D-19 | 2026-12-24 | Domain: domark.xyz (dibeli di Vercel, akun yang sama), menggantikan domark.alfizilham.my.id. DNS dikelola Vercel, tanpa record di Hostinger. |
+| D-20 | 2026-12-24 | Versi publik dimulai ulang di 0.1.0 (versionCode 5, tetap di atas 4 agar bisa menimpa 1.1.2). Setelah v0.1.0 terbit, release dan tag v1.0.0 sampai v1.1.2 dihapus; tag pre-mvc dipertahankan. Unduhan tetap: https://domark.xyz/apk, aset bernama DoMark.apk. |
 
 ## 4. Keputusan yang masih terbuka
 
