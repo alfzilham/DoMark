@@ -30,6 +30,8 @@ import 'package:domark/views/widgets/error_state.dart';
 import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/views/widgets/quota_message.dart';
 import 'package:domark/views/widgets/quota_segments.dart';
+import 'package:domark/views/widgets/wikilink_card.dart';
+import 'package:domark/services/platform/conversion_progress.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
 import 'package:domark/controllers/convert/quota_today_provider.dart';
@@ -46,6 +48,8 @@ class ConfirmConvertPage extends ConsumerWidget {
     final flow = ref.watch(convertFlowProvider);
     final doc = flow.document;
 
+    if (flow.stage == FlowStage.converting) return _ProgressView(flow: flow);
+
     if (doc == null) {
       // Alur kembali ke idle (misal setelah `reset`). Tampilkan
       // fallback yang jujur, bukan layar kosong.
@@ -56,8 +60,6 @@ class ConfirmConvertPage extends ConsumerWidget {
       ref.read(convertFlowProvider.notifier).reset();
       Navigator.of(context).maybePop();
     }
-
-    if (flow.stage == FlowStage.converting) return _ProgressView(flow: flow);
 
     final quota = flow.quota;
     if (!flow.isBatch && quota != null && quota.reason == 'daily_limit') {
@@ -170,7 +172,12 @@ class ConfirmConvertPage extends ConsumerWidget {
           // tidak ada renderer untuk halaman pertama mereka.
           child: doc.canRenderThumbnail
               ? _PdfThumbnail(path: doc.path)
-              : ExcludeSemantics(child: PaperPlaceholder(format: doc.format)),
+              : ExcludeSemantics(
+                  child: PaperPlaceholder(
+                    format: doc.format,
+                    width: isTabletWidth(context) ? 210 : 140,
+                  ),
+                ),
         ),
       ),
       DmRow(
@@ -184,7 +191,6 @@ class ConfirmConvertPage extends ConsumerWidget {
             : DmPill(
                 tooLarge ? l10n.confirmTooLarge : l10n.confirmRejected,
                 tone: DmTone.error,
-                icon: LucideIcons.x,
               ),
       ),
       if (quota == null)
@@ -202,6 +208,7 @@ class ConfirmConvertPage extends ConsumerWidget {
               : quotaMessage(l10n, quota)!,
           tone: DmTone.error,
         ),
+      const WikilinkCard(),
     ];
   }
 
@@ -242,11 +249,16 @@ class ConfirmConvertPage extends ConsumerWidget {
         ),
       ),
       for (var i = 0; i < flow.documents.length; i++)
-        _batchRow(context, flow, i),
+        _batchRow(context, ref, flow, i),
     ];
   }
 
-  Widget _batchRow(BuildContext context, ConvertFlowState flow, int index) {
+  Widget _batchRow(
+    BuildContext context,
+    WidgetRef ref,
+    ConvertFlowState flow,
+    int index,
+  ) {
     final l10n = AppLocalizations.of(context);
     final doc = flow.documents[index];
     final item = index < flow.batchResults.length
@@ -262,71 +274,118 @@ class ConfirmConvertPage extends ConsumerWidget {
       title: doc.displayName,
       subtitle: problem ?? sizeLabel(context, doc.copiedBytes),
       subtitleColor: problem == null ? null : context.colors.error,
+      trailing: DmIconButton(
+        icon: LucideIcons.x,
+        filled: false,
+        tooltip: l10n.historyDeleteOne(doc.displayName),
+        onPressed: () =>
+            ref.read(convertFlowProvider.notifier).removeFromBatch(index),
+      ),
     );
   }
 }
 
 /// Progres konversi: donut, nama file, dan posisi halaman.
-class _ProgressView extends StatelessWidget {
+class _ProgressView extends ConsumerWidget {
   const _ProgressView({required this.flow});
 
   final ConvertFlowState flow;
 
+  /// "halaman 40 / 100" saat isi dibaca; selain itu nama tahapnya.
+  String _detail(AppLocalizations l10n, ConversionProgress? progress) {
+    if (progress == null) return l10n.progressPreparing;
+    if (progress.stage == 'parse' && progress.total > 1) {
+      final count = '${progress.done} / ${progress.total}';
+      switch (flow.document?.format) {
+        case 'pdf':
+          return l10n.progressPages(count);
+        case 'pptx':
+          return l10n.progressSlides(count);
+        case 'docx':
+          return l10n.progressParagraphs(count);
+        case 'xlsx':
+          return l10n.progressSheets(count);
+      }
+    }
+    return progress.detailLabel;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final state = flow.conversion?.asData?.value;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppPageHeader(title: l10n.progressTitle),
-            Expanded(
-              child: Consumer(
-                builder: (context, ref, _) {
-                  // Progres hidup dibaca langsung dari controller konversi;
-                  // state alur hanya berisi hasil akhir.
-                  final live =
-                      ref.watch(conversionControllerProvider).asData?.value ??
-                      state;
-                  return DmCenter(
-                    children: [
-                      DmDonut(
-                        value: live?.fraction ?? 0,
-                        detail:
-                            live?.progress?.detailLabel ??
-                            l10n.progressPreparing,
-                        size: isTabletWidth(context) ? 260 : 220,
-                      ),
-                      DmText(
-                        flow.document?.displayName ?? '',
-                        size: 19,
-                        weight: FontWeight.w700,
-                        align: TextAlign.center,
-                      ),
-                      if (flow.isBatch)
+    void cancel() => ref.read(convertFlowProvider.notifier).cancel();
+    final cancelling = flow.cancelRequested;
+
+    // Tombol kembali sistem diabaikan: keluar hanya lewat Batalkan, supaya
+    // konversi tidak berjalan tanpa layar yang bisa menghentikannya.
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppPageHeader(
+                title: l10n.progressTitle,
+                onClose: cancelling ? () {} : cancel,
+              ),
+              Expanded(
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    // Progres hidup dibaca langsung dari controller konversi;
+                    // state alur hanya berisi hasil akhir.
+                    final live =
+                        ref.watch(conversionControllerProvider).asData?.value ??
+                        state;
+                    return DmCenter(
+                      children: [
+                        DmDonut(
+                          value: live?.fraction ?? 0,
+                          detail: _detail(l10n, live?.progress),
+                          size: isTabletWidth(context) ? 260 : 220,
+                        ),
                         DmText(
-                          l10n.progressBatch(
-                            (flow.batchIndex ?? 0) + 1,
-                            flow.documents.length,
+                          flow.document?.displayName ?? '',
+                          size: 19,
+                          weight: FontWeight.w700,
+                          align: TextAlign.center,
+                        ),
+                        if (flow.isBatch)
+                          DmText(
+                            l10n.progressBatch(
+                              (flow.batchIndex ?? 0) + 1,
+                              flow.documents.length,
+                            ),
+                            size: 13.5,
+                            color: colors.textSecondary,
                           ),
+                        DmText(
+                          l10n.progressNotify,
                           size: 13.5,
                           color: colors.textSecondary,
+                          align: TextAlign.center,
                         ),
-                      DmText(
-                        l10n.progressNotify,
-                        size: 13.5,
-                        color: colors.textSecondary,
-                        align: TextAlign.center,
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+              DmBottomActions(
+                children: [
+                  AppButton(
+                    label: cancelling
+                        ? l10n.cancellingConversion
+                        : l10n.actionCancelConversion,
+                    variant: AppButtonVariant.secondary,
+                    size: AppButtonSize.large,
+                    onPressed: cancelling ? null : cancel,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -376,6 +435,12 @@ class _PdfThumbnail extends ConsumerWidget {
 void _listenForResult(BuildContext context, WidgetRef ref) {
   ref.listen<ConvertFlowState>(convertFlowProvider, (prev, next) {
     if (prev?.stage == next.stage) return;
+    // Dibatalkan: alur kembali ke awal, jadi halaman ini ditutup.
+    if (prev?.stage == FlowStage.converting &&
+        next.stage == FlowStage.picking) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
     // Gagal tetap dipush ke halaman hasil: user menekan "Convert",
     // menunggu, lalu berhak tahu apa yang terjadi.
     if (next.stage != FlowStage.done && next.stage != FlowStage.failed) {

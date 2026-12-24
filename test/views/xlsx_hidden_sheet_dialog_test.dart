@@ -94,8 +94,8 @@ void main() {
       await openSheetConfirmation(tester);
 
       expect(find.text('Sheet tersembunyi ditemukan'), findsOneWidget);
-      expect(find.textContaining('Rahasia (hidden)'), findsOneWidget);
-      expect(find.textContaining('Internal (veryHidden)'), findsOneWidget);
+      expect(find.text('Contoh.xlsx'), findsWidgets);
+      expect(find.text('Rahasia, Internal'), findsOneWidget);
 
       await tester.tap(find.text('Sheet terlihat saja'));
       await tester.pumpAndSettle();

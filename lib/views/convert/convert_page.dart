@@ -18,7 +18,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/controllers/app/notification_controller.dart';
-import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
 import 'package:domark/controllers/history/history_providers.dart';
 import 'package:domark/views/theme/app_colors.dart';
@@ -165,7 +164,6 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
   /// experiences yang membingungkan. Picker dulu, baru pindah halaman.
   Future<void> _startFlow(BuildContext context, WidgetRef ref) async {
     final flow = ref.read(convertFlowProvider.notifier);
-    final navigator = Navigator.of(context);
 
     // SPEC.md section 4: notifikasi saat konversi selesai. Izinnya
     // diminta di sini - setelah user menekan tombol utama, sebelum picker
@@ -193,19 +191,31 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     if (!context.mounted) return;
     final state = ref.read(convertFlowProvider);
     if (state.stage == FlowStage.picking) return;
+    await _openConfirm(context, ref);
+  }
+
+  /// Buka konfirmasi, dan kalau ada sheet tersembunyi tanyakan di atasnya
+  /// (board "xlsx"). Tombol Konversi belum aktif sebelum dijawab.
+  Future<void> _openConfirm(BuildContext context, WidgetRef ref) async {
+    final navigator = Navigator.of(context);
+    final flow = ref.read(convertFlowProvider.notifier);
+    final state = ref.read(convertFlowProvider);
+    final closed = navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
+    );
     if (state.needsHiddenSheetConfirmation) {
-      final includeHidden = await _askAboutHiddenSheets(context, state);
-      if (!context.mounted) return;
+      final includeHidden = await _askAboutHiddenSheets(
+        navigator.context,
+        state,
+      );
       if (includeHidden == null) {
+        navigator.pop();
         flow.reset();
         return;
       }
       flow.decideHiddenSheets(includeHidden);
     }
-
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
-    );
+    await closed;
   }
 
   Future<void> _startBatchFlow(BuildContext context, WidgetRef ref) async {
@@ -216,18 +226,7 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     if (!context.mounted) return;
     final flow = ref.read(convertFlowProvider);
     if (flow.stage != FlowStage.confirming) return;
-    if (flow.needsHiddenSheetConfirmation) {
-      final includeHidden = await _askAboutHiddenSheets(context, flow);
-      if (!context.mounted) return;
-      if (includeHidden == null) {
-        ref.read(convertFlowProvider.notifier).reset();
-        return;
-      }
-      ref.read(convertFlowProvider.notifier).decideHiddenSheets(includeHidden);
-    }
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()));
+    await _openConfirm(context, ref);
   }
 
   /// Null berarti user membatalkan.
@@ -236,31 +235,18 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     ConvertFlowState flow,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final documents = <ImportedDocument>[
-      if (flow.isBatch) ...flow.documents,
-      if (!flow.isBatch && flow.document != null) flow.document!,
+    // Nama file dan daftar sheet-nya, per workbook.
+    final workbooks = [
+      for (final entry in flow.hiddenSheetsByPath.entries)
+        (
+          [...flow.documents, ?flow.document]
+                  .where((item) => item.path == entry.key)
+                  .map((item) => item.displayName)
+                  .firstOrNull ??
+              entry.key.split(RegExp(r'[/\\]')).last,
+          entry.value.map((sheet) => sheet.name).join(', '),
+        ),
     ];
-    final entries = flow.hiddenSheetsByPath.entries
-        .map((entry) {
-          final document = documents.firstWhere(
-            (item) => item.path == entry.key,
-            orElse: () => ImportedDocument(
-              uri: entry.key,
-              displayName: entry.key.split(RegExp(r'[/\\]')).last,
-              path: entry.key,
-              format: 'xlsx',
-              copiedBytes: 0,
-              copyMillis: 0,
-            ),
-          );
-          return l10n.xlsxHiddenSheetFile(
-            document.displayName,
-            entry.value
-                .map((sheet) => '${sheet.name} (${sheet.state})')
-                .join(', '),
-          );
-        })
-        .join('\n');
 
     return showDmSheet<bool>(
       context,
@@ -282,19 +268,10 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DmText(
-                l10n.xlsxHiddenSheetListTitle,
-                size: 13,
-                weight: FontWeight.w700,
-              ),
-              const SizedBox(height: 4),
-              SelectableText(
-                entries,
-                style: AppTypography.body.copyWith(
-                  fontSize: 14,
-                  color: context.colors.textSecondary,
-                ),
-              ),
+              for (final (name, sheets) in workbooks) ...[
+                DmText(name, size: 13, weight: FontWeight.w700),
+                DmText(sheets, size: 14, color: context.colors.textSecondary),
+              ],
             ],
           ),
         ),

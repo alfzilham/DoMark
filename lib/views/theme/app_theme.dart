@@ -106,6 +106,20 @@ class AppTheme {
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
+      // Board: sakelar mati memakai sf2 dengan garis edge.
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? null
+              : c.backgroundAlternate,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? null : c.edge,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? null : c.edge,
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.surface,

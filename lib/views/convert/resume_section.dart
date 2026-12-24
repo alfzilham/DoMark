@@ -242,10 +242,12 @@ class _ResumeCard extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               AppButton(
-                label: l10n.resumeAbandon,
+                label: busy ? l10n.actionCancelConversion : l10n.resumeAbandon,
                 variant: AppButtonVariant.text,
                 expand: false,
-                onPressed: busy ? null : () => _abandon(context, ref, job),
+                onPressed: busy
+                    ? () => ref.read(convertFlowProvider.notifier).cancel()
+                    : () => _abandon(context, ref, job),
               ),
             ],
           ),

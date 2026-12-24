@@ -1,5 +1,4 @@
-// Salin teks dan beri tahu. Aplikasi tidak membuka tautan (tanpa izin
-// internet dan tanpa url_launcher), jadi tautan dan kontak disalin.
+// Salin teks dan beri tahu.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

@@ -1,14 +1,13 @@
 // Pengaturan (board "settings").
 //
-// Board juga menampilkan "Wikilink untuk gambar", "Hapus semua riwayat", dan
-// ubah profil; ketiganya belum ada di aplikasi, jadi tidak digambar. Profil
-// diubah lewat "Ulangi onboarding".
+// Di ponsel, Bantuan, Privasi, Ketentuan, dan Tentang ada di drawer.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'package:domark/controllers/convert/quota_today_provider.dart';
+import 'package:domark/controllers/app/wikilink_controller.dart';
+import 'package:domark/controllers/history/history_providers.dart';
 import 'package:domark/app_info.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/controllers/app/notification_controller.dart';
@@ -17,13 +16,14 @@ import 'package:domark/controllers/app/language_controller.dart';
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
-import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/views/settings/about_page.dart';
 import 'package:domark/views/settings/help_page.dart';
 import 'package:domark/views/settings/legal_page.dart';
+import 'package:domark/views/settings/edit_profile_page.dart';
+import 'package:domark/views/history/delete_dialog.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -89,6 +89,14 @@ class SettingsPage extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          DmIconButton(
+            icon: LucideIcons.pencil,
+            filled: false,
+            color: colors.onHero,
+            tooltip: l10n.profileEdit,
+            onPressed: () => open(const EditProfilePage()),
+          ),
         ],
       ),
     );
@@ -132,57 +140,38 @@ class SettingsPage extends ConsumerWidget {
 
     final conversion = _Group(
       title: l10n.settingsConversion,
-      children: [
-        const _NotificationItem(),
-        _SettingsItem(
-          icon: LucideIcons.gauge,
-          title: l10n.settingsLimitsTitle,
-          subtitle: l10n.settingsLimitsBody(quotaResetClock()),
-          trailing: const SizedBox.shrink(),
-        ),
-      ],
+      children: const [_WikilinkItem(), _NotificationItem()],
     );
 
-    final onboarding = _Group(
-      title: l10n.settingsProfile,
-      children: [
-        _SettingsItem(
-          icon: LucideIcons.rotateCcw,
-          title: l10n.settingsRepeatOnboarding,
-          onTap: () async {
-            await ref.read(onboardingGateProvider.notifier).restart();
-            ref.read(onboardingFormProvider.notifier).reset();
-          },
-        ),
-      ],
+    final deleteAll = _SettingsItem(
+      icon: LucideIcons.trash2,
+      title: l10n.historyDeleteAll,
+      danger: true,
+      onTap: () => _deleteAll(context, ref),
     );
+
+    final data = _Group(title: l10n.settingsData, children: [deleteAll]);
 
     final help = _Group(
-      title: l10n.settingsHelpGroup,
+      title: l10n.settingsHelpAndData,
       children: [
-        if (tablet) ...[
-          _SettingsItem(
-            icon: LucideIcons.circleHelp,
-            title: l10n.drawerHelp,
-            onTap: () => open(const HelpPage()),
-          ),
-          _SettingsItem(
-            icon: LucideIcons.shield,
-            title: l10n.drawerPrivacy,
-            onTap: () => open(const LegalPage.privacy()),
-          ),
-          _SettingsItem(
-            icon: LucideIcons.fileText,
-            title: l10n.drawerTerms,
-            onTap: () => open(const LegalPage.terms()),
-          ),
-        ],
+        _SettingsItem(
+          icon: LucideIcons.circleHelp,
+          title: l10n.drawerHelp,
+          onTap: () => open(const HelpPage()),
+        ),
+        _SettingsItem(
+          icon: LucideIcons.shield,
+          title: l10n.drawerPrivacy,
+          onTap: () => open(const LegalPage.privacy()),
+        ),
         _SettingsItem(
           icon: LucideIcons.info,
           title: l10n.drawerAbout,
-          subtitle: l10n.aboutVersionPill(kAppVersion),
+          subtitle: l10n.aboutVersionPill(kAppVersion.split('+').first),
           onTap: () => open(const AboutPage()),
         ),
+        deleteAll,
       ],
     );
 
@@ -218,7 +207,7 @@ class SettingsPage extends ConsumerWidget {
                         Expanded(
                           child: DmColumn(
                             padding: EdgeInsets.zero,
-                            children: [help, onboarding],
+                            children: [help],
                           ),
                         ),
                       ],
@@ -228,18 +217,22 @@ class SettingsPage extends ConsumerWidget {
                     DmColumn(
                       gap: 10,
                       padding: EdgeInsets.zero,
-                      children: [
-                        profileCard,
-                        appearance,
-                        conversion,
-                        onboarding,
-                        help,
-                      ],
+                      children: [profileCard, appearance, conversion, data],
                     ),
                   ],
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    if (!await confirmDeleteAllHistory(context)) return;
+    final count = await ref.read(historyActionsProvider).deleteAll();
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.historyDeletedCount(count))),
     );
   }
 
@@ -337,17 +330,38 @@ class _NotificationItemState extends ConsumerState<_NotificationItem> {
     return _SettingsItem(
       icon: LucideIcons.bell,
       title: l10n.settingsNotificationTitle,
-      subtitle: _loading
-          ? l10n.settingsNotificationLoading
-          : (_granted
-                ? l10n.settingsNotificationEnabled
-                : l10n.settingsNotificationDisabled),
+      subtitle: _loading || _granted ? null : l10n.settingsNotificationDisabled,
       onTap: _loading ? null : _toggle,
       trailing: ExcludeSemantics(
         child: Switch(
           value: _granted,
           activeTrackColor: colors.primary,
           onChanged: _loading ? null : (_) => _toggle(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Toggle gaya tautan gambar.
+class _WikilinkItem extends ConsumerWidget {
+  const _WikilinkItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(wikilinkProvider).asData?.value ?? false;
+    void set(bool value) =>
+        ref.read(wikilinkProvider.notifier).setEnabled(value);
+
+    return MergeSemantics(
+      child: _SettingsItem(
+        icon: LucideIcons.image,
+        title: AppLocalizations.of(context).wikilinkTitle,
+        onTap: () => set(!enabled),
+        trailing: Switch(
+          value: enabled,
+          activeTrackColor: context.colors.primary,
+          onChanged: set,
         ),
       ),
     );
@@ -394,8 +408,10 @@ class _SettingsItem extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.danger = false,
   });
 
+  final bool danger;
   final IconData icon;
   final String title;
   final String? subtitle;
@@ -413,13 +429,18 @@ class _SettingsItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Row(
             children: [
-              DmTile(icon, size: 34),
+              DmTile(icon, size: 34, tone: danger ? DmTone.error : DmTone.soft),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DmText(title, size: 14.5, weight: FontWeight.w700),
+                    DmText(
+                      title,
+                      size: 14.5,
+                      weight: FontWeight.w700,
+                      color: danger ? colors.error : null,
+                    ),
                     if (subtitle != null)
                       DmText(subtitle!, size: 12, color: colors.textSecondary),
                   ],
