@@ -108,6 +108,11 @@ void main() {
     await db.close();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel(_converterChannel), null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.domark/output'),
+          null,
+        );
   });
 
   /// Container dengan semua batas luar dikunci, tapi
@@ -119,6 +124,12 @@ void main() {
         .setMockMethodCallHandler(
           const MethodChannel(_converterChannel),
           (call) async => handler(call),
+        );
+    // Resume sukses menghapus salinan impor lewat channel ini.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.domark/output'),
+          (call) async => true,
         );
     return ProviderContainer(
       overrides: [

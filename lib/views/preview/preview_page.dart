@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -600,7 +601,7 @@ class _ImageUnavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: alt?.isNotEmpty == true ? alt : 'Gambar tidak tersedia',
+    label: alt?.isNotEmpty == true ? alt : currentL10n.imageUnavailable,
     child: Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: 48),
@@ -612,7 +613,7 @@ class _ImageUnavailable extends StatelessWidget {
         border: Border.all(color: context.colors.border),
       ),
       child: Text(
-        alt?.isNotEmpty == true ? alt! : 'Gambar tidak tersedia',
+        alt?.isNotEmpty == true ? alt! : currentL10n.imageUnavailable,
         style: AppTypography.caption.copyWith(
           color: context.colors.textSecondary,
         ),

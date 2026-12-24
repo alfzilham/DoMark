@@ -238,7 +238,11 @@ class ConfirmConvertPage extends ConsumerWidget {
             const SizedBox(height: 4),
             DmText(l10n.batchSequential, size: 13.5, color: colors.onHeroMuted),
             const SizedBox(height: 14),
-            QuotaSegments(total: kDailyFileLimit, remaining: used),
+            QuotaSegments(
+              total: kDailyFileLimit,
+              remaining: used,
+              semanticsLabel: l10n.quotaBatchSegments(used, kDailyFileLimit),
+            ),
             const SizedBox(height: 10),
             DmText(
               l10n.batchUsesQuota(used, remaining),

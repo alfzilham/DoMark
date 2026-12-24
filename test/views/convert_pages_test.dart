@@ -170,6 +170,39 @@ void main() {
       }
     });
 
+    testWidgets('label kuota batch menyebut pemakaian, bukan sisa', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await pumpConfirm(
+          tester,
+          ConvertFlowState(
+            stage: FlowStage.confirming,
+            document: _doc(),
+            documents: [
+              _doc(name: 'a.docx'),
+              _doc(name: 'b.docx'),
+            ],
+            batchResults: [
+              for (final name in ['a.docx', 'b.docx'])
+                BatchDocumentResult(document: _doc(name: name), success: false),
+            ],
+            quota: _quota(allowed: true),
+          ),
+        );
+
+        expect(
+          find.bySemanticsLabel('Konversi ini memakai 2 dari 5 kuota harian'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('2 dari 5 kuota tersisa'), findsNothing);
+      } finally {
+        await unmountApp(tester);
+        semantics.dispose();
+      }
+    });
+
     testWidgets('nama file, format, dan ukuran tampil', (tester) async {
       await pumpConfirm(tester, _flow());
 

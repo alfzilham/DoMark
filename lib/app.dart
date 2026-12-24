@@ -9,11 +9,13 @@
 // Karena itu gerbang di bawah tidak pernah "berhenti diloading" diam-diam -
 // errorpun punya jalan keluar yang eksplisit (SPEC.md section 7).
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/generated/app_localizations.dart';
+
 import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/controllers/app/theme_controller.dart';
@@ -47,6 +49,12 @@ class DoMarkApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
+      // Controller dan service tidak punya BuildContext; mereka membaca
+      // teks dari sini, yang ikut diperbarui saat bahasa berganti.
+      builder: (context, child) {
+        setCurrentL10n(AppLocalizations.of(context));
+        return child!;
+      },
       // Transisi antar halaman memakai bawaan Flutter, tidak dikustomisasi
       // (DESIGN.md section 4.4).
       home: const _FirstLaunchGate(),
@@ -121,12 +129,12 @@ class _BootstrapError extends ConsumerWidget {
               Icon(Icons.error_outline, size: 48, color: colors.error),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'DoMark tidak bisa dibuka',
+                currentL10n.bootErrorTitle,
                 style: AppTypography.h2.copyWith(color: colors.textPrimary),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Penyimpanan terenkripsi gagal dibuka.\n$error',
+                currentL10n.bootErrorBody(error),
                 textAlign: TextAlign.center,
                 style: AppTypography.body.copyWith(color: colors.textSecondary),
               ),
@@ -145,7 +153,7 @@ class _BootstrapError extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(AppRadii.control),
                   ),
                 ),
-                child: const Text('Coba lagi'),
+                child: Text(currentL10n.actionTryAgain),
               ),
             ],
           ),

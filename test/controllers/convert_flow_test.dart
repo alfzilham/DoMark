@@ -89,6 +89,7 @@ void main() {
           ],
         });
       }
+      if (call.method == 'resumeParse') return convertReply();
       if (call.method != 'convertDocument') return null;
       includeHiddenArguments.add(
         (call.arguments as Map)['includeHiddenSheets'] as bool,
@@ -147,6 +148,28 @@ void main() {
     final check = await guard.check(fileSizeBytes: 1024, format: 'docx');
     expect(check.dailyLimit, kDailyFileLimit);
     expect(check.allowed, isTrue);
+  });
+
+  group('Salinan impor setelah resume', () {
+    const path = '/data/user/0/com.domark.domark/files/imported/x_besar.pdf';
+
+    Future<bool> resume(ProviderContainer c) => c
+        .read(convertFlowProvider.notifier)
+        .resumeJob(path: path, checkpointId: 'cp1', displayName: 'besar.pdf');
+
+    test('resume sukses menghapus salinan impor', () async {
+      final c = makeContainer();
+      expect(await resume(c), isTrue);
+      expect(deletedPaths, contains(path));
+    });
+
+    test('resume gagal menyimpan salinan impor supaya bisa diulang', () async {
+      final c = makeContainer();
+      convertReply = () =>
+          jsonEncode({'ok': false, 'error_code': 'CONVERSION_FAILED'});
+      expect(await resume(c), isFalse);
+      expect(deletedPaths, isNot(contains(path)));
+    });
   });
 
   group('Konfirmasi sheet tersembunyi XLSX', () {

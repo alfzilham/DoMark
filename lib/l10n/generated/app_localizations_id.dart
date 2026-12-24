@@ -1100,4 +1100,543 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get legalEffectiveOnPublication => 'Berlaku sejak dipublikasikan.';
+
+  @override
+  String get bootErrorTitle => 'DoMark tidak bisa dibuka';
+
+  @override
+  String bootErrorBody(Object error) {
+    return 'Penyimpanan terenkripsi gagal dibuka.\n$error';
+  }
+
+  @override
+  String get actionTryAgain => 'Coba lagi';
+
+  @override
+  String get errEngineUnreachable => 'Tidak bisa menghubungi mesin konversi.';
+
+  @override
+  String get errEngineNotReady => 'Mesin konversi belum siap.';
+
+  @override
+  String get errResultUnreadable => 'Hasil konversi tidak bisa dibaca.';
+
+  @override
+  String get errConversionFailed => 'Konversi gagal.';
+
+  @override
+  String get errResultEmpty => 'Hasil konversi kosong.';
+
+  @override
+  String get errResultNoText => 'Hasil konversi tidak berisi teks.';
+
+  @override
+  String get errResultInvalid =>
+      'Dokumen hasil tidak valid, konversi dibatalkan.';
+
+  @override
+  String get errFileNotFound => 'File tidak ditemukan.';
+
+  @override
+  String get errPermissionDenied => 'File tidak dapat dibaca (izin ditolak).';
+
+  @override
+  String get errCorruptDocument =>
+      'File tidak dapat dibaca - mungkin rusak atau bukan format yang valid.';
+
+  @override
+  String get errPasswordProtected => 'File terkunci password.';
+
+  @override
+  String get errEncryptedPdf => 'File PDF ini terenkripsi.';
+
+  @override
+  String get errUnsupportedFormat => 'Format file ini belum didukung.';
+
+  @override
+  String get errLegacyXls =>
+      'Format .xls belum didukung. Simpan ulang sebagai .xlsx.';
+
+  @override
+  String get errEmptyDocument =>
+      'Dokumen ini kosong, tidak ada isi yang bisa dikonversi.';
+
+  @override
+  String get errTooLarge => 'File terlalu besar untuk diproses.';
+
+  @override
+  String get errWriteFailed => 'Hasil konversi gagal disimpan.';
+
+  @override
+  String get errResumeRejected =>
+      'Pekerjaan yang tersisa tidak cocok dengan dokumen ini, jadi konversi diulang dari awal.';
+
+  @override
+  String get errCancelled => 'Konversi dibatalkan.';
+
+  @override
+  String get errInternal => 'Terjadi kesalahan di dalam aplikasi.';
+
+  @override
+  String errPrepareFile(Object error) {
+    return 'Tidak bisa menyiapkan file: $error';
+  }
+
+  @override
+  String errCheckFile(Object error) {
+    return 'Tidak bisa memeriksa file: $error';
+  }
+
+  @override
+  String errCheckQuota(Object error) {
+    return 'Tidak bisa memeriksa kuota: $error';
+  }
+
+  @override
+  String get errDoneButUnreadable =>
+      'Konversi selesai tapi hasilnya tidak terbaca.';
+
+  @override
+  String errQuotaRecordFailed(Object error) {
+    return 'Dokumen siap, tapi pencatatan kuota gagal: $error';
+  }
+
+  @override
+  String errCheckpointCleanupFailed(Object error) {
+    return 'Dokumen siap, tapi pembersihan checkpoint gagal: $error';
+  }
+
+  @override
+  String get errResultNotReadable => 'Hasil konversi tidak terbaca.';
+
+  @override
+  String errReadyQuotaFailed(Object error) {
+    return 'Hasil siap, tetapi pencatatan kuota gagal: $error';
+  }
+
+  @override
+  String get errReadyHistoryFailed => 'Hasil siap, tetapi gagal masuk Riwayat.';
+
+  @override
+  String batchDoneNotice(Object done, Object total) {
+    return '$done dari $total file berhasil dikonversi.';
+  }
+
+  @override
+  String get notifDoneTitle => 'Konversi selesai';
+
+  @override
+  String notifDoneBody(Object name) {
+    return '$name sudah jadi Markdown.';
+  }
+
+  @override
+  String errHistorySaveFailed(Object error) {
+    return 'Dokumen siap, tapi gagal disimpan ke riwayat: $error';
+  }
+
+  @override
+  String get mergeErrSelectTwo =>
+      'Pilih setidaknya dua hasil yang masih tersedia.';
+
+  @override
+  String get mergeErrSourceCount =>
+      'Jumlah sumber hasil gabungan tidak sesuai pilihan.';
+
+  @override
+  String get mergeErrUnreadable =>
+      'Hasil gabungan belum bisa dibaca untuk divalidasi.';
+
+  @override
+  String get mergeErrAssets => 'Daftar aset hasil gabungan tidak konsisten.';
+
+  @override
+  String get keyErrResponse => 'Respons Android Keystore tidak valid.';
+
+  @override
+  String get keyErrEmpty => 'Kunci kosong.';
+
+  @override
+  String keyErrOpen(Object code) {
+    return 'Kunci database tidak dapat dibuka dari Android Keystore: $code';
+  }
+
+  @override
+  String get keyErrEnvelope => 'Envelope kunci database rusak.';
+
+  @override
+  String get keyErrFormat => 'Kunci database memiliki format tidak valid.';
+
+  @override
+  String get keyErrMissing =>
+      'Database terenkripsi ditemukan, tetapi kunci pemulihannya tidak ada. Database tidak diubah.';
+
+  @override
+  String get keyErrLegacy => 'Kunci lama database rusak; data tidak diubah.';
+
+  @override
+  String get keyErrVersion => 'Versi envelope tidak didukung.';
+
+  @override
+  String get keyErrEnvelopeUnsupported =>
+      'Envelope kunci database rusak atau tidak didukung.';
+
+  @override
+  String get nameErrorEmpty => 'Nama tidak boleh kosong.';
+
+  @override
+  String get nameErrorShort => 'Nama minimal 2 karakter.';
+
+  @override
+  String get nameErrorLong => 'Nama maksimal 60 karakter.';
+
+  @override
+  String get roleErrorMissing => 'Pilih role dulu.';
+
+  @override
+  String warnImagesMissing(Object detected, Object extracted, Object missing) {
+    return '$detected gambar terdeteksi, hanya $extracted yang berhasil diekstrak. $missing gambar tidak ikut disimpan.';
+  }
+
+  @override
+  String warnImageReference(Object name) {
+    return 'Gambar \"$name\" dirujuk di markdown tapi tidak ada di hasil ekstraksi.';
+  }
+
+  @override
+  String warnTableColumns(Object line, Object bad, Object expected) {
+    return 'Tabel mulai di baris $line memiliki $bad baris dengan jumlah kolom tidak sesuai ($expected kolom).';
+  }
+
+  @override
+  String get warnBoldMarkers =>
+      'Jumlah penanda bold (**) ganjil - ada yang tidak tertutup.';
+
+  @override
+  String get warnItalicMarkers =>
+      'Jumlah penanda italic (*) ganjil - ada yang tidak tertutup.';
+
+  @override
+  String get warnCodeBlock => 'Code block (```) tidak tertutup.';
+
+  @override
+  String get warnImagePlaceholder =>
+      'Placeholder gambar internal belum tergantikan di output.';
+
+  @override
+  String get stageOpening => 'Membuka dokumen';
+
+  @override
+  String get stageReading => 'Membaca isi';
+
+  @override
+  String get stageImages => 'Mengambil gambar';
+
+  @override
+  String get stageWriting => 'Menyusun Markdown';
+
+  @override
+  String get stageSaving => 'Menyimpan hasil';
+
+  @override
+  String get stageDone => 'Selesai';
+
+  @override
+  String get stageWorking => 'Memproses';
+
+  @override
+  String progressPercent(Object percent, Object stage) {
+    return '$percent% selesai - $stage';
+  }
+
+  @override
+  String get errSheetReplyEmpty => 'Balasan pemeriksaan sheet kosong.';
+
+  @override
+  String get errReplyUnknown => 'Balasan tidak dikenal.';
+
+  @override
+  String get errSheetListMissing => 'Daftar sheet tidak tersedia.';
+
+  @override
+  String get mergeErrTitle => 'Judul gabungan belum diisi.';
+
+  @override
+  String get mergeErrFileMissing =>
+      'Salah satu file hasil sudah tidak ada di perangkat.';
+
+  @override
+  String get errOutsideStorage =>
+      'File hasil berada di luar penyimpanan aplikasi.';
+
+  @override
+  String get mergeErrDuplicate =>
+      'Pilihan berisi file hasil yang sama lebih dari sekali.';
+
+  @override
+  String get mergeErrFormat =>
+      'Salah satu format hasil belum didukung untuk digabung.';
+
+  @override
+  String get mergeErrNoMarkdown =>
+      'Salah satu arsip tidak berisi file Markdown.';
+
+  @override
+  String get mergeErrTooLarge =>
+      'Hasil gabungan terlalu besar untuk divalidasi.';
+
+  @override
+  String get mergeErrBadMarkdown =>
+      'Salah satu hasil berisi Markdown yang tidak dapat dibaca.';
+
+  @override
+  String get mergeErrCorrupt =>
+      'Salah satu arsip hasil rusak atau memiliki aset ambigu.';
+
+  @override
+  String get mergeErrWrite =>
+      'File gabungan belum berhasil disimpan. Coba lagi.';
+
+  @override
+  String get mergeErrGeneric => 'Hasil belum berhasil digabung. Coba lagi.';
+
+  @override
+  String get mergeErrNotReady =>
+      'Fitur gabung file belum siap. Coba lagi sebentar.';
+
+  @override
+  String get errResultFileGone => 'File hasil sudah tidak ada di perangkat.';
+
+  @override
+  String get saveErrFormat => 'Format file hasil ini belum didukung editor.';
+
+  @override
+  String get saveErrNoMarkdown => 'Arsip hasil tidak berisi file Markdown.';
+
+  @override
+  String get saveErrTooLarge => 'Markdown terlalu besar untuk disimpan.';
+
+  @override
+  String get saveErrCorrupt => 'Arsip hasil rusak dan tidak dapat diperbarui.';
+
+  @override
+  String get saveErrGeneric => 'Perubahan belum berhasil disimpan. Coba lagi.';
+
+  @override
+  String get saveErrNotReady => 'Penyimpanan belum siap. Coba lagi sebentar.';
+
+  @override
+  String get readErrNotFound =>
+      'File hasilnya sudah tidak ada di HP ini. Coba convert ulang dokumennya.';
+
+  @override
+  String get readErrOutside =>
+      'File hasil ini berada di luar penyimpanan aplikasi, jadi aplikasi tidak bisa membacanya. Coba convert ulang dokumennya.';
+
+  @override
+  String get readErrTooLarge =>
+      'Isi markdown-nya terlalu besar untuk ditampilkan di sini. Bagikan file .zip-nya sebagai gantinya.';
+
+  @override
+  String get readErrType =>
+      'Jenis file hasil ini belum bisa dibaca di aplikasi. Bagikan file-nya langsung sebagai gantinya.';
+
+  @override
+  String get readErrNoMarkdown =>
+      'Arsip hasilnya tidak berisi file Markdown, jadi tidak ada teks yang bisa disalin. Bagikan file .zip-nya sebagai gantinya.';
+
+  @override
+  String get readErrCorrupt =>
+      'Arsip hasilnya rusak atau tidak terbaca. Coba convert ulang dokumennya.';
+
+  @override
+  String get readErrNoPath =>
+      'Lokasi file hasilnya tidak diketahui, jadi isinya tidak bisa dibuka. Coba convert ulang dokumennya.';
+
+  @override
+  String get readErrUnknown =>
+      'File hasilnya bermasalah dan penyebabnya belum dikenali. Coba muat ulang, atau bagikan file-nya sebagai gantinya.';
+
+  @override
+  String get readErrGeneric =>
+      'File hasilnya bermasalah. Bagikan file-nya sebagai gantinya.';
+
+  @override
+  String get readErrNotReady =>
+      'Aplikasi belum bisa membaca file hasil. Coba lagi sebentar.';
+
+  @override
+  String get resumePartial => 'diproses sebagian';
+
+  @override
+  String get pickCancelled => 'Pemilihan file dibatalkan.';
+
+  @override
+  String get pickBusy => 'Ada file picker yang sedang terbuka.';
+
+  @override
+  String get pickNotReady => 'Aplikasi belum siap memilih file.';
+
+  @override
+  String get previewUnsupported =>
+      'Pratinjau tidak bisa dibuat untuk file ini.';
+
+  @override
+  String get pickUnreadable => 'File tidak bisa dibaca. Coba pilih file lain.';
+
+  @override
+  String get pickFailed => 'Gagal membuka file picker.';
+
+  @override
+  String get pickChannelMissing =>
+      'Channel impor file belum terdaftar di sisi native.';
+
+  @override
+  String get pickNoResult => 'Native tidak mengirim hasil.';
+
+  @override
+  String get pickInvalid => 'Data impor tidak valid.';
+
+  @override
+  String get pickNoPath =>
+      'Native tidak mengembalikan path file yang bisa dibaca.';
+
+  @override
+  String get thumbEmpty => 'Thumbnail kosong.';
+
+  @override
+  String get thumbNoImage => 'Thumbnail tidak berisi data gambar.';
+
+  @override
+  String get previewFailed => 'Pratinjau gagal dibuat.';
+
+  @override
+  String get thumbChannelMissing => 'Channel thumbnail belum terdaftar.';
+
+  @override
+  String get shareErrNoPath => 'Lokasi file hasilnya tidak diketahui.';
+
+  @override
+  String get shareErrGone =>
+      'File hasilnya sudah tidak ada. Coba convert ulang dokumennya.';
+
+  @override
+  String get shareErrForbidden =>
+      'File hasil ini tidak bisa dibagikan dari luar aplikasi.';
+
+  @override
+  String get shareErrPrepare =>
+      'File hasil tidak bisa disiapkan untuk dibagikan.';
+
+  @override
+  String get shareErrNoApp =>
+      'Tidak ada aplikasi di HP ini yang bisa membuka file .zip. Pasang file manager atau aplikasi arsip dulu.';
+
+  @override
+  String get appNotReady => 'Aplikasi belum siap. Coba lagi sebentar.';
+
+  @override
+  String get shareErrNotReady => 'Fitur berbagi belum siap di aplikasi ini.';
+
+  @override
+  String get shareErrMenu => 'Tidak bisa membuka menu berbagi.';
+
+  @override
+  String get editorLoadFailed => 'Isi dokumen belum bisa dimuat.';
+
+  @override
+  String get editorSavedNoSummary =>
+      'Tersimpan, tetapi ringkasan Riwayat belum diperbarui';
+
+  @override
+  String get editorSaveFailed => 'Perubahan belum berhasil disimpan';
+
+  @override
+  String get editorSaveFailedSentence => 'Perubahan belum berhasil disimpan.';
+
+  @override
+  String get editorLinkText => 'teks tautan';
+
+  @override
+  String get editorTableTemplate =>
+      '\n| Kolom 1 | Kolom 2 |\n| --- | --- |\n| Isi | Isi |\n';
+
+  @override
+  String get detailNoPath =>
+      'Entry ini tetap ada, tapi lokasi file hasilnya tidak diketahui. Coba convert ulang dokumennya.';
+
+  @override
+  String get detailEmptyContent =>
+      'File hasilnya terbaca tapi isinya kosong, jadi tidak ada teks yang bisa disalin.';
+
+  @override
+  String historyTodayAt(Object time) {
+    return 'Hari ini, $time';
+  }
+
+  @override
+  String historyYesterdayAt(Object time) {
+    return 'Kemarin, $time';
+  }
+
+  @override
+  String get mergeDefaultTitle => 'Gabungan dokumen';
+
+  @override
+  String get mergeTitleRequired => 'Judul hasil perlu diisi.';
+
+  @override
+  String get mergeProcessFailed =>
+      'Hasil belum bisa diproses. Silakan coba lagi.';
+
+  @override
+  String get mergeHistoryFailed =>
+      'Hasil gabungan dibuat, tetapi gagal dicatat ke Riwayat.';
+
+  @override
+  String get historyLoadFailed => 'Gagal memuat riwayat';
+
+  @override
+  String get progressSemantics => 'Progres konversi';
+
+  @override
+  String resumeUnitPage(Object index, Object total) {
+    return 'halaman $index dari $total';
+  }
+
+  @override
+  String resumeUnitSlide(Object index, Object total) {
+    return 'slide $index dari $total';
+  }
+
+  @override
+  String resumeUnitParagraph(Object index, Object total) {
+    return 'paragraf $index dari $total';
+  }
+
+  @override
+  String resumeUnitSection(Object index, Object total) {
+    return 'bagian $index dari $total';
+  }
+
+  @override
+  String get monthShortNames =>
+      'Jan,Feb,Mar,Apr,Mei,Jun,Jul,Agu,Sep,Okt,Nov,Des';
+
+  @override
+  String quotaBatchSegments(int used, int limit) {
+    return 'Konversi ini memakai $used dari $limit kuota harian';
+  }
+
+  @override
+  String get editorSavingMsg => 'Menyimpan perubahan';
+
+  @override
+  String get editorSavedMsg => 'Semua perubahan tersimpan';
+
+  @override
+  String get fallbackFileName => 'dokumen';
+
+  @override
+  String get pickNoApp => 'Tidak ada aplikasi file manager di perangkat ini.';
 }

@@ -15,6 +15,7 @@ class QuotaSegments extends StatelessWidget {
     required this.remaining,
     this.height = 10,
     this.emptyColor,
+    this.semanticsLabel,
   });
 
   /// Jumlah batang (batas harian).
@@ -28,6 +29,9 @@ class QuotaSegments extends StatelessWidget {
   /// Warna batang kosong. Default putih 20% untuk di atas latar gelap.
   final Color? emptyColor;
 
+  /// Label pembaca layar. Default: [remaining] dibaca sebagai sisa kuota.
+  final String? semanticsLabel;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -35,7 +39,8 @@ class QuotaSegments extends StatelessWidget {
     final filled = remaining.clamp(0, total);
 
     return Semantics(
-      label: l10n.quotaRemaining(filled, total),
+      container: true,
+      label: semanticsLabel ?? l10n.quotaRemaining(filled, total),
       excludeSemantics: true,
       child: Row(
         children: [

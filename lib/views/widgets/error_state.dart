@@ -20,18 +20,34 @@ ConversionErrorKind classifyConversionError({
   String? fileName,
 }) {
   final text = (message ?? '').toLowerCase();
-  if (text.contains('format .xls')) return ConversionErrorKind.xls;
-  if (text.contains('terkunci') || text.contains('terenkripsi')) {
+  // Pesan bisa datang dalam salah satu dari dua bahasa aplikasi.
+  bool says(String Function(AppLocalizations) pick) =>
+      AppLocalizations.supportedLocales.any(
+        (locale) =>
+            text.contains(pick(lookupAppLocalizations(locale)).toLowerCase()),
+      );
+  if (text.contains('format .xls') || says((l) => l.errLegacyXls)) {
+    return ConversionErrorKind.xls;
+  }
+  if (text.contains('terkunci') ||
+      text.contains('terenkripsi') ||
+      says((l) => l.errPasswordProtected) ||
+      says((l) => l.errEncryptedPdf)) {
     return ConversionErrorKind.locked;
   }
-  if (text.contains('mungkin rusak')) return ConversionErrorKind.corrupt;
+  if (text.contains('mungkin rusak') || says((l) => l.errCorruptDocument)) {
+    return ConversionErrorKind.corrupt;
+  }
   final isPdf = (fileName ?? '').toLowerCase().endsWith('.pdf');
   final empty =
       validation?.issues.any(
         (issue) => issue.kind == ValidationIssueKind.emptyOutput,
       ) ??
       false;
-  if (isPdf && (empty || text.contains('dokumen ini kosong'))) {
+  if (isPdf &&
+      (empty ||
+          text.contains('dokumen ini kosong') ||
+          says((l) => l.errEmptyDocument))) {
     return ConversionErrorKind.scan;
   }
   return ConversionErrorKind.generic;

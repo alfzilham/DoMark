@@ -643,5 +643,279 @@
       }
     }
   },
-  "legalEffectiveOnPublication": "Berlaku sejak dipublikasikan."
+  "legalEffectiveOnPublication": "Berlaku sejak dipublikasikan.",
+  "bootErrorTitle": "DoMark tidak bisa dibuka",
+  "bootErrorBody": "Penyimpanan terenkripsi gagal dibuka.\n{error}",
+  "@bootErrorBody": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "actionTryAgain": "Coba lagi",
+  "errEngineUnreachable": "Tidak bisa menghubungi mesin konversi.",
+  "errEngineNotReady": "Mesin konversi belum siap.",
+  "errResultUnreadable": "Hasil konversi tidak bisa dibaca.",
+  "errConversionFailed": "Konversi gagal.",
+  "errResultEmpty": "Hasil konversi kosong.",
+  "errResultNoText": "Hasil konversi tidak berisi teks.",
+  "errResultInvalid": "Dokumen hasil tidak valid, konversi dibatalkan.",
+  "errFileNotFound": "File tidak ditemukan.",
+  "errPermissionDenied": "File tidak dapat dibaca (izin ditolak).",
+  "errCorruptDocument": "File tidak dapat dibaca - mungkin rusak atau bukan format yang valid.",
+  "errPasswordProtected": "File terkunci password.",
+  "errEncryptedPdf": "File PDF ini terenkripsi.",
+  "errUnsupportedFormat": "Format file ini belum didukung.",
+  "errLegacyXls": "Format .xls belum didukung. Simpan ulang sebagai .xlsx.",
+  "errEmptyDocument": "Dokumen ini kosong, tidak ada isi yang bisa dikonversi.",
+  "errTooLarge": "File terlalu besar untuk diproses.",
+  "errWriteFailed": "Hasil konversi gagal disimpan.",
+  "errResumeRejected": "Pekerjaan yang tersisa tidak cocok dengan dokumen ini, jadi konversi diulang dari awal.",
+  "errCancelled": "Konversi dibatalkan.",
+  "errInternal": "Terjadi kesalahan di dalam aplikasi.",
+  "errPrepareFile": "Tidak bisa menyiapkan file: {error}",
+  "@errPrepareFile": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCheckFile": "Tidak bisa memeriksa file: {error}",
+  "@errCheckFile": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCheckQuota": "Tidak bisa memeriksa kuota: {error}",
+  "@errCheckQuota": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errDoneButUnreadable": "Konversi selesai tapi hasilnya tidak terbaca.",
+  "errQuotaRecordFailed": "Dokumen siap, tapi pencatatan kuota gagal: {error}",
+  "@errQuotaRecordFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCheckpointCleanupFailed": "Dokumen siap, tapi pembersihan checkpoint gagal: {error}",
+  "@errCheckpointCleanupFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errResultNotReadable": "Hasil konversi tidak terbaca.",
+  "errReadyQuotaFailed": "Hasil siap, tetapi pencatatan kuota gagal: {error}",
+  "@errReadyQuotaFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errReadyHistoryFailed": "Hasil siap, tetapi gagal masuk Riwayat.",
+  "batchDoneNotice": "{done} dari {total} file berhasil dikonversi.",
+  "@batchDoneNotice": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "notifDoneTitle": "Konversi selesai",
+  "notifDoneBody": "{name} sudah jadi Markdown.",
+  "@notifDoneBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "errHistorySaveFailed": "Dokumen siap, tapi gagal disimpan ke riwayat: {error}",
+  "@errHistorySaveFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "mergeErrSelectTwo": "Pilih setidaknya dua hasil yang masih tersedia.",
+  "mergeErrSourceCount": "Jumlah sumber hasil gabungan tidak sesuai pilihan.",
+  "mergeErrUnreadable": "Hasil gabungan belum bisa dibaca untuk divalidasi.",
+  "mergeErrAssets": "Daftar aset hasil gabungan tidak konsisten.",
+  "keyErrResponse": "Respons Android Keystore tidak valid.",
+  "keyErrEmpty": "Kunci kosong.",
+  "keyErrOpen": "Kunci database tidak dapat dibuka dari Android Keystore: {code}",
+  "@keyErrOpen": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "keyErrEnvelope": "Envelope kunci database rusak.",
+  "keyErrFormat": "Kunci database memiliki format tidak valid.",
+  "keyErrMissing": "Database terenkripsi ditemukan, tetapi kunci pemulihannya tidak ada. Database tidak diubah.",
+  "keyErrLegacy": "Kunci lama database rusak; data tidak diubah.",
+  "keyErrVersion": "Versi envelope tidak didukung.",
+  "keyErrEnvelopeUnsupported": "Envelope kunci database rusak atau tidak didukung.",
+  "nameErrorEmpty": "Nama tidak boleh kosong.",
+  "nameErrorShort": "Nama minimal 2 karakter.",
+  "nameErrorLong": "Nama maksimal 60 karakter.",
+  "roleErrorMissing": "Pilih role dulu.",
+  "warnImagesMissing": "{detected} gambar terdeteksi, hanya {extracted} yang berhasil diekstrak. {missing} gambar tidak ikut disimpan.",
+  "@warnImagesMissing": {
+    "placeholders": {
+      "detected": {},
+      "extracted": {},
+      "missing": {}
+    }
+  },
+  "warnImageReference": "Gambar \"{name}\" dirujuk di markdown tapi tidak ada di hasil ekstraksi.",
+  "@warnImageReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "warnTableColumns": "Tabel mulai di baris {line} memiliki {bad} baris dengan jumlah kolom tidak sesuai ({expected} kolom).",
+  "@warnTableColumns": {
+    "placeholders": {
+      "line": {},
+      "bad": {},
+      "expected": {}
+    }
+  },
+  "warnBoldMarkers": "Jumlah penanda bold (**) ganjil - ada yang tidak tertutup.",
+  "warnItalicMarkers": "Jumlah penanda italic (*) ganjil - ada yang tidak tertutup.",
+  "warnCodeBlock": "Code block (```) tidak tertutup.",
+  "warnImagePlaceholder": "Placeholder gambar internal belum tergantikan di output.",
+  "stageOpening": "Membuka dokumen",
+  "stageReading": "Membaca isi",
+  "stageImages": "Mengambil gambar",
+  "stageWriting": "Menyusun Markdown",
+  "stageSaving": "Menyimpan hasil",
+  "stageDone": "Selesai",
+  "stageWorking": "Memproses",
+  "progressPercent": "{percent}% selesai - {stage}",
+  "@progressPercent": {
+    "placeholders": {
+      "percent": {},
+      "stage": {}
+    }
+  },
+  "errSheetReplyEmpty": "Balasan pemeriksaan sheet kosong.",
+  "errReplyUnknown": "Balasan tidak dikenal.",
+  "errSheetListMissing": "Daftar sheet tidak tersedia.",
+  "mergeErrTitle": "Judul gabungan belum diisi.",
+  "mergeErrFileMissing": "Salah satu file hasil sudah tidak ada di perangkat.",
+  "errOutsideStorage": "File hasil berada di luar penyimpanan aplikasi.",
+  "mergeErrDuplicate": "Pilihan berisi file hasil yang sama lebih dari sekali.",
+  "mergeErrFormat": "Salah satu format hasil belum didukung untuk digabung.",
+  "mergeErrNoMarkdown": "Salah satu arsip tidak berisi file Markdown.",
+  "mergeErrTooLarge": "Hasil gabungan terlalu besar untuk divalidasi.",
+  "mergeErrBadMarkdown": "Salah satu hasil berisi Markdown yang tidak dapat dibaca.",
+  "mergeErrCorrupt": "Salah satu arsip hasil rusak atau memiliki aset ambigu.",
+  "mergeErrWrite": "File gabungan belum berhasil disimpan. Coba lagi.",
+  "mergeErrGeneric": "Hasil belum berhasil digabung. Coba lagi.",
+  "mergeErrNotReady": "Fitur gabung file belum siap. Coba lagi sebentar.",
+  "errResultFileGone": "File hasil sudah tidak ada di perangkat.",
+  "saveErrFormat": "Format file hasil ini belum didukung editor.",
+  "saveErrNoMarkdown": "Arsip hasil tidak berisi file Markdown.",
+  "saveErrTooLarge": "Markdown terlalu besar untuk disimpan.",
+  "saveErrCorrupt": "Arsip hasil rusak dan tidak dapat diperbarui.",
+  "saveErrGeneric": "Perubahan belum berhasil disimpan. Coba lagi.",
+  "saveErrNotReady": "Penyimpanan belum siap. Coba lagi sebentar.",
+  "readErrNotFound": "File hasilnya sudah tidak ada di HP ini. Coba convert ulang dokumennya.",
+  "readErrOutside": "File hasil ini berada di luar penyimpanan aplikasi, jadi aplikasi tidak bisa membacanya. Coba convert ulang dokumennya.",
+  "readErrTooLarge": "Isi markdown-nya terlalu besar untuk ditampilkan di sini. Bagikan file .zip-nya sebagai gantinya.",
+  "readErrType": "Jenis file hasil ini belum bisa dibaca di aplikasi. Bagikan file-nya langsung sebagai gantinya.",
+  "readErrNoMarkdown": "Arsip hasilnya tidak berisi file Markdown, jadi tidak ada teks yang bisa disalin. Bagikan file .zip-nya sebagai gantinya.",
+  "readErrCorrupt": "Arsip hasilnya rusak atau tidak terbaca. Coba convert ulang dokumennya.",
+  "readErrNoPath": "Lokasi file hasilnya tidak diketahui, jadi isinya tidak bisa dibuka. Coba convert ulang dokumennya.",
+  "readErrUnknown": "File hasilnya bermasalah dan penyebabnya belum dikenali. Coba muat ulang, atau bagikan file-nya sebagai gantinya.",
+  "readErrGeneric": "File hasilnya bermasalah. Bagikan file-nya sebagai gantinya.",
+  "readErrNotReady": "Aplikasi belum bisa membaca file hasil. Coba lagi sebentar.",
+  "resumePartial": "diproses sebagian",
+  "pickCancelled": "Pemilihan file dibatalkan.",
+  "pickBusy": "Ada file picker yang sedang terbuka.",
+  "pickNotReady": "Aplikasi belum siap memilih file.",
+  "previewUnsupported": "Pratinjau tidak bisa dibuat untuk file ini.",
+  "pickUnreadable": "File tidak bisa dibaca. Coba pilih file lain.",
+  "pickFailed": "Gagal membuka file picker.",
+  "pickChannelMissing": "Channel impor file belum terdaftar di sisi native.",
+  "pickNoResult": "Native tidak mengirim hasil.",
+  "pickInvalid": "Data impor tidak valid.",
+  "pickNoPath": "Native tidak mengembalikan path file yang bisa dibaca.",
+  "thumbEmpty": "Thumbnail kosong.",
+  "thumbNoImage": "Thumbnail tidak berisi data gambar.",
+  "previewFailed": "Pratinjau gagal dibuat.",
+  "thumbChannelMissing": "Channel thumbnail belum terdaftar.",
+  "shareErrNoPath": "Lokasi file hasilnya tidak diketahui.",
+  "shareErrGone": "File hasilnya sudah tidak ada. Coba convert ulang dokumennya.",
+  "shareErrForbidden": "File hasil ini tidak bisa dibagikan dari luar aplikasi.",
+  "shareErrPrepare": "File hasil tidak bisa disiapkan untuk dibagikan.",
+  "shareErrNoApp": "Tidak ada aplikasi di HP ini yang bisa membuka file .zip. Pasang file manager atau aplikasi arsip dulu.",
+  "appNotReady": "Aplikasi belum siap. Coba lagi sebentar.",
+  "shareErrNotReady": "Fitur berbagi belum siap di aplikasi ini.",
+  "shareErrMenu": "Tidak bisa membuka menu berbagi.",
+  "editorLoadFailed": "Isi dokumen belum bisa dimuat.",
+  "editorSavedNoSummary": "Tersimpan, tetapi ringkasan Riwayat belum diperbarui",
+  "editorSaveFailed": "Perubahan belum berhasil disimpan",
+  "editorSaveFailedSentence": "Perubahan belum berhasil disimpan.",
+  "editorLinkText": "teks tautan",
+  "editorTableTemplate": "\n| Kolom 1 | Kolom 2 |\n| --- | --- |\n| Isi | Isi |\n",
+  "detailNoPath": "Entry ini tetap ada, tapi lokasi file hasilnya tidak diketahui. Coba convert ulang dokumennya.",
+  "detailEmptyContent": "File hasilnya terbaca tapi isinya kosong, jadi tidak ada teks yang bisa disalin.",
+  "historyTodayAt": "Hari ini, {time}",
+  "@historyTodayAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "historyYesterdayAt": "Kemarin, {time}",
+  "@historyYesterdayAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "mergeDefaultTitle": "Gabungan dokumen",
+  "mergeTitleRequired": "Judul hasil perlu diisi.",
+  "mergeProcessFailed": "Hasil belum bisa diproses. Silakan coba lagi.",
+  "mergeHistoryFailed": "Hasil gabungan dibuat, tetapi gagal dicatat ke Riwayat.",
+  "historyLoadFailed": "Gagal memuat riwayat",
+  "progressSemantics": "Progres konversi",
+  "resumeUnitPage": "halaman {index} dari {total}",
+  "@resumeUnitPage": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "resumeUnitSlide": "slide {index} dari {total}",
+  "@resumeUnitSlide": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "resumeUnitParagraph": "paragraf {index} dari {total}",
+  "@resumeUnitParagraph": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "resumeUnitSection": "bagian {index} dari {total}",
+  "@resumeUnitSection": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "monthShortNames": "Jan,Feb,Mar,Apr,Mei,Jun,Jul,Agu,Sep,Okt,Nov,Des",
+  "quotaBatchSegments": "Konversi ini memakai {used} dari {limit} kuota harian",
+  "@quotaBatchSegments": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editorSavingMsg": "Menyimpan perubahan",
+  "editorSavedMsg": "Semua perubahan tersimpan",
+  "fallbackFileName": "dokumen",
+  "pickNoApp": "Tidak ada aplikasi file manager di perangkat ini."
 }

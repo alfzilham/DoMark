@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_name">Conversion finished</string>
+    <string name="notif_channel_description">Tells you when a document conversion finishes.</string>
+    <string name="notif_done_title">Conversion finished</string>
+    <string name="notif_done_body">Your document is now Markdown.</string>
+    <string name="share_chooser_title">Share conversion result</string>
+</resources>

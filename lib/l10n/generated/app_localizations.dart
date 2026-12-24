@@ -2041,6 +2041,900 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Effective from the date of publication.'**
   String get legalEffectiveOnPublication;
+
+  /// No description provided for @bootErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DoMark can\'t be opened'**
+  String get bootErrorTitle;
+
+  /// No description provided for @bootErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted storage could not be opened.\n{error}'**
+  String bootErrorBody(Object error);
+
+  /// No description provided for @actionTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionTryAgain;
+
+  /// No description provided for @errEngineUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the conversion engine.'**
+  String get errEngineUnreachable;
+
+  /// No description provided for @errEngineNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion engine is not ready yet.'**
+  String get errEngineNotReady;
+
+  /// No description provided for @errResultUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion result can\'t be read.'**
+  String get errResultUnreadable;
+
+  /// No description provided for @errConversionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion failed.'**
+  String get errConversionFailed;
+
+  /// No description provided for @errResultEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion result is empty.'**
+  String get errResultEmpty;
+
+  /// No description provided for @errResultNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion result contains no text.'**
+  String get errResultNoText;
+
+  /// No description provided for @errResultInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The resulting document is not valid, so the conversion was cancelled.'**
+  String get errResultInvalid;
+
+  /// No description provided for @errFileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found.'**
+  String get errFileNotFound;
+
+  /// No description provided for @errPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The file cannot be read (permission denied).'**
+  String get errPermissionDenied;
+
+  /// No description provided for @errCorruptDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'The file cannot be read. It may be damaged or not a valid format.'**
+  String get errCorruptDocument;
+
+  /// No description provided for @errPasswordProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is locked with a password.'**
+  String get errPasswordProtected;
+
+  /// No description provided for @errEncryptedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF file is encrypted.'**
+  String get errEncryptedPdf;
+
+  /// No description provided for @errUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This file format is not supported yet.'**
+  String get errUnsupportedFormat;
+
+  /// No description provided for @errLegacyXls.
+  ///
+  /// In en, this message translates to:
+  /// **'The .xls format (Excel 97-2003) is not supported yet. Save it as .xlsx and try again.'**
+  String get errLegacyXls;
+
+  /// No description provided for @errEmptyDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is empty; there is nothing to convert.'**
+  String get errEmptyDocument;
+
+  /// No description provided for @errTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large to process.'**
+  String get errTooLarge;
+
+  /// No description provided for @errWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion result could not be saved.'**
+  String get errWriteFailed;
+
+  /// No description provided for @errResumeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The unfinished job does not match this document, so the conversion started over.'**
+  String get errResumeRejected;
+
+  /// No description provided for @errCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion cancelled.'**
+  String get errCancelled;
+
+  /// No description provided for @errInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong inside the app.'**
+  String get errInternal;
+
+  /// No description provided for @errPrepareFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t prepare the file: {error}'**
+  String errPrepareFile(Object error);
+
+  /// No description provided for @errCheckFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t check the file: {error}'**
+  String errCheckFile(Object error);
+
+  /// No description provided for @errCheckQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t check the quota: {error}'**
+  String errCheckQuota(Object error);
+
+  /// No description provided for @errDoneButUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion finished, but the result cannot be read.'**
+  String get errDoneButUnreadable;
+
+  /// No description provided for @errQuotaRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document is ready, but recording the quota failed: {error}'**
+  String errQuotaRecordFailed(Object error);
+
+  /// No description provided for @errCheckpointCleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document is ready, but cleaning up the checkpoint failed: {error}'**
+  String errCheckpointCleanupFailed(Object error);
+
+  /// No description provided for @errResultNotReadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversion result could not be read.'**
+  String get errResultNotReadable;
+
+  /// No description provided for @errReadyQuotaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The result is ready, but recording the quota failed: {error}'**
+  String errReadyQuotaFailed(Object error);
+
+  /// No description provided for @errReadyHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The result is ready, but it was not added to History.'**
+  String get errReadyHistoryFailed;
+
+  /// No description provided for @batchDoneNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} files converted.'**
+  String batchDoneNotice(Object done, Object total);
+
+  /// No description provided for @notifDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion finished'**
+  String get notifDoneTitle;
+
+  /// No description provided for @notifDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now Markdown.'**
+  String notifDoneBody(Object name);
+
+  /// No description provided for @errHistorySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document is ready, but it could not be saved to History: {error}'**
+  String errHistorySaveFailed(Object error);
+
+  /// No description provided for @mergeErrSelectTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least two results that are still available.'**
+  String get mergeErrSelectTwo;
+
+  /// No description provided for @mergeErrSourceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'The number of sources in the merged result does not match your selection.'**
+  String get mergeErrSourceCount;
+
+  /// No description provided for @mergeErrUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The merged result cannot be read for validation yet.'**
+  String get mergeErrUnreadable;
+
+  /// No description provided for @mergeErrAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'The asset list of the merged result is inconsistent.'**
+  String get mergeErrAssets;
+
+  /// No description provided for @keyErrResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android Keystore response is not valid.'**
+  String get keyErrResponse;
+
+  /// No description provided for @keyErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is empty.'**
+  String get keyErrEmpty;
+
+  /// No description provided for @keyErrOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The database key could not be opened from Android Keystore: {code}'**
+  String keyErrOpen(Object code);
+
+  /// No description provided for @keyErrEnvelope.
+  ///
+  /// In en, this message translates to:
+  /// **'The database key envelope is damaged.'**
+  String get keyErrEnvelope;
+
+  /// No description provided for @keyErrFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The database key has an invalid format.'**
+  String get keyErrFormat;
+
+  /// No description provided for @keyErrMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'An encrypted database was found, but its recovery key is missing. The database was not changed.'**
+  String get keyErrMissing;
+
+  /// No description provided for @keyErrLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The old database key is damaged; your data was not changed.'**
+  String get keyErrLegacy;
+
+  /// No description provided for @keyErrVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This envelope version is not supported.'**
+  String get keyErrVersion;
+
+  /// No description provided for @keyErrEnvelopeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The database key envelope is damaged or not supported.'**
+  String get keyErrEnvelopeUnsupported;
+
+  /// No description provided for @nameErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name cannot be empty.'**
+  String get nameErrorEmpty;
+
+  /// No description provided for @nameErrorShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Name must be at least 2 characters.'**
+  String get nameErrorShort;
+
+  /// No description provided for @nameErrorLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Name can be at most 60 characters.'**
+  String get nameErrorLong;
+
+  /// No description provided for @roleErrorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a role first.'**
+  String get roleErrorMissing;
+
+  /// No description provided for @warnImagesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{detected} images detected, only {extracted} extracted. {missing} images were not saved.'**
+  String warnImagesMissing(Object detected, Object extracted, Object missing);
+
+  /// No description provided for @warnImageReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Image \"{name}\" is referenced in the Markdown but is not among the extracted images.'**
+  String warnImageReference(Object name);
+
+  /// No description provided for @warnTableColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'The table starting at line {line} has {bad} rows with the wrong number of columns ({expected} columns).'**
+  String warnTableColumns(Object line, Object bad, Object expected);
+
+  /// No description provided for @warnBoldMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd number of bold markers (**): one is not closed.'**
+  String get warnBoldMarkers;
+
+  /// No description provided for @warnItalicMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Odd number of italic markers (*): one is not closed.'**
+  String get warnItalicMarkers;
+
+  /// No description provided for @warnCodeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'A code block (```) is not closed.'**
+  String get warnCodeBlock;
+
+  /// No description provided for @warnImagePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'An internal image placeholder was not replaced in the output.'**
+  String get warnImagePlaceholder;
+
+  /// No description provided for @stageOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening document'**
+  String get stageOpening;
+
+  /// No description provided for @stageReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading content'**
+  String get stageReading;
+
+  /// No description provided for @stageImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting images'**
+  String get stageImages;
+
+  /// No description provided for @stageWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Building Markdown'**
+  String get stageWriting;
+
+  /// No description provided for @stageSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving result'**
+  String get stageSaving;
+
+  /// No description provided for @stageDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get stageDone;
+
+  /// No description provided for @stageWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get stageWorking;
+
+  /// No description provided for @progressPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% done - {stage}'**
+  String progressPercent(Object percent, Object stage);
+
+  /// No description provided for @errSheetReplyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The sheet check returned nothing.'**
+  String get errSheetReplyEmpty;
+
+  /// No description provided for @errReplyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecognized reply.'**
+  String get errReplyUnknown;
+
+  /// No description provided for @errSheetListMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The sheet list is not available.'**
+  String get errSheetListMissing;
+
+  /// No description provided for @mergeErrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title for the merged file.'**
+  String get mergeErrTitle;
+
+  /// No description provided for @mergeErrFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the result files is no longer on this device.'**
+  String get mergeErrFileMissing;
+
+  /// No description provided for @errOutsideStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file is outside app storage.'**
+  String get errOutsideStorage;
+
+  /// No description provided for @mergeErrDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your selection contains the same result file more than once.'**
+  String get mergeErrDuplicate;
+
+  /// No description provided for @mergeErrFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the result formats cannot be merged yet.'**
+  String get mergeErrFormat;
+
+  /// No description provided for @mergeErrNoMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the archives has no Markdown file.'**
+  String get mergeErrNoMarkdown;
+
+  /// No description provided for @mergeErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The merged result is too large to validate.'**
+  String get mergeErrTooLarge;
+
+  /// No description provided for @mergeErrBadMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the results contains Markdown that cannot be read.'**
+  String get mergeErrBadMarkdown;
+
+  /// No description provided for @mergeErrCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the result archives is damaged or has ambiguous assets.'**
+  String get mergeErrCorrupt;
+
+  /// No description provided for @mergeErrWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'The merged file could not be saved. Try again.'**
+  String get mergeErrWrite;
+
+  /// No description provided for @mergeErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The results could not be merged. Try again.'**
+  String get mergeErrGeneric;
+
+  /// No description provided for @mergeErrNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging is not ready yet. Try again in a moment.'**
+  String get mergeErrNotReady;
+
+  /// No description provided for @errResultFileGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file is no longer on this device.'**
+  String get errResultFileGone;
+
+  /// No description provided for @saveErrFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The editor does not support this result format yet.'**
+  String get saveErrFormat;
+
+  /// No description provided for @saveErrNoMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'The result archive has no Markdown file.'**
+  String get saveErrNoMarkdown;
+
+  /// No description provided for @saveErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The Markdown is too large to save.'**
+  String get saveErrTooLarge;
+
+  /// No description provided for @saveErrCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The result archive is damaged and cannot be updated.'**
+  String get saveErrCorrupt;
+
+  /// No description provided for @saveErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes could not be saved. Try again.'**
+  String get saveErrGeneric;
+
+  /// No description provided for @saveErrNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage is not ready yet. Try again in a moment.'**
+  String get saveErrNotReady;
+
+  /// No description provided for @readErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file is no longer on this phone. Convert the document again.'**
+  String get readErrNotFound;
+
+  /// No description provided for @readErrOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'This result file is outside app storage, so the app cannot read it. Convert the document again.'**
+  String get readErrOutside;
+
+  /// No description provided for @readErrTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The Markdown is too large to show here. Share the .zip file instead.'**
+  String get readErrTooLarge;
+
+  /// No description provided for @readErrType.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can\'t read this result type yet. Share the file directly instead.'**
+  String get readErrType;
+
+  /// No description provided for @readErrNoMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'The result archive has no Markdown file, so there is no text to copy. Share the .zip file instead.'**
+  String get readErrNoMarkdown;
+
+  /// No description provided for @readErrCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The result archive is damaged or unreadable. Convert the document again.'**
+  String get readErrCorrupt;
+
+  /// No description provided for @readErrNoPath.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file location is unknown, so it can\'t be opened. Convert the document again.'**
+  String get readErrNoPath;
+
+  /// No description provided for @readErrUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a problem with the result file and the cause is unknown. Reload it, or share the file instead.'**
+  String get readErrUnknown;
+
+  /// No description provided for @readErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a problem with the result file. Share the file instead.'**
+  String get readErrGeneric;
+
+  /// No description provided for @readErrNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can\'t read the result file yet. Try again in a moment.'**
+  String get readErrNotReady;
+
+  /// No description provided for @resumePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'partly processed'**
+  String get resumePartial;
+
+  /// No description provided for @pickCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'File selection cancelled.'**
+  String get pickCancelled;
+
+  /// No description provided for @pickBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'A file picker is already open.'**
+  String get pickBusy;
+
+  /// No description provided for @pickNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is not ready to pick a file yet.'**
+  String get pickNotReady;
+
+  /// No description provided for @previewUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'A preview cannot be created for this file.'**
+  String get previewUnsupported;
+
+  /// No description provided for @pickUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The file can\'t be read. Try another file.'**
+  String get pickUnreadable;
+
+  /// No description provided for @pickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file picker.'**
+  String get pickFailed;
+
+  /// No description provided for @pickChannelMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The file import channel is not registered on the native side.'**
+  String get pickChannelMissing;
+
+  /// No description provided for @pickNoResult.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not return a result.'**
+  String get pickNoResult;
+
+  /// No description provided for @pickInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The import data is not valid.'**
+  String get pickInvalid;
+
+  /// No description provided for @pickNoPath.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not return a readable file path.'**
+  String get pickNoPath;
+
+  /// No description provided for @thumbEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The thumbnail is empty.'**
+  String get thumbEmpty;
+
+  /// No description provided for @thumbNoImage.
+  ///
+  /// In en, this message translates to:
+  /// **'The thumbnail contains no image data.'**
+  String get thumbNoImage;
+
+  /// No description provided for @previewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The preview could not be created.'**
+  String get previewFailed;
+
+  /// No description provided for @thumbChannelMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The thumbnail channel is not registered.'**
+  String get thumbChannelMissing;
+
+  /// No description provided for @shareErrNoPath.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file location is unknown.'**
+  String get shareErrNoPath;
+
+  /// No description provided for @shareErrGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file no longer exists. Convert the document again.'**
+  String get shareErrGone;
+
+  /// No description provided for @shareErrForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'This result file cannot be shared outside the app.'**
+  String get shareErrForbidden;
+
+  /// No description provided for @shareErrPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file could not be prepared for sharing.'**
+  String get shareErrPrepare;
+
+  /// No description provided for @shareErrNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone can open a .zip file. Install a file manager or archive app first.'**
+  String get shareErrNoApp;
+
+  /// No description provided for @appNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is not ready. Try again in a moment.'**
+  String get appNotReady;
+
+  /// No description provided for @shareErrNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is not ready in this app.'**
+  String get shareErrNotReady;
+
+  /// No description provided for @shareErrMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open the share menu.'**
+  String get shareErrMenu;
+
+  /// No description provided for @editorLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The document content could not be loaded.'**
+  String get editorLoadFailed;
+
+  /// No description provided for @editorSavedNoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but the History summary was not updated'**
+  String get editorSavedNoSummary;
+
+  /// No description provided for @editorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes could not be saved'**
+  String get editorSaveFailed;
+
+  /// No description provided for @editorSaveFailedSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes could not be saved.'**
+  String get editorSaveFailedSentence;
+
+  /// No description provided for @editorLinkText.
+  ///
+  /// In en, this message translates to:
+  /// **'link text'**
+  String get editorLinkText;
+
+  /// No description provided for @editorTableTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'\n| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n'**
+  String get editorTableTemplate;
+
+  /// No description provided for @detailNoPath.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry is still here, but the result file location is unknown. Convert the document again.'**
+  String get detailNoPath;
+
+  /// No description provided for @detailEmptyContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file was read but it is empty, so there is no text to copy.'**
+  String get detailEmptyContent;
+
+  /// No description provided for @historyTodayAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String historyTodayAt(Object time);
+
+  /// No description provided for @historyYesterdayAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {time}'**
+  String historyYesterdayAt(Object time);
+
+  /// No description provided for @mergeDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged documents'**
+  String get mergeDefaultTitle;
+
+  /// No description provided for @mergeTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title for the result.'**
+  String get mergeTitleRequired;
+
+  /// No description provided for @mergeProcessFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The result could not be processed. Please try again.'**
+  String get mergeProcessFailed;
+
+  /// No description provided for @mergeHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The merged file was created, but it could not be added to History.'**
+  String get mergeHistoryFailed;
+
+  /// No description provided for @historyLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load history'**
+  String get historyLoadFailed;
+
+  /// No description provided for @progressSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion progress'**
+  String get progressSemantics;
+
+  /// No description provided for @resumeUnitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'page {index} of {total}'**
+  String resumeUnitPage(Object index, Object total);
+
+  /// No description provided for @resumeUnitSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'slide {index} of {total}'**
+  String resumeUnitSlide(Object index, Object total);
+
+  /// No description provided for @resumeUnitParagraph.
+  ///
+  /// In en, this message translates to:
+  /// **'paragraph {index} of {total}'**
+  String resumeUnitParagraph(Object index, Object total);
+
+  /// No description provided for @resumeUnitSection.
+  ///
+  /// In en, this message translates to:
+  /// **'section {index} of {total}'**
+  String resumeUnitSection(Object index, Object total);
+
+  /// No description provided for @monthShortNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec'**
+  String get monthShortNames;
+
+  /// No description provided for @quotaBatchSegments.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversion uses {used} of {limit} daily files'**
+  String quotaBatchSegments(int used, int limit);
+
+  /// No description provided for @editorSavingMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving changes'**
+  String get editorSavingMsg;
+
+  /// No description provided for @editorSavedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'All changes saved'**
+  String get editorSavedMsg;
+
+  /// No description provided for @fallbackFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'document'**
+  String get fallbackFileName;
+
+  /// No description provided for @pickNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No file manager app is available on this device.'**
+  String get pickNoApp;
 }
 
 class _AppLocalizationsDelegate

@@ -251,7 +251,7 @@ object OutputStore {
             return REASON_NO_RECEIVER
         }
 
-        val chooser = Intent.createChooser(send, "Bagikan hasil konversi")
+        val chooser = Intent.createChooser(send, ctx.getString(R.string.share_chooser_title))
         val act = activityRef?.get()
         if (act != null && !act.isFinishing && !act.isDestroyed) {
             act.startActivity(chooser)

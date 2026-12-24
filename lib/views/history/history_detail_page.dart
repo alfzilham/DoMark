@@ -14,6 +14,7 @@
 // Share dan hapus - jadi kegagalannya tidak diblokir total, hanya tombol
 // Copy yang nonaktif.
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -146,9 +147,7 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
     if (widget.entry.outputPath.isEmpty) {
       return DmNote(
         icon: LucideIcons.triangleAlert,
-        text:
-            'Entry ini tetap ada, tapi lokasi file hasilnya tidak diketahui. '
-            'Coba convert ulang dokumennya.',
+        text: currentL10n.detailNoPath,
         tone: DmTone.error,
       );
     }
@@ -169,11 +168,7 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
         message,
         canRetry,
       ),
-      MarkdownLoaded(isEmpty: true) => (
-        'File hasilnya terbaca tapi isinya kosong, jadi tidak ada teks yang '
-            'bisa disalin.',
-        false,
-      ),
+      MarkdownLoaded(isEmpty: true) => (currentL10n.detailEmptyContent, false),
       _ => null,
     };
     if (failure != null) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -22,7 +23,9 @@ class HistoryMergePage extends ConsumerStatefulWidget {
 
 class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
   late final List<ConversionHistoryEntry> _entries = [...widget.entries];
-  final _titleController = TextEditingController(text: 'Gabungan dokumen');
+  final _titleController = TextEditingController(
+    text: currentL10n.mergeDefaultTitle,
+  );
   bool _includeToc = true;
   bool _saving = false;
   String? _error;
@@ -166,7 +169,7 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
   Future<void> _merge() async {
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      setState(() => _error = 'Judul hasil perlu diisi.');
+      setState(() => _error = currentL10n.mergeTitleRequired);
       return;
     }
     setState(() {
@@ -186,9 +189,7 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
       case HistoryMergeReadFailed(:final message):
         setState(() => _error = message);
       case HistoryMergeChannelBroken():
-        setState(
-          () => _error = 'Hasil belum bisa diproses. Silakan coba lagi.',
-        );
+        setState(() => _error = currentL10n.mergeProcessFailed);
       case HistoryMergeValidationFailed(:final validation):
         setState(
           () => _error = validation.issues
@@ -196,10 +197,7 @@ class _HistoryMergePageState extends ConsumerState<HistoryMergePage> {
               .join('\n'),
         );
       case HistoryMergeHistoryFailed():
-        setState(
-          () => _error =
-              'Hasil gabungan dibuat, tetapi gagal dicatat ke Riwayat.',
-        );
+        setState(() => _error = currentL10n.mergeHistoryFailed);
     }
   }
 }

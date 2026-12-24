@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/platform/output_store_channel.dart';
@@ -23,9 +24,7 @@ class HistoryMergeController {
   }) async {
     if (entries.length < 2 ||
         entries.any((entry) => entry.outputPath.isEmpty)) {
-      return const HistoryMergeUnavailable(
-        'Pilih setidaknya dua hasil yang masih tersedia.',
-      );
+      return HistoryMergeUnavailable(currentL10n.mergeErrSelectTwo);
     }
 
     final merged = await ConverterChannel.mergeResultMarkdown(
@@ -47,9 +46,7 @@ class HistoryMergeController {
     }
     if (merged.sourceCount != entries.length) {
       await OutputStoreChannel.deleteIfExists(merged.path);
-      return const HistoryMergeUnavailable(
-        'Jumlah sumber hasil gabungan tidak sesuai pilihan.',
-      );
+      return HistoryMergeUnavailable(currentL10n.mergeErrSourceCount);
     }
 
     final loaded = await ConverterChannel.readResultMarkdown(merged.path);
@@ -60,14 +57,12 @@ class HistoryMergeController {
             ? loaded.message
             : loaded is MarkdownChannelBroken
             ? loaded.message
-            : 'Hasil gabungan belum bisa dibaca untuk divalidasi.',
+            : currentL10n.mergeErrUnreadable,
       );
     }
     if (loaded.assets.length != merged.assetCount) {
       await OutputStoreChannel.deleteIfExists(merged.path);
-      return const HistoryMergeUnavailable(
-        'Daftar aset hasil gabungan tidak konsisten.',
-      );
+      return HistoryMergeUnavailable(currentL10n.mergeErrAssets);
     }
 
     final validation = _validator.validate(loaded.markdown, loaded.assets);

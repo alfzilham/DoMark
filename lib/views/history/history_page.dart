@@ -10,6 +10,7 @@
 // menyebutnya, tapi menyelesaikan daftar + hapus dulu lebih berguna
 // daripada setengah jadi search.
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -553,7 +554,7 @@ class _ErrorState extends StatelessWidget {
             Icon(LucideIcons.circleAlert, size: 44, color: colors.error),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Gagal memuat riwayat',
+              currentL10n.historyLoadFailed,
               style: AppTypography.h2.copyWith(color: colors.textPrimary),
             ),
             const SizedBox(height: AppSpacing.sm),

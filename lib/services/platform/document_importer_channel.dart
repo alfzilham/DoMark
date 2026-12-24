@@ -11,6 +11,7 @@
 //   - hasil salinan bit-identik (sha256 dari dua sisi cocok)
 //   - 925 KB dalam 4 ms, dialirkan 256 KB demi 256 KB
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/services.dart';
 
 import 'package:domark/services/quota_guard.dart';
@@ -71,13 +72,12 @@ class ImportFailure implements Exception {
   /// Pesan yang layak ditampilkan. Kode yang tidak dikenal tetap
   /// menghasilkan kalimat yang jujur, bukan `null` atau teks teknis.
   String get userMessage => switch (code) {
-    'PICK_CANCELLED' => 'Pemilihan file dibatalkan.',
-    'PICKER_BUSY' => 'Ada file picker yang sedang terbuka.',
-    'NO_PICKER' => message,
-    'COPY_FAILED' => message,
-    'NO_ACTIVITY' => 'Aplikasi belum siap memilih file.',
-    'THUMB_FAILED' => 'Pratinjau tidak bisa dibuat untuk file ini.',
-    _ => 'File tidak bisa dibaca. Coba pilih file lain.',
+    'PICK_CANCELLED' => currentL10n.pickCancelled,
+    'PICKER_BUSY' => currentL10n.pickBusy,
+    'NO_PICKER' => currentL10n.pickNoApp,
+    'NO_ACTIVITY' => currentL10n.pickNotReady,
+    'THUMB_FAILED' => currentL10n.previewUnsupported,
+    _ => currentL10n.pickUnreadable,
   };
 
   /// Batal bukan error: user sengaja memilih tidak melanjutkan, jadi UI
@@ -124,15 +124,12 @@ class DocumentImporterChannel {
     try {
       raw = await _channel.invokeMapMethod<Object?, Object?>(mPickAndCopy);
     } on PlatformException catch (e) {
-      throw ImportFailure(e.code, e.message ?? 'Gagal membuka file picker.');
+      throw ImportFailure(e.code, e.message ?? currentL10n.pickFailed);
     } on MissingPluginException {
-      throw const ImportFailure(
-        'NO_PLUGIN',
-        'Channel impor file belum terdaftar di sisi native.',
-      );
+      throw ImportFailure('NO_PLUGIN', currentL10n.pickChannelMissing);
     }
     if (raw == null) {
-      throw const ImportFailure('EMPTY_REPLY', 'Native tidak mengirim hasil.');
+      throw ImportFailure('EMPTY_REPLY', currentL10n.pickNoResult);
     }
     return _parse(raw);
   }
@@ -143,36 +140,32 @@ class DocumentImporterChannel {
     try {
       raw = await _channel.invokeListMethod<Object?>(mPickAndCopyMultiple);
     } on PlatformException catch (e) {
-      throw ImportFailure(e.code, e.message ?? 'Gagal membuka file picker.');
+      throw ImportFailure(e.code, e.message ?? currentL10n.pickFailed);
     } on MissingPluginException {
-      throw const ImportFailure(
-        'NO_PLUGIN',
-        'Channel impor file belum terdaftar di sisi native.',
-      );
+      throw ImportFailure('NO_PLUGIN', currentL10n.pickChannelMissing);
     }
     if (raw == null || raw.isEmpty) {
-      throw const ImportFailure('EMPTY_REPLY', 'Native tidak mengirim hasil.');
+      throw ImportFailure('EMPTY_REPLY', currentL10n.pickNoResult);
     }
-    return raw.map((item) {
-      if (item is! Map) {
-        throw const ImportFailure('INVALID_REPLY', 'Data impor tidak valid.');
-      }
-      return _parse(item.cast<Object?, Object?>());
-    }).toList(growable: false);
+    return raw
+        .map((item) {
+          if (item is! Map) {
+            throw ImportFailure('INVALID_REPLY', currentL10n.pickInvalid);
+          }
+          return _parse(item.cast<Object?, Object?>());
+        })
+        .toList(growable: false);
   }
 
   static ImportedDocument _parse(Map<Object?, Object?> raw) {
     final path = raw['path']?.toString() ?? '';
     if (path.isEmpty) {
-      throw const ImportFailure(
-        'NO_PATH',
-        'Native tidak mengembalikan path file yang bisa dibaca.',
-      );
+      throw ImportFailure('NO_PATH', currentL10n.pickNoPath);
     }
     final declared = raw['declaredBytes'];
     return ImportedDocument(
       uri: raw['uri']?.toString() ?? '',
-      displayName: raw['displayName']?.toString() ?? 'dokumen',
+      displayName: raw['displayName']?.toString() ?? currentL10n.fallbackFileName,
       path: path,
       format: raw['format']?.toString() ?? '',
       copiedBytes: (raw['copiedBytes'] as num?)?.toInt() ?? 0,
@@ -193,14 +186,11 @@ class DocumentImporterChannel {
         {'path': path, 'maxWidth': maxWidth},
       );
       if (raw == null) {
-        throw const ImportFailure('EMPTY_REPLY', 'Thumbnail kosong.');
+        throw ImportFailure('EMPTY_REPLY', currentL10n.thumbEmpty);
       }
       final bytes = raw['bytes'];
       if (bytes is! Uint8List) {
-        throw const ImportFailure(
-          'NO_BYTES',
-          'Thumbnail tidak berisi data gambar.',
-        );
+        throw ImportFailure('NO_BYTES', currentL10n.thumbNoImage);
       }
       return DocumentThumbnail(
         bytes: bytes,
@@ -208,9 +198,9 @@ class DocumentImporterChannel {
         height: (raw['height'] as num?)?.toInt() ?? 0,
       );
     } on PlatformException catch (e) {
-      throw ImportFailure(e.code, e.message ?? 'Pratinjau gagal dibuat.');
+      throw ImportFailure(e.code, e.message ?? currentL10n.previewFailed);
     } on MissingPluginException {
-      throw const ImportFailure('NO_PLUGIN', 'Channel thumbnail belum terdaftar.');
+      throw ImportFailure('NO_PLUGIN', currentL10n.thumbChannelMissing);
     }
   }
 }

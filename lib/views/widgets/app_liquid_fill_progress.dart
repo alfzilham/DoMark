@@ -26,6 +26,8 @@
 //   tidak ada frame yang digambar ulang - ini yang menjaga layar tetap
 //   mulus selama konversi 50 MB.
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -132,7 +134,7 @@ class _AppLiquidFillProgressState extends State<AppLiquidFillProgress>
     if (!widget.showSemantics) return bar;
 
     return Semantics(
-      label: 'Progres konversi',
+      label: currentL10n.progressSemantics,
       value: '${(level * 100).round()} persen',
       // Bar bukan kontrol, jadi tidak boleh dapat aksi keyboard.
       excludeSemantics: true,

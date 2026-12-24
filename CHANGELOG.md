@@ -2,8 +2,11 @@
 
 Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikasi tidak otomatis berubah mengikuti tag release.
 
-## Belum dirilis
+## v1.1.2 - belum dirilis
 
+- Salinan impor dihapus setelah konversi yang dilanjutkan berhasil; kalau gagal tetap disimpan untuk dicoba lagi.
+- Pesan, tanggal Riwayat, progres kartu Lanjutkan, dan notifikasi mengikuti bahasa aplikasi atau perangkat, tidak lagi selalu Bahasa Indonesia.
+- Label pembaca layar untuk kuota di layar Konfirmasi menyebut jumlah yang dipakai, bukan sisa.
 - Privasi dan Ketentuan dalam bentuk final, dipakai situs dan aplikasi dari satu sumber.
 - Salinan impor yang tertinggal lebih dari 24 jam dihapus saat aplikasi dibuka.
 - Situs, dokumentasi, dan README diperbarui untuk CSV dan fitur baru.

@@ -53,9 +53,6 @@ object Notifier {
     // Channel dibuat sekali. `IMPORTANCE_DEFAULT` supaya notifikasi muncul
     // di heads-up tanpa harus dinaikkan manual; user yang tidak suka bisa
     // mematikannya lewat setelan sistem, dan itu hak mereka.
-    private const val CHANNEL_NAME = "Konversi selesai"
-    private const val CHANNEL_DESC =
-        "Memberi tahu saat konversi dokumen selesai."
 
     /**
      * Daftarkan handler channel.
@@ -221,11 +218,11 @@ object Notifier {
                     // sesuai aturan Android. Kartu notifikasi tetap
                     // menampilkan ikon aplikasi berwarna.
                     .setSmallIcon(R.drawable.ic_notification_domark)
-                    .setContentTitle(title ?: "Konversi selesai")
-                    .setContentText(body ?: "Dokumenmu sudah jadi Markdown.")
+                    .setContentTitle(title ?: act.getString(R.string.notif_done_title))
+                    .setContentText(body ?: act.getString(R.string.notif_done_body))
                     .setStyle(
                         NotificationCompat.BigTextStyle().bigText(
-                            body ?: "Dokumenmu sudah jadi Markdown.",
+                            body ?: act.getString(R.string.notif_done_body),
                         ),
                     )
                     .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -251,10 +248,10 @@ object Notifier {
             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                context.getString(R.string.notif_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
-                description = CHANNEL_DESC
+                description = context.getString(R.string.notif_channel_description)
                 // Tidak dikunci ke user: kalau notifikasi jelek, user harus
                 // bisa mematikannya tanpa kehilangan hasil konversinya.
                 enableVibration(true)

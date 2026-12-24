@@ -4,6 +4,7 @@
 // bisa diuji tanpa pump widget dan supaya UI hanya menampilkan apa yang
 // domain sudah putuskan.
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:domark/models/onboarding/user_role.dart';
 
 /// Step onboarding sesuai urutan SPEC.md section 9.
@@ -19,7 +20,8 @@ enum OnboardingStep {
 
   /// Step yang butuh input user. Splash dan App Tour tidak punya form,
   /// jadi tidak bisa di-skip dan tidak punya tombol "Lanjut" biasa.
-  bool get hasForm => this == OnboardingStep.name || this == OnboardingStep.role;
+  bool get hasForm =>
+      this == OnboardingStep.name || this == OnboardingStep.role;
 }
 
 /// Aturan validitas form per step.
@@ -33,9 +35,9 @@ class OnboardingValidation {
 
   static String? nameError(String name) {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return 'Nama tidak boleh kosong.';
-    if (trimmed.length < 2) return 'Nama minimal 2 karakter.';
-    if (trimmed.length > 60) return 'Nama maksimal 60 karakter.';
+    if (trimmed.isEmpty) return currentL10n.nameErrorEmpty;
+    if (trimmed.length < 2) return currentL10n.nameErrorShort;
+    if (trimmed.length > 60) return currentL10n.nameErrorLong;
     return null;
   }
 
@@ -45,7 +47,7 @@ class OnboardingValidation {
     required UserRole? role,
     required String customRole,
   }) {
-    if (role == null) return 'Pilih role dulu.';
+    if (role == null) return currentL10n.roleErrorMissing;
     if (role == UserRole.lainnya) {
       final trimmed = customRole.trim();
       if (trimmed.isEmpty) return 'Tulis role kamu.';

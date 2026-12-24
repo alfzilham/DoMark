@@ -1099,4 +1099,545 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get legalEffectiveOnPublication =>
       'Effective from the date of publication.';
+
+  @override
+  String get bootErrorTitle => 'DoMark can\'t be opened';
+
+  @override
+  String bootErrorBody(Object error) {
+    return 'Encrypted storage could not be opened.\n$error';
+  }
+
+  @override
+  String get actionTryAgain => 'Try again';
+
+  @override
+  String get errEngineUnreachable => 'Can\'t reach the conversion engine.';
+
+  @override
+  String get errEngineNotReady => 'The conversion engine is not ready yet.';
+
+  @override
+  String get errResultUnreadable => 'The conversion result can\'t be read.';
+
+  @override
+  String get errConversionFailed => 'Conversion failed.';
+
+  @override
+  String get errResultEmpty => 'The conversion result is empty.';
+
+  @override
+  String get errResultNoText => 'The conversion result contains no text.';
+
+  @override
+  String get errResultInvalid =>
+      'The resulting document is not valid, so the conversion was cancelled.';
+
+  @override
+  String get errFileNotFound => 'File not found.';
+
+  @override
+  String get errPermissionDenied =>
+      'The file cannot be read (permission denied).';
+
+  @override
+  String get errCorruptDocument =>
+      'The file cannot be read. It may be damaged or not a valid format.';
+
+  @override
+  String get errPasswordProtected => 'The file is locked with a password.';
+
+  @override
+  String get errEncryptedPdf => 'This PDF file is encrypted.';
+
+  @override
+  String get errUnsupportedFormat => 'This file format is not supported yet.';
+
+  @override
+  String get errLegacyXls =>
+      'The .xls format (Excel 97-2003) is not supported yet. Save it as .xlsx and try again.';
+
+  @override
+  String get errEmptyDocument =>
+      'This document is empty; there is nothing to convert.';
+
+  @override
+  String get errTooLarge => 'The file is too large to process.';
+
+  @override
+  String get errWriteFailed => 'The conversion result could not be saved.';
+
+  @override
+  String get errResumeRejected =>
+      'The unfinished job does not match this document, so the conversion started over.';
+
+  @override
+  String get errCancelled => 'Conversion cancelled.';
+
+  @override
+  String get errInternal => 'Something went wrong inside the app.';
+
+  @override
+  String errPrepareFile(Object error) {
+    return 'Can\'t prepare the file: $error';
+  }
+
+  @override
+  String errCheckFile(Object error) {
+    return 'Can\'t check the file: $error';
+  }
+
+  @override
+  String errCheckQuota(Object error) {
+    return 'Can\'t check the quota: $error';
+  }
+
+  @override
+  String get errDoneButUnreadable =>
+      'The conversion finished, but the result cannot be read.';
+
+  @override
+  String errQuotaRecordFailed(Object error) {
+    return 'The document is ready, but recording the quota failed: $error';
+  }
+
+  @override
+  String errCheckpointCleanupFailed(Object error) {
+    return 'The document is ready, but cleaning up the checkpoint failed: $error';
+  }
+
+  @override
+  String get errResultNotReadable => 'The conversion result could not be read.';
+
+  @override
+  String errReadyQuotaFailed(Object error) {
+    return 'The result is ready, but recording the quota failed: $error';
+  }
+
+  @override
+  String get errReadyHistoryFailed =>
+      'The result is ready, but it was not added to History.';
+
+  @override
+  String batchDoneNotice(Object done, Object total) {
+    return '$done of $total files converted.';
+  }
+
+  @override
+  String get notifDoneTitle => 'Conversion finished';
+
+  @override
+  String notifDoneBody(Object name) {
+    return '$name is now Markdown.';
+  }
+
+  @override
+  String errHistorySaveFailed(Object error) {
+    return 'The document is ready, but it could not be saved to History: $error';
+  }
+
+  @override
+  String get mergeErrSelectTwo =>
+      'Select at least two results that are still available.';
+
+  @override
+  String get mergeErrSourceCount =>
+      'The number of sources in the merged result does not match your selection.';
+
+  @override
+  String get mergeErrUnreadable =>
+      'The merged result cannot be read for validation yet.';
+
+  @override
+  String get mergeErrAssets =>
+      'The asset list of the merged result is inconsistent.';
+
+  @override
+  String get keyErrResponse => 'The Android Keystore response is not valid.';
+
+  @override
+  String get keyErrEmpty => 'The key is empty.';
+
+  @override
+  String keyErrOpen(Object code) {
+    return 'The database key could not be opened from Android Keystore: $code';
+  }
+
+  @override
+  String get keyErrEnvelope => 'The database key envelope is damaged.';
+
+  @override
+  String get keyErrFormat => 'The database key has an invalid format.';
+
+  @override
+  String get keyErrMissing =>
+      'An encrypted database was found, but its recovery key is missing. The database was not changed.';
+
+  @override
+  String get keyErrLegacy =>
+      'The old database key is damaged; your data was not changed.';
+
+  @override
+  String get keyErrVersion => 'This envelope version is not supported.';
+
+  @override
+  String get keyErrEnvelopeUnsupported =>
+      'The database key envelope is damaged or not supported.';
+
+  @override
+  String get nameErrorEmpty => 'Name cannot be empty.';
+
+  @override
+  String get nameErrorShort => 'Name must be at least 2 characters.';
+
+  @override
+  String get nameErrorLong => 'Name can be at most 60 characters.';
+
+  @override
+  String get roleErrorMissing => 'Choose a role first.';
+
+  @override
+  String warnImagesMissing(Object detected, Object extracted, Object missing) {
+    return '$detected images detected, only $extracted extracted. $missing images were not saved.';
+  }
+
+  @override
+  String warnImageReference(Object name) {
+    return 'Image \"$name\" is referenced in the Markdown but is not among the extracted images.';
+  }
+
+  @override
+  String warnTableColumns(Object line, Object bad, Object expected) {
+    return 'The table starting at line $line has $bad rows with the wrong number of columns ($expected columns).';
+  }
+
+  @override
+  String get warnBoldMarkers =>
+      'Odd number of bold markers (**): one is not closed.';
+
+  @override
+  String get warnItalicMarkers =>
+      'Odd number of italic markers (*): one is not closed.';
+
+  @override
+  String get warnCodeBlock => 'A code block (```) is not closed.';
+
+  @override
+  String get warnImagePlaceholder =>
+      'An internal image placeholder was not replaced in the output.';
+
+  @override
+  String get stageOpening => 'Opening document';
+
+  @override
+  String get stageReading => 'Reading content';
+
+  @override
+  String get stageImages => 'Extracting images';
+
+  @override
+  String get stageWriting => 'Building Markdown';
+
+  @override
+  String get stageSaving => 'Saving result';
+
+  @override
+  String get stageDone => 'Done';
+
+  @override
+  String get stageWorking => 'Processing';
+
+  @override
+  String progressPercent(Object percent, Object stage) {
+    return '$percent% done - $stage';
+  }
+
+  @override
+  String get errSheetReplyEmpty => 'The sheet check returned nothing.';
+
+  @override
+  String get errReplyUnknown => 'Unrecognized reply.';
+
+  @override
+  String get errSheetListMissing => 'The sheet list is not available.';
+
+  @override
+  String get mergeErrTitle => 'Enter a title for the merged file.';
+
+  @override
+  String get mergeErrFileMissing =>
+      'One of the result files is no longer on this device.';
+
+  @override
+  String get errOutsideStorage => 'The result file is outside app storage.';
+
+  @override
+  String get mergeErrDuplicate =>
+      'Your selection contains the same result file more than once.';
+
+  @override
+  String get mergeErrFormat =>
+      'One of the result formats cannot be merged yet.';
+
+  @override
+  String get mergeErrNoMarkdown => 'One of the archives has no Markdown file.';
+
+  @override
+  String get mergeErrTooLarge => 'The merged result is too large to validate.';
+
+  @override
+  String get mergeErrBadMarkdown =>
+      'One of the results contains Markdown that cannot be read.';
+
+  @override
+  String get mergeErrCorrupt =>
+      'One of the result archives is damaged or has ambiguous assets.';
+
+  @override
+  String get mergeErrWrite => 'The merged file could not be saved. Try again.';
+
+  @override
+  String get mergeErrGeneric => 'The results could not be merged. Try again.';
+
+  @override
+  String get mergeErrNotReady =>
+      'Merging is not ready yet. Try again in a moment.';
+
+  @override
+  String get errResultFileGone =>
+      'The result file is no longer on this device.';
+
+  @override
+  String get saveErrFormat =>
+      'The editor does not support this result format yet.';
+
+  @override
+  String get saveErrNoMarkdown => 'The result archive has no Markdown file.';
+
+  @override
+  String get saveErrTooLarge => 'The Markdown is too large to save.';
+
+  @override
+  String get saveErrCorrupt =>
+      'The result archive is damaged and cannot be updated.';
+
+  @override
+  String get saveErrGeneric => 'Your changes could not be saved. Try again.';
+
+  @override
+  String get saveErrNotReady =>
+      'Storage is not ready yet. Try again in a moment.';
+
+  @override
+  String get readErrNotFound =>
+      'The result file is no longer on this phone. Convert the document again.';
+
+  @override
+  String get readErrOutside =>
+      'This result file is outside app storage, so the app cannot read it. Convert the document again.';
+
+  @override
+  String get readErrTooLarge =>
+      'The Markdown is too large to show here. Share the .zip file instead.';
+
+  @override
+  String get readErrType =>
+      'The app can\'t read this result type yet. Share the file directly instead.';
+
+  @override
+  String get readErrNoMarkdown =>
+      'The result archive has no Markdown file, so there is no text to copy. Share the .zip file instead.';
+
+  @override
+  String get readErrCorrupt =>
+      'The result archive is damaged or unreadable. Convert the document again.';
+
+  @override
+  String get readErrNoPath =>
+      'The result file location is unknown, so it can\'t be opened. Convert the document again.';
+
+  @override
+  String get readErrUnknown =>
+      'There is a problem with the result file and the cause is unknown. Reload it, or share the file instead.';
+
+  @override
+  String get readErrGeneric =>
+      'There is a problem with the result file. Share the file instead.';
+
+  @override
+  String get readErrNotReady =>
+      'The app can\'t read the result file yet. Try again in a moment.';
+
+  @override
+  String get resumePartial => 'partly processed';
+
+  @override
+  String get pickCancelled => 'File selection cancelled.';
+
+  @override
+  String get pickBusy => 'A file picker is already open.';
+
+  @override
+  String get pickNotReady => 'The app is not ready to pick a file yet.';
+
+  @override
+  String get previewUnsupported => 'A preview cannot be created for this file.';
+
+  @override
+  String get pickUnreadable => 'The file can\'t be read. Try another file.';
+
+  @override
+  String get pickFailed => 'Could not open the file picker.';
+
+  @override
+  String get pickChannelMissing =>
+      'The file import channel is not registered on the native side.';
+
+  @override
+  String get pickNoResult => 'The system did not return a result.';
+
+  @override
+  String get pickInvalid => 'The import data is not valid.';
+
+  @override
+  String get pickNoPath => 'The system did not return a readable file path.';
+
+  @override
+  String get thumbEmpty => 'The thumbnail is empty.';
+
+  @override
+  String get thumbNoImage => 'The thumbnail contains no image data.';
+
+  @override
+  String get previewFailed => 'The preview could not be created.';
+
+  @override
+  String get thumbChannelMissing => 'The thumbnail channel is not registered.';
+
+  @override
+  String get shareErrNoPath => 'The result file location is unknown.';
+
+  @override
+  String get shareErrGone =>
+      'The result file no longer exists. Convert the document again.';
+
+  @override
+  String get shareErrForbidden =>
+      'This result file cannot be shared outside the app.';
+
+  @override
+  String get shareErrPrepare =>
+      'The result file could not be prepared for sharing.';
+
+  @override
+  String get shareErrNoApp =>
+      'No app on this phone can open a .zip file. Install a file manager or archive app first.';
+
+  @override
+  String get appNotReady => 'The app is not ready. Try again in a moment.';
+
+  @override
+  String get shareErrNotReady => 'Sharing is not ready in this app.';
+
+  @override
+  String get shareErrMenu => 'Can\'t open the share menu.';
+
+  @override
+  String get editorLoadFailed => 'The document content could not be loaded.';
+
+  @override
+  String get editorSavedNoSummary =>
+      'Saved, but the History summary was not updated';
+
+  @override
+  String get editorSaveFailed => 'Your changes could not be saved';
+
+  @override
+  String get editorSaveFailedSentence => 'Your changes could not be saved.';
+
+  @override
+  String get editorLinkText => 'link text';
+
+  @override
+  String get editorTableTemplate =>
+      '\n| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n';
+
+  @override
+  String get detailNoPath =>
+      'This entry is still here, but the result file location is unknown. Convert the document again.';
+
+  @override
+  String get detailEmptyContent =>
+      'The result file was read but it is empty, so there is no text to copy.';
+
+  @override
+  String historyTodayAt(Object time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String historyYesterdayAt(Object time) {
+    return 'Yesterday, $time';
+  }
+
+  @override
+  String get mergeDefaultTitle => 'Merged documents';
+
+  @override
+  String get mergeTitleRequired => 'Enter a title for the result.';
+
+  @override
+  String get mergeProcessFailed =>
+      'The result could not be processed. Please try again.';
+
+  @override
+  String get mergeHistoryFailed =>
+      'The merged file was created, but it could not be added to History.';
+
+  @override
+  String get historyLoadFailed => 'Could not load history';
+
+  @override
+  String get progressSemantics => 'Conversion progress';
+
+  @override
+  String resumeUnitPage(Object index, Object total) {
+    return 'page $index of $total';
+  }
+
+  @override
+  String resumeUnitSlide(Object index, Object total) {
+    return 'slide $index of $total';
+  }
+
+  @override
+  String resumeUnitParagraph(Object index, Object total) {
+    return 'paragraph $index of $total';
+  }
+
+  @override
+  String resumeUnitSection(Object index, Object total) {
+    return 'section $index of $total';
+  }
+
+  @override
+  String get monthShortNames =>
+      'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec';
+
+  @override
+  String quotaBatchSegments(int used, int limit) {
+    return 'This conversion uses $used of $limit daily files';
+  }
+
+  @override
+  String get editorSavingMsg => 'Saving changes';
+
+  @override
+  String get editorSavedMsg => 'All changes saved';
+
+  @override
+  String get fallbackFileName => 'document';
+
+  @override
+  String get pickNoApp => 'No file manager app is available on this device.';
 }
