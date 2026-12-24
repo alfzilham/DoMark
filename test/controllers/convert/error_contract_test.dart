@@ -187,6 +187,7 @@ Set<String> _dartCodes() => {
       'RESUME_REJECTED',
       'CONVERSION_FAILED',
       'INTERNAL_ERROR',
+      'CANCELLED',
     };
 
 /// Pesan Dart untuk satu kode, dibaca dari sumber controller.

@@ -53,15 +53,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get xlsxHiddenSheetMessage =>
-      'Workbook ini berisi sheet tersembunyi. Mengekspornya dapat menampilkan data yang tidak terlihat di spreadsheet.';
-
-  @override
-  String get xlsxHiddenSheetListTitle => 'Sheet tersembunyi yang ditemukan:';
-
-  @override
-  String xlsxHiddenSheetFile(String fileName, String sheetNames) {
-    return '$fileName: $sheetNames';
-  }
+      'Mengekspornya dapat menampilkan data yang tidak terlihat di spreadsheet.';
 
   @override
   String get xlsxHiddenSheetExportAll => 'Ekspor sheet tersembunyi';
@@ -130,17 +122,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsOnboarding => 'Onboarding';
 
   @override
-  String get settingsRepeatOnboarding => 'Ulangi onboarding';
-
-  @override
-  String get settingsLimitsTitle => 'Batas pemakaian';
-
-  @override
-  String settingsLimitsBody(String time) {
-    return '5 file per hari, maksimal 15 MB per file. Kuota diatur ulang pukul $time.';
-  }
-
-  @override
   String get settingsNotifications => 'Notifikasi';
 
   @override
@@ -148,10 +129,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsNotificationLoading => 'Memuat status...';
-
-  @override
-  String get settingsNotificationEnabled =>
-      'Aktif. Anda akan diberi tahu saat dokumen selesai.';
 
   @override
   String get settingsNotificationDisabled =>
@@ -931,9 +908,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsConversion => 'Konversi';
 
   @override
-  String get settingsHelpGroup => 'Bantuan';
-
-  @override
   String get drawerProfile => 'Profil';
 
   @override
@@ -1002,7 +976,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get helpMoreBody =>
-      'WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email. Tekan untuk menyalin.';
+      'WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email.';
 
   @override
   String get helpEmail => 'Email';
@@ -1126,4 +1100,72 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get onboardingMajorField => 'Bidang atau jurusan';
+
+  @override
+  String get wikilinkTitle => 'Wikilink untuk gambar';
+
+  @override
+  String get wikilinkSubtitle => 'Tulis gambar sebagai ![[nama]]';
+
+  @override
+  String get actionCancelConversion => 'Batalkan';
+
+  @override
+  String get cancellingConversion => 'Membatalkan...';
+
+  @override
+  String get statusCancelled => 'Dibatalkan';
+
+  @override
+  String progressPages(String count) {
+    return 'halaman $count';
+  }
+
+  @override
+  String progressSlides(String count) {
+    return 'slide $count';
+  }
+
+  @override
+  String progressParagraphs(String count) {
+    return 'paragraf $count';
+  }
+
+  @override
+  String progressSheets(String count) {
+    return 'sheet $count';
+  }
+
+  @override
+  String get historyDeleteAll => 'Hapus semua riwayat';
+
+  @override
+  String get historyDeleteAllTitle => 'Hapus semua riwayat?';
+
+  @override
+  String get historyDeleteAllMessage =>
+      'Semua entri Riwayat dan file hasil konversinya akan dihapus. Tindakan ini tidak dapat dibatalkan.';
+
+  @override
+  String historyDeletedCount(int count) {
+    return '$count entri Riwayat dihapus.';
+  }
+
+  @override
+  String get settingsData => 'Data';
+
+  @override
+  String get settingsHelpAndData => 'Bantuan dan data';
+
+  @override
+  String get profileEdit => 'Ubah profil';
+
+  @override
+  String get profileSaved => 'Profil disimpan.';
+
+  @override
+  String get profileSaveFailed => 'Profil tidak bisa disimpan.';
+
+  @override
+  String get actionSave => 'Simpan';
 }

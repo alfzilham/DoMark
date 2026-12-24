@@ -14,19 +14,7 @@
   "confirmNoFile": "Tidak ada file yang dipilih.",
   "confirmTitle": "Konfirmasi",
   "xlsxHiddenSheetTitle": "Sheet tersembunyi ditemukan",
-  "xlsxHiddenSheetMessage": "Workbook ini berisi sheet tersembunyi. Mengekspornya dapat menampilkan data yang tidak terlihat di spreadsheet.",
-  "xlsxHiddenSheetListTitle": "Sheet tersembunyi yang ditemukan:",
-  "xlsxHiddenSheetFile": "{fileName}: {sheetNames}",
-  "@xlsxHiddenSheetFile": {
-    "placeholders": {
-      "fileName": {
-        "type": "String"
-      },
-      "sheetNames": {
-        "type": "String"
-      }
-    }
-  },
+  "xlsxHiddenSheetMessage": "Mengekspornya dapat menampilkan data yang tidak terlihat di spreadsheet.",
   "xlsxHiddenSheetExportAll": "Ekspor sheet tersembunyi",
   "xlsxHiddenSheetVisibleOnly": "Sheet terlihat saja",
   "xlsxInspectionFailed": "Visibilitas sheet tidak dapat diperiksa. Konversi diblokir agar data tersembunyi tidak diekspor tanpa konfirmasi.",
@@ -58,13 +46,9 @@
   "settingsLanguageIndonesian": "Indonesia",
   "settingsLanguageEnglish": "English",
   "settingsOnboarding": "Onboarding",
-  "settingsRepeatOnboarding": "Ulangi onboarding",
-  "settingsLimitsTitle": "Batas pemakaian",
-  "settingsLimitsBody": "5 file per hari, maksimal 15 MB per file. Kuota diatur ulang pukul {time}.",
   "settingsNotifications": "Notifikasi",
   "settingsNotificationTitle": "Notifikasi konversi selesai",
   "settingsNotificationLoading": "Memuat status...",
-  "settingsNotificationEnabled": "Aktif. Anda akan diberi tahu saat dokumen selesai.",
   "settingsNotificationDisabled": "Belum diizinkan. Tekan untuk mengaktifkan.",
   "settingsNotificationHelp": "Buka setelan sistem > Notifikasi > DoMark untuk mengaktifkan.",
   "settingsThemeSystem": "Sistem",
@@ -534,7 +518,6 @@
     }
   },
   "settingsConversion": "Konversi",
-  "settingsHelpGroup": "Bantuan",
   "drawerProfile": "Profil",
   "drawerTerms": "Ketentuan Layanan",
   "drawerClose": "Tutup menu",
@@ -575,7 +558,7 @@
   "faqMergeQ": "Bagaimana menggabungkan file?",
   "faqMergeA": "Buka Riwayat, tekan tombol gabung di kanan atas, pilih minimal dua hasil, lalu lanjutkan.",
   "helpMore": "Masih butuh bantuan?",
-  "helpMoreBody": "WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email. Tekan untuk menyalin.",
+  "helpMoreBody": "WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email.",
   "helpEmail": "Email",
   "helpWhatsapp": "WhatsApp",
   "legalDraft": "Draf, belum berlaku.",
@@ -620,11 +603,58 @@
   },
   "tourNext": "Berikutnya",
   "onboardingMajorField": "Bidang atau jurusan",
-  "@settingsLimitsBody": {
+  "wikilinkTitle": "Wikilink untuk gambar",
+  "wikilinkSubtitle": "Tulis gambar sebagai ![[nama]]",
+  "actionCancelConversion": "Batalkan",
+  "cancellingConversion": "Membatalkan...",
+  "statusCancelled": "Dibatalkan",
+  "progressPages": "halaman {count}",
+  "@progressPages": {
     "placeholders": {
-      "time": {
+      "count": {
         "type": "String"
       }
     }
-  }
+  },
+  "progressSlides": "slide {count}",
+  "@progressSlides": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "progressParagraphs": "paragraf {count}",
+  "@progressParagraphs": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "progressSheets": "sheet {count}",
+  "@progressSheets": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "historyDeleteAll": "Hapus semua riwayat",
+  "historyDeleteAllTitle": "Hapus semua riwayat?",
+  "historyDeleteAllMessage": "Semua entri Riwayat dan file hasil konversinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+  "historyDeletedCount": "{count} entri Riwayat dihapus.",
+  "@historyDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsData": "Data",
+  "settingsHelpAndData": "Bantuan dan data",
+  "profileEdit": "Ubah profil",
+  "profileSaved": "Profil disimpan.",
+  "profileSaveFailed": "Profil tidak bisa disimpan.",
+  "actionSave": "Simpan"
 }

@@ -25,7 +25,8 @@ from . import checkpoint
 from . import pipeline
 from .common import escape_md, unique_output_path
 from .images import MODE_OBSIDIAN
-from .progress import ProgressReporter
+from .progress import (ConversionCancelled, ProgressReporter,
+                       clear_cancel, request_cancel)
 
 
 def _home():
@@ -105,6 +106,13 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
 
         out = None
         if write_output:
+            if reporter is not None:
+                # Titik batal terakhir: setelah ini file hasil ditulis.
+                try:
+                    reporter.check()
+                except ConversionCancelled:
+                    _discard_checkpoint(result)
+                    raise
             out = _write_output(result, reporter)
             _discard_checkpoint(result)
         if reporter is not None:
@@ -114,6 +122,8 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
             reporter.done()
 
         return _result_envelope(result, out)
+
+    run = _cancellable(run, job_id)
 
     # PENTING: `run()` bisa mengembalikan dict dengan `ok: False` (misal
     # FILE_NOT_FOUND). Kalau itu dibungkus apa adanya oleh `_timed`, sisi
@@ -131,6 +141,26 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
         # data sengaja tidak dihapus: sisi Dart membaca data hanya
         # untuk kasus sukses, jadi sisanya tidak mengganggu.
     return _dump(envelope)
+
+
+def _cancellable(run, job_id):
+    """Jalankan `run`, dan ubah pembatalan user menjadi balasan biasa."""
+    def wrapped():
+        try:
+            return run()
+        except ConversionCancelled:
+            return {"ok": False, "error_code": "CANCELLED",
+                    "error": pipeline.message_for("CANCELLED")}
+        finally:
+            if job_id:
+                clear_cancel(job_id)
+    return wrapped
+
+
+def cancel_conversion(job_id):
+    """Minta pekerjaan berhenti. Dipanggil dari thread lain."""
+    request_cancel(job_id)
+    return _dump({"ok": True, "job_id": job_id})
 
 
 def resume_supported():
@@ -332,6 +362,7 @@ def resume_parse(path, checkpoint_id, image_mode=MODE_OBSIDIAN, job_id=None,
         env["resumed_from"] = int(state.get("committed") or 0)
         return env
 
+    run = _cancellable(run, job_id)
     envelope = _timed(run)
     if not envelope.get("data", {}).get("ok", True):
         envelope["ok"] = False

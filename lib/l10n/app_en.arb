@@ -14,19 +14,7 @@
   "confirmNoFile": "No file selected.",
   "confirmTitle": "Confirm",
   "xlsxHiddenSheetTitle": "Hidden sheets detected",
-  "xlsxHiddenSheetMessage": "This workbook contains hidden sheets. Exporting them may reveal data that is not visible in the spreadsheet.",
-  "xlsxHiddenSheetListTitle": "Hidden sheets found:",
-  "xlsxHiddenSheetFile": "{fileName}: {sheetNames}",
-  "@xlsxHiddenSheetFile": {
-    "placeholders": {
-      "fileName": {
-        "type": "String"
-      },
-      "sheetNames": {
-        "type": "String"
-      }
-    }
-  },
+  "xlsxHiddenSheetMessage": "Exporting them can reveal data that is not visible in the spreadsheet.",
   "xlsxHiddenSheetExportAll": "Export hidden sheets",
   "xlsxHiddenSheetVisibleOnly": "Visible sheets only",
   "xlsxInspectionFailed": "Sheet visibility could not be checked. Conversion is blocked to prevent exporting hidden data without confirmation.",
@@ -58,13 +46,9 @@
   "settingsLanguageIndonesian": "Indonesia",
   "settingsLanguageEnglish": "English",
   "settingsOnboarding": "Onboarding",
-  "settingsRepeatOnboarding": "Repeat onboarding",
-  "settingsLimitsTitle": "Usage limits",
-  "settingsLimitsBody": "5 files per day, 15 MB per file. Quota resets at {time}.",
   "settingsNotifications": "Notifications",
   "settingsNotificationTitle": "Conversion notifications",
   "settingsNotificationLoading": "Loading status...",
-  "settingsNotificationEnabled": "Active. You will be notified when each document is done.",
   "settingsNotificationDisabled": "Not allowed yet. Tap to enable.",
   "settingsNotificationHelp": "Open system settings > Notifications > DoMark to enable.",
   "settingsThemeSystem": "System",
@@ -534,7 +518,6 @@
     }
   },
   "settingsConversion": "Conversion",
-  "settingsHelpGroup": "Help",
   "drawerProfile": "Profile",
   "drawerTerms": "Terms of Service",
   "drawerClose": "Close menu",
@@ -575,7 +558,7 @@
   "faqMergeQ": "How do I merge files?",
   "faqMergeA": "Open History, press the merge button at the top right, select at least two results, then continue.",
   "helpMore": "Still need help?",
-  "helpMoreBody": "WhatsApp is for general questions. Send security reports by email. Tap to copy.",
+  "helpMoreBody": "WhatsApp is for general questions. Send security reports by email.",
   "helpEmail": "Email",
   "helpWhatsapp": "WhatsApp",
   "legalDraft": "Draft, not yet in effect.",
@@ -620,11 +603,58 @@
   },
   "tourNext": "Next",
   "onboardingMajorField": "Field or major",
-  "@settingsLimitsBody": {
+  "wikilinkTitle": "Wikilinks for images",
+  "wikilinkSubtitle": "Write images as ![[name]]",
+  "actionCancelConversion": "Cancel conversion",
+  "cancellingConversion": "Cancelling...",
+  "statusCancelled": "Cancelled",
+  "progressPages": "page {count}",
+  "@progressPages": {
     "placeholders": {
-      "time": {
+      "count": {
         "type": "String"
       }
     }
-  }
+  },
+  "progressSlides": "slide {count}",
+  "@progressSlides": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "progressParagraphs": "paragraph {count}",
+  "@progressParagraphs": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "progressSheets": "sheet {count}",
+  "@progressSheets": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "historyDeleteAll": "Delete all history",
+  "historyDeleteAllTitle": "Delete all history?",
+  "historyDeleteAllMessage": "Every history entry and its converted file will be deleted. This cannot be undone.",
+  "historyDeletedCount": "History entries deleted: {count}",
+  "@historyDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsData": "Data",
+  "settingsHelpAndData": "Help and data",
+  "profileEdit": "Edit profile",
+  "profileSaved": "Profile saved.",
+  "profileSaveFailed": "Could not save the profile.",
+  "actionSave": "Save"
 }

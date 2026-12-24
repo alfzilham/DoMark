@@ -104,6 +104,8 @@ def convert(path, extract_images=False, image_sink=None,
     pending_blank = 0
     try:
         for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter):
+            if progress is not None and total_rows % 500 == 0:
+                progress.check()
             if not any(cell.strip() for cell in row):
                 # Baris kosong di tengah dipertahankan, di ujung dibuang.
                 pending_blank += 1 if total_rows else 0

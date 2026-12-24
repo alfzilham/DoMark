@@ -70,6 +70,23 @@ DEFAULT_SEQUENCE = ("buka", "parse", "gambar", "rakit", "tulis")
 _FULL = 1000
 
 
+# Pembatalan bersifat kooperatif: thread lain menandai id pekerjaan, dan
+# pekerjaan berhenti di laporan progres berikutnya.
+_CANCELLED = set()
+
+
+class ConversionCancelled(BaseException):
+    """User membatalkan. BaseException supaya `except Exception` tidak menelannya."""
+
+
+def request_cancel(job_id):
+    _CANCELLED.add(str(job_id))
+
+
+def clear_cancel(job_id):
+    _CANCELLED.discard(str(job_id))
+
+
 class ProgressError(Exception):
     """Progress gagal - konverter harus berhenti dan meneruskan error apa adanya."""
 
@@ -120,6 +137,11 @@ class ProgressReporter:
 
     # ------------------------------------------------------------------ API
 
+    def check(self):
+        """Hentikan pekerjaan yang sudah dibatalkan."""
+        if self.job_id in _CANCELLED:
+            raise ConversionCancelled(self.job_id)
+
     def stage(self, name, done=None, total=None, force=False):
         """
         Laporkan posisi saat ini.
@@ -127,6 +149,7 @@ class ProgressReporter:
         `done`/`total` progress DALAM stage ini. Kalau `total` tidak
         diketahui, caller's `done` dianggap sudah final untuk stage itu.
         """
+        self.check()
         if not self.enabled:
             return
         if name not in self._index_of:
@@ -153,6 +176,7 @@ class ProgressReporter:
 
     def stage_complete(self, name, total=None):
         """Tandai satu stage beres. Dipanggil konverter sebelum pindah stage."""
+        self.check()
         if not self.enabled:
             return
         done, known_total = self._counts.get(name, (None, None))
@@ -209,6 +233,7 @@ class ProgressReporter:
         setiap paragraf berarti 20.000 panggilan JNI, yang biayanya lebih
         besar daripada biaya parsing-nya sendiri.
         """
+        self.check()
         if not self.enabled:
             return
         if index % every:

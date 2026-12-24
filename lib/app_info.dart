@@ -16,3 +16,8 @@ const String kAppRepositoryUrl = 'https://github.com/alfzilham/DoMark';
 /// Kontak pemilik, sama dengan web/src/config/site.ts.
 const String kContactEmail = 'alfizilham@gmail.com';
 const String kContactWhatsApp = '+62 878-2206-5257';
+
+/// Tautan yang dibuka dari Tentang dan Bantuan.
+const String kAppLicenseUrl = '$kAppRepositoryUrl/blob/main/LICENSE';
+const String kContactEmailUrl = 'mailto:$kContactEmail';
+const String kContactWhatsAppUrl = 'https://wa.me/6287822065257';

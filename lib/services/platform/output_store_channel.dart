@@ -43,6 +43,18 @@ class OutputStoreChannel {
     }
   }
 
+  /// Buka tautan https atau mailto. False kalau tidak ada aplikasi yang bisa.
+  static Future<bool> openLink(String url) async {
+    try {
+      return await _channel.invokeMethod<bool>('openLink', {'url': url}) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   static const String mShareFile = 'shareFile';
 
   /// Buka sheet berbagi Android untuk satu file hasil.

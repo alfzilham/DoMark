@@ -17,7 +17,7 @@ import zipfile
 from . import csv_conv, docx_conv, pdf_conv, pptx_conv, xlsx_conv
 from .common import escape_md, safe_stem
 from .images import MODE_OBSIDIAN, ImageCollector, replace_placeholders
-from .progress import ProgressReporter
+from .progress import ConversionCancelled, ProgressReporter
 
 FORMATS = ("docx", "pptx", "xlsx", "csv", "pdf")
 
@@ -77,6 +77,7 @@ MESSAGES = {
     "RESUME_REJECTED": "Pekerjaan yang tersisa tidak cocok dengan dokumen ini, "
                        "jadi konversi diulang dari awal.",
     "CONVERSION_FAILED": "Konversi gagal.",
+    "CANCELLED": "Konversi dibatalkan.",
     "INTERNAL_ERROR": "Terjadi kesalahan di dalam aplikasi.",
 }
 
@@ -225,6 +226,11 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
             path, extract_images=True, image_sink=collector,
             progress=reporter, **extra, **format_options
         )
+    except ConversionCancelled:
+        # Dibatalkan user: tidak ada yang boleh ditawarkan "Lanjutkan".
+        if writer is not None:
+            writer.discard()
+        raise
     except Exception as exc:
         if writer is not None:
             writer.close()
