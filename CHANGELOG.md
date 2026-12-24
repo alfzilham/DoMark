@@ -9,7 +9,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Label pembaca layar untuk kuota di layar Konfirmasi menyebut jumlah yang dipakai, bukan sisa.
 - Privasi dan Ketentuan dalam bentuk final, dipakai situs dan aplikasi dari satu sumber.
 - Teks yang ditulis mesin ke dalam Markdown (catatan, komentar, rumus, chart, hasil gabungan) mengikuti bahasa aplikasi.
-- Tanggal publikasi Privasi dan Ketentuan: 25 Desember 2026.
+- Tanggal publikasi Privasi dan Ketentuan: 24 Desember 2026.
 - Salinan impor yang tertinggal lebih dari 24 jam dihapus saat aplikasi dibuka.
 - Situs, dokumentasi, dan README diperbarui untuk CSV dan fitur baru.
 

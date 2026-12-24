@@ -45,7 +45,7 @@ void main() {
 
     expect(find.text('Hukum yang berlaku'), findsOneWidget);
     expect(
-      find.text('Berlaku sejak Jumat, 25 Desember 2026.'),
+      find.text('Berlaku sejak Kamis, 24 Desember 2026.'),
       findsOneWidget,
     );
   });
