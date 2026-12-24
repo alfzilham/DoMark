@@ -64,6 +64,7 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 ### 3.1 DOCX
 - Heading: prioritas style resmi Word ("Heading 1" → `#`, dst), fallback ke heuristik font size/bold jika style tidak dipakai penulis dokumen
 - Bold, italic, hyperlink, tabel dipertahankan sesuai formatting asli
+- Sel gabungan DOCX: isi ditulis sekali di posisi kiri-atas, sel lain dalam rentang dibiarkan kosong. Baris baru di dalam sel tabel (semua format) ditulis `<br>`
 - Page break dan section break eksplisit pada paragraf isi dipetakan menjadi divider Markdown `---`; halaman yang terbentuk hanya dari tata letak otomatis Word tidak dihitung ulang
 - List Word bernomor dan bullet dipetakan ke list Markdown; level style bertingkat dipertahankan dengan indentasi
 - Entri daftar isi dengan tautan bookmark internal dipetakan menjadi tautan Markdown; bookmark pada heading menjadi anchor HTML
