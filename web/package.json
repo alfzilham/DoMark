@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "screenshots": "node scripts/screenshots.mjs",
-    "behaviour": "node scripts/behaviour.mjs"
+    "behaviour": "node scripts/behaviour.mjs",
+    "hosting": "node scripts/vercel-config.mjs"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.1",

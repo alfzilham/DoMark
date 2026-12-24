@@ -37,3 +37,11 @@ The two browser scripts use an installed Microsoft Edge. Set `BROWSER_CHANNEL` o
 Every article and legal page must exist in both languages. The tests fail otherwise.
 
 `docs/` in this folder holds older planning documents for the previous Next.js site.
+
+## Hosting
+
+`vercel.json` holds the security headers, the `/apk` redirect (the `DoMark.apk`
+asset of the latest GitHub release) and the 404 pages. It is generated: run
+`npm run build && npm run hosting` after changing an inline script, and
+`npm test` fails if the Content-Security-Policy hashes are out of date.
+
