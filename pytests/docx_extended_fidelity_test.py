@@ -33,19 +33,23 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         self.assertTrue(envelope["ok"], envelope)
         return envelope["data"]["markdown"]
 
-    def test_alignment_and_font_size_are_annotated(self):
+    def test_visual_formatting_adds_no_comments(self):
         document = Document()
         paragraph = document.add_paragraph("Teks rata tengah.")
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
         paragraph.runs[0].font.size = Pt(14)
+        heading = document.add_heading("Judul", level=1)
+        heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        document.add_paragraph("Sebelum").add_run().add_break(WD_BREAK.PAGE)
+        table = document.add_table(rows=1, cols=1)
+        table.cell(0, 0).paragraphs[0].add_run("Sel").font.size = Pt(9)
 
         markdown = self._convert(document)
 
-        self.assertIn(
-            "<!-- DoMark DOCX: alignment=center; font-size=14pt -->",
-            markdown,
-        )
+        self.assertNotIn("<!--", markdown)
+        self.assertNotIn("DoMark", markdown)
         self.assertIn("Teks rata tengah.", markdown)
+        self.assertIn("# Judul", markdown)
 
     def test_ordered_and_nested_lists_keep_structure(self):
         document = Document()
@@ -99,7 +103,7 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         markdown = self._convert(document)
 
         self.assertIn(
-            "Sebelum break<br><!-- DoMark: page break -->Sesudah break",
+            "Sebelum break<br>Sesudah break",
             markdown,
         )
         table_lines = [line for line in markdown.splitlines() if line.startswith("| ")]
@@ -111,7 +115,7 @@ class DocxExtendedFidelityTests(unittest.TestCase):
         trailing_paragraph.add_run("Akhir halaman")
         trailing_paragraph.add_run().add_break(WD_BREAK.PAGE)
         trailing_markdown = self._convert(trailing)
-        self.assertIn("Akhir halaman<br><!-- DoMark: page break -->", trailing_markdown)
+        self.assertIn("Akhir halaman<br>", trailing_markdown)
 
     def test_header_and_footer_are_exported(self):
         document = Document()
