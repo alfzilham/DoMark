@@ -5,7 +5,7 @@ description: "Privacy policy for the DoMark website and app."
 
 ## Who runs it
 
-DoMark is an open source project run by Alfiz Ilham. This policy covers the website domark.alfizilham.my.id and the DoMark Android app, and is written with reference to Indonesian Law Number 27 of 2022 on Personal Data Protection (PDP Law).
+DoMark is an open source project run by Alfiz Ilham. This policy covers the website domark.xyz and the DoMark Android app, and is written with reference to Indonesian Law Number 27 of 2022 on Personal Data Protection (PDP Law).
 
 ## Documents and conversion
 

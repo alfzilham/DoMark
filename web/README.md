@@ -1,6 +1,6 @@
 # DoMark website
 
-Static site built with Astro. No backend, no login, no tracking. Domain: domark.alfizilham.my.id.
+Static site built with Astro. No backend, no login, no tracking. Domain: domark.xyz.
 
 ## Commands
 

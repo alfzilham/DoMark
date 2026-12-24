@@ -14,7 +14,7 @@ Situs sekarang statis (Astro). Tidak ada backend, database, login, atau pelacaka
 
 1. **Deploy otomatis sengaja dimatikan** lewat `web/vercel.json` (`git.deploymentEnabled: false`). Jangan diaktifkan sebelum #192 merged, karena draf Privasi akan terbit.
 2. Proyek Vercel `domark` masih berpreset Next.js (preview PR #195 gagal dengan NEXT_NO_VERSION). Ganti ke Astro, root `web`, output `dist`, Node 22.23.4 ke atas. Perintah "ignored build step" yang ada perlu ditinjau.
-3. Pasang domain `domark.alfizilham.my.id`. Perubahan DNS dilakukan pemilik.
+3. Pasang domain `domark.xyz`. Perubahan DNS dilakukan pemilik.
 4. Halaman 404: sajikan `/en/404/` untuk alamat tak dikenal di bawah `/en/` bila host mendukung; `/404.html` memakai header bahasa Indonesia. `/{locale}/500/` hanya berguna bila host bisa memakainya sebagai halaman error.
 5. CI untuk `web/`: `npm ci --include=dev`, `typecheck`, `lint`, `build`, `test`. `behaviour` dan `screenshots` butuh browser (`BROWSER_CHANNEL` atau `BROWSER_PATH`).
 6. Header keamanan (CSP, dan lain-lain). Ada dua script inline (tema di `<head>`, pengalih bahasa di `/`) dan satu di 404.

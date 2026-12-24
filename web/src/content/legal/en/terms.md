@@ -5,7 +5,7 @@ description: "Terms of service for DoMark."
 
 ## Agreement
 
-These terms apply to the website domark.alfizilham.my.id and the DoMark Android app, run by Alfiz Ilham. By using them you agree to these terms. If you do not agree, do not use the service.
+These terms apply to the website domark.xyz and the DoMark Android app, run by Alfiz Ilham. By using them you agree to these terms. If you do not agree, do not use the service.
 
 ## Service
 

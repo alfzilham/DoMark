@@ -2,7 +2,7 @@
 export const site = {
   name: 'DoMark',
   tagline: 'Save your AI token with 0 AI',
-  url: 'https://domark.alfizilham.my.id',
+  url: 'https://domark.xyz',
   repo: 'https://github.com/alfzilham/DoMark',
   releases: 'https://github.com/alfzilham/DoMark/releases',
   email: 'alfizilham@gmail.com',
