@@ -11,6 +11,7 @@ import re
 from html import escape as html_escape
 
 from .common import escape_md, normalize_ws, table_to_markdown, xml_escape
+from .extras import M_NS, math_text, parse_xml, smartart_texts
 from .texts import tr
 
 HEADING_STYLE_RE = re.compile(r"^heading\s*(\d)$", re.I)
@@ -90,6 +91,55 @@ def _merge_runs(runs):
     return out
 
 
+# Pembungkus yang isinya tetap bagian paragraf/badan dokumen. `w:del` dan
+# `w:moveFrom` sengaja tidak ada di sini: isinya sudah dihapus.
+_WRAPPERS = tuple(W_NS + name for name in (
+    "ins", "moveTo", "fldSimple", "smartTag", "customXml", "sdtContent"))
+
+
+def _flow(element):
+    """Anak-anak `element` dalam urutan sumber, menembus pembungkus."""
+    for child in element.iterchildren():
+        if child.tag in _WRAPPERS:
+            yield from _flow(child)
+        elif child.tag == W_NS + "sdt":
+            content = child.find(W_NS + "sdtContent")
+            if content is not None:
+                yield from _flow(content)
+        elif child.tag == M_NS + "oMathPara":
+            yield from child.findall(M_NS + "oMath")
+        else:
+            yield child
+
+
+def _related_xml(document_part, kind):
+    """Akar XML part yang direlasikan dokumen (comments, footnotes, endnotes)."""
+    for rel in document_part.rels.values():
+        if rel.reltype.endswith("/" + kind) and not rel.is_external:
+            try:
+                return parse_xml(rel.target_part.blob)
+            except Exception:
+                return None
+    return None
+
+
+def _notes_by_id(document_part, kind, tag):
+    """{id: teks} dari comments.xml / footnotes.xml / endnotes.xml."""
+    root = _related_xml(document_part, kind)
+    out = {}
+    if root is None:
+        return out
+    for note in root.findall(W_NS + tag):
+        paragraphs = [
+            "".join(t.text or "" for t in p.iter(W_NS + "t")).strip()
+            for p in note.iter(W_NS + "p")
+        ]
+        text = " ".join(p for p in paragraphs if p)
+        if text:
+            out[note.get(W_NS + "id")] = text
+    return out
+
+
 def _paragraph_inline_parts(para):
     """Render teks/link sesuai urutan sumber dan pisahkan page break keras."""
     from docx.text.run import Run
@@ -132,13 +182,22 @@ def _paragraph_inline_parts(para):
         if before is not None and _tag_nyala(ppr, "pageBreakBefore"):
             page_break()
 
-    for child in para._element.iterchildren():
-        if child.tag == W_NS + "r":
+    for child in _flow(para._element):
+        if child.tag == M_NS + "oMath":
+            flush_text()
+            formula = math_text(child).replace("`", "'")
+            if formula:
+                segment.append("`%s`" % formula)
+        elif child.tag == W_NS + "r":
             run = Run(child, para)
             flags = _flags(run)
             for item in child.iterchildren():
                 if item.tag == W_NS + "t":
                     append_text(item.text or "", flags)
+                elif item.tag in (W_NS + "footnoteReference", W_NS + "endnoteReference"):
+                    flush_text()
+                    prefix = "e" if item.tag == W_NS + "endnoteReference" else ""
+                    segment.append("[^%s%s]" % (prefix, item.get(W_NS + "id")))
                 elif item.tag == W_NS + "tab":
                     append_text("\t", flags)
                 elif item.tag == W_NS + "br":
@@ -188,13 +247,16 @@ def _paragraph_inline_parts(para):
                             out.append("".join(segment))
                             segment.clear()
                         out.append(("chart", rendered[0], rendered[1]))
-                    if not charts and not textboxes and not has_image:
+                    smartart = smartart_texts(item, para.part)
+                    if smartart:
+                        append_text("; ".join(smartart), flags)
+                    if not charts and not textboxes and not has_image and not smartart:
                         append_text(
                             tr("object_unsupported"), flags
                         )
         elif child.tag == W_NS + "hyperlink":
             flush_text()
-            inner_runs = [Run(r, para) for r in child.findall(".//" + W_NS + "r")]
+            inner_runs = [Run(r, para) for r in _flow(child) if r.tag == W_NS + "r"]
             inner = _segments_md(_merge_runs(inner_runs))
             target = child.get(
                 "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
@@ -265,6 +327,12 @@ def _chart_series_name(series, index):
 
 def _chart_html(chart_part):
     """Buat ringkasan dan tabel HTML dari cache chart yang tersimpan."""
+    data = _chart_data(chart_part)
+    return _render_chart_data(*data) if data else None
+
+
+def _chart_data(chart_part):
+    """(judul, [(kategori, seri, nilai)]) dari cache chart, atau None."""
     from lxml import etree
 
     try:
@@ -308,7 +376,11 @@ def _chart_html(chart_part):
             rows.append((category, name, values[point_index]))
     if not rows:
         return None
+    return title, rows
 
+
+def _render_chart_data(title, rows):
+    """(html, teks polos) untuk data chart; label mengikuti bahasa aplikasi."""
     title_html = html_escape(title, quote=True)
     html = [
         "<figure><figcaption>Chart: %s</figcaption>" % title_html,
@@ -325,7 +397,7 @@ def _chart_html(chart_part):
         )
     html.append("</tbody></table></figure>")
     plain = "Chart: %s; " % title + "; ".join(
-        "%s / %s = %s" % row for row in rows
+        "%s / %s = %s" % tuple(row) for row in rows
     )
     return "\n".join(html), plain
 
@@ -571,9 +643,15 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
     images = []
     fallback_notes = []
 
+    comments = _notes_by_id(d.part, "comments", "comment")
+
+    def comment_lines(element):
+        ids = [ref.get(W_NS + "id") for ref in element.iter(W_NS + "commentReference")]
+        return [tr("doc_comment") % escape_md(comments[i]) for i in ids if i in comments]
+
     def iter_block_items(parent):
         body = parent.element.body
-        for child in body.iterchildren():
+        for child in _flow(body):
             tag = child.tag.split("}")[-1]
             if tag == "p":
                 yield Paragraph(child, parent)
@@ -644,13 +722,14 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         from docx.table import Table as DocxTable
 
         content = []
-        for child in cell._tc.iterchildren():
+        for child in _flow(cell._tc):
             if child.tag == W_NS + "p":
                 paragraph = Paragraph(child, cell)
                 text = _paragraph_inline_md(paragraph).strip()
                 if text:
                     content.append(text)
                 content.extend(_img_ph(pic) for pic in extract_pictures(child))
+                content.extend(comment_lines(child))
             elif child.tag == W_NS + "tbl":
                 nested = DocxTable(child, cell)
                 seen = set()
@@ -710,6 +789,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             # Paragraf tanpa teks TIDAK boleh di-skip: isinya bisa
             # seluruhnya gambar.
             blocks.extend(image_blocks)
+            blocks.extend(("para", "> " + line) for line in comment_lines(block._element))
             continue
         # Proses setiap segmen di sekitar page break eksplisit. Gaya
         # paragraf dan urutan sumber tetap berlaku pada tiap segmen.
@@ -776,10 +856,19 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             blocks.append(("para", inline))
 
         blocks.extend(image_blocks)
+        blocks.extend(("para", "> " + line) for line in comment_lines(block._element))
 
     # Break di akhir isi tidak memisahkan apa pun.
     while blocks and blocks[-1][0] == "divider":
         blocks.pop()
+
+    # Definisi catatan kaki/akhir, hanya untuk yang dirujuk di badan.
+    for kind, tag, prefix in (("footnotes", "footnote", ""), ("endnotes", "endnote", "e")):
+        notes = _notes_by_id(d.part, kind, tag)
+        for ref in d.element.body.iter(W_NS + tag + "Reference"):
+            key = ref.get(W_NS + "id")
+            if key in notes:
+                blocks.append(("para", "[^%s%s]: %s" % (prefix, key, escape_md(notes.pop(key)))))
 
     # Header/footer merupakan bagian konten DOCX. Ekspor tiap section yang
     # tidak tertaut ke section sebelumnya; linked section berbagi konten yang sama.

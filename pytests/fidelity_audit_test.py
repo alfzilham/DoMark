@@ -800,6 +800,150 @@ def _(b):
     assert b.code(p) != "OK"
 
 
+# ---------------------------------------------------------------- #249 / #250
+@case("DOCX", "math_structure", "Pecahan dan pangkat tetap terbaca")
+def _(b):
+    def f(d):
+        raw_p(d, "<m:oMath><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>"
+                 "<m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:oMath>")
+    has(b.md(docx(b, f)), "`(a)/(b)x^2`")
+
+
+@case("DOCX", "footnote", "Catatan kaki")
+def _(b):
+    def f(d):
+        from docx.opc.constants import RELATIONSHIP_TYPE as RT
+        from docx.opc.packuri import PackURI
+        from docx.opc.part import Part
+        xml = ('<w:footnotes %s><w:footnote w:id="1"><w:p>%s</w:p></w:footnote></w:footnotes>' % (W, run("isi-catatan-kaki"))).encode()
+        part = Part(PackURI("/word/footnotes.xml"),
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", xml, d.part.package)
+        d.part.relate_to(part, RT.FOOTNOTES)
+        raw_p(d, run("teks") + '<w:r><w:footnoteReference w:id="1"/></w:r>')
+    ordered(b.md(docx(b, f)), "teks[^1]", "[^1]: isi-catatan-kaki")
+
+
+@case("DOCX", "cell_break_nested", "Page break di sel dan tabel bersarang")
+def _(b):
+    def f(d):
+        c = table(d, [["x"]]).cell(0, 0)
+        p = c.paragraphs[0]
+        p.add_run("").add_break(WD_BREAK.PAGE)
+        p.add_run("sesudah")
+        c.add_table(rows=1, cols=1).cell(0, 0).text = "dalam-bersarang"
+    md = b.md(docx(b, f))
+    has(md, "<br>sesudah", "dalam-bersarang")
+
+
+@case("DOCX", "page_break_before", "Setelan page break before")
+def _(b):
+    def f(d):
+        d.add_paragraph("depan")
+        d.add_paragraph("belakang").paragraph_format.page_break_before = True
+    ordered(b.md(docx(b, f)), "depan", "---", "belakang")
+
+
+@case("DOCX", "smartart_notice", "Objek tanpa data diberi tahu")
+def _(b):
+    def f(d):
+        raw_p(d, run("x") + "<w:r><w:drawing/></w:r>")
+    has(b.md(docx(b, f)), "Objek")
+
+
+@case("PPTX", "soft_break", "Baris baru di dalam paragraf")
+def _(b):
+    def f(p):
+        textbox(slide(p), "atas\vbawah")
+    md = b.md(pptx(b, f))
+    ordered(md, "atas", "bawah")
+    lacks(md, "atasbawah")
+
+
+@case("PPTX", "merged_cells", "Sel gabungan")
+def _(b):
+    def f(p):
+        t = slide(p).shapes.add_table(2, 2, Inches(1), Inches(1), Inches(4), Inches(2)).table
+        t.cell(0, 0).text = "gabung"
+        t.cell(0, 0).merge(t.cell(0, 1))
+    assert b.md(pptx(b, f)).count("gabung") == 1
+
+
+@case("PPTX", "notes_english", "Label catatan mengikuti bahasa")
+def _(b):
+    def f(p):
+        slide(p, "A").notes_slide.notes_text_frame.text = "catatan"
+    has(b.md(pptx(b, f), language="en"), "Speaker notes: catatan")
+
+
+@case("XLSX", "textbox", "Teks di kotak teks / shape")
+def _(b):
+    def f(book, s):
+        s["A1"] = "x"
+    src = xlsx(b, f)
+    ns = ('xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '
+          'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"')
+    drawing = ('<xdr:wsDr %s><xdr:twoCellAnchor><xdr:sp><xdr:txBody><a:p><a:r><a:t>isi-kotak</a:t></a:r></a:p>'
+               '</xdr:txBody></xdr:sp></xdr:twoCellAnchor></xdr:wsDr>' % ns)
+    rels = ('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId9" '
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing9.xml"/></Relationships>')
+    with zipfile.ZipFile(src, "a") as z:
+        z.writestr("xl/drawings/drawing9.xml", drawing)
+        z.writestr("xl/worksheets/_rels/sheet1.xml.rels", rels)
+    has(b.md(src), "isi-kotak")
+
+
+@case("XLSX", "encrypted", "File Office berpassword dikenali")
+def _(b):
+    p = b.path("xlsx")
+    open(p, "wb").write(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 512 + "EncryptedPackage".encode("utf-16-le"))
+    assert b.code(p) == "PASSWORD_PROTECTED", b.code(p)
+
+
+@case("PDF", "form_field", "Isian formulir")
+def _(b):
+    extra = b"/Annots [ << /Type /Annot /Subtype /Widget /FT /Tx /T (nama) /V (isi-formulir) /Rect [70 640 200 660] >> ] "
+    has(b.md(make_pdf(b, [text("form")], extra)), "nama", "isi-formulir")
+
+
+@case("PDF", "vector", "Grafis vektor tidak mengganggu teks")
+def _(b):
+    md = b.md(make_pdf(b, [b"0 0 m 100 100 l S 10 10 50 50 re f\n" + text("teks-vektor")]))
+    has(md, "teks-vektor")
+
+
+@case("DOCX", "smartart", "Teks SmartArt")
+def _(b):
+    def f(d):
+        from docx.opc.packuri import PackURI
+        from docx.opc.part import Part
+        dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram"
+        a = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        xml = ('<dgm:dataModel xmlns:dgm="%s" xmlns:a="%s"><dgm:ptLst><dgm:pt><dgm:t><a:p><a:r><a:t>simpul-smartart</a:t>'
+               '</a:r></a:p></dgm:t></dgm:pt></dgm:ptLst></dgm:dataModel>' % (dgm, a)).encode()
+        part = Part(PackURI("/word/diagrams/data1.xml"), "application/xml", xml, d.part.package)
+        rid = d.part.relate_to(part, r + "/diagramData")
+        raw_p(d, '<w:r><w:drawing><dgm:relIds xmlns:dgm="%s" xmlns:r="%s" r:dm="%s"/></w:drawing></w:r>' % (dgm, r, rid))
+    has(b.md(docx(b, f)), "simpul-smartart")
+
+
+@case("PDF", "non_latin", "Teks non-Latin lewat ToUnicode")
+def _(b):
+    src = make_pdf(b, [text("ab")])
+    w = PdfWriter()
+    w.append(PdfReader(src))
+    from pypdf.generic import DecodedStreamObject, NameObject
+    cmap = DecodedStreamObject()
+    cmap.set_data(b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> "
+                  b"endcodespacerange 2 beginbfchar <61> <4E2D> <62> <0627> endbfchar endcmap end end")
+    font = w.pages[0]["/Resources"]["/Font"]["/F1"].get_object()
+    font[NameObject("/ToUnicode")] = w._add_object(cmap)
+    p = b.path("pdf")
+    w.write(p)
+    md = b.md(p)
+    has(md, "\u4e2d", "\u0627")
+
+
 # ---------------------------------------------------------------- lintas
 @case("Lintas", "corrupt_office", "DOCX/PPTX/XLSX rusak ditolak")
 def _(b):
@@ -837,32 +981,14 @@ def _(b):
 
 # Tidak dibuatkan fixture: tidak boleh disebut lulus.
 UNTESTED = [
-    ("DOCX", "Footnote/endnote"), ("DOCX", "SmartArt"), ("DOCX", "Ukuran/alignment (tidak diekspor menurut SPEC)"),
-    ("PDF", "Form field terisi"), ("PDF", "Grafis vektor"), ("PDF", "Font tertanam/CID non-Latin"),
-    ("PPTX", "Transisi dan animasi"), ("PPTX", "SmartArt"), ("PPTX", "Sel tabel gabungan"),
-    ("XLSX", "Shape/text box"), ("DOCX", "Chart"), ("DOCX", "Page break di sel tabel, tabel bersarang"), ("XLSX", "File terenkripsi asli"), ("Lintas", "Perangkat fisik per kasus"),
+    ("PPTX", "Transisi dan animasi (tidak diekspor)"),
+    ("Semua", "Pemeriksaan per kasus di perangkat fisik"),
+    ("Semua", "File buatan Microsoft Office asli untuk SmartArt, komentar, persamaan, dan file berpassword (fixture sintetis)"),
 ]
 
 KNOWN_GAPS = {
-    "DOCX.equation",
-    "DOCX.tracked_insert",
-    "DOCX.content_control",
-    "DOCX.field",
-    "DOCX.comment",
-    "PPTX.hidden_slide",
-    "PPTX.bullets",
-    "PPTX.group",
-    "PPTX.chart",
-    "PPTX.notes",
-    "PPTX.hyperlink",
-    "XLSX.date",
-    "XLSX.percent",
-    "XLSX.currency",
     "PDF.columns_interleaved",
     "PDF.table_structure",
-    "PDF.link",
-    "PDF.annotation",
-    "PDF.unused_image",
 }
 
 

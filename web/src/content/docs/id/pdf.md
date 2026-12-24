@@ -15,6 +15,16 @@ DoMark memakai outline atau bookmark PDF bila ada. Jika tidak ada, heading diper
 - PDF yang dikunci kata sandi.
 - PDF yang rusak.
 
+## Tautan, komentar, dan formulir
+
+Komentar dan isian formulir ditulis sesudah teks halamannya, lalu daftar tautan halaman itu.
+
+## Keterbatasan
+
+- Halaman dua kolom bisa terbaca berselang-seling.
+- Tabel menjadi teks biasa.
+- Grafis vektor tidak diekspor.
+
 ## Cek cepat
 
 > **Catatan**

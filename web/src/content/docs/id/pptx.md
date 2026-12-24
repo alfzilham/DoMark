@@ -11,6 +11,15 @@ order: 8
 - Gambar diekstrak ke folder assets.
 - Konversi yang terhenti bisa dilanjutkan.
 
+## Yang ikut diekspor
+
+Daftar, tabel, teks dalam grup, chart, SmartArt, tautan teks, dan catatan pembicara.
+
+## Keterbatasan
+
+- Slide tersembunyi tetap diekspor dan diberi tanda, tanpa meminta konfirmasi. Hapus dari hasil bila tidak ingin dibagikan.
+- Transisi, animasi, dan tautan pada bentuk tidak diekspor.
+
 ## Periksa hasilnya
 
 > **Catatan**
