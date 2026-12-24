@@ -254,13 +254,13 @@ Billing tetap ditunda dan tidak menghalangi penutupan fase ini.
 
 ## Release cadence
 
-GitHub Release terbaru adalah `v1.0.8`, terbit 15 November 2026, tanpa asset
-APK. Release ini mencakup PR #159 sampai #175 (refactor MVC). Keystore
-produksi tidak tersedia saat rilis, sehingga tidak ada APK bertanda tangan
-yang dibuat atau dilampirkan. Versi aplikasi di `pubspec.yaml` adalah
-`1.0.8+3`; versionCode 3 melebihi versionCode 2 yang pernah dipasang pada
-perangkat uji. Bagian CHANGELOG untuk v1.0.7 tidak ada; catatannya hanya di
-halaman GitHub Release.
+GitHub Release terbaru adalah `v1.0.9`, terbit 23 Desember 2026, tanpa asset
+APK. Tag `v1.1.0` disiapkan pada 24 Desember 2026 setelah delapan PR merged
+(#199 sampai #206) dan mencakup PR #199 sampai #206: batas 5 file/15 MB tanpa
+tier, pengecualian isi dokumen dari cadangan Android, token desain baru,
+layar Tentang, perbaikan migrasi database, dan penurunan baseline M5. Sesuai
+permintaan pemilik, `v1.1.0` diterbitkan tanpa APK; M8 masih ditunda. Versi
+aplikasi di `pubspec.yaml` tetap `1.0.8+3`.
 
 ## Dokumen status
 

@@ -54,7 +54,7 @@ Tidak boleh ditulis:
 
 | ID | Pertanyaan | Dibutuhkan oleh |
 |---|---|---|
-| O-4 | Keputusan XLSX yang tersisa: hyperlink, komentar sel, sel gabungan, peringatan kolom lebih dari 60. Kode sudah memuat penanganan hyperlink dan komentar di `xlsx_conv.py`; yang belum ada adalah keputusan formal di SPEC. | Mobile |
+| O-4 | ~~Keputusan XLSX yang tersisa: hyperlink, komentar sel, sel gabungan, peringatan kolom lebih dari 60. Kode sudah memuat penanganan hyperlink dan komentar di `xlsx_conv.py`; yang belum ada adalah keputusan formal di SPEC.~~ **DITUTUP 24 Desember 2026:** pemilik menyetujui perilaku yang tertulis di `docs/SPEC.md` bagian 3.3 (hyperlink http/https/mailto, komentar sel, sel gabungan nilai kiri-atas, batas 60 kolom dengan peringatan). Kode di `xlsx_conv.py` sudah sesuai. | Selesai |
 | O-5 | Keystore produksi: apakah tersedia dan cadangannya aman? TODO.md mencatat "siapkan signing produksi" selesai, sedangkan ringkasan 16 November menyebut keystore tidak tersedia. Harus dicek langsung. | Mobile, Fullstack (release) |
 | O-6 | Status GitHub Release v1.0.8 (tag lokal tidak ada). Cek dengan `gh release list`. | Mobile |
 | O-7 | Pembersihan repo: 3 stash lama, banyak branch lama, `spike/` dan `spike_fixtures/` (sekitar 100 MB), `main.py`, `test_engine.py`, `pyproject.toml`, `uv.lock`, `desktop.ini`, `domark.iml`. Ditinjau juga untuk kelayakan publik (lisensi dan kerahasiaan isi dokumen fixture). | Mobile, Fullstack |

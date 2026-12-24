@@ -193,6 +193,32 @@ Belum ada perubahan.
 - Sembilan view masih mengimpor `services` langsung; daftarnya dibatasi oleh tes arsitektur dan belum dipindahkan ke `controllers`.
 - Release ini menerbitkan sumber dan catatan GitHub tanpa APK karena keystore produksi tidak tersedia. Versi aplikasi di `pubspec.yaml` menjadi 1.0.8+3. Google Play Billing, cloud backup GMS, serta skenario penyimpanan penuh dan database rusak tetap belum diuji; akses Premium tetap berupa grant sementara untuk pengujian.
 
+## v1.1.0 - 24 Desember 2026
+
+### Perubahan aplikasi
+
+- **Batas disatukan:** 5 file per hari dan maksimal 15 MB per file untuk semua pengguna, reset 00:00 UTC. Gerbang Premium 50 MiB, badge Pro, halaman langganan, sheet penawaran, dan step onboarding Premium dihapus. Preview, Editor, Gabung File, dan multi-file terbuka untuk semua. ([PR #201](https://github.com/alfzilham/DoMark/pull/201), [Issue #193](https://github.com/alfzilham/DoMark/issues/193))
+- **Cadangan Android:** salinan dokumen impor (`imported/`), hasil konversi (`converted/`) beserta gambar, dan checkpoint (`checkpoints/`) dikecualikan dari cloud backup dan device transfer, mengikuti keputusan D-16. ([PR #200](https://github.com/alfzilham/DoMark/pull/200), [Issue #192](https://github.com/alfzilham/DoMark/issues/192))
+- **Desain baru:** token warna hijau tua, krem, emas untuk terang dan gelap, skala tipografi dan radius baru, logo baru, segmen kuota 5 batang, dan rail tablet (>= 834 dp). Font Space Grotesk dan Instrument Serif belum tersedia di repo; Manrope dipakai sementara. ([PR #205](https://github.com/alfzilham/DoMark/pull/205))
+- **Layar Tentang:** versi, URL GitHub yang dapat dipilih, lisensi Apache-2.0 + NOTICE, dan petunjuk update manual tanpa izin INTERNET. ([PR #202](https://github.com/alfzilham/DoMark/pull/202))
+- **Build:** AGP dinaikkan ke 9.1.1 agar build debug berhasil pada Flutter 3.50.1. ([PR #199](https://github.com/alfzilham/DoMark/pull/199), [Issue #198](https://github.com/alfzilham/DoMark/issues/198))
+
+### Perbaikan dan pengujian
+
+- **Migrasi database:** memperbaiki upgrade v1/v2 -> v5 yang gagal dengan `duplicate column name: source_size`, serta menambah tes migrasi, database rusak, penyimpanan penuh, dan restore memakai data sintetis. ([PR #203](https://github.com/alfzilham/DoMark/pull/203), [PR #206](https://github.com/alfzilham/DoMark/pull/206))
+- **Arsitektur MVC:** akses notifikasi dipindahkan ke controller; baseline view yang mengimpor services turun dari 9 ke 8. ([PR #204](https://github.com/alfzilham/DoMark/pull/204))
+- **Manifest rilis:** merged manifest production release tidak memuat izin INTERNET, hanya `POST_NOTIFICATIONS` dan izin internal receiver AndroidX.
+
+### Keputusan dan dokumen
+
+- Resume konversi hanya untuk PDF dan PPTX; `docs/SPEC.md`, `PRD.md`, `CONTEXT.md`, `ARCHITECTURE.md`, dan `PROJECT_STATUS.md` diselaraskan dengan kode.
+- Keputusan XLSX (O-4) ditutup sesuai `docs/SPEC.md`: hyperlink http/https/mailto, komentar sel, sel gabungan (nilai kiri-atas), batas 60 kolom dengan peringatan.
+
+### Catatan penggunaan
+
+- Release v1.1.0 menerbitkan sumber dan catatan GitHub tanpa APK. Versi aplikasi di `pubspec.yaml` tetap `1.0.8+3`. APK production menunggu validasi perangkat dan tidak dipublikasikan pada rilis ini.
+- Tidak ada izin INTERNET pada manifest rilis. Dokumen yang diimpor dan hasil konversi tidak ikut cadangan Android dan tidak pindah ke ponsel baru; simpan atau bagikan hasil sebelum mengganti ponsel.
+
 ## v1.0.9 - 24 Desember 2026
 
 ### Proyek
