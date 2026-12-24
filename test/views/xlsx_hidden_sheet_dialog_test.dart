@@ -27,9 +27,7 @@ void main() {
   setUp(() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     container = ProviderContainer(
-      overrides: [
-        databaseProvider.overrideWith((ref) async => db),
-      ],
+      overrides: [databaseProvider.overrideWith((ref) async => db)],
     );
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -86,7 +84,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Convert File'));
+    await tester.tap(find.text('Pilih file'));
     await tester.pumpAndSettle();
   }
 
@@ -108,7 +106,7 @@ void main() {
       expect(state.hiddenSheetDecisionMade, isTrue);
       expect(
         tester
-            .widget<AppButton>(find.widgetWithText(AppButton, 'Convert'))
+            .widget<AppButton>(find.widgetWithText(AppButton, 'Konversi'))
             .onPressed,
         isNotNull,
       );

@@ -11,7 +11,6 @@ import 'package:domark/models/database/app_database.dart';
 import 'package:domark/views/navigation/app_routes.dart';
 import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
-import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/views/onboarding/app_tour_page.dart';
 import 'package:domark/views/onboarding/onboarding_flow.dart';
 import 'package:domark/views/onboarding/splash_page.dart';
@@ -108,11 +107,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Siapa nama Anda?'), findsOneWidget);
-      expect(buttonWithLabel(tester, 'Lanjutkan').onPressed, isNull);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNull);
 
       await tester.enterText(find.byType(TextField), 'Nama Contoh');
       await tester.pumpAndSettle();
-      expect(buttonWithLabel(tester, 'Lanjutkan').onPressed, isNotNull);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNotNull);
     });
 
     testWidgets('nama valid -> lanjut ke step role', (tester) async {
@@ -121,7 +120,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'Nama Contoh');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lanjutkan'));
+      await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
 
       expect(find.text('Anda siapa?'), findsOneWidget);
@@ -136,19 +135,17 @@ void main() {
       await tester.pumpAndSettle();
 
       // Belum ada role dipilih -> tidak ada field tambahan.
-      expect(find.text('Bidang / jurusan (opsional)'), findsNothing);
-      expect(buttonWithLabel(tester, 'Mulai').onPressed, isNull);
+      expect(find.text('Bidang atau jurusan (opsional)'), findsNothing);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNull);
 
-      await tester.tap(find.byType(DropdownButtonFormField<UserRole>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mahasiswa').last);
+      await tester.tap(find.text('Mahasiswa'));
       await tester.pumpAndSettle();
 
       // Field opsional muncul, field role manual tidak.
-      expect(find.text('Bidang / jurusan (opsional)'), findsOneWidget);
+      expect(find.text('Bidang atau jurusan (opsional)'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       // Tombol aktif begitu role dipilih.
-      expect(buttonWithLabel(tester, 'Mulai').onPressed, isNotNull);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNotNull);
     });
 
     testWidgets('AC 2: role "Lainnya" -> 2 field, tombol aktif setelah diisi', (
@@ -157,13 +154,11 @@ void main() {
       await pumpApp(tester, const OnboardingFlow(startAt: OnboardingStep.role));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<UserRole>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lainnya').last);
+      await tester.tap(find.text('Lainnya'));
       await tester.pumpAndSettle();
 
       // Dua field tambahan: role manual + bidang/jurusan.
-      expect(find.text('Bidang / jurusan (opsional)'), findsOneWidget);
+      expect(find.text('Bidang atau jurusan (opsional)'), findsOneWidget);
       // Hint "misal: Freelancer" menandai field role ketik manual.
       expect(
         find.widgetWithText(TextField, 'misal: Freelancer'),
@@ -171,7 +166,7 @@ void main() {
       );
 
       // Tombol belum aktif: teks role masih kosong.
-      expect(buttonWithLabel(tester, 'Mulai').onPressed, isNull);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNull);
 
       // Ketik role manual -> tombol aktif.
       await tester.enterText(
@@ -179,7 +174,7 @@ void main() {
         'Freelancer',
       );
       await tester.pumpAndSettle();
-      expect(buttonWithLabel(tester, 'Mulai').onPressed, isNotNull);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNotNull);
     });
 
     testWidgets('pindah dari "Lainnya" ke role lain membuang teks manual', (
@@ -188,9 +183,7 @@ void main() {
       await pumpApp(tester, const OnboardingFlow(startAt: OnboardingStep.role));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<UserRole>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lainnya').last);
+      await tester.tap(find.text('Lainnya'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextField, 'misal: Freelancer'),
@@ -200,13 +193,11 @@ void main() {
 
       // Pindah ke Mahasiswa: field manual hilang, tombol tetap aktif karena
       // role preset tidak butuh teks tambahan.
-      await tester.tap(find.byType(DropdownButtonFormField<UserRole>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mahasiswa').last);
+      await tester.tap(find.text('Mahasiswa'));
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextField, 'misal: Freelancer'), findsNothing);
-      expect(buttonWithLabel(tester, 'Mulai').onPressed, isNotNull);
+      expect(buttonWithLabel(tester, 'Lanjut').onPressed, isNotNull);
     });
   });
 
@@ -227,7 +218,7 @@ void main() {
       await pumpApp(tester, const AppShell());
       await tester.pumpAndSettle();
 
-      for (final label in ['Home', 'Riwayat', 'Editor', 'Pengaturan']) {
+      for (final label in ['Beranda', 'Riwayat', 'Editor', 'Pengaturan']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
 
@@ -236,7 +227,7 @@ void main() {
       expect(find.text('Editor Markdown'), findsOneWidget);
 
       await tester.tap(find.text('Pengaturan'));
-      expect(find.byTooltip('Mulai konversi'), findsOneWidget);
+      expect(find.byTooltip('Konversi file'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('Profil'), findsOneWidget);
 
@@ -278,7 +269,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tentang Aplikasi'), findsOneWidget);
-      expect(find.text('Bantuan / FAQ'), findsOneWidget);
+      expect(find.text('Bantuan dan FAQ'), findsOneWidget);
       expect(find.text('Kebijakan Privasi'), findsOneWidget);
 
       await unmountApp(tester);
@@ -328,10 +319,9 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester, const AppTourPage(anchors: {}));
-      expect(find.text('Tur aplikasi'), findsOneWidget);
       expect(find.text('Lewati'), findsOneWidget);
-      expect(find.text('Lanjutkan'), findsOneWidget);
-      expect(find.text('Mulai dari tombol Convert'), findsOneWidget);
+      expect(find.text('Berikutnya'), findsOneWidget);
+      expect(find.text('Mulai dari tombol tambah'), findsOneWidget);
     });
 
     testWidgets('tap Lanjut empat kali menutup tour dengan hasil true', (
@@ -362,9 +352,9 @@ void main() {
       await tester.tap(find.text('buka'));
       await tester.pumpAndSettle();
 
-      // 3x "Lanjutkan" lalu tombol berubah jadi "Selesai".
+      // 3x "Berikutnya" lalu tombol berubah jadi "Selesai".
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Lanjutkan'));
+        await tester.tap(find.text('Berikutnya'));
         await tester.pumpAndSettle();
       }
       expect(find.text('Selesai'), findsOneWidget);

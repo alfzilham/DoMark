@@ -14,6 +14,9 @@
 // Selain itu: pembatalan picker bukan error, dan gagalnya pencatatan riwayat
 // tidak boleh membatalkan hasil yang sudah berhasil.
 
+import 'dart:ui' show Locale;
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/quota_message.dart';
 import 'dart:convert';
 
 import 'package:domark/models/database/app_database.dart';
@@ -31,6 +34,8 @@ const MethodChannel convertChannel =
     MethodChannel('com.domark/converter');
 const EventChannel progressChannel = EventChannel('com.domark/progress');
 const MethodChannel outputChannel = MethodChannel('com.domark/output');
+
+final _l10n = lookupAppLocalizations(const Locale('id'));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -432,7 +437,7 @@ void main() {
       final s = c.read(convertFlowProvider);
       expect(s.canConvert, isFalse);
       expect(s.quota!.reason, 'unsupported_format');
-      expect(s.quota!.message, isNot(contains('null')));
+      expect(quotaMessage(_l10n, s.quota!), isNot(contains('null')));
     });
 
     test('file melebihi 15 MB -> tombol mati DAN kuota utuh', () async {
@@ -549,8 +554,8 @@ void main() {
       final s = c.read(convertFlowProvider);
       expect(s.canConvert, isFalse);
       expect(s.quota!.reason, 'daily_limit');
-      expect(s.quota!.message, contains('5 dari 5'));
-      expect(s.quota!.message, contains('UTC'));
+      expect(quotaMessage(_l10n, s.quota!), contains('5 dari 5'));
+      expect(quotaMessage(_l10n, s.quota!), contains('Reset pukul'));
 
       // convert() juga harus menolak walau dipanggil langsung.
       expect(await flow.convert(), isFalse);

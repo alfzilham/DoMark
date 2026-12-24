@@ -13,10 +13,10 @@ import 'package:flutter/material.dart';
 
 import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/views/theme/app_colors.dart';
-import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class TourStep {
   const TourStep({
@@ -70,6 +70,83 @@ class _AppTourPageState extends State<AppTourPage> {
         ? null
         : widget.anchors[_anchorKeys[_index]!];
 
+    final tablet = isTabletWidth(context);
+    final last = _index == _anchorKeys.length - 1;
+
+    final card = Semantics(
+      container: true,
+      label: l10n.tourTitle,
+      child: Material(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  for (var i = 0; i < _anchorKeys.length; i++)
+                    Container(
+                      width: i == _index ? 22 : 7,
+                      height: 7,
+                      margin: const EdgeInsets.only(right: 5),
+                      decoration: BoxDecoration(
+                        color: i == _index ? colors.gold : colors.border,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              DmText(
+                switch (_index) {
+                  0 => l10n.tourConvertTitle,
+                  1 => l10n.tourHistoryTitle,
+                  2 => l10n.tourEditorTitle,
+                  _ => l10n.tourSettingsTitle,
+                },
+                size: 20,
+                weight: FontWeight.w700,
+              ),
+              const SizedBox(height: 10),
+              DmText(
+                switch (_index) {
+                  0 => l10n.tourConvertBody,
+                  1 => l10n.tourHistoryBody,
+                  2 => l10n.tourEditorBody,
+                  _ => l10n.tourSettingsBody,
+                },
+                size: 14,
+                color: colors.textSecondary,
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AppButton(
+                    label: l10n.tourSkip,
+                    variant: AppButtonVariant.text,
+                    expand: false,
+                    onPressed: _skip,
+                  ),
+                  AppButton(
+                    label: last ? l10n.tourFinished : l10n.tourNext,
+                    icon: last ? LucideIcons.check : LucideIcons.arrowRight,
+                    expand: false,
+                    onPressed: _next,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return PopScope(
       // Tombol back di step mana pun diperlakukan sebagai "lewati", bukan
       // keluar dari seluruh onboarding.
@@ -78,135 +155,35 @@ class _AppTourPageState extends State<AppTourPage> {
         if (!didPop) _skip();
       },
       child: Scaffold(
-        // WAJIB transparan. Walkthrough ini menampilkan Home di bawahnya
-        // supaya sorotan berarti sesuatu - kalau Scaffold ini opaque, user
-        // hanya melihat layar gelap tanpa konteks apa pun yang disorot.
+        // WAJIB transparan supaya Home di bawahnya terlihat.
         backgroundColor: Colors.transparent,
-        // Stack ini HARUS di luar SafeArea.
-        //
-        // `_SpotlightOverlay` memakai `RenderBox.localToGlobal()`, yang
-        // mengembalikan koordinat relatif terhadap ROOT. Kalau painter-nya
-        // diletakkan di dalam SafeArea, ruang koordinatnya mulai dari bawah
-        // status bar, sehingga sorotan tergeser sebesar tinggi status bar -
-        // dan pada step yang menyorot tab bottom nav, sorotannya bergeser
-        // keluar layar. Panel teks tetap dibungkus SafeArea sendiri supaya
-        // tidak tertutup notch / gesture bar.
+        // Stack ini HARUS di luar SafeArea: `_SpotlightOverlay` memakai
+        // koordinat root (`localToGlobal`).
         body: Stack(
           children: [
-            // Lapisan spotlight: area di luar sorotan diredupkan.
             Positioned.fill(child: _SpotlightOverlay(anchorKey: anchorKey)),
-            SafeArea(
-              child: Column(
-                children: [
-                  // Panel materi step.
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.xl,
-                        AppSpacing.lg,
-                        AppSpacing.md,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const AppLineArtPointer(size: 72),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.tourTitle,
-                            style: AppTypography.caption.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            switch (_index) {
-                              0 => l10n.tourConvertTitle,
-                              1 => l10n.tourHistoryTitle,
-                              2 => l10n.tourEditorTitle,
-                              _ => l10n.tourSettingsTitle,
-                            },
-                            style: AppTypography.h2.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            switch (_index) {
-                              0 => l10n.tourConvertBody,
-                              1 => l10n.tourHistoryBody,
-                              2 => l10n.tourEditorBody,
-                              _ => l10n.tourSettingsBody,
-                            },
-                            style: AppTypography.body.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Indikator progres.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < _anchorKeys.length; i++)
-                          Container(
-                            width: i == _index ? 20 : 8,
-                            height: 8,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            decoration: BoxDecoration(
-                              color: i == _index
-                                  ? colors.primary
-                                  : colors.border,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      // Sisakan ruang untuk bottom nav shell yang ada di
-                      // bawah overlay ini. Tanpa ini tombol "Lanjut" menimpa
-                      // tab yang justru sedang disorot pada step 2-4.
-                      AppShell.bottomNavHeight + AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        TextButton(
-                          onPressed: _skip,
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.textSecondary,
-                            minimumSize: const Size(
-                              AppSpacing.minTapTarget,
-                              AppSpacing.minTapTarget,
-                            ),
-                          ),
-                          child: Text(l10n.tourSkip),
+            Positioned.fill(
+              child: SafeArea(
+                child: Padding(
+                  padding: tablet
+                      ? const EdgeInsets.fromLTRB(122, 60, 22, 22)
+                      : const EdgeInsets.fromLTRB(
+                          22,
+                          22,
+                          22,
+                          // Sisakan ruang bottom nav yang sedang disorot.
+                          AppShell.bottomNavHeight + 30,
                         ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: AppButton(
-                            label: _index == _anchorKeys.length - 1
-                                ? l10n.tourFinished
-                                : l10n.actionContinue,
-                            onPressed: _next,
-                          ),
-                        ),
-                      ],
+                  child: Align(
+                    alignment: tablet
+                        ? Alignment.topLeft
+                        : Alignment.bottomCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 380),
+                      child: card,
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -267,8 +244,8 @@ class _SpotlightOverlayState extends State<_SpotlightOverlay> {
     return IgnorePointer(
       child: CustomPaint(
         painter: _SpotlightPainter(
-          scrim: context.colors.background.withValues(alpha: 0.82),
-          stroke: context.colors.primary,
+          scrim: context.colors.scrim,
+          stroke: context.colors.gold,
           hole: _hole,
         ),
         size: Size.infinite,
@@ -299,9 +276,11 @@ class _SpotlightPainter extends CustomPainter {
     }
 
     // Lubang sorotan: sisi luar (even-odd) supaya lubang tetap transparan.
+    // Target persegi (FAB) disorot bulat; tab nav persegi membulat.
+    final square = (hole!.width - hole!.height).abs() < 4;
     final rrect = RRect.fromRectAndRadius(
-      hole!.inflate(8),
-      const Radius.circular(16),
+      hole!.inflate(square ? 2 : 4),
+      Radius.circular(square ? hole!.width : 18),
     );
     canvas.drawPath(
       Path.combine(
@@ -317,7 +296,7 @@ class _SpotlightPainter extends CustomPainter {
       Paint()
         ..color = stroke
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 3,
     );
   }
 

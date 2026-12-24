@@ -17,6 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tagline yang diketik huruf per huruf (DESIGN.md section 5).
 const String kAppTagline = 'Save your AI token with 0 AI';
@@ -95,32 +98,53 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
+    final l10n = AppLocalizations.of(context);
+    final size = isTabletWidth(context) ? 150.0 : 128.0;
+
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
-        child: Center(
-          child: FadeTransition(
-            opacity: _fade,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppLineArtLogo(size: 104),
-                const SizedBox(height: AppSpacing.lg),
-                // Lebar tetap dipakai supaya teks yang diketik tidak membuat
-                // layout melompat ke kiri-ke kanan setiap huruf muncul.
-                SizedBox(
-                  height: 26,
-                  child: Semantics(
-                    label: kAppTagline,
-                    child: Text(
-                      kAppTagline.substring(0, _typed.clamp(0, kAppTagline.length)),
-                      textAlign: TextAlign.center,
-                      style: AppTypography.h2.copyWith(color: colors.textPrimary),
+        child: FadeTransition(
+          opacity: _fade,
+          child: Column(
+            children: [
+              Expanded(
+                child: DmCenter(
+                  gap: 8,
+                  children: [
+                    AppLineArtLogo(size: size),
+                    const DmText('DoMark', size: 40, weight: FontWeight.w700),
+                    // Tinggi minimum menjaga ruang, supaya layout tidak
+                    // melompat setiap huruf muncul.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 34),
+                      child: Semantics(
+                        label: kAppTagline,
+                        excludeSemantics: true,
+                        child: Text(
+                          kAppTagline.substring(
+                            0,
+                            _typed.clamp(0, kAppTagline.length),
+                          ),
+                          textAlign: TextAlign.center,
+                          style: AppTypography.serif.copyWith(
+                            fontSize: 24,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+                child: DmPill(
+                  l10n.splashOnDevice,
+                  icon: LucideIcons.shieldCheck,
+                ),
+              ),
+            ],
           ),
         ),
       ),

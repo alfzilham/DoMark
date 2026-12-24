@@ -1,13 +1,8 @@
 // Tipografi dari docs/agents/handoff-mobile.md bagian 3.
 //
 // Font desain: Space Grotesk (UI), Instrument Serif italic (tagline dan
-// judul kartu tips), JetBrains Mono (Markdown). Space Grotesk dan
-// Instrument Serif BELUM tersedia sebagai asset di repo ini; keduanya
-// belum bisa diunduh dari lingkungan ini. Manrope dipakai sebagai
-// pengganti sampai file font-nya ditambahkan ke assets/fonts dan pubspec.
-//
-// Font di-bundle sebagai asset, bukan di-fetch saat runtime, supaya app
-// tetap fully offline (SPEC.md section 1.3).
+// judul kartu tips), JetBrains Mono (Markdown). Semua di-bundle sebagai
+// asset (lisensi OFL ada di assets/fonts) supaya app tetap offline.
 
 import 'package:flutter/material.dart';
 
@@ -15,7 +10,8 @@ import 'package:flutter/material.dart';
 class AppFontFamilies {
   const AppFontFamilies._();
 
-  static const manrope = 'Manrope';
+  static const spaceGrotesk = 'SpaceGrotesk';
+  static const instrumentSerif = 'InstrumentSerif';
   static const jetBrainsMono = 'JetBrainsMono';
 }
 
@@ -25,32 +21,35 @@ class AppTypography {
 
   /// Judul tab: 27/700.
   static const h1 = TextStyle(
-    fontFamily: AppFontFamilies.manrope,
+    fontFamily: AppFontFamilies.spaceGrotesk,
     fontSize: 27,
     fontWeight: FontWeight.w700,
     height: 1.2,
+    letterSpacing: -0.54,
   );
 
   /// Judul halaman yang di-push (dengan tombol kembali) dan section
   /// header: 21/700.
   static const h2 = TextStyle(
-    fontFamily: AppFontFamilies.manrope,
+    fontFamily: AppFontFamilies.spaceGrotesk,
     fontSize: 21,
     fontWeight: FontWeight.w700,
     height: 1.25,
+    letterSpacing: -0.42,
   );
 
   /// Judul onboarding: 32/700.
   static const onboardingTitle = TextStyle(
-    fontFamily: AppFontFamilies.manrope,
+    fontFamily: AppFontFamilies.spaceGrotesk,
     fontSize: 32,
     fontWeight: FontWeight.w700,
     height: 1.15,
+    letterSpacing: -0.96,
   );
 
   /// Isi: 15/500.
   static const body = TextStyle(
-    fontFamily: AppFontFamilies.manrope,
+    fontFamily: AppFontFamilies.spaceGrotesk,
     fontSize: 15,
     fontWeight: FontWeight.w500,
     height: 1.5,
@@ -58,7 +57,7 @@ class AppTypography {
 
   /// Label: 13/700.
   static const label = TextStyle(
-    fontFamily: AppFontFamilies.manrope,
+    fontFamily: AppFontFamilies.spaceGrotesk,
     fontSize: 13,
     fontWeight: FontWeight.w700,
     height: 1.3,
@@ -66,10 +65,19 @@ class AppTypography {
 
   /// Caption / keterangan: 12.5/500.
   static const caption = TextStyle(
-    fontFamily: AppFontFamilies.manrope,
+    fontFamily: AppFontFamilies.spaceGrotesk,
     fontSize: 12.5,
     fontWeight: FontWeight.w500,
     height: 1.4,
+  );
+
+  /// Kalimat serif miring: tagline dan judul kartu tips.
+  static const serif = TextStyle(
+    fontFamily: AppFontFamilies.instrumentSerif,
+    fontStyle: FontStyle.italic,
+    fontSize: 21,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
   );
 
   /// Raw Markdown view: JetBrains Mono 13-14 (dipakai 14).
@@ -117,8 +125,11 @@ class AppRadii {
   /// Baris daftar: 22.
   static const double listRow = 22;
 
-  /// Input dan kontrol kecil.
+  /// Kontrol kecil.
   static const double control = 12;
+
+  /// Input teks.
+  static const double input = 18;
 
   /// Tombol dan chip: pil.
   static const double pill = 999;

@@ -139,7 +139,7 @@ class ConvertFlowState {
       (isBatch
           ? documents.isNotEmpty &&
                 batchResults.length == documents.length &&
-                batchResults.any((item) => item.message == null)
+                batchResults.any((item) => !item.isRejected)
           : document != null && quota?.allowed == true);
 
   ConvertFlowState copyWith({
@@ -183,11 +183,18 @@ class BatchDocumentResult {
     required this.success,
     this.message,
     this.outputPath,
+    this.rejection,
   });
 
   final ImportedDocument document;
   final bool success;
   final String? message;
+
+  /// Penolakan gerbang kuota; kalimatnya dibentuk di view dari ARB.
+  final QuotaCheck? rejection;
+
+  /// File ini tidak akan diproses.
+  bool get isRejected => rejection != null || message != null;
   final String? outputPath;
 }
 
@@ -274,7 +281,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
           BatchDocumentResult(
             document: doc,
             success: false,
-            message: check.allowed ? null : check.message,
+            rejection: check.allowed ? null : check,
           ),
         );
       }
@@ -587,7 +594,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
 
     for (var index = 0; index < state.documents.length; index++) {
       final item = results[index];
-      if (item.message != null) continue;
+      if (item.isRejected) continue;
       final doc = item.document;
 
       final check = await guard.check(
@@ -598,7 +605,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         results[index] = BatchDocumentResult(
           document: doc,
           success: false,
-          message: check.message,
+          rejection: check,
         );
         state = state.copyWith(batchResults: results);
         continue;

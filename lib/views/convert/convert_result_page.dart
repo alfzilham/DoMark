@@ -18,14 +18,19 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:path/path.dart' as p;
 
+import 'package:domark/views/widgets/formats.dart';
 import 'package:domark/services/platform/output_store_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
-import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/error_state.dart';
+import 'package:domark/views/widgets/page_header.dart';
+import 'package:domark/views/widgets/quota_message.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
+import 'package:domark/views/convert/confirm_convert_page.dart';
 import 'package:domark/views/preview/preview_page.dart';
 
 class ConvertResultPage extends ConsumerWidget {
@@ -44,396 +49,221 @@ class ConvertResultPage extends ConsumerWidget {
       return _BatchResultPage(results: flow.batchResults);
     }
 
-    // Dua kondisi berbeda harus dibedakan, dan hanya satu yang punya
-    // penjelasan:
-    //
-    //   - `conversion == null`  -> alur belum jalan. Fallback jujur.
-    //   - `conversion.hasError` -> konversi sudah dicoba dan GAGAL. Ini
-    //     kondisi yang paling sering, jadi halaman wajib menampilkannya,
-    //     bukan diam-diam jatuh ke fallback.
-    //
-    // Sebelumnya keduanya jatuh ke teks "Belum ada hasil konversi.", dan
-    // seluruh markup gagal di halaman ini tidak pernah tampil sama sekali.
-    final failed = conversion?.hasError ?? false;
-
     if (conversion == null) {
+      // Alur belum jalan. Fallback jujur, bukan layar kosong.
       return Scaffold(
         body: Center(
-          child: Text(
-            l10n.noConversionResult,
-            style: AppTypography.body.copyWith(color: colors.textSecondary),
-          ),
+          child: DmText(l10n.noConversionResult, color: colors.textSecondary),
         ),
       );
     }
+
+    void close() {
+      final navigator = Navigator.of(context);
+      ref.read(convertFlowProvider.notifier).reset();
+      navigator.popUntil((route) => route.isFirst);
+    }
+
+    // `hasError`: konversi sudah dicoba dan GAGAL. Kondisi ini wajib punya
+    // layar yang menjelaskan.
+    if (conversion.hasError) {
+      final message = flow.message ?? conversion.userMessage;
+      final kind = classifyConversionError(
+        message: message,
+        validation: conversion.validation,
+        fileName: flow.document?.displayName,
+      );
+      final (icon, title, body) = describeConversionError(l10n, kind);
+      final generic = kind == ConversionErrorKind.generic;
+      final canRetry = generic && flow.document != null;
+
+      Future<void> retry() async {
+        final navigator = Navigator.of(context);
+        await ref.read(convertFlowProvider.notifier).revalidate();
+        await navigator.pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()),
+        );
+      }
+
+      void pickOther() {
+        close();
+        shellRequests.value = ShellRequest.pickFile;
+      }
+
+      return DmErrorView(
+        icon: icon,
+        title: title,
+        body: body,
+        // Pesan spesifik dari mesin konversi tetap ditampilkan.
+        note: generic && message?.replaceAll('.', '') != l10n.conversionFailed
+            ? message
+            : null,
+        onClose: close,
+        actions: [
+          if (canRetry)
+            AppButton(
+              label: l10n.actionRetry,
+              icon: LucideIcons.rotateCw,
+              size: AppButtonSize.large,
+              onPressed: retry,
+            ),
+          AppButton(
+            label: l10n.actionPickOther,
+            icon: canRetry ? null : LucideIcons.fileUp,
+            variant: canRetry
+                ? AppButtonVariant.text
+                : AppButtonVariant.primary,
+            size: canRetry ? AppButtonSize.regular : AppButtonSize.large,
+            onPressed: pickOther,
+          ),
+        ],
+      );
+    }
+
+    final path = state?.outputPath;
+    final hasFile = path != null && path.isNotEmpty;
+    final tablet = isTabletWidth(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(failed ? l10n.conversionFailed : l10n.conversionFinished),
-        backgroundColor: colors.background,
-      ),
       body: SafeArea(
         child: Column(
           children: [
+            AppPageHeader(title: l10n.resultTitle, onClose: close),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  _StatusCard(state: state, failed: failed),
-                  const SizedBox(height: AppSpacing.md),
-                  if (!failed && state != null) ...[
-                    _OutputCard(state: state),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  _Actions(flow: flow, failed: failed),
-                  if (flow.message != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      flow.message!,
-                      style: AppTypography.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md + MediaQuery.of(context).padding.bottom,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border(top: BorderSide(color: colors.border)),
-              ),
-              child: AppButton(
-                label: l10n.actionConvertAgain,
-                icon: LucideIcons.fileText,
-                expand: true,
-                onPressed: () {
-                  ref.read(convertFlowProvider.notifier).reset();
-                  Navigator.of(context).maybePop();
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BatchResultPage extends StatelessWidget {
-  const _BatchResultPage({required this.results});
-
-  final List<BatchDocumentResult> results;
-
-  @override
-  Widget build(BuildContext context) {
-    final succeeded = results.where((item) => item.success).length;
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.conversionBatchResults)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            Text(l10n.batchSummary(succeeded, results.length)),
-            const SizedBox(height: AppSpacing.md),
-            for (final item in results) ...[
-              AppCard(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      item.success
-                          ? LucideIcons.circleCheck
-                          : LucideIcons.circleAlert,
-                      color: item.success
-                          ? context.colors.primary
-                          : context.colors.error,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(item.document.displayName),
-                          Text(
-                            item.success
-                                ? l10n.batchConversionSuccess
-                                : item.message ?? l10n.conversionFailed,
-                            style: AppTypography.caption.copyWith(
-                              color: item.success
-                                  ? context.colors.textSecondary
-                                  : context.colors.error,
-                            ),
+                  DmColumn(
+                    children: [
+                      if (state != null) ..._summary(context, state),
+                      if (flow.message != null)
+                        DmNote(
+                          icon: LucideIcons.triangleAlert,
+                          text: flow.message!,
+                          tone: DmTone.gold,
+                        ),
+                      if (state?.markdown case final markdown?)
+                        DmCard(
+                          radius: 22,
+                          padding: const EdgeInsets.all(16),
+                          child: DmRawMarkdown(
+                            markdown,
+                            size: 13,
+                            maxLines: tablet ? 18 : 6,
                           ),
-                        ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (hasFile)
+              DmBottomActions(
+                children: [
+                  AppButton(
+                    label: l10n.actionViewPreview,
+                    icon: LucideIcons.eye,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PreviewPage(outputPath: path),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(AppSpacing.md),
-        child: AppButton(
-          label: l10n.conversionFinished,
-          onPressed: () {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.state, required this.failed});
-
-  /// Null kalau konversi gagal sebelum `ConversionState` terbentuk.
-  final ConversionState? state;
-
-  final bool failed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            failed ? LucideIcons.circleAlert : LucideIcons.circleCheck,
-            color: failed ? colors.error : colors.primary,
-            size: 22,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  failed ? l10n.conversionFailed : l10n.conversionSuccess,
-                  style: AppTypography.body.copyWith(
-                    color: failed ? colors.error : colors.textPrimary,
-                    fontWeight: FontWeight.w600,
                   ),
-                ),
-                if (state?.elapsedMs != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.conversionDuration(_seconds(state!.elapsedMs!)),
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textSecondary,
+                  DmButtonPair(
+                    first: AppButton(
+                      label: l10n.actionCopy,
+                      icon: LucideIcons.copy,
+                      variant: AppButtonVariant.secondary,
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: state!.markdown ?? ''),
+                        );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.markdownCopied)),
+                        );
+                      },
+                    ),
+                    second: AppButton(
+                      label: l10n.actionShare,
+                      icon: LucideIcons.share2,
+                      variant: AppButtonVariant.secondary,
+                      onPressed: () => _share(context, path),
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }
-}
 
-class _OutputCard extends StatelessWidget {
-  const _OutputCard({required this.state});
-
-  final ConversionState state;
-
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> _summary(BuildContext context, ConversionState state) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     final path = state.outputPath;
-    // `p.basename`, bukan `Platform.pathSeparator`: pemisah path di
-    // Android memang `/`, tapi asumsi platform ini rapuh, dan paket
-    // `path` sudah jadi dependency sehingga membersihkannya gratis.
+    // `p.basename`, bukan `Platform.pathSeparator`: paket `path` sudah
+    // dependency.
     final name = path == null || path.isEmpty ? '-' : p.basename(path);
-    final isZip = name.endsWith('.zip');
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                isZip ? LucideIcons.fileArchive : LucideIcons.fileText,
-                color: colors.primary,
-                size: 20,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return [
+      DmHero(
+        radius: 26,
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: colors.gold,
+                  shape: BoxShape.circle,
                 ),
+                child: Icon(LucideIcons.check, size: 28, color: colors.onGold),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: 4,
-            children: [
-              _Stat(
-                label: l10n.characters,
-                value: '${state.markdown?.length ?? 0}',
-              ),
-              _Stat(label: l10n.images, value: '${state.imageCount}'),
-              _Stat(
-                label: l10n.type,
-                value: isZip ? l10n.markdownWithAssets : l10n.markdownOnly,
-              ),
-            ],
-          ),
-          // Warning validasi: hasil tetap dipakai, tapi ada yang tidak
-          // lengkap. Ini harus terlihat, bukan disembunyikan.
-          if (state.hasWarning) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: colors.gold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadii.control),
-              ),
-              child: Row(
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    LucideIcons.triangleAlert,
-                    size: 16,
-                    color: colors.gold,
+                  DmText(
+                    l10n.resultDone,
+                    size: 22,
+                    weight: FontWeight.w700,
+                    color: colors.onHero,
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      state.validation!.issues.map((i) => i.message).join(' '),
-                      style: AppTypography.caption.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
+                  DmText(
+                    name.endsWith('.zip')
+                        ? l10n.resultZip(name)
+                        : l10n.resultMd(name),
+                    size: 13,
+                    color: colors.onHeroMuted,
                   ),
                 ],
               ),
             ),
           ],
-        ],
+        ),
       ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    // Satu `Text` dengan dua span, bukan dua `Text`: screen reader
-    //sebaliknya membaca dua node terpisah sebagai dua item yang tidak
-    // berhubungan ("Gambar", lalu "0").
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '$label: ',
-            style: AppTypography.caption.copyWith(color: colors.textSecondary),
-          ),
-          TextSpan(
-            text: value,
-            style: AppTypography.caption.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Actions extends StatelessWidget {
-  const _Actions({required this.flow, required this.failed});
-
-  final ConvertFlowState flow;
-  final bool failed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final path = flow.conversion?.asData?.value.outputPath;
-    if (failed || path == null || path.isEmpty) return const SizedBox.shrink();
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.resultActionsHeading,
-            style: AppTypography.body.copyWith(
-              color: context.colors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: l10n.copyMarkdown,
-            icon: LucideIcons.copy,
-            expand: true,
-            onPressed: () async {
-              final md = flow.conversion!.asData!.value.markdown ?? '';
-              // Clipboard adalah hal yang jujur untuk free tier: user
-              // mendapat isi markdown-nya tanpa perlu render preview.
-              await Clipboard.setData(ClipboardData(text: md));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(l10n.markdownCopied)));
-            },
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: l10n.shareFile,
-            icon: LucideIcons.share2,
-            variant: AppButtonVariant.secondary,
-            expand: true,
-            onPressed: () => _share(context, path),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: l10n.previewResult,
-            icon: LucideIcons.eye,
-            expand: true,
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PreviewPage(outputPath: path),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
+      DmStats([
+        (
+          state.elapsedMs == null ? '-' : _duration(context, state.elapsedMs!),
+          l10n.statDuration,
+        ),
+        (countLabel(context, state.markdown?.length ?? 0), l10n.characters),
+        ('${state.imageCount}', l10n.images),
+      ]),
+      // Warning validasi: hasil tetap dipakai, tapi ada yang tidak lengkap.
+      // Ini harus terlihat, bukan disembunyikan.
+      if (state.hasWarning)
+        DmNote(
+          icon: LucideIcons.triangleAlert,
+          text: state.validation!.issues.map((i) => i.message).join(' '),
+          tone: DmTone.gold,
+        ),
+    ];
   }
 
   Future<void> _share(BuildContext context, String path) async {
@@ -451,7 +281,104 @@ class _Actions extends StatelessWidget {
   }
 }
 
-String _seconds(int ms) {
-  if (ms < 1000) return '$ms ms';
-  return '${(ms / 1000).toStringAsFixed(1)} detik';
+class _BatchResultPage extends ConsumerWidget {
+  const _BatchResultPage({required this.results});
+
+  final List<BatchDocumentResult> results;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final succeeded = results.where((item) => item.success).length;
+
+    void close() {
+      final navigator = Navigator.of(context);
+      ref.read(convertFlowProvider.notifier).reset();
+      navigator.popUntil((route) => route.isFirst);
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppPageHeader(title: l10n.conversionBatchResults, onClose: close),
+            Expanded(
+              child: ListView(
+                children: [
+                  DmColumn(
+                    gap: 11,
+                    children: [
+                      DmHero(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DmText(
+                              l10n.batchSummaryShort(
+                                succeeded,
+                                results.length - succeeded,
+                              ),
+                              size: 26,
+                              weight: FontWeight.w700,
+                              color: colors.onHero,
+                            ),
+                            const SizedBox(height: 4),
+                            DmText(
+                              l10n.batchFailNote,
+                              size: 13.5,
+                              color: colors.onHeroMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (final item in results) _row(context, item),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            DmBottomActions(
+              children: [
+                AppButton(
+                  label: l10n.openHistory,
+                  icon: LucideIcons.history,
+                  size: AppButtonSize.large,
+                  onPressed: () {
+                    close();
+                    shellRequests.value = ShellRequest.openHistory;
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, BatchDocumentResult item) {
+    final l10n = AppLocalizations.of(context);
+    final rejection = item.rejection;
+    final message =
+        item.message ??
+        (rejection == null ? null : quotaMessage(l10n, rejection));
+
+    return DmRow(
+      lead: DmFormatTile(item.document.format),
+      title: item.document.displayName,
+      subtitle:
+          message ?? (item.success ? l10n.statusOk : l10n.conversionFailed),
+      subtitleColor: item.success ? null : context.colors.error,
+      trailing: item.success
+          ? DmPill(l10n.statusOk, icon: LucideIcons.check)
+          : DmPill(l10n.statusFail, tone: DmTone.error, icon: LucideIcons.x),
+    );
+  }
+}
+
+String _duration(BuildContext context, int ms) {
+  final value = (ms / 1000).toStringAsFixed(1);
+  final comma = Localizations.localeOf(context).languageCode == 'id';
+  return AppLocalizations.of(context)
+      .durationSeconds(comma ? value.replaceAll('.', ',') : value);
 }

@@ -15,20 +15,22 @@
 // Copy yang nonaktif.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:domark/views/widgets/paper_placeholder.dart';
+import 'package:domark/views/widgets/formats.dart';
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/services/platform/output_store_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
+import 'package:domark/controllers/history/history_providers.dart';
+import 'package:domark/views/history/delete_dialog.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
-import 'package:domark/views/widgets/format_badge.dart';
-import 'package:domark/views/editor/markdown_editor_page.dart';
 import 'package:domark/views/preview/preview_page.dart';
 import 'package:domark/views/history/history_format.dart';
 
@@ -43,7 +45,6 @@ class HistoryDetailPage extends ConsumerStatefulWidget {
 
 class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
   Future<MarkdownLoad>? _markdown;
-  bool _copied = false;
 
   @override
   void initState() {
@@ -62,51 +63,157 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     final e = widget.entry;
     final path = e.outputPath;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.detailTitle),
-        backgroundColor: colors.background,
-      ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          children: [
-            _SourceCard(entry: e),
-            const SizedBox(height: AppSpacing.md),
-            _StatsCard(entry: e),
-            const SizedBox(height: AppSpacing.md),
-            FutureBuilder<MarkdownLoad>(
-              future: _markdown,
-              builder: (context, snap) => _Actions(
-                entry: e,
-                load: snap.connectionState == ConnectionState.waiting
-                    ? null
-                    : snap.data,
-                copied: _copied,
-                onCopy: (m) => _copy(m),
-                onShare: path.isEmpty ? null : () => _share(path),
-                onPreview: path.isEmpty ? null : () => _openPreview(path),
-                onEdit: path.isEmpty ? null : () => _openEditor(path),
-                onRetryLoad: _load,
-              ),
-            ),
-          ],
+        child: FutureBuilder<MarkdownLoad>(
+          future: _markdown,
+          builder: (context, snap) {
+            final load = snap.connectionState == ConnectionState.waiting
+                ? null
+                : snap.data;
+            final deleteButton = AppButton(
+              label: l10n.actionDelete,
+              icon: LucideIcons.trash2,
+              variant: AppButtonVariant.danger,
+              onPressed: _delete,
+            );
+            return Column(
+              children: [
+                AppPageHeader(
+                  title: l10n.detailTitle,
+                  onBack: () => Navigator.of(context).maybePop(),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      DmColumn(
+                        children: [
+                          _SourceCard(entry: e),
+                          DmStats([
+                            (
+                              countLabel(context, e.characterCount),
+                              l10n.characters,
+                            ),
+                            ('${e.assetCount}', l10n.images),
+                            (
+                              sizeLabel(context, e.sourceSizeBytes),
+                              l10n.statSize,
+                            ),
+                          ]),
+                          _content(context, load),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                DmBottomActions(
+                  children: [
+                    if (path.isNotEmpty)
+                      AppButton(
+                        label: l10n.actionOpenPreview,
+                        icon: LucideIcons.eye,
+                        size: AppButtonSize.large,
+                        onPressed: () => _openPreview(path),
+                      ),
+                    if (path.isEmpty)
+                      deleteButton
+                    else
+                      DmButtonPair(
+                        first: AppButton(
+                          label: l10n.actionShare,
+                          icon: LucideIcons.share2,
+                          variant: AppButtonVariant.secondary,
+                          onPressed: () => _share(path),
+                        ),
+                        second: deleteButton,
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Future<void> _copy(String markdown) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final copiedMessage = AppLocalizations.of(context).detailCopied;
-    await Clipboard.setData(ClipboardData(text: markdown));
-    messenger.showSnackBar(SnackBar(content: Text(copiedMessage)));
-    if (mounted) setState(() => _copied = true);
+  Widget _content(BuildContext context, MarkdownLoad? load) {
+    final l10n = AppLocalizations.of(context);
+    if (widget.entry.outputPath.isEmpty) {
+      return DmNote(
+        icon: LucideIcons.triangleAlert,
+        text:
+            'Entry ini tetap ada, tapi lokasi file hasilnya tidak diketahui. '
+            'Coba convert ulang dokumennya.',
+        tone: DmTone.error,
+      );
+    }
+    if (load == null) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    // Pesan berasal dari kode alasan native atau pelaporan channel yang
+    // rusak. "Coba lagi" hanya muncul kalau mencoba ulang masuk akal.
+    final failure = switch (load) {
+      MarkdownUnavailable(:final message, :final canRetry) => (
+        message,
+        canRetry,
+      ),
+      MarkdownChannelBroken(:final message, :final canRetry) => (
+        message,
+        canRetry,
+      ),
+      MarkdownLoaded(isEmpty: true) => (
+        'File hasilnya terbaca tapi isinya kosong, jadi tidak ada teks yang '
+            'bisa disalin.',
+        false,
+      ),
+      _ => null,
+    };
+    if (failure != null) {
+      return Column(
+        children: [
+          DmNote(
+            icon: LucideIcons.triangleAlert,
+            text: failure.$1,
+            tone: DmTone.error,
+          ),
+          if (failure.$2) ...[
+            const SizedBox(height: 10),
+            AppButton(
+              label: l10n.retryLoad,
+              icon: LucideIcons.rotateCw,
+              variant: AppButtonVariant.secondary,
+              onPressed: () => setState(_load),
+            ),
+          ],
+        ],
+      );
+    }
+    return DmCard(
+      radius: AppRadii.listRow,
+      padding: const EdgeInsets.all(16),
+      child: DmRawMarkdown(
+        (load as MarkdownLoaded).markdown,
+        size: 13,
+        maxLines: isTabletWidth(context) ? 20 : 8,
+      ),
+    );
+  }
+
+  Future<void> _delete() async {
+    final navigator = Navigator.of(context);
+    final actions = ref.read(historyActionsProvider);
+    final ok = await confirmDeleteHistory(context, widget.entry.sourceFileName);
+    if (!ok) return;
+    await actions.delete(widget.entry);
+    navigator.pop();
   }
 
   Future<void> _share(String path) async {
@@ -123,22 +230,8 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
 
   void _openPreview(String path) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PreviewPage(outputPath: path),
-      ),
+      MaterialPageRoute<void>(builder: (_) => PreviewPage(outputPath: path)),
     );
-  }
-
-  void _openEditor(String path) {
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            builder: (_) => MarkdownEditorPage(outputPath: path),
-          ),
-        )
-        .then((_) {
-          if (mounted) setState(_load);
-        });
   }
 }
 
@@ -151,301 +244,46 @@ class _SourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AppCard(
+    return DmHero(
+      radius: 26,
+      padding: const EdgeInsets.all(18),
       child: Row(
         children: [
-          FormatBadge(format: entry.sourceFormat),
-          const SizedBox(width: AppSpacing.md),
+          ExcludeSemantics(
+            child: PaperPlaceholder(format: entry.sourceFormat, width: 84),
+          ),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                DmText(
                   entry.sourceFileName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  size: 17,
+                  weight: FontWeight.w700,
+                  color: colors.onHero,
                 ),
-                const SizedBox(height: 2),
-                Text(
+                const SizedBox(height: 4),
+                DmText(
                   formatHistoryDate(entry.createdAt),
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
+                  size: 13,
+                  color: colors.onHeroMuted,
                 ),
-                if (entry.outputPath.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    entry.outputType == 'zip'
-                        ? 'Markdown + aset gambar'
-                        : 'Markdown',
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
+                const SizedBox(height: 10),
+                DmPill(entry.sourceFormat.toUpperCase(), tone: DmTone.gold),
+                if (entry.outputPath.isEmpty) ...[
+                  const SizedBox(height: 6),
+                  DmText(
+                    AppLocalizations.of(context).detailFileMissing,
+                    size: 12.5,
+                    color: colors.onHeroMuted,
                   ),
-                ] else
-                  Text(
-                    'File hasil sudah tidak ada di perangkat ini.',
-                    style: AppTypography.caption.copyWith(color: colors.error),
-                  ),
+                ],
               ],
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StatsCard extends StatelessWidget {
-  const _StatsCard({required this.entry});
-
-  final ConversionHistoryEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Ringkasan',
-            style: AppTypography.body.copyWith(
-              color: context.colors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          // Satu Text ber-span, bukan beberapa Text terpisah, supaya screen
-          // reader membacanya sebagai satu pasangan label-nilai.
-          Text.rich(
-            TextSpan(
-              children: [
-                _stat(context, 'Karakter', '${entry.characterCount}'),
-                TextSpan(
-                  text: '  \u00b7  ',
-                  style: AppTypography.caption.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
-                ),
-                _stat(context, 'Gambar', '${entry.assetCount}'),
-                TextSpan(
-                  text: '  \u00b7  ',
-                  style: AppTypography.caption.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
-                ),
-                _stat(context, 'Asal', formatBytes(entry.sourceSizeBytes)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  TextSpan _stat(BuildContext context, String label, String value) {
-    final colors = context.colors;
-    return TextSpan(
-      children: [
-        TextSpan(
-          text: '$label: ',
-          style: AppTypography.caption.copyWith(color: colors.textSecondary),
-        ),
-        TextSpan(
-          text: value,
-          style: AppTypography.caption.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Actions extends StatelessWidget {
-  const _Actions({
-    required this.entry,
-    required this.load,
-    required this.copied,
-    required this.onCopy,
-    required this.onShare,
-    required this.onPreview,
-    required this.onEdit,
-    required this.onRetryLoad,
-  });
-
-  final ConversionHistoryEntry entry;
-
-  /// Hasil baca markdown, atau `null` kalau masih membaca.
-  final MarkdownLoad? load;
-  final bool copied;
-  final void Function(String markdown) onCopy;
-  final VoidCallback? onShare;
-  final VoidCallback? onPreview;
-  final VoidCallback? onEdit;
-  final VoidCallback onRetryLoad;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final noPath = entry.outputPath.isEmpty;
-    final unreadable = _unreadableOf(load);
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Simpan atau bagikan hasilnya',
-            style: AppTypography.body.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (noPath)
-            _UnreadableNote(
-              message:
-                  'Entry ini tetap ada, tapi lokasi file hasilnya '
-                  'tidak diketahui. Coba convert ulang dokumennya.',
-              canRetry: false,
-              onRetryLoad: onRetryLoad,
-            )
-          else if (load == null)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (unreadable != null)
-            // Pesan di sini berasal dari kode alasan milik native atau
-            // dari pelaporan channel yang rusak - bukan satu teks generik
-            // untuk semua kemungkinan. Tombol "coba lagi" hanya muncul
-            // kalau mencoba ulang masuk akal: file yang hilang tidak akan
-            // kembali karena kita mencarinya lagi.
-            _UnreadableNote(
-              message: unreadable.$1,
-              canRetry: unreadable.$2,
-              onRetryLoad: onRetryLoad,
-            )
-          else if (load is MarkdownLoaded && (load! as MarkdownLoaded).isEmpty)
-            const _UnreadableNote(
-              message:
-                  'File hasilnya terbaca tapi isinya kosong, jadi '
-                  'tidak ada teks yang bisa disalin.',
-              canRetry: false,
-            )
-          else
-            AppButton(
-              label: copied
-                  ? AppLocalizations.of(context).detailCopiedLabel
-                  : AppLocalizations.of(context).copyMarkdown,
-              icon: copied ? LucideIcons.check : LucideIcons.copy,
-              expand: true,
-              onPressed: () => onCopy((load! as MarkdownLoaded).markdown),
-            ),
-          if (!noPath) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AppButton(
-              label: AppLocalizations.of(context).shareFile,
-              icon: LucideIcons.share2,
-              variant: AppButtonVariant.secondary,
-              expand: true,
-              onPressed: onShare,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppButton(
-              label: AppLocalizations.of(context).previewResult,
-              icon: LucideIcons.eye,
-              expand: true,
-              onPressed: onPreview,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppButton(
-              label: AppLocalizations.of(context).editMarkdown,
-              icon: LucideIcons.pencilLine,
-              variant: AppButtonVariant.secondary,
-              expand: true,
-              onPressed: onEdit,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Pesan + boleh-coba-lagi untuk hasil baca yang gagal.
-  ///
-  /// Mengembalikan `null` kalau baca berhasil. Ketiga varian
-  /// [MarkdownLoad] punya jawaban berbeda dan tidak boleh disamakan:
-  /// satu berarti file tidak ada, satu berarti salurannya rusak, dan
-  /// `MarkdownLoaded` yang kosong bukan kegagalan sama sekali.
-  static (String, bool)? _unreadableOf(MarkdownLoad? load) {
-    if (load is MarkdownUnavailable) return (load.message, load.canRetry);
-    if (load is MarkdownChannelBroken) return (load.message, load.canRetry);
-    return null;
-  }
-}
-
-/// Catatan bahwa teks markdown tidak bisa ditampilkan.
-///
-/// Dipakai untuk semua bentuk kegagalan, karena bentuk INI yang dulu jadi
-/// masalah: file hilang, file di luar penyimpanan, arsip rusak, dan
-/// saluran yang rusak semuanya dirender sebagai tombol Copy grey tanpa
-/// satu kata pun penjelasan. User tidak punya apa pun untuk dilakukan.
-///
-/// Tombol "coba lagi" sengaja disembunyikan kalau [canRetry] false. Untuk
-/// file yang sudah hilang, mencoba ulang tidak akan mengubah apa pun, dan
-/// tombol yang terlihat bisa diketuk tapi tidak melakukan apa-apa adalah
-/// Instruksi palsu - lebih buruk daripada tidak ada.
-class _UnreadableNote extends StatelessWidget {
-  const _UnreadableNote({
-    required this.message,
-    required this.canRetry,
-    this.onRetryLoad,
-  });
-
-  final String message;
-  final bool canRetry;
-  final VoidCallback? onRetryLoad;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(LucideIcons.triangleAlert, size: 18, color: colors.error),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(
-                message,
-                style: AppTypography.caption.copyWith(
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (canRetry && onRetryLoad != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          AppButton(
-            label: AppLocalizations.of(context).retryLoad,
-            icon: LucideIcons.rotateCw,
-            variant: AppButtonVariant.secondary,
-            expand: true,
-            onPressed: onRetryLoad,
-          ),
-        ],
-      ],
     );
   }
 }

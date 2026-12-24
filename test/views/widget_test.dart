@@ -53,10 +53,10 @@ void main() {
       expect(colors.background, const Color(0xFFF3EBE0));
     });
 
-    test('font family Manrope dipakai di text theme', () {
+    test('font family SpaceGrotesk dipakai di text theme', () {
       final theme = AppTheme.light();
-      expect(theme.textTheme.bodyMedium?.fontFamily, 'Manrope');
-      expect(theme.textTheme.headlineMedium?.fontFamily, 'Manrope');
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'SpaceGrotesk');
+      expect(theme.textTheme.headlineMedium?.fontFamily, 'SpaceGrotesk');
     });
   });
 
@@ -83,24 +83,28 @@ void main() {
     test('insert riwayat tersimpan dan terurut terbaru dulu', () async {
       final base = DateTime.utc(2026, 9, 27, 10);
 
-      await db.into(db.conversionHistory).insert(
-        ConversionHistoryCompanion.insert(
-          sourceFileName: 'lama.pdf',
-          sourceFormat: 'pdf',
-          outputPath: '/data/lama.md',
-          outputType: 'md',
-          createdAt: base,
-        ),
-      );
-      await db.into(db.conversionHistory).insert(
-        ConversionHistoryCompanion.insert(
-          sourceFileName: 'baru.docx',
-          sourceFormat: 'docx',
-          outputPath: '/data/baru.zip',
-          outputType: 'zip',
-          createdAt: base.add(const Duration(hours: 2)),
-        ),
-      );
+      await db
+          .into(db.conversionHistory)
+          .insert(
+            ConversionHistoryCompanion.insert(
+              sourceFileName: 'lama.pdf',
+              sourceFormat: 'pdf',
+              outputPath: '/data/lama.md',
+              outputType: 'md',
+              createdAt: base,
+            ),
+          );
+      await db
+          .into(db.conversionHistory)
+          .insert(
+            ConversionHistoryCompanion.insert(
+              sourceFileName: 'baru.docx',
+              sourceFormat: 'docx',
+              outputPath: '/data/baru.zip',
+              outputType: 'zip',
+              createdAt: base.add(const Duration(hours: 2)),
+            ),
+          );
 
       final rows = await db.recentConversions();
       expect(rows.length, 2);
@@ -116,12 +120,15 @@ void main() {
       expect(await db.incrementUsage(now), 3);
     });
 
-    test('berkas hari berbeda punya kuota terpisah (reset UTC 00:00)', () async {
-      await db.incrementUsage(DateTime.utc(2026, 9, 27, 23, 59));
-      // 5 menit kemudian sudah hari UTC berikutnya
-      final next = await db.incrementUsage(DateTime.utc(2026, 9, 28, 0, 4));
-      expect(next, 1);
-    });
+    test(
+      'berkas hari berbeda punya kuota terpisah (reset UTC 00:00)',
+      () async {
+        await db.incrementUsage(DateTime.utc(2026, 9, 27, 23, 59));
+        // 5 menit kemudian sudah hari UTC berikutnya
+        final next = await db.incrementUsage(DateTime.utc(2026, 9, 28, 0, 4));
+        expect(next, 1);
+      },
+    );
 
     test('utcDateKey memakai tanggal UTC, bukan local time', () {
       // 2026-09-28 01:00 WIB = 2026-09-27 18:00 UTC
@@ -130,30 +137,34 @@ void main() {
     });
 
     test('delete riwayat bekerja', () async {
-      final id = await db.into(db.conversionHistory).insert(
-        ConversionHistoryCompanion.insert(
-          sourceFileName: 'a.pdf',
-          sourceFormat: 'pdf',
-          outputPath: '/a.md',
-          outputType: 'md',
-          createdAt: DateTime.utc(2026, 9, 27),
-        ),
-      );
+      final id = await db
+          .into(db.conversionHistory)
+          .insert(
+            ConversionHistoryCompanion.insert(
+              sourceFileName: 'a.pdf',
+              sourceFormat: 'pdf',
+              outputPath: '/a.md',
+              outputType: 'md',
+              createdAt: DateTime.utc(2026, 9, 27),
+            ),
+          );
       expect(await db.deleteConversion(id), 1);
       expect(await db.recentConversions(), isEmpty);
     });
 
     test('statistik total file & karakter terhitung', () async {
-      await db.into(db.conversionHistory).insert(
-        ConversionHistoryCompanion.insert(
-          sourceFileName: 'a.pdf',
-          sourceFormat: 'pdf',
-          outputPath: '/a.md',
-          outputType: 'md',
-          createdAt: DateTime.utc(2026, 9, 27),
-          characterCount: const Value(1200),
-        ),
-      );
+      await db
+          .into(db.conversionHistory)
+          .insert(
+            ConversionHistoryCompanion.insert(
+              sourceFileName: 'a.pdf',
+              sourceFormat: 'pdf',
+              outputPath: '/a.md',
+              outputType: 'md',
+              createdAt: DateTime.utc(2026, 9, 27),
+              characterCount: const Value(1200),
+            ),
+          );
       expect(await db.totalConvertedFiles(), 1);
       expect(await db.totalCharactersConverted(), 1200);
     });

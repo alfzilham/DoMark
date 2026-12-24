@@ -57,7 +57,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Cari nama file'), findsOneWidget);
+    expect(find.text('Belum ada riwayat konversi'), findsOneWidget);
 
     await unmountApp(tester);
   });

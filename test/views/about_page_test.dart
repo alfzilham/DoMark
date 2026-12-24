@@ -5,7 +5,7 @@
 
 import 'package:domark/app_info.dart';
 import 'package:domark/views/settings/about_page.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test_helpers.dart';
@@ -20,15 +20,24 @@ void main() {
     await tester.pumpWidget(wrapTestApp(const AboutPage(), db: db));
     await tester.pumpAndSettle();
 
-    expect(find.text(kAppVersion), findsOneWidget);
-    expect(find.text(kAppRepositoryUrl), findsOneWidget);
-    expect(find.textContaining('Apache-2.0'), findsOneWidget);
+    expect(find.textContaining(kAppVersion), findsOneWidget);
+    expect(find.textContaining('github.com'), findsOneWidget);
+    expect(find.textContaining('Apache-2.0'), findsWidgets);
     expect(find.textContaining('GitHub Releases'), findsOneWidget);
 
-    // URL harus bisa dipilih supaya bisa disalin tanpa izin internet.
-    expect(
-      find.widgetWithText(SelectableText, kAppRepositoryUrl),
-      findsOneWidget,
+    // Tanpa izin internet, menekan baris menyalin URL.
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
     );
+    await tester.tap(find.textContaining('github.com'));
+    await tester.pumpAndSettle();
+    expect(copied, kAppRepositoryUrl);
   });
 }

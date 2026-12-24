@@ -13,7 +13,7 @@ class QuotaSegments extends StatelessWidget {
     super.key,
     required this.total,
     required this.remaining,
-    this.height = 6,
+    this.height = 10,
     this.emptyColor,
   });
 
@@ -40,7 +40,7 @@ class QuotaSegments extends StatelessWidget {
       child: Row(
         children: [
           for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: 4),
+            if (i > 0) const SizedBox(width: 6),
             Expanded(
               child: Container(
                 key: ValueKey('quota-segment-$i'),
@@ -48,7 +48,7 @@ class QuotaSegments extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: i < filled
                       ? colors.gold
-                      : (emptyColor ?? Colors.white.withValues(alpha: 0.2)),
+                      : (emptyColor ?? colors.onHero.withValues(alpha: 0.2)),
                   borderRadius: BorderRadius.circular(AppRadii.pill),
                 ),
               ),

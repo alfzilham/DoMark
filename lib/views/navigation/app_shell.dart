@@ -30,6 +30,7 @@ import 'package:domark/views/settings/settings_page.dart';
 import 'package:domark/views/navigation/app_routes.dart';
 import 'package:domark/views/navigation/drawer_items.dart';
 import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
 
 /// Key elemen yang boleh disorot App Tour (SPEC.md section 9 step 3).
 class TourAnchors {
@@ -60,13 +61,20 @@ class TourAnchors {
   };
 }
 
+/// Permintaan dari halaman yang di-push (di atas shell) ke shell.
+enum ShellRequest { openHistory, pickFile }
+
+final ValueNotifier<ShellRequest?> shellRequests = ValueNotifier(null);
+
+/// Mode pilih Riwayat: navigasi bawah disembunyikan (board "select").
+final ValueNotifier<bool> historySelecting = ValueNotifier(false);
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, this.tourAnchors});
 
-  /// Tinggi bottom nav. Diekspos supaya overlay (App Tour) bisa menyisakan
-  /// ruang yang sama - kalau tidak, tombol aksi tour menimpa tab yang
-  /// justru sedang disorot.
-  static const double bottomNavHeight = 64;
+  /// Tinggi bottom nav termasuk FAB yang menonjol. Diekspos supaya overlay
+  /// (App Tour) bisa menyisakan ruang yang sama.
+  static const double bottomNavHeight = 98;
 
   /// Kalau null, App Tour tidak bisa menyorot elemen nyata dan akan
   /// memakai fallback panel full-screen.
@@ -80,13 +88,40 @@ class AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
   final _convertPageKey = GlobalKey<ConvertPageState>();
 
-  /// Lebar mulai rail tablet: handoff bagian 7 (834 = lebar tablet).
-  static const double railBreakpoint = 834;
+  /// Lebar mulai rail tablet (DESIGN.md: tablet mulai 700).
+  static const double railBreakpoint = kTabletBreakpoint;
 
   /// Dipanggil dari dalam tab (misal tombol CTA empty state Riwayat) untuk
   /// pindah tab tanpa memunculkan navigator baru.
   static void goToTab(BuildContext context, AppTab tab) {
     context.findAncestorStateOfType<AppShellState>()?.select(tab);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    shellRequests.value = null;
+    historySelecting.value = false;
+    shellRequests.addListener(_onShellRequest);
+  }
+
+  @override
+  void dispose() {
+    shellRequests.removeListener(_onShellRequest);
+    super.dispose();
+  }
+
+  void _onShellRequest() {
+    final request = shellRequests.value;
+    if (request == null) return;
+    shellRequests.value = null;
+    switch (request) {
+      case ShellRequest.openHistory:
+        select(AppTab.history);
+      case ShellRequest.pickFile:
+        select(AppTab.convert);
+        _convertPageKey.currentState?.startFromBottomBar();
+    }
   }
 
   void select(AppTab tab) {
@@ -105,42 +140,91 @@ class AppShellState extends ConsumerState<AppShell> {
     // DESIGN.md section 4.4: transisi navigasi lain di luar liquid fill
     // TIDAK dikustomisasi, jadi pakai fade bawaan IndexedStack.
     final pages = <Widget>[
-      ConvertPage(key: _convertPageKey, tourAnchorKey: anchors?.convertCta),
-      HistoryPage(tourAnchorKey: anchors?.tabHistory),
-      EditorPage(tourAnchorKey: anchors?.tabEditor),
-      SettingsPage(tourAnchorKey: anchors?.tabSettings),
+      ConvertPage(key: _convertPageKey),
+      const HistoryPage(),
+      const EditorPage(),
+      const SettingsPage(),
     ];
+
+    Future<void> convert() async {
+      await _convertPageKey.currentState?.startFromBottomBar();
+    }
 
     return Scaffold(
       backgroundColor: colors.background,
-      drawer: isWide ? null : AppDrawer(profile: profile),
+      endDrawerEnableOpenDragGesture: false,
+      endDrawer: AppDrawer(
+        profile: profile,
+        onProfileTap: () => select(AppTab.settings),
+      ),
       body: SafeArea(
         // IndexedStack, bukan PageView: tiap tab harus mempertahankan
-        // scroll & state-nya sendiri saat user pindah-pindah tab.
+        // scroll dan state-nya sendiri saat user pindah-pindah tab.
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (isWide)
               _NavRail(
                 current: AppTab.values[_index],
-                onSelect: (t) => select(t),
-                onConvert: () async {
-                  await _convertPageKey.currentState?.startFromBottomBar();
-                },
+                onSelect: select,
+                onConvert: convert,
+                anchors: anchors,
               ),
-            Expanded(child: IndexedStack(index: _index, children: pages)),
+            Expanded(
+              child: IndexedStack(index: _index, children: pages),
+            ),
           ],
         ),
       ),
       bottomNavigationBar: isWide
           ? null
-          : _BottomNav(
-              current: AppTab.values[_index],
-              onSelect: (t) => select(t),
-              onConvert: () async {
-                await _convertPageKey.currentState?.startFromBottomBar();
-              },
-              anchors: anchors,
+          : ValueListenableBuilder<bool>(
+              valueListenable: historySelecting,
+              builder: (context, selecting, nav) =>
+                  selecting && AppTab.values[_index] == AppTab.history
+                  ? const SizedBox.shrink()
+                  : nav!,
+              child: _BottomNav(
+                current: AppTab.values[_index],
+                onSelect: select,
+                onConvert: convert,
+                anchors: anchors,
+              ),
             ),
+    );
+  }
+}
+
+/// Tombol konversi bulat 64 dengan cincin warna latar.
+class DmConvertFab extends StatelessWidget {
+  const DmConvertFab({super.key, required this.onPressed, this.heroTag});
+
+  final VoidCallback onPressed;
+  final Object? heroTag;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: colors.background,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox(
+        width: 54,
+        height: 54,
+        child: FloatingActionButton(
+          heroTag: heroTag,
+          tooltip: AppLocalizations.of(context).actionStartConversion,
+          onPressed: onPressed,
+          elevation: 3,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          shape: const CircleBorder(),
+          child: const Icon(LucideIcons.plus600, size: 27),
+        ),
+      ),
     );
   }
 }
@@ -161,60 +245,58 @@ class _BottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
 
-    return Container(
-      key: const Key('bottom-nav'),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
+    Widget item(AppTab tab, [GlobalKey? anchor]) => Expanded(
+      child: _NavItem(
+        tab: tab,
+        isActive: current == tab,
+        onTap: onSelect,
+        anchorKey: anchor,
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          // DESIGN.md section 7: tinggi baris cukup memberi 48dp+ per ikon.
-          height: AppShell.bottomNavHeight,
-          child: Row(
-            children: [
-              _NavItem(
-                tab: AppTab.convert,
-                isActive: current == AppTab.convert,
-                onTap: onSelect,
+    );
+
+    // Label nav dibatasi 1.3x supaya empat tab tetap muat berdampingan.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Stack(
+        key: const Key('bottom-nav'),
+        alignment: Alignment.topCenter,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                border: Border.all(color: colors.border),
               ),
-              _NavItem(
-                tab: AppTab.history,
-                isActive: current == AppTab.history,
-                onTap: onSelect,
-                anchorKey: anchors?.tabHistory,
-              ),
-              Expanded(
-                child: Center(
-                  child: Transform.translate(
-                    offset: const Offset(0, -8),
-                    child: FloatingActionButton(
-                      heroTag: 'bottom-nav-convert',
-                      tooltip: l10n.actionStartConversion,
-                      onPressed: onConvert,
-                      child: const Icon(LucideIcons.fileText),
-                    ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+                  child: Row(
+                    children: [
+                      item(AppTab.convert),
+                      item(AppTab.history, anchors?.tabHistory),
+                      const SizedBox(width: 72),
+                      item(AppTab.editor, anchors?.tabEditor),
+                      item(AppTab.settings, anchors?.tabSettings),
+                    ],
                   ),
                 ),
               ),
-              _NavItem(
-                tab: AppTab.editor,
-                isActive: current == AppTab.editor,
-                onTap: onSelect,
-                anchorKey: anchors?.tabEditor,
-              ),
-              _NavItem(
-                tab: AppTab.settings,
-                isActive: current == AppTab.settings,
-                onTap: onSelect,
-                anchorKey: anchors?.tabSettings,
-              ),
-            ],
+            ),
           ),
-        ),
+          KeyedSubtree(
+            key: anchors?.convertCta,
+            child: DmConvertFab(
+              heroTag: 'bottom-nav-convert',
+              onPressed: onConvert,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -239,51 +321,52 @@ class _NavItem extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final color = isActive ? colors.textPrimary : colors.textSecondary;
 
-    return Expanded(
-      child: Semantics(
-        selected: isActive,
-        button: true,
-        label: tab.labelFor(l10n),
-        excludeSemantics: true,
+    return Semantics(
+      selected: isActive,
+      button: true,
+      label: tab.labelFor(l10n),
+      excludeSemantics: true,
+      onTap: () => onTap(tab),
+      child: InkWell(
+        key: anchorKey,
         onTap: () => onTap(tab),
-        child: InkWell(
-          key: anchorKey,
-          onTap: () => onTap(tab),
-          // Bar 64dp memberi ruang label saat skala teks sistem diperbesar.
-          child: SizedBox(
-            height: AppShell.bottomNavHeight,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Handoff bagian 5: tab aktif berlatar goldsoft.
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isActive ? colors.goldSoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadii.control),
-                  ),
-                  child: Icon(
-                    tab.iconFor(isActive: isActive),
-                    size: 20,
-                    color: color,
-                  ),
+        borderRadius: BorderRadius.circular(18),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 54),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
                 ),
-                const SizedBox(height: 1),
-                Text(
+                decoration: BoxDecoration(
+                  color: isActive ? colors.goldSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+                child: Icon(
+                  tab.iconFor(isActive: isActive),
+                  size: 21,
+                  color: color,
+                ),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
                   tab.labelFor(l10n),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: AppTypography.caption.copyWith(
                     color: color,
-                    fontSize: 11,
+                    fontSize: 11.5,
+                    height: 1.3,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -298,113 +381,61 @@ class _NavRail extends StatelessWidget {
     required this.current,
     required this.onSelect,
     required this.onConvert,
+    required this.anchors,
   });
 
   final AppTab current;
   final ValueChanged<AppTab> onSelect;
   final Future<void> Function() onConvert;
+  final TourAnchors? anchors;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
+    final anchorFor = {
+      AppTab.history: anchors?.tabHistory,
+      AppTab.editor: anchors?.tabEditor,
+      AppTab.settings: anchors?.tabSettings,
+    };
 
-    return Container(
-      key: const Key('nav-rail'),
-      width: 104,
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: const BorderRadius.horizontal(
-          right: Radius.circular(AppRadii.sheet),
-        ),
-        border: Border(right: BorderSide(color: colors.border)),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: AppSpacing.lg),
-            const AppLineArtLogo(size: 40),
-            const SizedBox(height: AppSpacing.lg),
-            FloatingActionButton(
-              heroTag: 'rail-convert',
-              tooltip: l10n.actionStartConversion,
-              onPressed: onConvert,
-              child: const Icon(LucideIcons.fileText),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            for (final tab in AppTab.values)
-              _RailItem(
-                tab: tab,
-                isActive: current == tab,
-                onTap: onSelect,
-              ),
-            const Spacer(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RailItem extends StatelessWidget {
-  const _RailItem({
-    required this.tab,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  final AppTab tab;
-  final bool isActive;
-  final ValueChanged<AppTab> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    final color = isActive ? colors.textPrimary : colors.textSecondary;
-
-    return Semantics(
-      selected: isActive,
-      button: true,
-      label: tab.labelFor(l10n),
-      excludeSemantics: true,
-      onTap: () => onTap(tab),
-      child: InkWell(
-        onTap: () => onTap(tab),
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.sm,
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Container(
+        key: const Key('nav-rail'),
+        width: 104,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.horizontal(
+            right: Radius.circular(AppRadii.sheet),
           ),
+          border: Border.all(color: colors.border),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 28),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isActive ? colors.goldSoft : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadii.control),
-                ),
-                child: Icon(
-                  tab.iconFor(isActive: isActive),
-                  size: 22,
-                  color: color,
+              const AppLineArtLogo(size: 40),
+              const SizedBox(height: 22),
+              KeyedSubtree(
+                key: anchors?.convertCta,
+                child: DmConvertFab(
+                  heroTag: 'rail-convert',
+                  onPressed: onConvert,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                tab.labelFor(l10n),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.caption.copyWith(
-                  color: color,
-                  fontSize: 11,
+              const SizedBox(height: 22),
+              for (final tab in AppTab.values) ...[
+                SizedBox(
+                  width: 84,
+                  child: _NavItem(
+                    tab: tab,
+                    isActive: current == tab,
+                    onTap: onSelect,
+                    anchorKey: anchorFor[tab],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 16),
+              ],
             ],
           ),
         ),

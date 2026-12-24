@@ -98,7 +98,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        tester
+            .widget<SelectableText>(find.byType(SelectableText))
+            .textSpan!
+            .toPlainText(),
         '# Dokumen Uji\n\n![[doc-image-1.png]]',
       );
       expect(find.byType(Image), findsNothing);
@@ -142,7 +145,7 @@ void main() {
       find.text('File hasil terbaca, tetapi tidak berisi teks Markdown.'),
       findsOneWidget,
     );
-    expect(find.text('Coba muat ulang'), findsNothing);
+    expect(find.text('Coba lagi'), findsNothing);
   });
 
   testWidgets('menampilkan kegagalan dan memulihkan isi lewat coba ulang', (
@@ -170,9 +173,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Coba muat ulang'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
 
-    await tester.tap(find.text('Coba muat ulang'));
+    await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
 
     expect(attempts, 2);

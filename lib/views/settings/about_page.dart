@@ -1,7 +1,7 @@
 // Layar Tentang (SPEC.md section 10.6, ROADMAP M7).
 //
 // Tanpa izin INTERNET, tautan tidak bisa dibuka langsung: URL ditampilkan
-// sebagai teks yang bisa dipilih dan disalin. Menambah url_launcher akan
+// sebagai teks yang disalin saat ditekan. Menambah url_launcher akan
 // membawa kebutuhan jaringan ke aplikasi yang sengaja offline.
 
 import 'package:flutter/material.dart';
@@ -11,7 +11,10 @@ import 'package:domark/app_info.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
-import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/onboarding/splash_page.dart' show kAppTagline;
+import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/widgets/copy_value.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
 import 'package:domark/views/widgets/page_header.dart';
 
 class AboutPage extends StatelessWidget {
@@ -21,12 +24,12 @@ class AboutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
+    Widget chevron(IconData icon) =>
+        Icon(icon, size: 18, color: colors.textSecondary);
 
     return Scaffold(
-      backgroundColor: colors.background,
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppPageHeader(
               title: l10n.aboutTitle,
@@ -34,78 +37,90 @@ class AboutPage extends StatelessWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Row(
-                          label: l10n.aboutVersionLabel,
-                          child: Text(
-                            kAppVersion,
-                            style: AppTypography.body.copyWith(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _Row(
-                          label: l10n.aboutGithubLabel,
-                          child: SelectableText(
-                            kAppRepositoryUrl,
-                            style: AppTypography.body.copyWith(
-                              color: colors.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _Row(
-                          label: l10n.aboutLicenseLabel,
-                          child: Text(
-                            l10n.aboutLicenseBody,
-                            style: AppTypography.body.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  DmColumn(
+                    maxWidth: 560,
+                    children: [
+                      DmHero(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
                           children: [
-                            Icon(
-                              LucideIcons.download,
-                              size: 18,
-                              color: colors.textSecondary,
+                            Image.asset(
+                              kDoMarkDarkLogoAssetPath,
+                              height: 84,
+                              excludeFromSemantics: true,
                             ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: Text(
-                                l10n.aboutUpdateTitle,
-                                style: AppTypography.body.copyWith(
-                                  color: colors.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            const SizedBox(height: 14),
+                            DmText(
+                              'DoMark',
+                              size: 28,
+                              weight: FontWeight.w700,
+                              color: colors.onHero,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              kAppTagline,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.serif.copyWith(
+                                color: colors.onHeroMuted,
                               ),
+                            ),
+                            const SizedBox(height: 10),
+                            DmPill(
+                              l10n.aboutVersionPill(kAppVersion),
+                              tone: DmTone.gold,
                             ),
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.aboutUpdateBody,
-                          style: AppTypography.caption.copyWith(
-                            color: colors.textSecondary,
-                          ),
+                      ),
+                      DmRow(
+                        lead: const DmTile(LucideIcons.scale),
+                        title: l10n.aboutLicenseTitle,
+                        subtitle: l10n.aboutLicenseSub,
+                      ),
+                      DmRow(
+                        lead: const DmTile(
+                          LucideIcons.codeXml,
+                          tone: DmTone.gold,
                         ),
-                      ],
-                    ),
+                        title: l10n.aboutGithubLabel,
+                        subtitle: kAppRepositoryUrl.replaceFirst(
+                          'https://',
+                          '',
+                        ),
+                        trailing: chevron(LucideIcons.copy),
+                        onTap: () => copyValue(context, kAppRepositoryUrl),
+                      ),
+                      DmRow(
+                        lead: const DmTile(
+                          LucideIcons.mail,
+                          tone: DmTone.terra,
+                        ),
+                        title: l10n.aboutContact,
+                        subtitle: kContactEmail,
+                        trailing: chevron(LucideIcons.copy),
+                        onTap: () => copyValue(context, kContactEmail),
+                      ),
+                      DmCard(
+                        radius: AppRadii.listRow,
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DmText(
+                              l10n.aboutUpdateTitle,
+                              weight: FontWeight.w700,
+                            ),
+                            const SizedBox(height: 4),
+                            DmText(
+                              l10n.aboutUpdateBody,
+                              size: 12.5,
+                              color: colors.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -113,29 +128,6 @@ class AboutPage extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTypography.caption.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(height: 2),
-        child,
-      ],
     );
   }
 }

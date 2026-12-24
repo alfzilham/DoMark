@@ -77,7 +77,7 @@ void main() {
           reason: 'shell awal, ${surface.size}, skala ${surface.scale}',
         );
 
-        final convertAction = find.byTooltip('Mulai konversi');
+        final convertAction = find.byTooltip('Konversi file');
         expect(convertAction, findsOneWidget);
         _expectOnScreen(tester, convertAction, surface.size);
         expect(
@@ -89,7 +89,7 @@ void main() {
         );
 
         for (final (label, content) in <(String, Finder)>[
-          ('Home', find.text('Convert File')),
+          ('Beranda', find.text('Sisa kuota hari ini')),
           ('Riwayat', find.byType(AppEmptyState)),
           ('Editor', find.text('Editor Markdown')),
           ('Pengaturan', find.text('Tema')),

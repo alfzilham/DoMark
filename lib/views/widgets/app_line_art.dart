@@ -1,14 +1,9 @@
 // Logo DoMark memakai aset merek; ikon antarmuka memakai Lucide lokal.
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'package:domark/views/theme/app_colors.dart';
-
-const String kDoMarkLightLogoAssetPath =
-    'assets/branding/light-theme/mark.png';
-const String kDoMarkDarkLogoAssetPath =
-    'assets/branding/dark-theme/mark.png';
+const String kDoMarkLightLogoAssetPath = 'assets/branding/light-theme/mark.png';
+const String kDoMarkDarkLogoAssetPath = 'assets/branding/dark-theme/mark.png';
 
 class AppLineArtLogo extends StatelessWidget {
   const AppLineArtLogo({super.key, this.size = 96});
@@ -33,26 +28,4 @@ class AppLineArtLogo extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Ikon pointer untuk app tour dalam kotak ilustrasi berukuran tetap.
-class AppLineArtPointer extends StatelessWidget {
-  const AppLineArtPointer({super.key, this.size = 96});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SizedBox(
-      width: size,
-      height: size,
-      child: ExcludeSemantics(
-        child: Icon(
-          LucideIcons.pointer,
-          size: size * 0.64,
-          color: context.colors.primary,
-        ),
-      ),
-    ),
-  );
 }

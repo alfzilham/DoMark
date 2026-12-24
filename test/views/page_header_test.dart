@@ -68,49 +68,19 @@ void main() {
     expect(find.text('Halaman'), findsNothing);
   });
 
-  testWidgets(
-    'halaman tab menampilkan tombol menu dan tidak ada tombol back',
-    (tester) async {
-      tester.view.physicalSize = const Size(384, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(
-        LocalizedTestApp(
-          home: Scaffold(
-            drawer: const Drawer(),
-            body: const AppPageHeader(
-              title: 'Riwayat',
-              menuIcon: Icons.history,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byTooltip('Menu'), findsOneWidget);
-      expect(find.byTooltip('Kembali'), findsNothing);
-    },
-  );
-
-  testWidgets('Scaffold tanpa drawer tidak menampilkan tombol menu', (
+  testWidgets('halaman tab hanya menampilkan judul dan aksinya', (
     tester,
   ) async {
-    // Penjaga di dalam komponen, bukan disiplin pemanggil: halaman
-    // pushed yang salah laluan `menuIcon` akan diam-diam kehilangan
-    // tombolnya, bukan memunculkan tombol yang tidak berfungsi.
-    tester.view.physicalSize = const Size(384, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
+    // Board desain: menu samping hanya dibuka dari Beranda.
     await tester.pumpWidget(
       const LocalizedTestApp(
-        home: Scaffold(body: AppPageHeader(title: 'Halaman', menuIcon: Icons.star)),
+        home: Scaffold(body: AppPageHeader(title: 'Riwayat')),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Menu'), findsNothing);
+    expect(find.byTooltip('Kembali'), findsNothing);
   });
 
   testWidgets('tombol back di komponen shared bisa ditekan', (tester) async {

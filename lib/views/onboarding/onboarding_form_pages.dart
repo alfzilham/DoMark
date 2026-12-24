@@ -9,11 +9,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/controllers/convert/quota_today_provider.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_line_art.dart';
 import 'package:domark/views/widgets/app_text_field.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/quota_segments.dart';
 import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
@@ -48,13 +51,29 @@ class _OnboardingNamePageState extends ConsumerState<OnboardingNamePage> {
     final showError = form.displayName.trim().isNotEmpty;
 
     return OnboardingStepScaffold(
-      stepLabel: l10n.onboardingStepLabel(1, 2),
+      step: 1,
       title: l10n.onboardingNameTitle,
       subtitle: l10n.onboardingNameSubtitle,
-      illustration: const AppLineArtLogo(size: 84),
+      illustration: Align(
+        alignment: Alignment.centerLeft,
+        child: Image.asset(
+          Theme.of(context).brightness == Brightness.dark
+              ? kDoMarkDarkLogoAssetPath
+              : kDoMarkLightLogoAssetPath,
+          height: 64,
+          semanticLabel: 'Logo DoMark',
+        ),
+      ),
+      action: AppButton(
+        label: l10n.actionNext,
+        icon: LucideIcons.arrowRight,
+        size: AppButtonSize.large,
+        onPressed: form.isNameStepValid ? widget.onNext : null,
+      ),
       children: [
         AppTextField(
           label: l10n.settingsName,
+          icon: LucideIcons.userRound,
           controller: _name,
           hint: l10n.onboardingNameHint,
           autofocus: true,
@@ -65,12 +84,6 @@ class _OnboardingNamePageState extends ConsumerState<OnboardingNamePage> {
             notifier.setName(v);
             setState(() {});
           },
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        AppButton(
-          label: l10n.actionContinue,
-          icon: LucideIcons.chevronRight,
-          onPressed: form.isNameStepValid ? widget.onNext : null,
         ),
       ],
     );
@@ -113,7 +126,6 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final form = ref.watch(onboardingFormProvider);
     final notifier = ref.read(onboardingFormProvider.notifier);
     final l10n = AppLocalizations.of(context);
@@ -123,54 +135,40 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
     final showCustomError = showsCustom && _customRole.text.trim().isNotEmpty;
 
     return OnboardingStepScaffold(
-      stepLabel: l10n.onboardingStepLabel(2, 2),
+      step: 2,
       title: l10n.onboardingRoleTitle,
       subtitle: l10n.onboardingRoleSubtitle,
-      illustration: const AppLineArtLogo(size: 84),
       onBack: widget.onBack,
+      action: AppButton(
+        label: l10n.actionNext,
+        icon: LucideIcons.arrowRight,
+        size: AppButtonSize.large,
+        onPressed: form.isRoleStepValid ? widget.onNext : null,
+      ),
       children: [
-        AppSelectField<UserRole>(
-          label: l10n.onboardingRole,
-          value: form.role,
-          hint: l10n.settingsRole,
-          items: UserRole.values,
-          labelBuilder: (role) => switch (role) {
-            UserRole.mahasiswa => l10n.roleStudent,
-            UserRole.dosen => l10n.roleTeacher,
-            UserRole.profesional => l10n.roleProfessional,
-            UserRole.lainnya => l10n.roleOther,
-          },
-          onChanged: (r) {
-            notifier.setRole(r);
-            setState(() {});
-          },
-        ),
-        if (form.role != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, size: 14, color: colors.textSecondary),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  switch (form.role!) {
-                    UserRole.mahasiswa => l10n.roleStudentHint,
-                    UserRole.dosen => l10n.roleTeacherHint,
-                    UserRole.profesional => l10n.roleProfessionalHint,
-                    UserRole.lainnya => l10n.roleOtherHint,
-                  },
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
+        for (final role in UserRole.values)
+          _RoleOption(
+            key: ValueKey('role-${role.name}'),
+            icon: switch (role) {
+              UserRole.mahasiswa => LucideIcons.graduationCap,
+              UserRole.dosen => LucideIcons.presentation,
+              UserRole.profesional => LucideIcons.briefcase,
+              UserRole.lainnya => LucideIcons.shapes,
+            },
+            label: switch (role) {
+              UserRole.mahasiswa => l10n.roleStudent,
+              UserRole.dosen => l10n.roleTeacher,
+              UserRole.profesional => l10n.roleProfessional,
+              UserRole.lainnya => l10n.roleOther,
+            },
+            selected: form.role == role,
+            onTap: () {
+              notifier.setRole(role);
+              setState(() {});
+            },
           ),
-        ],
         // Conditional field 1: hanya untuk "Lainnya" (SPEC.md section 9).
-        if (showsCustom) ...[
-          const SizedBox(height: AppSpacing.lg),
+        if (showsCustom)
           AppTextField(
             label: l10n.onboardingOtherRole,
             controller: _customRole,
@@ -183,49 +181,180 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
               setState(() {});
             },
           ),
-        ],
         // Conditional field 2: opsional untuk semua role.
-        if (showsMajor) ...[
-          const SizedBox(height: AppSpacing.lg),
+        if (showsMajor)
           AppTextField(
-            label: '${l10n.onboardingMajor} (${l10n.onboardingOptional})',
+            label: '${l10n.onboardingMajorField} (${l10n.onboardingOptional})',
             controller: _major,
             hint: l10n.onboardingMajorHint,
             textInputAction: TextInputAction.done,
             maxLength: 80,
             onChanged: notifier.setMajor,
           ),
-        ],
-        const SizedBox(height: AppSpacing.xl),
-        AppButton(
-          label: l10n.onboardingBegin,
-          onPressed: form.isRoleStepValid ? widget.onNext : null,
+      ],
+    );
+  }
+}
+
+class _RoleOption extends StatelessWidget {
+  const _RoleOption({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: DmCard(
+        radius: AppRadii.listRow,
+        padding: const EdgeInsets.fromLTRB(10, 10, 16, 10),
+        borderColor: selected ? colors.primary : null,
+        borderWidth: selected ? 2 : 1,
+        shadow: false,
+        onTap: onTap,
+        child: Row(
+          children: [
+            DmTile(icon, tone: selected ? DmTone.gold : DmTone.soft),
+            const SizedBox(width: 14),
+            Expanded(child: DmText(label, weight: FontWeight.w700)),
+            const SizedBox(width: 8),
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? colors.primary : colors.edge,
+                  width: selected ? 7 : 2,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Step 3 - batas pemakaian (informasi saja).
+class OnboardingLimitsPage extends StatelessWidget {
+  const OnboardingLimitsPage({
+    super.key,
+    required this.onBack,
+    required this.onNext,
+  });
+
+  final VoidCallback onBack;
+  final VoidCallback onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+
+    return OnboardingStepScaffold(
+      step: 3,
+      title: l10n.limitsTitle,
+      subtitle: l10n.limitsSubtitle,
+      onBack: onBack,
+      action: AppButton(
+        label: l10n.onboardingBegin,
+        icon: LucideIcons.check,
+        size: AppButtonSize.large,
+        onPressed: onNext,
+      ),
+      children: [
+        DmRow(
+          lead: const DmFormatTile('docx'),
+          title: l10n.limitsFormats,
+          subtitle: l10n.limitsFormatsSub,
+        ),
+        DmRow(
+          lead: const DmTile(LucideIcons.eye, tone: DmTone.terra),
+          title: l10n.limitsPreview,
+          subtitle: l10n.limitsPreviewSub,
+        ),
+        DmRow(
+          lead: const DmTile(LucideIcons.combine, tone: DmTone.gold),
+          title: l10n.limitsMerge,
+          subtitle: l10n.limitsMergeSub,
+        ),
+        DmHero(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  DmText(
+                    '$kDailyFileLimit',
+                    size: 44,
+                    weight: FontWeight.w700,
+                    height: 1,
+                    color: colors.onHero,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DmText(
+                      l10n.limitsPerDay,
+                      size: 14.5,
+                      weight: FontWeight.w700,
+                      color: colors.onHero,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              DmText(
+                l10n.limitsReset(quotaResetClock()),
+                size: 13,
+                color: colors.onHeroMuted,
+              ),
+              const SizedBox(height: 12),
+              const QuotaSegments(
+                total: kDailyFileLimit,
+                remaining: kDailyFileLimit,
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-/// Kerangka bersama step 1-2: judul, ilustrasi, konten, dan tombol di bawah.
-///
-/// Tombol sengaja TIDAK di dalam scroll view, supaya selalu terlihat tanpa
-/// perlu scroll - FormField bisa memanjang sekali "Lainnya" dipilih.
+/// Kerangka bersama step 1-3: batang progres, judul, konten, dan tombol di
+/// bawah. Tombol sengaja TIDAK di dalam scroll view supaya selalu terlihat.
 class OnboardingStepScaffold extends StatelessWidget {
   const OnboardingStepScaffold({
     super.key,
-    required this.stepLabel,
+    required this.step,
     required this.title,
     required this.subtitle,
-    required this.illustration,
     required this.children,
+    required this.action,
+    this.illustration,
     this.onBack,
   });
 
-  final String stepLabel;
+  static const int totalSteps = 3;
+
+  final int step;
   final String title;
   final String subtitle;
-  final Widget illustration;
+  final Widget? illustration;
   final List<Widget> children;
+  final Widget action;
   final VoidCallback? onBack;
 
   @override
@@ -233,65 +362,72 @@ class OnboardingStepScaffold extends StatelessWidget {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      backgroundColor: colors.background,
+    final scaffold = Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            if (onBack != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  onPressed: onBack,
-                  icon: Icon(Icons.arrow_back, color: colors.textPrimary),
-                  tooltip: l10n.actionBack,
-                  // DESIGN.md section 7: tap target 48x48dp.
-                  constraints: const BoxConstraints(
-                    minWidth: AppSpacing.minTapTarget,
-                    minHeight: AppSpacing.minTapTarget,
-                  ),
-                ),
-              )
-            else
-              const SizedBox(height: AppSpacing.sm),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+              child: Semantics(
+                label: l10n.onboardingStepLabel(step, totalSteps),
+                child: Row(
                   children: [
-                    illustration,
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      stepLabel,
-                      style: AppTypography.caption.copyWith(
-                        color: colors.textSecondary,
+                    for (var i = 0; i < totalSteps; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: i < step
+                                ? colors.gold
+                                : colors.backgroundAlternate,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      title,
-                      style: AppTypography.h1.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      subtitle,
-                      style: AppTypography.body.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    ...children,
-                    const SizedBox(height: AppSpacing.xl),
+                    ],
                   ],
                 ),
               ),
             ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: DmColumn(
+                  gap: 11,
+                  maxWidth: 500,
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                  children: [
+                    ?illustration,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: AppTypography.onboardingTitle.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    DmText(subtitle, color: colors.textSecondary),
+                    const SizedBox(height: 4),
+                    ...children,
+                  ],
+                ),
+              ),
+            ),
+            DmBottomActions(children: [action]),
           ],
         ),
       ),
+    );
+
+    // Board tidak menggambar tombol kembali; tombol/gestur kembali sistem
+    // mundur satu langkah.
+    return PopScope(
+      canPop: onBack == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBack?.call();
+      },
+      child: scaffold,
     );
   }
 }

@@ -81,9 +81,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButtonFormField<AppLanguage>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
+    final english = find.text('English');
+    await tester.ensureVisible(english);
+    await tester.tap(english);
     await tester.pumpAndSettle();
 
     expect(await database.readPreference('app_language'), 'en');

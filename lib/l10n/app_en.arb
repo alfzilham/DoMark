@@ -7,7 +7,7 @@
   "actionConvertFile": "Convert File",
   "actionConvertFileNow": "Convert File Now",
   "actionConvertAgain": "Convert Again",
-  "actionStartConversion": "Start conversion",
+  "actionStartConversion": "Convert a file",
   "actionMergeFiles": "Merge files",
   "actionContinue": "Continue",
   "actionBack": "Back",
@@ -17,18 +17,35 @@
   "xlsxHiddenSheetMessage": "This workbook contains hidden sheets. Exporting them may reveal data that is not visible in the spreadsheet.",
   "xlsxHiddenSheetListTitle": "Hidden sheets found:",
   "xlsxHiddenSheetFile": "{fileName}: {sheetNames}",
-  "@xlsxHiddenSheetFile": {"placeholders": {"fileName": {"type": "String"}, "sheetNames": {"type": "String"}}},
+  "@xlsxHiddenSheetFile": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "sheetNames": {
+        "type": "String"
+      }
+    }
+  },
   "xlsxHiddenSheetExportAll": "Export hidden sheets",
   "xlsxHiddenSheetVisibleOnly": "Visible sheets only",
   "xlsxInspectionFailed": "Sheet visibility could not be checked. Conversion is blocked to prevent exporting hidden data without confirmation.",
   "quotaChecking": "Checking quota...",
   "quotaRemaining": "{remaining} of {limit} quota remaining",
-  "@quotaRemaining": {"placeholders": {"remaining": {"type": "int"}, "limit": {"type": "int"}}},
+  "@quotaRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "quotaUnavailable": "Conversion unavailable",
   "actionCancel": "Cancel",
   "actionDelete": "Delete",
   "actionLater": "Not now",
-  "actionBack": "Back",
   "actionStart": "Start",
   "settingsProfile": "Profile",
   "settingsName": "Name",
@@ -37,13 +54,13 @@
   "settingsAppearance": "Appearance",
   "settingsTheme": "Theme",
   "settingsLanguage": "Language",
-  "settingsLanguageSystem": "Follow device language",
-  "settingsLanguageIndonesian": "Bahasa Indonesia",
+  "settingsLanguageSystem": "Follow device",
+  "settingsLanguageIndonesian": "Indonesia",
   "settingsLanguageEnglish": "English",
   "settingsOnboarding": "Onboarding",
   "settingsRepeatOnboarding": "Repeat onboarding",
   "settingsLimitsTitle": "Usage limits",
-  "settingsLimitsBody": "5 files per day, up to 15 MB per file. Quota resets at 00:00 UTC.",
+  "settingsLimitsBody": "5 files per day, 15 MB per file. Quota resets at {time}.",
   "settingsNotifications": "Notifications",
   "settingsNotificationTitle": "Conversion notifications",
   "settingsNotificationLoading": "Loading status...",
@@ -58,8 +75,14 @@
   "homeSupportedFormatsHeading": "Supported formats",
   "homePrivacy": "Your documents never leave this device.",
   "homeGreeting": "Hello!",
-  "homeGreetingNamed": "Hello, {name}!",
-  "@homeGreetingNamed": {"placeholders": {"name": {"type": "String"}}},
+  "homeGreetingNamed": "Hello, {name}",
+  "@homeGreetingNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "formatDocx": "Word document",
   "formatDocxDetails": "Headings, bold, tables, images",
   "formatPptx": "Presentation",
@@ -71,32 +94,59 @@
   "homeRecentConversions": "Recent conversions",
   "homeLastConverted": "Last converted",
   "resumeTitle": "Conversion in progress",
-  "resumeJobSummary": "{fileName} - {summary}, {percent}% complete",
-  "@resumeJobSummary": {"placeholders": {"fileName": {"type": "String"}, "summary": {"type": "String"}, "percent": {"type": "int"}}},
+  "resumeJobSummary": "{fileName}, {summary}",
+  "@resumeJobSummary": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
   "resumeAbandon": "Discard",
   "resumeFailed": "Could not resume: {error}",
-  "@resumeFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@resumeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "resumeAbandonFailed": "Could not discard the job: {error}",
-  "@resumeAbandonFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@resumeAbandonFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "historyNoFilterMatch": "No matches",
   "historyNoFilterMatchSingular": "Your history has items, but none match this filter.",
   "historyNoFilterMatchPlural": "Your history has items, but none match the active filters.",
   "historySearchHint": "Search file names",
   "historyFormatCombined": "Merged",
-  "historyPeriodAll": "Any time",
+  "historyPeriodAll": "All",
   "historyPeriodToday": "Today",
-  "historyPeriodWeek": "Last 7 days",
-  "historyPeriodMonth": "Last 30 days",
+  "historyPeriodWeek": "7 days",
+  "historyPeriodMonth": "30 days",
   "historyMergeChoose": "Choose files to merge",
   "historyMergeTitle": "Merge files",
   "historyMergeSelected": "{count} selected. Choose at least 2 results.",
-  "@historyMergeSelected": {"placeholders": {"count": {"type": "int"}}},
+  "@historyMergeSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "historyMergeDescription": "Combine several Markdown results into one.",
   "historyChooseCancel": "Cancel selection",
   "historyChooseContinue": "Continue",
-  "historyChooseFiles": "Select files",
+  "historyChooseFiles": "Select to merge",
   "tourTitle": "App tour",
-  "tourConvertTitle": "Start with Convert",
+  "tourConvertTitle": "Start with the plus button",
   "tourConvertBody": "Choose a DOCX, PPTX, XLSX, or PDF file. Everything is processed on this device, without a server.",
   "tourHistoryTitle": "Your results are saved in History",
   "tourHistoryBody": "Every conversion is saved in the History tab, including extracted images.",
@@ -112,7 +162,7 @@
   "mergeOutputTitle": "Output title",
   "mergeTitleHint": "e.g. Class notes",
   "mergeIncludeToc": "Include an automatic table of contents",
-  "mergeTocDescription": "A table of contents will be added at the beginning.",
+  "mergeTocDescription": "Added at the start of the document",
   "mergeAction": "Merge",
   "drawerUser": "User",
   "drawerUnconfigured": "Not set up",
@@ -124,34 +174,49 @@
   "aboutLicenseBody": "Apache-2.0. The DoMark name and logo are not covered by the license (see NOTICE).",
   "aboutUpdateTitle": "Updating the app",
   "aboutUpdateBody": "Download the latest APK from GitHub Releases, open it, allow installs from this source, then install it over the old version without uninstalling. History stays on this device and is not part of the Android backup.",
-  "drawerHelp": "Help / FAQ",
+  "drawerHelp": "Help and FAQ",
   "drawerPrivacy": "Privacy policy",
   "drawerComingSoon": "Coming soon",
-  "drawerOfflineNote": "All conversions run on this device. Your documents are never uploaded to a server.",
+  "drawerOfflineNote": "All conversion runs on this device. Documents are not uploaded to a conversion server.",
   "close": "Close",
   "emptyEditorTitle": "Markdown Editor",
   "emptyEditorTip": "Open a result from History, then choose Edit Markdown.",
   "emptyHistoryTitle": "No conversion history yet",
-  "emptyHistoryTip": "Convert a document and save your AI tokens.",
+  "emptyHistoryTip": "Convert your first document and save AI tokens.",
   "openHistory": "Open History",
   "conversionComplete": "Conversion complete",
   "conversionFailed": "Conversion failed",
   "conversionFinished": "Done",
   "conversionSuccess": "Document converted successfully",
-  "conversionBatchResults": "Batch conversion results",
+  "conversionBatchResults": "Batch results",
   "noConversionResult": "No conversion result yet.",
   "batchSummary": "{succeeded} of {total} files converted successfully.",
-  "@batchSummary": {"placeholders": {"succeeded": {"type": "int"}, "total": {"type": "int"}}},
+  "@batchSummary": {
+    "placeholders": {
+      "succeeded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "batchConversionSuccess": "Conversion successful",
   "conversionDuration": "Finished in {duration}",
-  "@conversionDuration": {"placeholders": {"duration": {"type": "String"}}},
+  "@conversionDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "resultActionsHeading": "Save or share the result",
   "markdownWithAssets": "Markdown + assets",
   "markdownOnly": "Markdown",
   "copyMarkdown": "Copy Markdown text",
   "markdownCopied": "Markdown copied to clipboard.",
   "shareFile": "Share file",
-  "previewResult":  "Preview result",
+  "previewResult": "Preview result",
   "previewTitle": "Preview",
   "previewLoading": "Loading preview",
   "previewCopyTooltip": "Copy Markdown",
@@ -161,11 +226,11 @@
   "previewRawMode": "Markdown",
   "previewUnavailable": "The result could not be loaded. Please try again.",
   "previewEmpty": "The result file is readable but contains no Markdown text.",
-  "retryLoad": "Retry loading",
-  "detailTitle": "Result details",
+  "retryLoad": "Try again",
+  "detailTitle": "History detail",
   "detailCopied": "Markdown copied to clipboard.",
   "detailCopiedLabel": "Copied",
-  "editMarkdown":  "Edit Markdown",
+  "editMarkdown": "Edit Markdown",
   "imageUnavailable": "Image unavailable",
   "editorWriteMarkdown": "Write Markdown here",
   "editorSaving": "Saving",
@@ -184,13 +249,15 @@
   "historyDeleteMessage": "{fileName} and its converted output will be deleted. This cannot be undone.",
   "@historyDeleteMessage": {
     "placeholders": {
-      "fileName": {"type": "String"}
+      "fileName": {
+        "type": "String"
+      }
     }
   },
   "onboardingNameTitle": "What is your name?",
-  "onboardingNameSubtitle": "Used to personalize greetings in DoMark.",
+  "onboardingNameSubtitle": "Used to greet you in DoMark. Stored on this device.",
   "onboardingRoleTitle": "What describes you?",
-  "onboardingRoleSubtitle": "So DoMark can provide relevant examples.",
+  "onboardingRoleSubtitle": "So the examples in DoMark fit you.",
   "onboardingNameHint": "e.g. Alex",
   "onboardingMajorHint": "e.g. Computer Science",
   "onboardingOptional": "optional",
@@ -198,12 +265,21 @@
   "onboardingMajor": "Field / major",
   "onboardingBegin": "Get started",
   "onboardingStepLabel": "Step {step} of {total}",
-  "@onboardingStepLabel": {"placeholders": {"step": {"type": "int"}, "total": {"type": "int"}}},
+  "@onboardingStepLabel": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "roleStudent": "Student",
   "roleStudentHint": "classes, assignments, papers",
-  "roleTeacher": "Teacher / lecturer",
+  "roleTeacher": "Lecturer or teacher",
   "roleTeacherHint": "materials, exams, research",
-  "roleProfessional": "Professional / employee",
+  "roleProfessional": "Professional",
   "roleProfessionalHint": "work documents, reports",
   "roleOther": "Other",
   "roleOtherHint": "enter your own role",
@@ -219,5 +295,336 @@
   "historyDelete": "Delete",
   "menu": "Menu",
   "back": "Back",
-  "unknownValue": "-"
+  "unknownValue": "-",
+  "actionPickFile": "Choose file",
+  "actionPickOther": "Choose another file",
+  "actionConvert": "Convert",
+  "actionConvertCount": "Convert {count} files",
+  "@actionConvertCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionNext": "Next",
+  "actionViewPreview": "View preview",
+  "actionOpenPreview": "Open preview",
+  "actionCopy": "Copy",
+  "actionShare": "Share",
+  "actionEdit": "Edit",
+  "actionRetry": "Try again",
+  "homeQuotaToday": "Left today",
+  "homeQuotaOf": "of {limit} files",
+  "@homeQuotaOf": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "homeOnDevice": "On device",
+  "homeResetNote": "Resets at {time}. Max 15 MB per file.",
+  "@homeResetNote": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSeeAll": "See all",
+  "homeTipTitle": "Save AI tokens",
+  "homeTipBody": "Markdown is compact and easy to paste into an AI assistant.",
+  "confirmReady": "Ready",
+  "confirmTooLarge": "Too large",
+  "confirmRejected": "Rejected",
+  "confirmTooLargeNote": "This file is larger than 15 MB. Choose a smaller file. Your quota is unchanged.",
+  "confirmQuotaNote": "Left today: {remaining} of {limit}.",
+  "@confirmQuotaNote": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "batchSelected": "{count} files selected",
+  "@batchSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batchSequential": "Processed one by one on this device.",
+  "batchUsesQuota": "Uses {count} of {remaining} left today.",
+  "@batchUsesQuota": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "progressTitle": "Converting",
+  "progressPreparing": "Preparing...",
+  "progressNotify": "A \"Conversion finished\" notification appears if notifications are allowed.",
+  "progressBatch": "File {index} of {total}",
+  "@progressBatch": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "resultTitle": "Conversion result",
+  "resultDone": "Done",
+  "resultZip": "{name}, Markdown and assets",
+  "@resultZip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resultMd": "{name}, Markdown",
+  "@resultMd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statDuration": "Duration",
+  "statSize": "Size",
+  "durationSeconds": "{value} s",
+  "@durationSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "batchSummaryShort": "{succeeded} done, {failed} failed",
+  "@batchSummaryShort": {
+    "placeholders": {
+      "succeeded": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "batchFailNote": "A failed file does not stop the others.",
+  "statusOk": "Done",
+  "statusFail": "Failed",
+  "errScreenTitle": "Conversion",
+  "errFailedBody": "DoMark could not finish this file. Try again, or save the document again from the app that made it.",
+  "errQuotaTitle": "No quota left today",
+  "errQuotaBody": "You have converted {limit} files. Quota resets at {time}. History and the editor still work.",
+  "@errQuotaBody": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "errLockedTitle": "Password-protected file",
+  "errLockedBody": "Unlock the document in the app that made it, save it again, then choose it again.",
+  "errCorruptTitle": "The file cannot be read",
+  "errCorruptBody": "The document may be damaged. Save it again from the app that made it, then retry.",
+  "errScanTitle": "This PDF has no text",
+  "errScanBody": "Scanned PDFs are not supported. Use a PDF whose text can be selected.",
+  "errXlsTitle": ".xls is not supported",
+  "errXlsBody": "Save it as .xlsx in a spreadsheet app, then choose it again.",
+  "quotaMsgDaily": "No quota left today. You used {used} of {limit} files. Resets at {time}.",
+  "@quotaMsgDaily": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quotaMsgTooLarge": "File too large. The maximum size of one file is {mb} MB.",
+  "@quotaMsgTooLarge": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "quotaMsgFormat": "This file format is not supported. Supported: .docx, .pptx, .xlsx, and .pdf.",
+  "quotaMsgClock": "The device clock appears to have been set back, so quota was not reset. Resets at {time}.",
+  "@quotaMsgClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quotaMsgDenied": "Conversion is not allowed.",
+  "previewUnavailableTitle": "The result cannot be loaded yet",
+  "previewMode": "View mode",
+  "historyFormatAll": "All",
+  "historySelectedCount": "{count} selected",
+  "@historySelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyMergeCount": "Merge {count} files",
+  "@historyMergeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDeleteOne": "Delete {name}",
+  "@historyDeleteOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historySelectOne": "Select {name}",
+  "@historySelectOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailSelectHint": "Select a result in the list to preview it.",
+  "detailFileMissing": "The result file is no longer on this device.",
+  "mergeOrderNumber": "Position {number}",
+  "@mergeOrderNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mergeDragTooltip": "Drag to reorder {name}",
+  "@mergeDragTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsConversion": "Conversion",
+  "settingsHelpGroup": "Help",
+  "drawerProfile": "Profile",
+  "drawerTerms": "Terms of Service",
+  "drawerClose": "Close menu",
+  "aboutVersionPill": "Version {version}",
+  "@aboutVersionPill": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseTitle": "Apache-2.0 license",
+  "aboutLicenseSub": "Open source; name and logo excluded",
+  "aboutContact": "Contact us",
+  "copiedValue": "{value} copied.",
+  "@copiedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "faqAiQ": "Does DoMark use AI?",
+  "faqAiA": "No. Document reader libraries on your device do the conversion.",
+  "faqFormatsQ": "Which formats are supported?",
+  "faqFormatsA": "DOCX, PPTX, XLSX, and PDFs with selectable text. The old .xls format is not supported.",
+  "faqPdfQ": "Why was my PDF rejected?",
+  "faqPdfA": "A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit is 15 MB.",
+  "faqQuotaQ": "When does the quota reset?",
+  "faqQuotaA": "Every day at {time}. The limit is 5 files per day.",
+  "@faqQuotaA": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "faqMergeQ": "How do I merge files?",
+  "faqMergeA": "Open History, press the merge button at the top right, select at least two results, then continue.",
+  "helpMore": "Still need help?",
+  "helpMoreBody": "WhatsApp is for general questions. Send security reports by email. Tap to copy.",
+  "helpEmail": "Email",
+  "helpWhatsapp": "WhatsApp",
+  "legalDraft": "Draft, not yet in effect.",
+  "privacyDocsTitle": "Documents and conversion",
+  "privacyDocsBody": "The document you choose is copied into app storage and converted on the device. It is not sent to a conversion service or processed by AI.",
+  "privacyBackupTitle": "Android backup",
+  "privacyBackupBody": "Documents, results, and the history database are left out of Android backup, so they do not move to a new phone. Keep your own copy of results you want.",
+  "privacyDataTitle": "Data on the device",
+  "privacyDataBody": "History, daily quota, profile, and conversion checkpoints. The database uses SQLCipher.",
+  "privacyDeleteTitle": "Storage and deletion",
+  "privacyDeleteBody": "Deleting a History entry removes the record and its result file. Uninstalling removes app data.",
+  "privacyAccountTitle": "Accounts and permissions",
+  "privacyAccountBody": "There is no account. The app asks for notification permission.",
+  "privacyContactTitle": "Contact",
+  "termsServiceTitle": "Service",
+  "termsServiceBody": "DoMark converts DOCX, PPTX, XLSX, and text-based PDF to Markdown.",
+  "termsResultTitle": "Results",
+  "termsResultBody": "Check results before using or sharing them. Damaged, locked, or unsupported files may fail.",
+  "termsDocsTitle": "Your documents",
+  "termsDocsBody": "You are responsible for having the right to process and share the document.",
+  "termsLimitTitle": "Usage limits",
+  "termsLimitBody": "5 files per day, 15 MB per file, the same for everyone.",
+  "termsLawTitle": "Liability and law",
+  "termsLawBody": "Warranties, liability limits, and governing law have not been decided.",
+  "splashOnDevice": "Everything runs on your device",
+  "limitsTitle": "Ready to go",
+  "limitsSubtitle": "Everything runs on your phone, no account.",
+  "limitsFormats": "Convert 4 formats",
+  "limitsFormatsSub": "DOCX, PPTX, XLSX, text PDF",
+  "limitsPreview": "Preview and editor",
+  "limitsPreviewSub": "Read, copy, tidy up",
+  "limitsMerge": "Merge results",
+  "limitsMergeSub": "Combine several files",
+  "limitsPerDay": "files per day, max 15 MB per file",
+  "limitsReset": "Resets at {time}.",
+  "@limitsReset": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tourNext": "Next",
+  "onboardingMajorField": "Field or major",
+  "@settingsLimitsBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }
