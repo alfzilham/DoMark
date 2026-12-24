@@ -44,6 +44,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hukum yang berlaku'), findsOneWidget);
-    expect(find.text('Berlaku sejak dipublikasikan.'), findsOneWidget);
+    expect(
+      find.text('Berlaku sejak Jumat, 25 Desember 2026.'),
+      findsOneWidget,
+    );
   });
 }
