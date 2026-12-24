@@ -50,6 +50,33 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('mode pilih Riwayat di tablet menyembunyikan rail', (
+    tester,
+  ) async {
+    await pumpShell(tester, const Size(834, 1194));
+    await tester.tap(find.text('Riwayat'));
+    await tester.pump();
+
+    historySelecting.value = true;
+    await tester.pump();
+    expect(find.byKey(const Key('nav-rail')), findsNothing);
+
+    historySelecting.value = false;
+    await tester.pump();
+    expect(find.byKey(const Key('nav-rail')), findsOneWidget);
+
+    await unmountApp(tester);
+  });
+
+  testWidgets('rail menyentuh tepi atas walau ada status bar', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 24);
+    await pumpShell(tester, const Size(834, 1194));
+
+    expect(tester.getTopLeft(find.byKey(const Key('nav-rail'))).dy, 0);
+
+    await unmountApp(tester);
+  });
+
   testWidgets('tab di rail bisa mengganti halaman', (tester) async {
     await pumpShell(tester, const Size(834, 1194));
 

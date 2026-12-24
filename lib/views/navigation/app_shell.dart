@@ -15,6 +15,8 @@
 //      untuk non-aktif, sesuai API thickness package tersebut).
 // Efeknya konsisten dengan "filled = aktif" tanpa mengganti library.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -157,24 +159,31 @@ class AppShellState extends ConsumerState<AppShell> {
         profile: profile,
         onProfileTap: () => select(AppTab.settings),
       ),
-      body: SafeArea(
+      body: ValueListenableBuilder<bool>(
+        valueListenable: historySelecting,
+        builder: (context, selecting, content) {
+          final hideNav = selecting && AppTab.values[_index] == AppTab.history;
+          final showRail = isWide && !hideNav;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showRail)
+                _NavRail(
+                  current: AppTab.values[_index],
+                  onSelect: select,
+                  onConvert: convert,
+                  anchors: anchors,
+                ),
+              Expanded(
+                key: const ValueKey('shell-content'),
+                child: SafeArea(left: !showRail, child: content!),
+              ),
+            ],
+          );
+        },
         // IndexedStack, bukan PageView: tiap tab harus mempertahankan
         // scroll dan state-nya sendiri saat user pindah-pindah tab.
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (isWide)
-              _NavRail(
-                current: AppTab.values[_index],
-                onSelect: select,
-                onConvert: convert,
-                anchors: anchors,
-              ),
-            Expanded(
-              child: IndexedStack(index: _index, children: pages),
-            ),
-          ],
-        ),
+        child: IndexedStack(index: _index, children: pages),
       ),
       bottomNavigationBar: isWide
           ? null
@@ -398,6 +407,9 @@ class _NavRail extends StatelessWidget {
       AppTab.settings: anchors?.tabSettings,
     };
 
+    // Rail menyentuh tepi atas dan bawah layar, seperti di board: status
+    // bar menimpa latarnya, hanya isinya yang menghindar.
+    final inset = MediaQuery.paddingOf(context);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: Container(
@@ -411,7 +423,10 @@ class _NavRail extends StatelessWidget {
           border: Border.all(color: colors.border),
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 28),
+          padding: EdgeInsets.only(
+            top: math.max(28, inset.top + 4),
+            bottom: 28 + inset.bottom,
+          ),
           child: Column(
             children: [
               const AppLineArtLogo(size: 40),
