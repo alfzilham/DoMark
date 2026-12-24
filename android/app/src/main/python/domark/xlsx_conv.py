@@ -10,7 +10,8 @@ diterjemahkan menjadi pesan yang jelas supaya sisi Dart bisa menampilkan
 error state yang benar (SPEC.md section 7).
 """
 
-from .common import normalize_ws, table_to_markdown
+from .common import escape_md, normalize_ws, table_to_markdown
+from .extras import A_NS, R_NS, parse_xml
 from .texts import tr
 
 MAX_ROWS_PER_SHEET = 5000
@@ -50,6 +51,8 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
         progress.stage("parse", done=0, total=n_sheets)
 
     sheets = []
+    number_formats = {}
+    textboxes = _textboxes(path)
     truncated_any = False
     images = []
     images_detected = 0
@@ -96,8 +99,10 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                     formula = _formula_text(cell.value)
                     values.append(formula)
                     formulas.append((r, c, formula))
+                    number_formats[(name, r, c)] = cell.number_format
                 else:
-                    values.append("" if cell.value is None else _fmt(cell.value))
+                    values.append("" if cell.value is None
+                                  else _fmt(cell.value, cell.number_format))
                 if cell.hyperlink is not None or cell.comment is not None:
                     hyperlink = cell.hyperlink
                     target = None
@@ -150,7 +155,8 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                         if cached is None:
                             text = tr("formula_uncached") % formula
                         else:
-                            text = tr("formula_cached") % (formula, _fmt(cached))
+                            number_format = number_formats.get((sheet["name"], row_no, col_no))
+                            text = tr("formula_cached") % (formula, _fmt(cached, number_format))
                         sheet["rows"][row_no][col_no] = text
                     for chart in sheet["charts"]:
                         chart["markdown"] = _render_chart(chart, values_wb)
@@ -199,6 +205,7 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
                 % (MAX_COLS, s["max_column"])
             )
         blocks.extend(chart["markdown"] for chart in s["charts"])
+        blocks.extend(tr("textbox") % escape_md(text) for text in textboxes.get(s["name"], []))
         for im in [i for i in images if i["sheet"] == s["name"]]:
             blocks.append("<!--IMAGE:%s-->" % im["name"])
 
@@ -266,13 +273,89 @@ def _escape_markdown_comment(value):
     return escaped.replace("\n", "<br>")
 
 
-def _fmt(v):
+def _textboxes(path):
+    """{nama sheet: [teks shape]}; openpyxl tidak membaca shape sama sekali."""
+    import posixpath
+    import zipfile
+
+    out = {}
+
+    def rels(archive, part):
+        folder, name = posixpath.split(part)
+        try:
+            root = parse_xml(archive.read(posixpath.join(folder, "_rels", name + ".rels")))
+        except KeyError:
+            return {}
+        found = {}
+        for rel in root:
+            target = rel.get("Target", "")
+            target = (target.lstrip("/") if target.startswith("/")
+                      else posixpath.normpath(posixpath.join(folder, target)))
+            found[rel.get("Id")] = (rel.get("Type", ""), target)
+        return found
+
+    try:
+        with zipfile.ZipFile(path) as archive:
+            workbook = parse_xml(archive.read("xl/workbook.xml"))
+            sheet_parts = rels(archive, "xl/workbook.xml")
+            for sheet in workbook.iter("{*}sheet"):
+                part = sheet_parts.get(sheet.get(R_NS + "id"), ("", ""))[1]
+                for kind, target in rels(archive, part).values():
+                    if not kind.endswith("/drawing"):
+                        continue
+                    drawing = parse_xml(archive.read(target))
+                    for body in drawing.iter("{*}txBody"):
+                        text = " ".join(filter(None, (
+                            "".join(t.text or "" for t in p.iter(A_NS + "t")).strip()
+                            for p in body.iter(A_NS + "p"))))
+                        if text:
+                            out.setdefault(sheet.get("name"), []).append(text)
+    except Exception:
+        return out
+    return out
+
+
+def _format_number(v, number_format):
+    """Persen dan mata uang mengikuti format sel; selain itu None."""
+    import re
+
+    section = (number_format or "General").split(";")[0]
+    bare = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", section)
+    percent = "%" in bare
+    symbol = None
+    match = re.search(r'\[\$([^\]-]+)[^\]]*\]|"([^"]+)"|\\?([$\u00a3\u00a5\u20ac])', section)
+    if match:
+        symbol = next(g for g in match.groups() if g)
+    if not percent and not symbol:
+        return None
+    digits = re.search(r"[#0][#0,]*(\.0+)?", bare)
+    if not digits:
+        return None
+    decimals = len(digits.group(1) or ".") - 1
+    grouping = "," if "," in digits.group(0) else ""
+    text = format(abs(v) * (100 if percent else 1), "%s.%df" % (grouping, decimals))
+    sign = "-" if v < 0 else ""
+    if percent:
+        return sign + text + "%"
+    first = re.search(r"[#0]", section).start()
+    return sign + (symbol + text if match.start() < first else text + " " + symbol.strip())
+
+
+def _fmt(v, number_format=None):
     """Format nilai sel menjadi teks."""
     import datetime as _dt
     if isinstance(v, bool):
         return "true" if v else "false"
-    if isinstance(v, (_dt.datetime, _dt.date, _dt.time)):
+    if isinstance(v, _dt.datetime):
+        if v.time() == _dt.time():
+            return v.date().isoformat()
+        return v.isoformat(sep=" ")
+    if isinstance(v, (_dt.date, _dt.time)):
         return v.isoformat()
+    if isinstance(v, (int, float)):
+        formatted = _format_number(v, number_format)
+        if formatted is not None:
+            return formatted
     if isinstance(v, float):
         # avoid 1.0 -> "1.0" noise for whole numbers
         if v.is_integer():

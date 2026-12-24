@@ -10,15 +10,11 @@ Situs sekarang statis (Astro). Tidak ada backend, database, login, atau pelacaka
 - Rute: `/` (mengarahkan ke bahasa), `/{id|en}/`, `download`, `docs`, `docs/{slug}`, `docs/search`, `changelog`, `privacy`, `terms`, `demo`, `404`, `500`, serta `/404.html`, `/sitemap.xml`, `/robots.txt`.
 - `/{locale}/changelog` dan `/{locale}/privacy` adalah kontrak tautan dari aplikasi. Jangan diubah.
 
-## 2. Sisa pekerjaan DevOps (#194)
+## 2. Deploy
 
-1. **Deploy otomatis sengaja dimatikan** lewat `web/vercel.json` (`git.deploymentEnabled: false`). Jangan diaktifkan sebelum #192 merged, karena draf Privasi akan terbit.
-2. Proyek Vercel `domark` masih berpreset Next.js (preview PR #195 gagal dengan NEXT_NO_VERSION). Ganti ke Astro, root `web`, output `dist`, Node 22.23.4 ke atas. Perintah "ignored build step" yang ada perlu ditinjau.
-3. Pasang domain `domark.xyz`. Perubahan DNS dilakukan pemilik.
-4. Halaman 404: sajikan `/en/404/` untuk alamat tak dikenal di bawah `/en/` bila host mendukung; `/404.html` memakai header bahasa Indonesia. `/{locale}/500/` hanya berguna bila host bisa memakainya sebagai halaman error.
-5. CI untuk `web/`: `npm ci --include=dev`, `typecheck`, `lint`, `build`, `test`. `behaviour` dan `screenshots` butuh browser (`BROWSER_CHANNEL` atau `BROWSER_PATH`).
-6. Header keamanan (CSP, dan lain-lain). Ada dua script inline (tema di `<head>`, pengalih bahasa di `/`) dan satu di 404.
-7. `npm audit`: 5 temuan (3 moderate, 2 high) pada dependensi build milik astro (svgo, css-select, domutils). Perbaikan otomatis menurunkan astro ke versi 5, jadi tidak dipakai.
+Selesai (#194): CI `web`, header keamanan, halaman 404 per bahasa, `/apk`, domain.
+Deploy otomatis tetap mati; langkah manual ada di `docs/DEPLOY.md`.
+`npm audit` menyisakan 5 temuan pada dependensi build Astro; perbaikan otomatis menurunkan Astro, jadi tidak dipakai.
 
 ## 3. Variabel lingkungan
 

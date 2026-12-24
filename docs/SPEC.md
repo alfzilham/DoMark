@@ -73,11 +73,22 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 - Page break eksplisit di dalam sel tabel ditulis dengan `<br>` agar tetap berada di sel yang sama; tabel bersarang diringkas sebagai teks tabel inline
 - Shape tanpa teks/data diberi penanda teks agar tidak hilang tanpa pemberitahuan
 - Chart DOCX dengan cache kategori/nilai yang terbaca diekspor sebagai ringkasan dan tabel HTML pada urutan sumber; nilai tidak dihitung ulang. Chart tanpa data cache yang dapat dibaca diberi penanda keterbatasan
+- Persamaan (OMML) ditulis sebagai kode inline satu baris: `(a)/(b)`, `x^2`, `x_i`, `sqrt(x)`
+- Sisipan track changes dan hasil pindahan diekspor; teks yang dihapus tidak
+- Isi content control, field, dan smart tag diekspor seperti teks biasa; SmartArt diekspor sebagai teksnya, dipisah `; `
+- Komentar ditulis sebagai `> Komentar: ...` sesudah paragrafnya (atau di dalam sel), tanpa nama penulis
+- Catatan kaki dan catatan akhir memakai footnote Markdown `[^1]` / `[^e1]`, definisinya di akhir isi
 
 ### 3.2 PPTX
 - Setiap slide → `## Slide N: <Judul>`
 - Teks dengan formatting asli dipertahankan (bold/italic)
 - Antar slide dipisahkan divider `---`
+- Daftar berbutir/bernomor menjadi daftar Markdown; level menjadi indentasi
+- Bentuk di dalam grup diekspor sesuai urutan sumber; sel tabel gabungan ditulis sekali
+- Chart menjadi ringkasan dan tabel HTML (sama dengan DOCX); SmartArt menjadi daftar
+- Catatan pembicara: `> Catatan pembicara: ...` di akhir slide
+- Tautan teks `http`, `https`, `mailto` menjadi tautan Markdown
+- Slide tersembunyi tetap diekspor, diberi baris `_Slide tersembunyi._`
 
 ### 3.3 XLSX
 - DoMark memeriksa visibilitas worksheet sebelum konversi. Sheet `hidden` dan `veryHidden` ditampilkan dalam dialog persetujuan; jika user memilih sheet terlihat saja, hanya sheet `visible` yang diekspor. Jika status visibilitas tidak dapat diperiksa, konversi diblokir agar isi tersembunyi tidak keluar tanpa persetujuan.
@@ -89,11 +100,15 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 - Komentar sel ditambahkan sebagai anotasi pada isi sel.
 - Pada sel gabungan, hanya nilai sel kiri-atas yang dipertahankan; sel lain dalam rentang gabungan tetap kosong.
 - Batas ekspor adalah 60 kolom per sheet. Jika sheet memiliki lebih banyak kolom, output memuat peringatan jumlah kolom yang ditampilkan dan bahwa sisanya tidak diekspor.
+- Persen dan mata uang mengikuti format sel; tanggal tanpa jam ditulis `YYYY-MM-DD`
+- Teks di kotak teks/shape ditulis `Kotak teks: ...` sesudah tabel sheet
 
 ### 3.4 PDF
 - Heading: prioritas baca outline/bookmark PDF (`reader.outline` via `pypdf.PdfReader`, dengan `reader.get_destination_page_number()` untuk memetakan entri ke halaman) jika tersedia - banyak PDF hasil export Word/Docs/LaTeX punya ini
 - Fallback ke heuristik font-size relatif jika outline kosong (misal PDF hasil scan) - font size per span diambil lewat `reader.pages[i].extract_text(visitor_text=...)` yang melaporkan ukuran font tiap potongan teks, lalu dibandingkan secara relatif terhadap ukuran font badan teks
 - Setiap halaman sumber dipisahkan dengan divider Markdown `---`
+- Sesudah teks halaman: komentar `> Komentar: ...`, isian formulir `Isian formulir: nama = nilai` (kolom password dilewati), lalu `Tautan:` berisi daftar URL `http`, `https`, `mailto` halaman itu
+- Hanya gambar yang benar-benar digambar di halaman yang diekstrak
 
 ### 3.5 Gambar → Assets → Wikilink
 - Semua gambar dalam dokumen diekstrak ke folder `assets/`
@@ -116,7 +131,7 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 
 ### 3.8 Bahasa teks buatan mesin
 
-Teks yang ditulis mesin ke dalam Markdown mengikuti bahasa aplikasi (Indonesia atau Inggris): catatan baris/kolom terpotong (CSV, XLSX), catatan sheet tersembunyi, komentar dan rumus XLSX, label chart (XLSX, DOCX), catatan objek DOCX yang tidak didukung, penanda tabel bersarang DOCX, judul slide PPTX tanpa judul, serta "Daftar Isi", "Dokumen N", dan "Sumber" pada hasil gabungan. Semua teks itu ada di `domark/texts.py`.
+Teks yang ditulis mesin ke dalam Markdown mengikuti bahasa aplikasi (Indonesia atau Inggris): catatan baris/kolom terpotong (CSV, XLSX), catatan sheet tersembunyi, komentar dan rumus XLSX, label chart (XLSX, DOCX), catatan objek yang tidak didukung, penanda tabel bersarang DOCX, judul slide PPTX tanpa judul, catatan pembicara dan tanda slide tersembunyi, label komentar, tautan, isian formulir, dan kotak teks, serta "Daftar Isi", "Dokumen N", dan "Sumber" pada hasil gabungan. Semua teks itu ada di `domark/texts.py`.
 
 - Isi dokumen sumber tidak diterjemahkan.
 - Konversi yang dilanjutkan memakai bahasa aplikasi saat dilanjutkan untuk seluruh file, jadi satu file tidak bercampur bahasa. PDF dan PPTX (format yang bisa dilanjutkan) menyusun teks mesin di akhir, tidak menyimpannya di checkpoint.
