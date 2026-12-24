@@ -42,9 +42,10 @@ baris dan 60 kolom.
 
 ## Memasang
 
-APK bertanda tangan akan dibagikan lewat
-[GitHub Releases](https://github.com/alfzilham/DoMark/releases). Rilis yang ada
-saat ini berisi kode sumber saja. Perlu Android 7.0 atau lebih baru.
+Unduh APK bertanda tangan dari
+[GitHub Releases](https://github.com/alfzilham/DoMark/releases/latest) atau
+lewat [domark.xyz](https://domark.xyz). APK tersedia mulai v1.1.2. Perlu
+Android 7.0 atau lebih baru.
 
 ## Membangun dari sumber
 

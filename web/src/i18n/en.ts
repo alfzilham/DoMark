@@ -53,7 +53,7 @@ export const en: Dict = {
       ['How do I install it?', 'Download the signed APK from GitHub Releases, then open the file on your phone.'],
       ['What happens when the quota runs out?', 'New conversions wait until 00:00 UTC. History, preview and editor keep working.'],
     ],
-    ctaTitle: 'Install DoMark on your phone', ctaText: 'The signed APK will be available on GitHub Releases after the first release.',
+    ctaTitle: 'Install DoMark on your phone', ctaText: 'The signed APK is available on GitHub Releases.',
   },
   download: {
     title: 'Download DoMark', description: 'How to install the DoMark APK and verify the file.',
@@ -80,7 +80,7 @@ export const en: Dict = {
     emptyTitle: 'No matching article', emptyText: 'Try a shorter word, for example "PDF" or "quota".', all: 'All documentation', contact: 'Contact us',
     error: 'The search index could not be loaded. Reload the page.', noscript: 'Search needs JavaScript. Open the documentation list.',
   },
-  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'Existing releases contain source code and notes only. They do not include an APK.', unreleased: 'Unreleased', next: 'Next' },
+  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'An APK is included from v1.1.2. Earlier releases contain source code and notes only.', unreleased: 'Unreleased', next: 'Next' },
   legal: { effective: 'Effective date', onPublication: 'from the date of publication', toc: 'Contents' },
   errors: {
     notFoundTitle: 'Page not found', notFoundText: 'The address may be mistyped or the page has moved.',

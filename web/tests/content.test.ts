@@ -59,6 +59,13 @@ describe('public content rules', () => {
     for (const [n, text] of files.filter(([n]) => n.startsWith('content/legal/'))) expect(text, n).not.toMatch(/\bdraft\b|\bdraf\b|not in effect|belum berlaku/i);
   });
 
+  it('does not say the APK is unreleased once release.json has one', () => {
+    const release = JSON.parse(readFileSync(join(src, 'data/release.json'), 'utf8'));
+    if (!release.apkUrl) return;
+    const stale = /setelah rilis pertama|after the first release|pertama belum dirilis|first APK has not been released|belum menyertakan APK|do not include an APK/i;
+    expect(checked.filter(([, text]) => stale.test(text)).map(([n]) => n)).toEqual([]);
+  });
+
   it('names the governing law and the PDP law', () => {
     const read = (lang: string, kind: string) => readFileSync(join(src, 'content/legal', lang, kind), 'utf8');
     expect(read('id', 'terms.md')).toMatch(/hukum Republik Indonesia/);

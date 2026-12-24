@@ -16,4 +16,4 @@ order: 1
 
 > **Catatan**
 >
-> Cocokkan SHA-256 berkas dengan nilai di halaman Unduh. APK pertama belum dirilis, jadi nilainya belum tersedia.
+> Cocokkan SHA-256 berkas dengan nilai di halaman Unduh.

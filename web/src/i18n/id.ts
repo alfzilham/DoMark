@@ -53,7 +53,7 @@ export const id: Dict = {
       ['Bagaimana cara memasangnya?', 'Unduh APK bertanda tangan dari GitHub Releases, lalu buka file tersebut di ponsel.'],
       ['Apa yang terjadi jika kuota habis?', 'Konversi baru menunggu sampai pukul 07.00 WIB. Riwayat, pratinjau, dan editor tetap bisa dipakai.'],
     ],
-    ctaTitle: 'Pasang DoMark di ponsel Anda', ctaText: 'APK bertanda tangan tersedia melalui GitHub Releases setelah rilis pertama.',
+    ctaTitle: 'Pasang DoMark di ponsel Anda', ctaText: 'APK bertanda tangan tersedia melalui GitHub Releases.',
   },
   download: {
     title: 'Unduh DoMark', description: 'Cara memasang APK DoMark dan memeriksa keaslian berkasnya.',
@@ -80,7 +80,7 @@ export const id: Dict = {
     emptyTitle: 'Tidak ada artikel yang cocok', emptyText: 'Coba kata yang lebih pendek, misalnya "PDF" atau "kuota".', all: 'Semua dokumentasi', contact: 'Hubungi kami',
     error: 'Indeks pencarian gagal dimuat. Muat ulang halaman.', noscript: 'Pencarian membutuhkan JavaScript. Buka daftar dokumentasi.',
   },
-  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'Rilis yang sudah ada berisi kode sumber dan catatan, belum menyertakan APK.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
+  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'APK tersedia mulai v1.1.2. Rilis sebelumnya hanya berisi kode sumber dan catatan.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
   legal: { effective: 'Tanggal berlaku', onPublication: 'sejak dipublikasikan', toc: 'Isi dokumen' },
   errors: {
     notFoundTitle: 'Halaman tidak ditemukan', notFoundText: 'Alamatnya mungkin salah ketik atau halaman sudah dipindahkan.',
