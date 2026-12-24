@@ -8,7 +8,8 @@ Penomoran versi dimulai ulang: 0.1.0 (versionCode 5) menggantikan 1.1.2 (version
 
 - Unduhan tetap di https://domark.xyz/apk, mengarah ke DoMark.apk pada rilis terbaru.
 - Situs memakai header keamanan, halaman 404 bahasa Inggris, dan pemeriksaan CI.
-- Kesetiaan konverter diaudit; hasilnya di [docs/FIDELITY.md](docs/FIDELITY.md). Perilaku konversi tidak berubah.
+- Perbaikan konversi: page break dan section break DOCX tidak hilang lagi, sel gabungan DOCX ditulis sekali, baris baru di sel XLSX tidak memecah tabel. ([PR #251](https://github.com/alfzilham/DoMark/pull/251))
+- Kesetiaan konverter diaudit; hasil dan keterbatasan di [docs/FIDELITY.md](docs/FIDELITY.md).
 
 ## v1.1.2 - 24 Desember 2026
 
