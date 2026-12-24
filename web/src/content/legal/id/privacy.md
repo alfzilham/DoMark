@@ -5,7 +5,7 @@ description: "Kebijakan privasi situs dan aplikasi DoMark."
 
 ## Siapa pengelolanya
 
-DoMark adalah proyek sumber terbuka yang dikelola Alfiz Ilham. Kebijakan ini mencakup situs domark.alfizilham.my.id dan aplikasi Android DoMark, dan disusun dengan mengacu pada Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
+DoMark adalah proyek sumber terbuka yang dikelola Alfiz Ilham. Kebijakan ini mencakup situs domark.xyz dan aplikasi Android DoMark, dan disusun dengan mengacu pada Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
 
 ## Dokumen dan konversi
 
