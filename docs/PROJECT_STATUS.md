@@ -26,8 +26,12 @@ ikut diperbarui oleh `flutter pub get`: `test_api` 0.7.12 -> 0.7.14 dan
 `vector_math` 2.4.0 -> 2.4.4, dua paket transitive yang ditentukan oleh SDK
 Flutter yang terpasang; versi lama tidak lagi tersedia di cache lokal.
 
-Tidak diuji pada sesi ini: perangkat fisik (tidak ada ADB), APK production,
-dan skenario penyimpanan penuh atau database rusak.
+Basis kode saat ini: `main` pada `60e5871` (setelah PR #206 dan release
+`v1.1.0`). Angka baseline di bawah adalah hasil pengukuran 24 Desember
+2026; hasil uji perangkat fisik tercatat pada CHECKPOINT bagian 73.
+
+Tidak diuji pada sesi baseline: APK production dan skenario penyimpanan
+penuh atau database rusak pada perangkat.
 
 ## Verifikasi baseline, 9 Desember 2026
 
