@@ -70,6 +70,7 @@ export interface Dict {
       DOCX: string;
       PPTX: string;
       XLSX: string;
+      CSV: string;
       PDF: string;
     };
     formatsNote: string;
@@ -142,9 +143,8 @@ export interface Dict {
     next: string;
   };
   legal: {
-    draft: string;
     effective: string;
-    banner: string;
+    onPublication: string;
     toc: string;
   };
   errors: {

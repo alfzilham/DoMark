@@ -1,31 +1,43 @@
 ---
 title: "Ketentuan Layanan"
-description: "Draf ketentuan layanan DoMark."
+description: "Ketentuan layanan DoMark."
 ---
 
-## Status
+## Persetujuan
 
-Ketentuan ini masih draf dan belum berlaku.
+Ketentuan ini berlaku untuk situs domark.alfizilham.my.id dan aplikasi Android DoMark yang dikelola Alfiz Ilham. Dengan memakainya, Anda menyetujui ketentuan ini. Jika tidak setuju, jangan gunakan layanannya.
 
 ## Layanan
 
-DoMark mengonversi DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown di perangkat Android.
-
-## Hasil konversi
-
-Periksa hasil sebelum dipakai atau dibagikan. Aplikasi bisa gagal membaca file yang rusak, terkunci, atau berstruktur tidak didukung.
-
-## Dokumen Anda
-
-Anda bertanggung jawab atas hak untuk memproses dan membagikan dokumen serta hasilnya. Dokumen dan hasil tidak dicadangkan oleh Android, jadi simpan salinan Anda sendiri.
+DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android. File .xls lama tidak didukung, dan PDF hasil pindaian tidak diterima. DoMark gratis dan kode sumbernya berlisensi Apache-2.0. Ketentuan ini tidak mengurangi hak Anda menurut lisensi tersebut. Nama dan logo DoMark tidak termasuk dalam lisensi.
 
 ## Batas pemakaian
 
-5 file per hari dan maksimal 15 MB per file, sama untuk semua orang.
+5 file per hari dan maksimal 15 MB per file, sama untuk semua orang. Kuota diatur ulang pukul 00.00 UTC (07.00 WIB).
 
-## Tanggung jawab dan hukum yang berlaku
+## Hasil konversi
 
-Ketentuan ketersediaan, jaminan, batas tanggung jawab, dan hukum yang berlaku belum ditetapkan.
+Konversi dapat menghilangkan atau mengubah sebagian isi dan tata letak. Periksa hasil sebelum dipakai atau dibagikan. File rusak, terkunci, atau berstruktur tidak didukung bisa gagal dibaca.
+
+## Dokumen Anda
+
+Dokumen tetap milik Anda atau pemegang haknya. Anda bertanggung jawab memiliki hak untuk memproses dan membagikan dokumen serta hasilnya. Simpan salinan Anda sendiri, karena data DoMark tidak ikut cadangan Android.
+
+## Sebagaimana adanya
+
+Layanan disediakan "sebagaimana adanya" dan "sebagaimana tersedia", tanpa jaminan apa pun, baik tersurat maupun tersirat, termasuk jaminan bahwa hasilnya akurat, lengkap, cocok untuk tujuan tertentu, atau bahwa layanan bebas gangguan dan kesalahan.
+
+## Batasan tanggung jawab
+
+Sejauh diizinkan hukum yang berlaku, pengelola dan kontributor DoMark tidak bertanggung jawab atas kerugian langsung, tidak langsung, insidental, atau konsekuensial yang timbul dari pemakaian atau ketidakmampuan memakai layanan, termasuk kehilangan data, kesalahan hasil konversi, atau kehilangan keuntungan. Ketentuan ini tidak membatasi tanggung jawab atau hak konsumen yang menurut hukum tidak boleh dibatasi.
+
+## Perubahan
+
+Ketentuan ini dapat berubah. Versi baru dimuat di situs dan di pembaruan aplikasi beserta tanggal berlakunya.
+
+## Hukum yang berlaku
+
+Ketentuan ini tunduk pada hukum Republik Indonesia.
 
 ## Kontak
 

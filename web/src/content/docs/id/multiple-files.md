@@ -8,7 +8,7 @@ order: 6
 ## Langkah
 
 1. **Ketuk Konversi beberapa file** Pilih dokumen di pemilih file Android.
-2. **Periksa daftar** Keluarkan file yang tidak diperlukan.
+2. **Periksa daftar** Ketuk tanda silang untuk mengeluarkan file.
 3. **Konversi** File diproses satu per satu.
 
 ## Jika ada yang gagal

@@ -269,11 +269,21 @@ class _NotificationItem extends ConsumerStatefulWidget {
 class _NotificationItemState extends ConsumerState<_NotificationItem> {
   bool _granted = false;
   bool _loading = true;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Tab ini dibuat sebelum izin diminta, dan izin bisa diubah dari setelan
+    // sistem: baca ulang setiap aplikasi kembali ke depan.
+    _lifecycle = AppLifecycleListener(onResume: _load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {

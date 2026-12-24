@@ -9,6 +9,11 @@ order: 4
 
 - Nama, format, dan ukuran file.
 - Sisa kuota hari ini.
+- Pilihan wikilink untuk gambar.
+
+## Membatalkan
+
+Ketuk Batalkan atau tanda silang selama progres. File yang belum selesai tidak menghasilkan output dan tidak mengurangi kuota.
 
 ## Jika file ditolak
 
@@ -16,4 +21,4 @@ File di atas 15 MB tidak bisa dikonversi. Tombol Konversi nonaktif, alasannya te
 
 ## Progres
 
-Persentase tampil selama konversi. Anda boleh keluar dari aplikasi; notifikasi muncul saat selesai jika izinnya aktif.
+Persentase tampil selama konversi. Notifikasi muncul saat selesai jika izinnya aktif.

@@ -15,6 +15,6 @@ order: 2
 
 Setelah onboarding, tur menunjukkan tombol konversi, Riwayat, Editor, dan Pengaturan. Tur bisa dilewati.
 
-## Mengulang
+## Mengubah profil
 
-Buka Pengaturan, lalu pilih Ulangi onboarding.
+Buka Pengaturan, lalu ketuk ikon pensil di kartu profil.

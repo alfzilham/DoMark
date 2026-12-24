@@ -23,4 +23,4 @@ Ketuk Abaikan jika hasilnya tidak diperlukan.
 
 > **Catatan**
 >
-> DOCX dan XLSX tidak punya fitur lanjutkan. Ulangi konversinya dari awal.
+> DOCX, XLSX, dan CSV tidak punya fitur lanjutkan. Ulangi konversinya dari awal.

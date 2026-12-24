@@ -16,7 +16,7 @@ const s = l.specimen;
 const toc = [
   ['how', l.toc.how], ['formats', l.toc.formats], ['privacy', l.toc.privacy], ['limits', l.toc.limits], ['faq', l.toc.faq],
 ];
-const formats = ['DOCX', 'PPTX', 'XLSX', 'PDF'] as const;
+const formats = ['DOCX', 'PPTX', 'XLSX', 'CSV', 'PDF'] as const;
 const jsonLd = {
   '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: site.name, operatingSystem: `Android ${site.minAndroid}+`,
   applicationCategory: 'UtilitiesApplication', description: d.meta.landingDescription, license: 'https://www.apache.org/licenses/LICENSE-2.0',

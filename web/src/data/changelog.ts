@@ -8,6 +8,15 @@ export interface Entry {
 }
 
 export const changelog: Entry[] = [
+  { version: null, date: null, notes: {
+    id: ['Konversi CSV.', 'Toggle wikilink, batalkan konversi, hapus satu file dari daftar, hapus semua riwayat, dan ubah profil.', 'Privasi dan Ketentuan dalam bentuk final.'],
+    en: ['CSV conversion.', 'Wikilink toggle, cancel a conversion, remove a file from the list, delete all history and edit profile.', 'Final Privacy Policy and Terms.'] } },
+  { version: 'v1.1.1', date: '2026-12-24', notes: {
+    id: ['Tampilan aplikasi dibangun ulang mengikuti desain baru.', 'Output Markdown tidak lagi memuat komentar DoMark.'],
+    en: ['The app screens were rebuilt to the new design.', 'Markdown output no longer contains DoMark comments.'] } },
+  { version: 'v1.1.0', date: '2026-12-24', notes: {
+    id: ['Aplikasi menerapkan batas 5 file per hari dan 15 MB per file.', 'Dokumen dan hasil dikecualikan dari cadangan Android.'],
+    en: ['The app applies the limit of 5 files per day and 15 MB per file.', 'Documents and results are excluded from Android backup.'] } },
   { version: 'v1.0.9', date: '2026-12-24', notes: {
     id: ['DoMark menjadi proyek sumber terbuka dengan lisensi Apache-2.0.', 'Situs web dibangun ulang dengan desain baru.', 'APK bertanda tangan akan dibagikan lewat GitHub Releases.', 'Semua fitur terbuka untuk semua orang, dengan batas 5 file per hari dan 15 MB per file. Kode aplikasi belum menerapkan batas baru ini.'],
     en: ['DoMark is now an open source project under the Apache-2.0 license.', 'The website was rebuilt with a new design.', 'A signed APK will be shared through GitHub Releases.', 'All features are open to everyone, with a limit of 5 files per day and 15 MB per file. The app code does not apply the new limit yet.'] } },

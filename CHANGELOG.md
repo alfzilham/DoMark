@@ -4,7 +4,15 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 
 ## Belum dirilis
 
-Belum ada perubahan.
+- Privasi dan Ketentuan dalam bentuk final, dipakai situs dan aplikasi dari satu sumber.
+- Salinan impor yang tertinggal lebih dari 24 jam dihapus saat aplikasi dibuka.
+- Situs, dokumentasi, dan README diperbarui untuk CSV dan fitur baru.
+
+## v1.1.1 - 24 Desember 2026
+
+- Tampilan aplikasi dibangun ulang mengikuti board desain. ([PR #214](https://github.com/alfzilham/DoMark/pull/214), [PR #216](https://github.com/alfzilham/DoMark/pull/216))
+- Konversi CSV; output tanpa komentar DoMark. ([PR #219](https://github.com/alfzilham/DoMark/pull/219))
+- Wikilink, batalkan konversi, hapus file dari batch, hapus semua riwayat, ubah profil. ([PR #222](https://github.com/alfzilham/DoMark/pull/222))
 
 ## v1.0.0 - 26 Oktober 2026
 

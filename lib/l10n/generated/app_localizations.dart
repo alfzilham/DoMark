@@ -1838,138 +1838,6 @@ abstract class AppLocalizations {
   /// **'WhatsApp'**
   String get helpWhatsapp;
 
-  /// No description provided for @legalDraft.
-  ///
-  /// In en, this message translates to:
-  /// **'Draft, not yet in effect.'**
-  String get legalDraft;
-
-  /// No description provided for @privacyDocsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Documents and conversion'**
-  String get privacyDocsTitle;
-
-  /// No description provided for @privacyDocsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The document you choose is copied into app storage and converted on the device. It is not sent to a conversion service or processed by AI.'**
-  String get privacyDocsBody;
-
-  /// No description provided for @privacyBackupTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Android backup'**
-  String get privacyBackupTitle;
-
-  /// No description provided for @privacyBackupBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Documents, results, and the history database are left out of Android backup, so they do not move to a new phone. Keep your own copy of results you want.'**
-  String get privacyBackupBody;
-
-  /// No description provided for @privacyDataTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Data on the device'**
-  String get privacyDataTitle;
-
-  /// No description provided for @privacyDataBody.
-  ///
-  /// In en, this message translates to:
-  /// **'History, daily quota, profile, and conversion checkpoints. The database uses SQLCipher.'**
-  String get privacyDataBody;
-
-  /// No description provided for @privacyDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Storage and deletion'**
-  String get privacyDeleteTitle;
-
-  /// No description provided for @privacyDeleteBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Deleting a History entry removes the record and its result file. Uninstalling removes app data.'**
-  String get privacyDeleteBody;
-
-  /// No description provided for @privacyAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Accounts and permissions'**
-  String get privacyAccountTitle;
-
-  /// No description provided for @privacyAccountBody.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no account. The app asks for notification permission.'**
-  String get privacyAccountBody;
-
-  /// No description provided for @privacyContactTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Contact'**
-  String get privacyContactTitle;
-
-  /// No description provided for @termsServiceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Service'**
-  String get termsServiceTitle;
-
-  /// No description provided for @termsServiceBody.
-  ///
-  /// In en, this message translates to:
-  /// **'DoMark converts DOCX, PPTX, XLSX, CSV, and text-based PDF to Markdown.'**
-  String get termsServiceBody;
-
-  /// No description provided for @termsResultTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Results'**
-  String get termsResultTitle;
-
-  /// No description provided for @termsResultBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Check results before using or sharing them. Damaged, locked, or unsupported files may fail.'**
-  String get termsResultBody;
-
-  /// No description provided for @termsDocsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your documents'**
-  String get termsDocsTitle;
-
-  /// No description provided for @termsDocsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You are responsible for having the right to process and share the document.'**
-  String get termsDocsBody;
-
-  /// No description provided for @termsLimitTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Usage limits'**
-  String get termsLimitTitle;
-
-  /// No description provided for @termsLimitBody.
-  ///
-  /// In en, this message translates to:
-  /// **'5 files per day, 15 MB per file, the same for everyone.'**
-  String get termsLimitBody;
-
-  /// No description provided for @termsLawTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Liability and law'**
-  String get termsLawTitle;
-
-  /// No description provided for @termsLawBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Warranties, liability limits, and governing law have not been decided.'**
-  String get termsLawBody;
-
   /// No description provided for @splashOnDevice.
   ///
   /// In en, this message translates to:
@@ -2161,6 +2029,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get actionSave;
+
+  /// No description provided for @legalEffective.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective from {date}.'**
+  String legalEffective(String date);
+
+  /// No description provided for @legalEffectiveOnPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective from the date of publication.'**
+  String get legalEffectiveOnPublication;
 }
 
 class _AppLocalizationsDelegate

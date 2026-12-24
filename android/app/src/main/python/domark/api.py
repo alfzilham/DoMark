@@ -163,6 +163,33 @@ def cancel_conversion(job_id):
     return _dump({"ok": True, "job_id": job_id})
 
 
+# Salinan impor yang tidak terpakai boleh dibuang setelah selama ini.
+_IMPORT_MAX_AGE_SECONDS = 24 * 60 * 60
+
+
+def prune_imports(max_age_seconds=_IMPORT_MAX_AGE_SECONDS):
+    """
+    Buang salinan dokumen impor yang tertinggal (misalnya dari konversi yang
+    gagal). Yang masih dibutuhkan checkpoint, atau masih baru, dipertahankan.
+    """
+    folder = os.path.join(_home(), "imported")
+    if not os.path.isdir(folder):
+        return _dump({"ok": True, "removed": 0})
+    keep = {os.path.realpath(man.get("source_path") or "")
+            for man in checkpoint.list_checkpoints()}
+    removed = 0
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        try:
+            if (os.path.isfile(path) and os.path.realpath(path) not in keep
+                    and time.time() - os.path.getmtime(path) > max_age_seconds):
+                os.remove(path)
+                removed += 1
+        except OSError:
+            continue
+    return _dump({"ok": True, "removed": removed})
+
+
 def resume_supported():
     """
     Format mana yang bisa benar-benar DI LANJUTKAN (bukan diulang).

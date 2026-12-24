@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
+import 'package:domark/controllers/app/import_cleanup_provider.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
@@ -105,6 +106,7 @@ class AppShellState extends ConsumerState<AppShell> {
     shellRequests.value = null;
     historySelecting.value = false;
     shellRequests.addListener(_onShellRequest);
+    ref.read(importCleanupProvider);
   }
 
   @override

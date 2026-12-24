@@ -92,6 +92,12 @@ flutter:
     # Lisensi font ikut di dalam APK (syarat OFL).
     - assets/fonts/OFL-SpaceGrotesk.txt
     - assets/fonts/OFL-InstrumentSerif.txt
+    # Teks Privasi dan Ketentuan, sumber yang sama dengan situs.
+    - web/src/content/legal/id/privacy.md
+    - web/src/content/legal/id/terms.md
+    - web/src/content/legal/en/privacy.md
+    - web/src/content/legal/en/terms.md
+    - web/src/data/legal.json
 
   # Handoff bagian 3: Space Grotesk untuk antarmuka, Instrument Serif
   # italic untuk tagline dan judul tips, JetBrains Mono untuk Markdown.

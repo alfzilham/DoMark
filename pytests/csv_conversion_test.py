@@ -81,6 +81,10 @@ class CsvConversionTest(unittest.TestCase):
                               display_name="Nilai Kelas.csv")
         self.assertTrue(result["markdown"].startswith("## Nilai Kelas"))
 
+    def test_underscores_in_name_are_not_escaped(self):
+        result = self.convert(b"a,b\n1,2\n", display_name="nilai_akhir.csv")
+        self.assertTrue(result["markdown"].startswith("## nilai_akhir"))
+
     def test_empty_file(self):
         self.assertEqual(self.convert(b"\n\n")["error_code"], "EMPTY_DOCUMENT")
 

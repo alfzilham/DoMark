@@ -7,7 +7,7 @@ order: 3
 
 ## Sebelum mulai
 
-- File DOCX, PPTX, XLSX, atau PDF berbasis teks.
+- File DOCX, PPTX, XLSX, CSV, atau PDF berbasis teks.
 - Ukuran paling besar 15 MB.
 - Sisa kuota hari ini minimal 1.
 

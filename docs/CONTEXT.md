@@ -11,7 +11,7 @@ Tanda status: **[terverifikasi]** dicek langsung di repo pada tanggal di atas.
 
 ## 1. Apa itu DoMark
 
-Aplikasi Android offline yang mengubah DOCX, PPTX, XLSX, dan PDF berisi teks menjadi Markdown, sepenuhnya di perangkat. Tagline: "Save your AI token with 0 AI". Pemilik dan satu-satunya developer: Alfiz Ilham. Bahasa kerja: Indonesia.
+Aplikasi Android offline yang mengubah DOCX, PPTX, XLSX, CSV, dan PDF berisi teks menjadi Markdown, sepenuhnya di perangkat. Tagline: "Save your AI token with 0 AI". Pemilik dan satu-satunya developer: Alfiz Ilham. Bahasa kerja: Indonesia.
 
 Teknologi: Flutter dan Dart, Riverpod 3, Drift dengan SQLCipher, mesin Python lewat Chaquopy, host Kotlin lewat MethodChannel. Situs web: Astro statis di `web/`, domain domark.alfizilham.my.id, belum dideploy.
 
@@ -26,7 +26,7 @@ Tidak boleh ditulis:
 - Melanjutkan konversi untuk XLSX. Hanya PDF dan PPTX.
 - Premium, Billing, atau tier berbayar. Tidak ada pembelian dan tidak ada tier (D-11).
 - Google Play, harga langganan, atau ulasan Play.
-- Batas 5 file per hari dan 15 MB untuk semua pengguna sebagai perilaku aplikasi yang sudah berjalan. Nilai itu baru keputusan; kode masih 2 file per hari dan 10 MB. **[terverifikasi: `lib/l10n/app_en.arb` "2 files per day", `kFreeMaxFileBytes`]**
+- Statistik penggunaan di Settings. Belum dibuat.
 
 ## 3. Keputusan yang sudah diambil
 
@@ -47,7 +47,9 @@ Tidak boleh ditulis:
 | D-10 | sebelumnya **[catatan]** | Refactor MVC (ADR-002) selesai dan merged (PR #157 sampai #176). Arah dependensi `views -> controllers -> services -> models`. |
 | D-14 | 2026-12-24 | Situs memakai Astro dengan keluaran statis. Tanpa backend, tanpa Rust, tanpa login, tanpa pelacakan. Menggantikan Next.js. |
 | D-15 | 2026-12-24 | Domain: domark.alfizilham.my.id. DNS diubah oleh pemilik. |
-| D-16 | 2026-12-24 | Dokumen yang diimpor dan hasil konversi dikecualikan dari cadangan Android dan tidak pindah ke ponsel baru. Belum diterapkan di kode (#192). Privasi dan Syarat tidak boleh dipublikasikan sebelum itu merged. |
+| D-16 | 2026-12-24 | Dokumen yang diimpor dan hasil konversi dikecualikan dari cadangan Android dan tidak pindah ke ponsel baru. Diterapkan di kode (#192, v1.1.0). |
+| D-17 | 2026-12-24 | CSV menjadi format kelima. Output tanpa komentar DoMark. Wikilink, batalkan, hapus file batch, hapus semua riwayat, dan ubah profil dibangun. |
+| D-18 | 2026-12-24 | Privasi dan Ketentuan final (hukum Indonesia, UU 27/2022). Satu sumber di web/src/content/legal, dipakai juga oleh aplikasi. Tanggal berlaku di web/src/data/legal.json, diisi saat publikasi. |
 | D-17 | 2026-12-21 | Desain baru (hijau tua, krem, emas, logo dua dokumen) disetujui dan menggantikan token biru. |
 
 ## 4. Keputusan yang masih terbuka
@@ -71,7 +73,7 @@ Struktur `lib/`: `app.dart`, `main.dart`, `models`, `services`, `controllers`, `
 
 `web/` adalah proyek Astro (PR #195). Cara menjalankan ada di `web/README.md`; serah terima di `docs/agents/handoff-fullstack.md`. Isi `web/docs/` menggambarkan rancangan Next.js lama dan sudah usang; Fullstack Agent yang memperbaruinya.
 
-Belum ada: deploy, CI, rilis APK, dan teks legal final.
+Teks legal sudah final, belum dipublikasikan. Belum ada: deploy, CI, dan rilis APK.
 
 ## 7. Sesi kerja
 

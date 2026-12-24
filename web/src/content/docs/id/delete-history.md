@@ -10,6 +10,10 @@ order: 19
 1. **Buka Riwayat** Geser item yang ingin dihapus.
 2. **Konfirmasi** Ketuk Hapus.
 
+## Semua riwayat
+
+Buka Pengaturan, ketuk Hapus semua riwayat, lalu konfirmasi. Semua entri dan file hasilnya dihapus.
+
 ## Perhatikan
 
 > **Catatan**

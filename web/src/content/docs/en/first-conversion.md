@@ -7,7 +7,7 @@ order: 3
 
 ## Before you start
 
-- A DOCX, PPTX, XLSX or text-based PDF file.
+- A DOCX, PPTX, XLSX, CSV or text-based PDF file.
 - No larger than 15 MB.
 - At least 1 conversion left today.
 

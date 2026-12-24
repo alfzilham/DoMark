@@ -23,4 +23,4 @@ Tap Dismiss if you no longer need the result.
 
 > **Note**
 >
-> DOCX and XLSX cannot be resumed. Start the conversion again.
+> DOCX, XLSX and CSV cannot be resumed. Start the conversion again.

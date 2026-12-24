@@ -364,6 +364,13 @@ baris Drift), Python lebih dulu. Kalau hanya baris SQLite yang hilang,
 syarat pertama tetap terpenuhi dan kartunya muncul lagi di build
 berikutnya - padahal user sudah menekan "Abaikan".
 
+#### 10.1b. Membatalkan dan memilih file
+
+- Selama konversi, tombol Batalkan menghentikan mesin di titik progres berikutnya. File yang belum selesai tidak menghasilkan output, tidak menagih kuota, tidak masuk Riwayat, dan tidak ditawarkan untuk dilanjutkan. Dalam batch, file yang sudah selesai tetap ada.
+- Tombol kembali sistem diabaikan selama konversi.
+- Di konfirmasi batch, setiap file punya tombol silang untuk mengeluarkannya.
+- Salinan impor dihapus setelah berhasil, dibatalkan, atau dikeluarkan. Sisanya dihapus saat aplikasi dibuka lebih dari 24 jam kemudian, kecuali masih dipakai titik lanjut.
+
 ### 10.2 Preview Mode
 - Full-screen rendering Markdown rapi
 - Toolbar: Copy, Share/Download (.md atau .zip), Edit (buka di Editor)
@@ -387,20 +394,17 @@ berikutnya - padahal user sudah menekan "Abaikan".
 - Toolbar formatting cepat (Bold, Italic, Heading, Insert Table, Insert Link) sebagai **floating pill bottom bar**
 
 ### 10.6 Settings
-- Toggle format wikilink gambar (default: Markdown standar)
-- Batas dan sisa kuota harian (tanpa status langganan)
-- Tentang aplikasi (versi, link GitHub DoMark), kebijakan privasi
-- Tema (Light/Dark/System), bahasa aplikasi (System/ID/EN). Pilihan awal
-  mengikuti bahasa perangkat dan pilihan eksplisit disimpan secara lokal.
-- Hapus semua riwayat (clear data)
-- Statistik penggunaan (total file dikonversi, kuota terpakai bulan ini)
-- User Profile (Account): nama, role/bidang (dari onboarding, bisa diedit)
+- Toggle wikilink gambar (default: tautan Markdown standar); toggle yang sama ada di halaman konfirmasi
+- Tema (Light/Dark/System) dan bahasa (System/ID/EN). Pilihan bahasa dan wikilink disimpan secara lokal
+- Notifikasi konversi selesai
+- Hapus semua riwayat, dengan konfirmasi; file hasil ikut terhapus
+- Ubah profil (nama, peran, bidang) lewat ikon pensil
+- Tentang, Bantuan, Privasi, dan Ketentuan: di drawer pada ponsel; di kolom kanan Settings pada tablet (Ketentuan lewat drawer)
+- Sisa kuota harian tampil di Home, batasnya dijelaskan di onboarding dan Bantuan
+- Statistik penggunaan belum dibuat
 
 ### 10.7 Subscription Page
-
-> **Tidak diperlukan (2026-12-09).** Tidak ada pembelian dan tidak ada tier, jadi tombol Subscribe, dialog Google Play Billing, dan badge Pro tidak dibuat. Halaman ini dapat diganti halaman "Fitur dan batas" tanpa harga.
-- Rencana lama (dibatalkan): halaman custom dengan perbandingan fitur Gratis vs Premium dan harga langganan.
-- Rencana lama (dibatalkan): tombol "Subscribe" yang memicu dialog Google Play Billing.
+Dihapus: tidak ada tier berbayar (D-11).
 
 ---
 

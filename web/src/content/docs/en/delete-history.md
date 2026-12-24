@@ -10,6 +10,10 @@ order: 19
 1. **Open History** Swipe the item you want to delete.
 2. **Confirm** Tap Delete.
 
+## All history
+
+Open Settings, tap Delete all history, then confirm. Every entry and its converted file is deleted.
+
 ## Careful
 
 > **Note**

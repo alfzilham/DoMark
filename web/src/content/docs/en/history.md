@@ -13,7 +13,7 @@ order: 11
 
 ## Details
 
-Tap an entry to see the duration, character count, image count and a preview.
+Tap an entry to see the character count, image count, size and an excerpt of the result.
 
 ## Delete
 

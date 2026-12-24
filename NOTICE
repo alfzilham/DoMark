@@ -10,5 +10,5 @@ different name and logo.
 
 DoMark bundles third-party components that keep their own licenses, including
 Flutter, Drift, SQLCipher, Chaquopy, python-docx, python-pptx, openpyxl, pypdf,
-and the Manrope and JetBrains Mono fonts. See docs/ARCHITECTURE.md and the
+and the Space Grotesk, Instrument Serif and JetBrains Mono fonts. See docs/ARCHITECTURE.md and the
 dependency manifests (pubspec.yaml, android/app/build.gradle) for the full list.
