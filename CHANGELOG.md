@@ -2,7 +2,9 @@
 
 Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikasi tidak otomatis berubah mengikuti tag release.
 
-## v1.1.2 - belum dirilis
+## v1.1.2 - 24 Desember 2026
+
+Rilis APK pertama. Memperbarui dari versi lama (menimpa instalasi yang sudah ada) belum diuji.
 
 - Salinan impor dihapus setelah konversi yang dilanjutkan berhasil; kalau gagal tetap disimpan untuk dicoba lagi.
 - Pesan, tanggal Riwayat, progres kartu Lanjutkan, dan notifikasi mengikuti bahasa aplikasi atau perangkat, tidak lagi selalu Bahasa Indonesia.
