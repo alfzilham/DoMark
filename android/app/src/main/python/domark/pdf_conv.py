@@ -15,7 +15,13 @@ wheel Android, pdfplumber tidak punya wheel x86_64).
 
 import re
 
-from .common import normalize_ws
+from .common import escape_md, normalize_ws
+from .extras import safe_url
+from .texts import tr
+
+# Blok yang memuat teks buatan mesin disimpan sebagai penanda, lalu disusun di
+# akhir supaya bahasanya mengikuti aplikasi saat selesai (juga setelah resume).
+_MARK = "\x1d"
 
 # Ambang rasio font-size relatif terhadap body text untuk menentukan level
 # heading (SPEC.md section 3.4 fallback).
@@ -161,6 +167,91 @@ def _outline_map(reader):
     return out
 
 
+def _render(block):
+    if not block.startswith(_MARK):
+        return block
+    prefix, key, tail, *args = block[1:].split(_MARK)
+    text = tr(key)
+    return prefix + (text % tuple(args) if args else text) + tail
+
+
+def _annotation_blocks(page):
+    """Tautan, komentar, dan isian formulir dari anotasi satu halaman."""
+    links, out = [], []
+    try:
+        annots = page.get("/Annots") or []
+        annots = annots.get_object() if hasattr(annots, "get_object") else annots
+    except Exception:
+        return out
+    for ref in annots:
+        try:
+            a = ref.get_object()
+            kind = a.get("/Subtype")
+            if kind == "/Link":
+                action = a.get("/A")
+                url = safe_url(str(action.get_object().get("/URI", ""))) if action else None
+                if url and url not in links:
+                    links.append(url)
+            elif kind == "/Widget":
+                parent = a.get("/Parent")
+                parent = parent.get_object() if parent else {}
+                flags = int(a.get("/Ff", parent.get("/Ff", 0)))
+                value = a.get("/V", parent.get("/V"))
+                value = "" if value is None else _clean(str(value))
+                name = _clean(str(a.get("/T", parent.get("/T", ""))))
+                if flags & 8192 or value in ("", "/Off"):
+                    continue
+                out.append(_MARK.join(["", "", "form_field", "", escape_md(name),
+                                       escape_md(" ".join(value.lstrip("/").split()))]))
+            elif kind != "/Popup" and a.get("/Contents"):
+                text = " ".join(_clean(str(a["/Contents"])).split())
+                if text:
+                    out.append(_MARK.join(["", "> ", "doc_comment", "", escape_md(text)]))
+        except Exception:
+            continue
+    if links:
+        tail = "\n" + "\n".join("- <%s>" % url for url in links)
+        out.append(_MARK.join(["", "", "links", tail]))
+    return out
+
+
+def _drawn_xobjects(reader, content, resources, prefix=(), depth=0):
+    """Jalur nama XObject yang benar-benar digambar (operator `Do`)."""
+    from pypdf.generic import ContentStream
+
+    drawn = set()
+    if content is None or depth > 5:
+        return drawn
+    xobjects = resources.get("/XObject")
+    xobjects = xobjects.get_object() if xobjects is not None else {}
+    for operands, operator in ContentStream(content, reader).operations:
+        if operator != b"Do":
+            continue
+        name = str(operands[0])
+        xobject = xobjects[name].get_object()
+        if xobject.get("/Subtype") == "/Form":
+            inner = xobject.get("/Resources")
+            inner = inner.get_object() if inner is not None else resources
+            drawn |= _drawn_xobjects(reader, xobject, inner, prefix + (name,), depth + 1)
+        else:
+            drawn.add(prefix + (name,))
+    return drawn
+
+
+def _page_images(reader, page):
+    """Gambar yang digambar di halaman; semua kalau stream tidak bisa dibaca."""
+    try:
+        drawn = _drawn_xobjects(reader, page.get_contents(),
+                                page["/Resources"].get_object())
+    except Exception:
+        yield from page.images
+        return
+    for key in page.images.keys():
+        path = tuple(key) if isinstance(key, list) else (key,)
+        if str(path[-1]).startswith("~") or path in drawn:
+            yield page.images[key]
+
+
 def convert(path, extract_images=False, image_sink=None, progress=None,
             checkpoint=None, resume=None):
     """
@@ -248,7 +339,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
         page_images = 0
         if extract_images and image_sink is not None:
             try:
-                for im in page.images:
+                for im in _page_images(reader, page):
                     blob = im.data
                     if not blob:
                         continue
@@ -298,6 +389,8 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
                 blocks.append(" ".join(buf))
 
         # ---- satu ekor untuk kedua cabang ----
+        blocks.extend(_annotation_blocks(page))
+
         if progress is not None:
             progress.element("parse", pno)
         if checkpoint is not None and checkpoint.due(pno):
@@ -335,7 +428,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
         progress.stage_complete("gambar", total=len(images))
         progress.stage_complete("rakit", total=1)
 
-    markdown = normalize_ws("\n\n".join(b for b in blocks if b.strip()))
+    markdown = normalize_ws("\n\n".join(_render(b) for b in blocks if b.strip()))
 
     return {
         "format": "pdf",

@@ -7,27 +7,48 @@ Aturan:
   - Antar slide dipisahkan divider `---`
 """
 
-from .common import escape_md, is_cjk, normalize_ws, xml_escape
+from .common import escape_md, normalize_ws, table_to_markdown
+from .docx_conv import _chart_data, _render_chart_data
+from .extras import A_NS, safe_url, smartart_texts
 from .texts import tr
+
+# Indentasi daftar, dipulihkan sesudah normalize_ws merapatkan spasi.
+_INDENT = "DOMARKINDENT"
+
+
+def _run_md(run):
+    t = run.text or ""
+    if not t:
+        return ""
+    t = escape_md(t)
+    f = run.font
+    if f is not None:
+        if f.bold:
+            t = "**%s**" % t
+        if f.italic:
+            t = "*%s*" % t
+        if f.underline:
+            t = "<u>%s</u>" % t
+    try:
+        url = safe_url(run.hyperlink.address)
+    except Exception:
+        url = None
+    return "[%s](<%s>)" % (t, url) if url else t
 
 
 def _para_md(para):
-    """Paragraf text-frame -> Markdown inline (bold/italic)."""
+    """Paragraf text-frame -> Markdown inline, termasuk baris baru dan field."""
+    from pptx.text.text import _Run
+
     parts = []
-    for run in para.runs:
-        t = run.text or ""
-        if not t:
-            continue
-        t = escape_md(t)
-        f = run.font
-        if f is not None:
-            if f.bold:
-                t = "**%s**" % t
-            if f.italic:
-                t = "*%s*" % t
-            if f.underline:
-                t = "<u>%s</u>" % t
-        parts.append(t)
+    for child in para._p.iterchildren():
+        name = child.tag.split("}")[-1]
+        if name == "r":
+            parts.append(_run_md(_Run(child, para)))
+        elif name == "br":
+            parts.append("\n")
+        elif name == "fld":
+            parts.append(escape_md("".join(t.text or "" for t in child.iter(A_NS + "t"))))
     return "".join(parts).strip()
 
 
@@ -36,23 +57,106 @@ def _img_ph(rec):
     return "<!--IMAGE:%d:%s-->" % (rec["index"], rec["name"])
 
 
+def _list_marker(shape, para):
+    """"-" atau "1." kalau paragraf berbutir, selain itu None."""
+    ppr = para._p.pPr
+    if ppr is not None:
+        names = {child.tag.split("}")[-1] for child in ppr}
+        if "buNone" in names:
+            return None
+        if "buAutoNum" in names:
+            return "1."
+        if names & {"buChar", "buBlip"}:
+            return "-"
+    # Butir bawaan layout: hanya placeholder isi (BODY=2, OBJECT=7).
+    try:
+        if shape.is_placeholder and int(shape.placeholder_format.type) in (2, 7):
+            return "-"
+    except Exception:
+        pass
+    return None
+
+
 def _shape_md(shape):
-    """Ambil teks dari satu shape."""
+    """
+    Isi satu shape. Elemen berupa str, ["li", marker, level, teks], atau
+    ["tr", kunci, nilai] / ["chart", judul, baris] yang teks mesinnya baru
+    disusun di akhir (bahasa mengikuti aplikasi saat selesai, juga setelah
+    resume).
+    """
     out = []
     if shape.has_text_frame:
         for para in shape.text_frame.paragraphs:
             t = _para_md(para)
-            if t:
-                out.append(t)
-    if getattr(shape, "has_table", False) and shape.has_table:
-        from .common import table_to_markdown
+            if not t:
+                continue
+            marker = _list_marker(shape, para)
+            out.append(["li", marker, para.level, t] if marker else t)
+    elif getattr(shape, "has_table", False) and shape.has_table:
         rows = []
         for row in shape.table.rows:
-            rows.append([c.text.strip() for c in row.cells])
+            cells = []
+            for cell in row.cells:
+                if cell.is_spanned:
+                    cells.append("")
+                elif any(r.hyperlink.address for p in cell.text_frame.paragraphs for r in p.runs):
+                    cells.append(" ".join(filter(None, map(_para_md, cell.text_frame.paragraphs))))
+                else:
+                    cells.append(cell.text.strip())
+            rows.append(cells)
         t = table_to_markdown(rows)
         if t:
             out.append(t)
+    elif getattr(shape, "has_chart", False) and shape.has_chart:
+        data = _chart_data(shape.chart.part)
+        out.append(["chart", data[0], data[1]] if data else ["tr", "chart_unreadable", None])
+    elif shape.element.tag.endswith("}graphicFrame"):
+        texts = smartart_texts(shape.element, shape.part)
+        if texts:
+            out.extend(["li", "-", 0, escape_md(t)] for t in texts)
+        else:
+            out.append(["tr", "object_unreadable", None])
     return out
+
+
+def _walk(shapes):
+    """Semua shape dalam urutan sumber, menembus grup."""
+    for shape in shapes:
+        if shape.element.tag.endswith("}grpSp"):
+            yield from _walk(shape.shapes)
+        else:
+            yield shape
+
+
+def _render_body(items):
+    """Susun isi slide; butir daftar berurutan menjadi satu daftar."""
+    blocks = []
+    in_list = False
+    for item in items:
+        if isinstance(item, str):
+            blocks.append(item)
+            in_list = False
+        elif item[0] == "li":
+            line = "%s%s %s" % (_INDENT * item[2], item[1], item[3].replace("\n", " "))
+            if in_list:
+                blocks[-1] += "\n" + line
+            else:
+                blocks.append(line)
+            in_list = True
+        else:
+            in_list = False
+            if item[0] == "chart":
+                blocks.append(_render_chart_data(item[1], item[2])[0])
+            else:
+                blocks.append(tr(item[1]))
+    return blocks
+
+
+def _notes(slide):
+    if not slide.has_notes_slide:
+        return ""
+    frame = slide.notes_slide.notes_text_frame
+    return (frame.text if frame is not None else "").strip()
 
 
 def convert(path, extract_images=False, image_sink=None, progress=None,
@@ -138,7 +242,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
 
         body = []
         slide_images = []
-        for shape in slide.shapes:
+        for shape in _walk(slide.shapes):
             # gambar
             try:
                 if shape.shape_type == pic_type:
@@ -164,14 +268,14 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
             except Exception:
                 pass
 
-            for t in _shape_md(shape):
-                if t:
-                    body.append(t)
+            body.extend(_shape_md(shape))
 
         slides.append({
             "index": i,
             "title": title,
             "body": body,
+            "hidden": slide._element.get("show") == "0",
+            "notes": _notes(slide),
             "image_indices": [x for x in slide_images if x is not None],
         })
 
@@ -220,9 +324,14 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
     blocks = []
     for s in slides:
         chunk = ["## Slide %d: %s" % (s["index"], s["title"] or tr("untitled"))]
-        chunk.extend(s["body"])
+        if s.get("hidden"):
+            chunk.append(tr("hidden_slide"))
+        chunk.extend(_render_body(s["body"]))
+        if s.get("notes"):
+            lines = [line for line in s["notes"].replace("\v", "\n").split("\n") if line.strip()]
+            chunk.append("> " + tr("speaker_notes") % "\n> ".join(map(escape_md, lines)))
         blocks.append("\n\n".join(chunk))
-    markdown = normalize_ws("\n\n---\n\n".join(blocks))
+    markdown = normalize_ws("\n\n---\n\n".join(blocks)).replace(_INDENT, "  ")
 
     return {
         "format": "pptx",

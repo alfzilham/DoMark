@@ -101,6 +101,19 @@ EXC_TO_CODE = {
 GENERIC_CODE = "CONVERSION_FAILED"
 
 
+def _encrypted_office(path, fmt):
+    """File Office berpassword berbentuk OLE berisi stream EncryptedPackage."""
+    if fmt not in ("docx", "pptx", "xlsx"):
+        return False
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return False
+    return (data.startswith(b"\xd0\xcf\x11\xe0")
+            and "EncryptedPackage".encode("utf-16-le") in data)
+
+
 def detect_format(filename):
     ext = os.path.splitext(filename or "")[1].lower().lstrip(".")
     if ext == "xls":
@@ -186,6 +199,14 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
             "error_code": "UNSUPPORTED_FORMAT",
             "error": "Format %s tidak didukung. Format yang didukung: %s."
                      % (fmt or "(tidak dikenal)", ", ".join(FORMATS)),
+        }
+
+    if _encrypted_office(path, fmt):
+        return {
+            "ok": False,
+            "format": fmt,
+            "error_code": "PASSWORD_PROTECTED",
+            "error": message_for("PASSWORD_PROTECTED"),
         }
 
     collector = ImageCollector(fmt, filename, mode=image_mode,
