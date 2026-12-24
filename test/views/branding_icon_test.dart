@@ -146,9 +146,9 @@ class Png {
         if (a[index] < 128) continue;
         final int offset = index * 4;
         final bool bukanKrem =
-            (rgba[offset] - 248).abs() > 24 ||
-            (rgba[offset + 1] - 240).abs() > 24 ||
-            (rgba[offset + 2] - 226).abs() > 24;
+            (rgba[offset] - 243).abs() > 24 ||
+            (rgba[offset + 1] - 235).abs() > 24 ||
+            (rgba[offset + 2] - 224).abs() > 24;
         if (!bukanKrem) continue;
         if (x < kiri) kiri = x;
         if (y < atas) atas = y;
@@ -709,7 +709,7 @@ void main() {
       );
       expect(
         m!.group(1)!.toUpperCase(),
-        '#F8F0E2',
+        '#F3EBE0',
         reason:
             'latar adaptive memakai krem palet logo DoMark '
             'agar kontras ikon themed tetap terbaca',
@@ -752,7 +752,43 @@ void main() {
       final String nightBackground = File(
         _res('values-night/ic_launcher_background.xml'),
       ).readAsStringSync();
-      expect(nightBackground, contains('#0D152D'));
+      expect(nightBackground, contains('#112E23'));
+    });
+  });
+
+  group('mark dua dokumen', () {
+    // Ikon pernah tertinggal memakai logo "M" biru setelah logo diganti.
+    test('setiap ikon berwarna memakai emas mark baru, tanpa biru', () {
+      for (final String qualifier in <String>['mipmap', 'mipmap-night']) {
+        for (final String name in <String>[
+          'ic_launcher.png',
+          'ic_launcher_foreground.png',
+        ]) {
+          final Png png = bacaPng(_res('$qualifier-xxxhdpi/$name'));
+          final Uint8List rgba = png.pixels!;
+          int emas = 0;
+          int biru = 0;
+          for (int i = 0; i < png.alpha!.length; i++) {
+            if (png.alpha![i] < 200) continue;
+            final int r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+            if (r > 200 && g > 150 && g < 200 && b < 110) emas++;
+            if (b > r + 60 && b > g + 30) biru++;
+          }
+          expect(emas, greaterThan(500), reason: '$qualifier $name tanpa emas');
+          expect(biru, 0, reason: '$qualifier $name masih memuat biru lama');
+        }
+      }
+    });
+
+    test('file logo lama sudah tidak ada', () {
+      for (final String theme in <String>['light-theme', 'dark-theme']) {
+        final Set<String> files = Directory('assets/branding/$theme')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .map((File f) => f.uri.pathSegments.last)
+            .toSet();
+        expect(files, <String>{'mark.png', 'lockup.png'}, reason: theme);
+      }
     });
   });
 

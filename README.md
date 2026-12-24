@@ -2,8 +2,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/dark-theme/logo-lockup.webp">
-    <img src="assets/branding/light-theme/logo-lockup.webp" alt="Logo DoMark" width="560">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/dark-theme/lockup.png">
+    <img src="assets/branding/light-theme/lockup.png" alt="Logo DoMark" width="560">
   </picture>
 </p>
 

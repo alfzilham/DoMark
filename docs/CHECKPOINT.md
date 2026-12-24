@@ -3236,3 +3236,14 @@ sementara dihapus, kedua paket validasi di-uninstall, dan
 
 Belum diuji: TalkBack (butuh tangan pemilik), uji cadangan/transfer GMS
 dan D2D sungguhan, serta APK production (M8 tetap ditunda).
+
+## 74. IKON PELUNCUR DARI MARK BARU - 24 DESEMBER 2026
+
+- Ikon peluncur di APK masih logo "M" biru walaupun logo di dalam aplikasi
+  sudah diganti (section 72). Semua ikon Android (terang, malam, adaptive,
+  monochrome, notifikasi) kini dibuat dari `assets/branding/*/mark.png` oleh
+  `python tools/make_branding.py`.
+- Latar ikon: `#F3EBE0` (terang) dan `#112E23` (malam).
+- `logo-mark.webp`, `logo-lockup.webp`, `app-icon.webp`, `icon.ico`,
+  `logo.svg`, `png/`, dan `svg/` dihapus. Lockup README dibuat ulang sebagai
+  `lockup.png`.

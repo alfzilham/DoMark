@@ -85,8 +85,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/branding/light-theme/logo-mark.webp
-    - assets/branding/dark-theme/logo-mark.webp
     - assets/branding/light-theme/mark.png
     - assets/branding/dark-theme/mark.png
     # Lisensi font ikut di dalam APK (syarat OFL).
