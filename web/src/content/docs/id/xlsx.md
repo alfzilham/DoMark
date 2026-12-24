@@ -16,6 +16,14 @@ Tiap sheet yang diekspor menjadi tabel tersendiri.
 - Sheet tersembunyi yang diekspor diberi keterangan.
 - Jika visibilitas tidak bisa diperiksa, konversi dibatalkan.
 
+## Isi sel
+
+Persen, mata uang, dan tanggal mengikuti format sel. Teks di kotak teks ditulis sesudah tabel.
+
+## Keterbatasan
+
+Format angka lain ditulis sebagai nilai mentah. Rumus tidak dihitung ulang.
+
 ## Format lama
 
 > **Catatan**

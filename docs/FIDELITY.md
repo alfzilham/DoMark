@@ -1,60 +1,36 @@
-# Audit kesetiaan konverter (#144)
+# Kesetiaan konverter
 
-Fixture sintetis, dijalankan di komputer lewat `pytests/fidelity_audit_test.py`
-(mesin Python yang sama dengan aplikasi). Belum diulang per kasus di perangkat.
-Perilaku mapping hanya diubah untuk kelompok A.
+Diaudit dengan fixture sintetis lewat `pytests/fidelity_audit_test.py` (mesin Python yang
+sama dengan aplikasi). Diperbarui untuk #249 dan #250.
 
-## Ringkasan
-
-| Format | Lulus | Gagal |
+| Format | Lulus | Keterbatasan |
 | --- | --- | --- |
-| DOCX | 22 | 5 |
-| PPTX | 6 | 6 |
-| XLSX | 13 | 3 |
-| PDF | 11 | 5 |
+| DOCX | 33 | 0 |
+| PPTX | 15 | 0 |
+| XLSX | 18 | 0 |
+| PDF | 17 | 2 |
 | Lintas | 4 | 0 |
-| Total | 56 | 19 |
+| Total | 87 | 2 |
 
-## A. Melanggar SPEC atau merusak keluaran
+## Keterbatasan yang diketahui
 
-Sudah diperbaiki sebelum v0.1.0: page break di paragraf tersendiri, section break,
-sel gabungan DOCX yang tertulis dua kali, dan baris baru di sel XLSX yang memecah tabel.
+- PDF: urutan teks mengikuti isi file. Halaman dua kolom bisa terbaca berselang-seling.
+- PDF: tabel menjadi teks biasa, bukan tabel Markdown.
+- PDF: tautan dicantumkan di akhir halaman, tidak menempel pada kata yang ditautkan.
+- PDF hasil pindaian tidak didukung (tanpa OCR). Grafis vektor tidak diekspor.
+- DOCX: ukuran huruf dan perataan tidak diekspor. Persamaan ditulis sebagai teks satu baris; struktur rumit (matriks) bisa kehilangan tata letaknya.
+- DOCX: penulis dan waktu komentar tidak diekspor.
+- PPTX: slide tersembunyi ikut diekspor dan diberi tanda, tanpa meminta konfirmasi (berbeda dengan XLSX).
+- PPTX: transisi, animasi, dan tautan pada bentuk (bukan teks) tidak diekspor.
+- XLSX: hanya format persen, mata uang, dan tanggal yang ditiru; format angka lain ditulis sebagai nilai mentah. Rumus tidak dihitung ulang.
 
-## B. Isi hilang tanpa pemberitahuan
+## Belum diuji
 
-| Kasus | Temuan |
-| --- | --- |
-| DOCX.equation | Persamaan hilang tanpa catatan. |
-| DOCX.tracked_insert | Teks sisipan (track changes belum diterima) hilang. |
-| DOCX.content_control | Isi content control tingkat blok hilang. |
-| DOCX.field | Hasil field sederhana (fldSimple) hilang; field kompleks lulus. |
-| DOCX.comment | Komentar hilang tanpa catatan. |
-| PPTX.group | Teks di dalam grup hilang. |
-| PPTX.chart | Chart hilang tanpa catatan. |
-| PPTX.notes | Catatan pembicara hilang. |
-| PPTX.hyperlink | Alamat tautan hilang, teksnya tetap. |
-| PDF.link | Alamat tautan hilang, teksnya tetap. |
-| PDF.annotation | Isi komentar PDF hilang. |
+- PPTX: transisi dan animasi
+- Semua: pemeriksaan per kasus di perangkat fisik
+- Semua: file buatan Microsoft Office asli untuk SmartArt, komentar, persamaan, dan file berpassword (yang diuji fixture sintetis)
 
-## C. Isi ikut padahal tidak diharapkan
-
-| Kasus | Temuan |
-| --- | --- |
-| PPTX.hidden_slide | Slide tersembunyi ikut diekspor tanpa tanda (XLSX meminta persetujuan). |
-| PDF.unused_image | Gambar di resources yang tidak pernah digambar ikut diekstrak. |
-
-## D. Keterbatasan: isi ada, bentuk tidak dipertahankan (SPEC tidak menjanjikan)
-
-| Kasus | Temuan |
-| --- | --- |
-| PPTX.bullets | Teks ada, struktur daftar tidak. |
-| XLSX.date | Nilai benar, ditulis 2026-03-09T00:00:00. |
-| XLSX.percent | Ditulis 0.25, bukan 25%. |
-| XLSX.currency | Format Rp tidak ikut. |
-| PDF.columns_interleaved | Urutan ikut content stream; kolom bisa berselang. |
-| PDF.table_structure | Teks ada, bukan tabel. |
-
-## Lulus
+## Kasus yang lulus
 
 | Kasus | Yang diperiksa |
 | --- | --- |
@@ -77,18 +53,32 @@ sel gabungan DOCX yang tertulis dua kali, dan baris baru di sel XLSX yang memeca
 | DOCX.section_break | Section break |
 | DOCX.header_footer | Header dan footer |
 | DOCX.textbox | Teks di text box |
+| DOCX.equation | Persamaan (OMML) |
+| DOCX.tracked_insert | Tracked change: sisipan |
 | DOCX.tracked_delete | Tracked change: hapusan tidak ikut |
+| DOCX.content_control | Content control (sdt) |
+| DOCX.field | Hasil field sederhana |
 | DOCX.complex_field | Hasil field kompleks (fldChar) |
+| DOCX.comment | Komentar dokumen: isi tidak hilang |
 | DOCX.escaping | Karakter Markdown di teks |
 | PPTX.order_titles | Urutan slide dan judul |
 | PPTX.empty_slide | Slide kosong tetap bernomor |
+| PPTX.hidden_slide | Slide tersembunyi ditandai atau dilewati |
 | PPTX.formatting | Tebal dan miring |
+| PPTX.bullets | Daftar bertingkat |
 | PPTX.table | Tabel |
+| PPTX.group | Teks di dalam grup |
 | PPTX.autoshape | Teks di shape |
+| PPTX.chart | Data chart |
 | PPTX.image | Gambar |
+| PPTX.notes | Catatan pembicara |
+| PPTX.hyperlink | Tautan pada teks |
 | XLSX.sheets | Urutan dan nama sheet |
 | XLSX.gaps | Baris dan kolom kosong di tengah |
 | XLSX.merged | Sel gabungan: nilai kiri atas |
+| XLSX.date | Tanggal terbaca sebagai tanggal |
+| XLSX.percent | Format persen dipertahankan |
+| XLSX.currency | Format mata uang dipertahankan |
 | XLSX.escaping | Pipa dan baris baru di sel |
 | XLSX.hyperlink | Tautan sel |
 | XLSX.image | Gambar |
@@ -106,31 +96,28 @@ sel gabungan DOCX yang tertulis dua kali, dan baris baru di sel XLSX yang memeca
 | PDF.outline | Heading dari outline |
 | PDF.rotated | Halaman diputar |
 | PDF.table_text | Tabel: teks dan urutan dipertahankan |
+| PDF.link | Anotasi tautan |
+| PDF.annotation | Isi anotasi/komentar |
 | PDF.image | Gambar raster |
+| PDF.unused_image | Gambar di resources yang tidak digambar tidak ikut diekstrak |
 | PDF.scan | PDF tanpa teks tidak dilaporkan berhasil kosong |
 | PDF.encrypted | PDF berpassword ditolak |
 | PDF.corrupt | PDF rusak ditolak |
+| DOCX.math_structure | Pecahan dan pangkat tetap terbaca |
+| DOCX.footnote | Catatan kaki |
+| DOCX.cell_break_nested | Page break di sel dan tabel bersarang |
+| DOCX.page_break_before | Setelan page break before |
+| DOCX.smartart_notice | Objek tanpa data diberi tahu |
+| PPTX.soft_break | Baris baru di dalam paragraf |
+| PPTX.merged_cells | Sel gabungan |
+| PPTX.notes_english | Label catatan mengikuti bahasa |
+| XLSX.textbox | Teks di kotak teks / shape |
+| XLSX.encrypted | File Office berpassword dikenali |
+| PDF.form_field | Isian formulir |
+| PDF.vector | Grafis vektor tidak mengganggu teks |
+| DOCX.smartart | Teks SmartArt |
+| PDF.non_latin | Teks non-Latin lewat ToUnicode |
 | Lintas.corrupt_office | DOCX/PPTX/XLSX rusak ditolak |
 | Lintas.zip_links | Isi ZIP cocok dengan tautan |
 | Lintas.deterministic | Output sama untuk input sama |
 | Lintas.name_collision | Nama file sama tidak menimpa hasil |
-
-## Belum diuji
-
-| Format | Isi |
-| --- | --- |
-| DOCX | Footnote/endnote |
-| DOCX | SmartArt |
-| DOCX | Ukuran/alignment (tidak diekspor menurut SPEC) |
-| PDF | Form field terisi |
-| PDF | Grafis vektor |
-| PDF | Font tertanam/CID non-Latin |
-| PPTX | Transisi dan animasi |
-| PPTX | SmartArt |
-| PPTX | Sel tabel gabungan |
-| XLSX | Shape/text box |
-| DOCX | Chart |
-| DOCX | Page break di sel tabel, tabel bersarang |
-| XLSX | File terenkripsi asli |
-| Lintas | Perangkat fisik per kasus |
-| Semua | Fixture error lain di luar yang tercantum |

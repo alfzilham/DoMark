@@ -11,6 +11,15 @@ order: 8
 - Images are extracted to an assets folder.
 - An interrupted conversion can be resumed.
 
+## Also exported
+
+Lists, tables, text inside groups, charts, SmartArt, text links and speaker notes.
+
+## Limitations
+
+- Hidden slides are exported and marked, without asking first. Remove them from the result if you do not want to share them.
+- Transitions, animations and links on shapes are not exported.
+
 ## Check the result
 
 > **Note**

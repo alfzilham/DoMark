@@ -15,6 +15,16 @@ DoMark uses the PDF outline or bookmarks when present. Otherwise headings are es
 - Password-protected PDFs.
 - Damaged PDFs.
 
+## Links, comments and forms
+
+Comments and filled form fields are written after the text of their page, followed by that page's links.
+
+## Limitations
+
+- Two column pages can be read interleaved.
+- Tables become plain text.
+- Vector graphics are not exported.
+
 ## Quick check
 
 > **Note**
