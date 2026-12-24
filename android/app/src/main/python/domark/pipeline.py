@@ -15,7 +15,7 @@ import traceback
 import zipfile
 
 from . import csv_conv, docx_conv, pdf_conv, pptx_conv, xlsx_conv
-from .common import escape_md, safe_stem
+from .common import safe_stem
 from .images import MODE_OBSIDIAN, ImageCollector, replace_placeholders
 from .progress import ConversionCancelled, ProgressReporter
 
@@ -219,7 +219,9 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
         if fmt == "csv":
             # Heading memakai nama asli, bukan path internal ber-timestamp.
             title = os.path.splitext(display_name or filename)[0]
-            format_options = {"title": escape_md(title)}
+            # Seperti nama sheet di XLSX: tidak di-escape, cukup tidak bisa
+            # membuka tag atau komentar HTML.
+            format_options = {"title": title.replace("<", "&lt;")}
         # Semua konverter menerima signature yang sama. `progress` opsional
         # supaya test lama yang memanggil tanpa progress tetap jalan.
         result = CONVERTERS[fmt].convert(
