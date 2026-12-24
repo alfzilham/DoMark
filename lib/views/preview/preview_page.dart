@@ -113,20 +113,20 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
                                       setState(() => _mode = mode),
                                 ),
                                 const SizedBox(height: 12),
-                                Expanded(
+                                Flexible(
+                                  fit: _isShort(load)
+                                      ? FlexFit.loose
+                                      : FlexFit.tight,
                                   child: DmCard(
                                     padding: EdgeInsets.zero,
-                                    child: SizedBox.expand(
-                                      child: _mode == _PreviewMode.raw
-                                          ? _RawMarkdown(
-                                              markdown: load.markdown,
-                                            )
-                                          : _RenderedMarkdown(
-                                              load: load,
-                                              outputPath: widget.outputPath,
-                                              assetLoads: _assetLoads,
-                                            ),
-                                    ),
+                                    child: _mode == _PreviewMode.raw
+                                        ? _RawMarkdown(markdown: load.markdown)
+                                        : _RenderedMarkdown(
+                                            load: load,
+                                            outputPath: widget.outputPath,
+                                            assetLoads: _assetLoads,
+                                            shrinkWrap: _isShort(load),
+                                          ),
                                   ),
                                 ),
                               ],
@@ -402,15 +402,20 @@ class _ResultPreviewPaneState extends State<ResultPreviewPane> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
+          final short =
+              load is MarkdownLoaded && !load.isEmpty && _isShort(load);
           return Column(
+            mainAxisSize: short ? MainAxisSize.min : MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
+              Flexible(
+                fit: short ? FlexFit.loose : FlexFit.tight,
                 child: load is MarkdownLoaded && !load.isEmpty
                     ? _RenderedMarkdown(
                         load: load,
                         outputPath: widget.outputPath,
                         assetLoads: _assetLoads,
+                        shrinkWrap: short,
                       )
                     : Center(
                         child: DmText(
@@ -475,12 +480,20 @@ class _ResultPreviewPaneState extends State<ResultPreviewPane> {
   }
 }
 
+/// Dokumen pendek membuat kartunya setinggi isi (board "preview"). Dokumen
+/// panjang mengisi layar supaya tetap dimuat bertahap.
+bool _isShort(MarkdownLoaded load) =>
+    load.markdown.length < 3000 && load.assets.isEmpty;
+
 class _RenderedMarkdown extends StatelessWidget {
   const _RenderedMarkdown({
     required this.load,
     required this.outputPath,
     required this.assetLoads,
+    this.shrinkWrap = false,
   });
+
+  final bool shrinkWrap;
 
   final MarkdownLoaded load;
   final String outputPath;
@@ -493,6 +506,7 @@ class _RenderedMarkdown extends StatelessWidget {
     return Markdown(
       data: _markdownForPreview(load),
       selectable: true,
+      shrinkWrap: shrinkWrap,
       padding: const EdgeInsets.all(20),
       styleSheet: base.copyWith(
         p: AppTypography.body.copyWith(color: colors.textPrimary),

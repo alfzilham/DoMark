@@ -9,7 +9,7 @@ import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/copy_value.dart';
+import 'package:domark/views/widgets/open_link.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 import 'package:domark/views/widgets/page_header.dart';
 
@@ -122,16 +122,22 @@ class _HelpPageState extends State<HelpPage> {
                                   icon: LucideIcons.mail,
                                   variant: AppButtonVariant.gold,
                                   expand: false,
-                                  onPressed: () =>
-                                      copyValue(context, kContactEmail),
+                                  onPressed: () => openOrCopy(
+                                    context,
+                                    kContactEmailUrl,
+                                    fallback: kContactEmail,
+                                  ),
                                 ),
                                 AppButton(
                                   label: l10n.helpWhatsapp,
                                   icon: LucideIcons.messageCircle,
                                   variant: AppButtonVariant.onHero,
                                   expand: false,
-                                  onPressed: () =>
-                                      copyValue(context, kContactWhatsApp),
+                                  onPressed: () => openOrCopy(
+                                    context,
+                                    kContactWhatsAppUrl,
+                                    fallback: kContactWhatsApp,
+                                  ),
                                 ),
                               ],
                             ),

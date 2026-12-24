@@ -53,15 +53,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xlsxHiddenSheetMessage =>
-      'This workbook contains hidden sheets. Exporting them may reveal data that is not visible in the spreadsheet.';
-
-  @override
-  String get xlsxHiddenSheetListTitle => 'Hidden sheets found:';
-
-  @override
-  String xlsxHiddenSheetFile(String fileName, String sheetNames) {
-    return '$fileName: $sheetNames';
-  }
+      'Exporting them can reveal data that is not visible in the spreadsheet.';
 
   @override
   String get xlsxHiddenSheetExportAll => 'Export hidden sheets';
@@ -130,17 +122,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOnboarding => 'Onboarding';
 
   @override
-  String get settingsRepeatOnboarding => 'Repeat onboarding';
-
-  @override
-  String get settingsLimitsTitle => 'Usage limits';
-
-  @override
-  String settingsLimitsBody(String time) {
-    return '5 files per day, 15 MB per file. Quota resets at $time.';
-  }
-
-  @override
   String get settingsNotifications => 'Notifications';
 
   @override
@@ -148,10 +129,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotificationLoading => 'Loading status...';
-
-  @override
-  String get settingsNotificationEnabled =>
-      'Active. You will be notified when each document is done.';
 
   @override
   String get settingsNotificationDisabled => 'Not allowed yet. Tap to enable.';
@@ -929,9 +906,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsConversion => 'Conversion';
 
   @override
-  String get settingsHelpGroup => 'Help';
-
-  @override
   String get drawerProfile => 'Profile';
 
   @override
@@ -1000,7 +974,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpMoreBody =>
-      'WhatsApp is for general questions. Send security reports by email. Tap to copy.';
+      'WhatsApp is for general questions. Send security reports by email.';
 
   @override
   String get helpEmail => 'Email';
@@ -1124,4 +1098,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingMajorField => 'Field or major';
+
+  @override
+  String get wikilinkTitle => 'Wikilinks for images';
+
+  @override
+  String get wikilinkSubtitle => 'Write images as ![[name]]';
+
+  @override
+  String get actionCancelConversion => 'Cancel conversion';
+
+  @override
+  String get cancellingConversion => 'Cancelling...';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String progressPages(String count) {
+    return 'page $count';
+  }
+
+  @override
+  String progressSlides(String count) {
+    return 'slide $count';
+  }
+
+  @override
+  String progressParagraphs(String count) {
+    return 'paragraph $count';
+  }
+
+  @override
+  String progressSheets(String count) {
+    return 'sheet $count';
+  }
+
+  @override
+  String get historyDeleteAll => 'Delete all history';
+
+  @override
+  String get historyDeleteAllTitle => 'Delete all history?';
+
+  @override
+  String get historyDeleteAllMessage =>
+      'Every history entry and its converted file will be deleted. This cannot be undone.';
+
+  @override
+  String historyDeletedCount(int count) {
+    return 'History entries deleted: $count';
+  }
+
+  @override
+  String get settingsData => 'Data';
+
+  @override
+  String get settingsHelpAndData => 'Help and data';
+
+  @override
+  String get profileEdit => 'Edit profile';
+
+  @override
+  String get profileSaved => 'Profile saved.';
+
+  @override
+  String get profileSaveFailed => 'Could not save the profile.';
+
+  @override
+  String get actionSave => 'Save';
 }

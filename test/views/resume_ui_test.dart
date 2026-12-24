@@ -362,7 +362,7 @@ void main() {
       // Nama file dan posisi harus muncul - itu yang membuat user tahu
       // apakah dia mau melanjutkan dokumen yang benar.
       expect(find.textContaining('a.pdf'), findsOneWidget);
-      expect(find.textContaining('40 dari 100 halaman'), findsOneWidget);
+      expect(find.textContaining('halaman 40 dari 100'), findsOneWidget);
 
       await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();

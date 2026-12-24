@@ -31,7 +31,15 @@ import 'package:domark/services/checkpoint_service.dart';
 
 /// Tahap kerja yang dilihat UI. Dipisah dari `ConversionProgress.stage`
 /// karena yang dihitung di sini adalah fase produk, bukan fase internal.
-enum ConversionPhase { idle, preparing, converting, validating, done, failed }
+enum ConversionPhase {
+  idle,
+  preparing,
+  converting,
+  validating,
+  done,
+  failed,
+  cancelled,
+}
 
 /// Seluruh status satu pekerjaan konversi.
 class ConversionState {
@@ -122,12 +130,13 @@ class ConversionState {
 
 /// Sumber progress, di-_inject_ supaya controller bisa diuji tanpa
 /// platform channel. Tipe provider-nya interface, bukan kelas konkret.
-final conversionProgressChannelProvider =
-    Provider<ConversionProgressSource>((ref) {
-      final channel = ConversionProgressChannel();
-      ref.onDispose(channel.dispose);
-      return channel;
-    });
+final conversionProgressChannelProvider = Provider<ConversionProgressSource>((
+  ref,
+) {
+  final channel = ConversionProgressChannel();
+  ref.onDispose(channel.dispose);
+  return channel;
+});
 
 final conversionControllerProvider =
     AsyncNotifierProvider<ConversionController, ConversionState>(
@@ -144,6 +153,37 @@ class ConversionController extends AsyncNotifier<ConversionState> {
   /// berjalan. Dibuang barisnya begitu resume sukses, supaya tidak
   /// tertinggal sebagai baris `running` tanpa payload.
   String? _resumeSourceCheckpointId;
+
+  bool _cancelRequested = false;
+
+  /// Hentikan pekerjaan yang sedang berjalan. Hasilnya, kalau sempat
+  /// tertulis, dibuang begitu balasan native tiba.
+  Future<void> cancel() async {
+    final jobId = _activeJobId;
+    if (jobId == null || _cancelRequested) return;
+    _cancelRequested = true;
+    await ConverterChannel.cancelConversion(jobId);
+  }
+
+  /// Buang hasil dan checkpoint pekerjaan yang dibatalkan.
+  Future<void> _discardCancelled(Map<String, dynamic>? reply) async {
+    _cancelRequested = false;
+    final data = reply?['data'];
+    final output = data is Map ? _outputPath(data) : null;
+    if (output != null) await OutputStoreChannel.deleteIfExists(output);
+    _fireCheckpoint(checkpointRecorder?.finish());
+    final sourceId = _resumeSourceCheckpointId;
+    if (sourceId != null) {
+      _resumeSourceCheckpointId = null;
+      try {
+        await ConverterChannel.dropCheckpoint(sourceId);
+      } catch (_) {
+        // Barisnya tetap dibuang; payload yatim tidak pernah ditawarkan.
+      }
+      _fireCheckpoint(checkpointRecorder?.dropCheckpointRow(sourceId));
+    }
+    state = const AsyncData(ConversionState(phase: ConversionPhase.cancelled));
+  }
 
   @override
   ConversionState build() {
@@ -233,7 +273,9 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     String? displayName,
     bool writeOutput = true,
     bool includeHiddenSheets = false,
+    String imageMode = 'standard',
   }) async {
+    _cancelRequested = false;
     final channel = ref.read(conversionProgressChannelProvider);
 
     // Id unik per pekerjaan. Dibuat di Dart, dipakai apa adanya oleh
@@ -244,10 +286,12 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     final fileName = displayName ?? path.split(RegExp(r'[/\\]')).last;
     final format = _formatFrom(fileName);
 
-    checkpointRecorder?.start(jobId,
-        sourceName: fileName,
-        format: format ?? '',
-        sourceSize: _sourceSizeBytes(path));
+    checkpointRecorder?.start(
+      jobId,
+      sourceName: fileName,
+      format: format ?? '',
+      sourceSize: _sourceSizeBytes(path),
+    );
 
     state = AsyncData(
       ConversionState(
@@ -263,9 +307,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     // di-set, supaya bar tidak mulai dari nol padahal native sudah jalan.
     final buffered = channel.latestFor(jobId);
     if (buffered != null) {
-      state = AsyncData(
-        state.requireValue.copyWith(progress: buffered),
-      );
+      state = AsyncData(state.requireValue.copyWith(progress: buffered));
     }
 
     try {
@@ -286,9 +328,11 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         // di jalur UI isinya nama asli yang wanted user.
         displayName: fileName,
         includeHiddenSheets: includeHiddenSheets,
+        imageMode: imageMode,
       );
 
       _activeJobId = null;
+      if (_cancelRequested) return await _discardCancelled(reply);
       _ingestReply(reply, fileName: fileName, format: format);
     } on PlatformException catch (e) {
       // Nama kelasnya `PlatformException`, bukan `PlatformChannelException`
@@ -327,7 +371,9 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     String path,
     String checkpointId, {
     String? displayName,
+    String imageMode = 'standard',
   }) async {
+    _cancelRequested = false;
     final channel = ref.read(conversionProgressChannelProvider);
 
     final jobId = _newJobId();
@@ -345,10 +391,12 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     // Baris index BARU dengan jobId baru. Baris LAMA sengaja tidak
     // ditimpa - jejaknya memang pernah ada - tapi sekarang DIBUANG begitu
     // resume selesai, bukan dibiarkan menggantung.
-    checkpointRecorder?.start(jobId,
-        sourceName: fileName,
-        format: format ?? '',
-        sourceSize: _sourceSizeBytes(path));
+    checkpointRecorder?.start(
+      jobId,
+      sourceName: fileName,
+      format: format ?? '',
+      sourceSize: _sourceSizeBytes(path),
+    );
 
     state = AsyncData(
       ConversionState(
@@ -371,8 +419,10 @@ class ConversionController extends AsyncNotifier<ConversionState> {
         checkpointId,
         jobId: jobId,
         displayName: fileName,
+        imageMode: imageMode,
       );
       _activeJobId = null;
+      if (_cancelRequested) return await _discardCancelled(reply);
       _ingestReply(reply, fileName: fileName, format: format);
     } on PlatformException catch (e) {
       _activeJobId = null;
@@ -406,15 +456,12 @@ class ConversionController extends AsyncNotifier<ConversionState> {
       final code =
           (reply['error_code'] ?? (data is Map ? data['error_code'] : null))
               ?.toString();
-      final text =
-          (reply['error'] ?? (data is Map ? data['error'] : null))?.toString();
-      final detail = (reply['traceback'] ??
-              (data is Map ? data['traceback'] : null))
+      final text = (reply['error'] ?? (data is Map ? data['error'] : null))
           ?.toString();
-      _fail(
-        _userMessage(code: code, text: text),
-        detail ?? code ?? 'error',
-      );
+      final detail =
+          (reply['traceback'] ?? (data is Map ? data['traceback'] : null))
+              ?.toString();
+      _fail(_userMessage(code: code, text: text), detail ?? code ?? 'error');
       return;
     }
 
@@ -447,9 +494,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
 
     // WAJIB: validasi dulu, baru sukses. Tidak ada jalan yang menandai
     // dokumen rusak sebagai hasil yang berhasil.
-    state = AsyncData(
-      current.copyWith(phase: ConversionPhase.validating),
-    );
+    state = AsyncData(current.copyWith(phase: ConversionPhase.validating));
 
     final validation = const ConversionValidator().validate(
       markdown,
@@ -499,10 +544,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     // menunda tampilnya - menghapus satu baris SQLite tidak boleh
     // menjadi alasan user menunggu.
     _fireCheckpoint(
-      checkpointRecorder?.finish(
-        markdown: markdown,
-        assets: _assetNames(data),
-      ),
+      checkpointRecorder?.finish(markdown: markdown, assets: _assetNames(data)),
     );
 
     // Dan baris checkpoint yang jadi sumber resume ini. `finish()` di
@@ -529,10 +571,12 @@ class ConversionController extends AsyncNotifier<ConversionState> {
   /// berjalan dan tidak pernah bisa gagal.
   void _fireCheckpoint(Future<void>? work) {
     if (work == null) return;
-    unawaited(work.catchError((Object _) {
-      // Sengaja ditelan. Pesannya tidak diteruskan ke UI: yang tampil
-      // harus soal dokumen, bukan soal tabel index.
-    }));
+    unawaited(
+      work.catchError((Object _) {
+        // Sengaja ditelan. Pesannya tidak diteruskan ke UI: yang tampil
+        // harus soal dokumen, bukan soal tabel index.
+      }),
+    );
   }
 
   /// Path file hasil, sesuai bentuk balasan `api.convert_document`.
@@ -641,13 +685,15 @@ class ConversionController extends AsyncNotifier<ConversionState> {
       'UNSUPPORTED_FORMAT' => 'Format file ini belum didukung.',
       'UNSUPPORTED_LEGACY_XLS' =>
         'Format .xls belum didukung. Simpan ulang sebagai .xlsx.',
-      'EMPTY_DOCUMENT' => 'Dokumen ini kosong, tidak ada isi yang bisa dikonversi.',
+      'EMPTY_DOCUMENT' =>
+        'Dokumen ini kosong, tidak ada isi yang bisa dikonversi.',
       'TOO_LARGE' => 'File terlalu besar untuk diproses.',
       'WRITE_FAILED' => 'Hasil konversi gagal disimpan.',
       'RESUME_REJECTED' =>
         'Pekerjaan yang tersisa tidak cocok dengan dokumen ini, jadi '
             'konversi diulang dari awal.',
       'CONVERSION_FAILED' => 'Konversi gagal.',
+      'CANCELLED' => 'Konversi dibatalkan.',
       'INTERNAL_ERROR' => 'Terjadi kesalahan di dalam aplikasi.',
       _ => 'Konversi gagal.',
     };
@@ -708,8 +754,7 @@ extension ConversionStateView on AsyncValue<ConversionState> {
 
   /// Phase terakhir yang diketahui, untuk merender state idle saat error
   /// masih aktif tanpa membuat UI kehilangan konteks file.
-  ConversionPhase get phase =>
-      asData?.value.phase ?? ConversionPhase.failed;
+  ConversionPhase get phase => asData?.value.phase ?? ConversionPhase.failed;
 }
 
 /// Bantu baca JSON mentah dari balasan native tanpa melempar FormatException

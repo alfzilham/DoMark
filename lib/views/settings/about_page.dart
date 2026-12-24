@@ -1,8 +1,7 @@
 // Layar Tentang (SPEC.md section 10.6, ROADMAP M7).
 //
-// Tanpa izin INTERNET, tautan tidak bisa dibuka langsung: URL ditampilkan
-// sebagai teks yang disalin saat ditekan. Menambah url_launcher akan
-// membawa kebutuhan jaringan ke aplikasi yang sengaja offline.
+// Tautan dibuka oleh aplikasi lain (browser, email); DoMark sendiri tidak
+// punya izin INTERNET.
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,7 +12,7 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/onboarding/splash_page.dart' show kAppTagline;
 import 'package:domark/views/widgets/app_line_art.dart';
-import 'package:domark/views/widgets/copy_value.dart';
+import 'package:domark/views/widgets/open_link.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 import 'package:domark/views/widgets/page_header.dart';
 
@@ -67,7 +66,9 @@ class AboutPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 10),
                             DmPill(
-                              l10n.aboutVersionPill(kAppVersion),
+                              l10n.aboutVersionPill(
+                                kAppVersion.split('+').first,
+                              ),
                               tone: DmTone.gold,
                             ),
                           ],
@@ -77,6 +78,12 @@ class AboutPage extends StatelessWidget {
                         lead: const DmTile(LucideIcons.scale),
                         title: l10n.aboutLicenseTitle,
                         subtitle: l10n.aboutLicenseSub,
+                        trailing: chevron(LucideIcons.chevronRight),
+                        onTap: () => openOrCopy(
+                          context,
+                          kAppLicenseUrl,
+                          fallback: kAppLicenseUrl,
+                        ),
                       ),
                       DmRow(
                         lead: const DmTile(
@@ -88,8 +95,12 @@ class AboutPage extends StatelessWidget {
                           'https://',
                           '',
                         ),
-                        trailing: chevron(LucideIcons.copy),
-                        onTap: () => copyValue(context, kAppRepositoryUrl),
+                        trailing: chevron(LucideIcons.externalLink),
+                        onTap: () => openOrCopy(
+                          context,
+                          kAppRepositoryUrl,
+                          fallback: kAppRepositoryUrl,
+                        ),
                       ),
                       DmRow(
                         lead: const DmTile(
@@ -98,8 +109,12 @@ class AboutPage extends StatelessWidget {
                         ),
                         title: l10n.aboutContact,
                         subtitle: kContactEmail,
-                        trailing: chevron(LucideIcons.copy),
-                        onTap: () => copyValue(context, kContactEmail),
+                        trailing: chevron(LucideIcons.externalLink),
+                        onTap: () => openOrCopy(
+                          context,
+                          kContactEmailUrl,
+                          fallback: kContactEmail,
+                        ),
                       ),
                       DmCard(
                         radius: AppRadii.listRow,

@@ -120,4 +120,15 @@ class HistoryActions {
     }
     return DeleteHistoryResult(deletedRow: rows > 0, deletedFile: fileGone);
   }
+
+  /// Hapus semua entry Riwayat beserta file hasilnya. Mengembalikan jumlah
+  /// entry yang dihapus.
+  Future<int> deleteAll() async {
+    final db = await _ref.read(databaseProvider.future);
+    final entries = await db.recentConversions(limit: 1 << 30);
+    for (final entry in entries) {
+      await delete(entry);
+    }
+    return entries.length;
+  }
 }

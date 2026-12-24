@@ -1,7 +1,6 @@
 // Layar Tentang: versi, tautan sumber, lisensi, dan petunjuk update manual.
 //
-// Tautan tidak dibuka (aplikasi tanpa izin INTERNET), jadi yang diuji
-// adalah teksnya bisa dipilih dan disalin oleh pengguna.
+// Tautan dibuka aplikasi lain; kalau tidak ada yang bisa, teksnya disalin.
 
 import 'package:domark/app_info.dart';
 import 'package:domark/views/settings/about_page.dart';
@@ -20,13 +19,21 @@ void main() {
     await tester.pumpWidget(wrapTestApp(const AboutPage(), db: db));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining(kAppVersion), findsOneWidget);
+    expect(find.textContaining(kAppVersion.split('+').first), findsOneWidget);
     expect(find.textContaining('github.com'), findsOneWidget);
     expect(find.textContaining('Apache-2.0'), findsWidgets);
     expect(find.textContaining('GitHub Releases'), findsOneWidget);
 
-    // Tanpa izin internet, menekan baris menyalin URL.
+    // Tidak ada browser: menekan baris menyalin URL.
+    String? requested;
     String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('com.domark/output'),
+      (call) async {
+        requested = (call.arguments as Map)['url'] as String?;
+        return false;
+      },
+    );
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -38,6 +45,7 @@ void main() {
     );
     await tester.tap(find.textContaining('github.com'));
     await tester.pumpAndSettle();
+    expect(requested, kAppRepositoryUrl);
     expect(copied, kAppRepositoryUrl);
   });
 }

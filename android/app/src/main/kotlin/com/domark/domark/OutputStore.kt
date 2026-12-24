@@ -34,6 +34,8 @@ package com.domark.domark
 // tetap perlu tahu dokumennya gagal divalidasi - bukan gagal karena
 // file tidak bisa dihapus.
 
+import android.net.Uri
+import android.content.ActivityNotFoundException
 import android.app.Activity
 import android.content.ClipData
 import android.content.Context
@@ -115,6 +117,9 @@ object OutputStore {
                         }
                     }
                 }
+                "openLink" -> {
+                    result.success(openLink(act, call.argument<String>("url")))
+                }
                 "deleteIfExists" -> {
                     val path = call.argument<String>("path")
                     if (path.isNullOrEmpty()) {
@@ -128,6 +133,21 @@ object OutputStore {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /**
+     * Buka tautan https atau mailto di aplikasi lain. DoMark sendiri tidak
+     * memakai jaringan, jadi ini tidak butuh izin INTERNET.
+     */
+    private fun openLink(act: Activity, url: String?): Boolean {
+        val uri = Uri.parse(url ?: return false)
+        if (uri.scheme != "https" && uri.scheme != "mailto") return false
+        return try {
+            act.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (t: ActivityNotFoundException) {
+            false
         }
     }
 

@@ -185,20 +185,8 @@ abstract class AppLocalizations {
   /// No description provided for @xlsxHiddenSheetMessage.
   ///
   /// In en, this message translates to:
-  /// **'This workbook contains hidden sheets. Exporting them may reveal data that is not visible in the spreadsheet.'**
+  /// **'Exporting them can reveal data that is not visible in the spreadsheet.'**
   String get xlsxHiddenSheetMessage;
-
-  /// No description provided for @xlsxHiddenSheetListTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Hidden sheets found:'**
-  String get xlsxHiddenSheetListTitle;
-
-  /// No description provided for @xlsxHiddenSheetFile.
-  ///
-  /// In en, this message translates to:
-  /// **'{fileName}: {sheetNames}'**
-  String xlsxHiddenSheetFile(String fileName, String sheetNames);
 
   /// No description provided for @xlsxHiddenSheetExportAll.
   ///
@@ -326,24 +314,6 @@ abstract class AppLocalizations {
   /// **'Onboarding'**
   String get settingsOnboarding;
 
-  /// No description provided for @settingsRepeatOnboarding.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat onboarding'**
-  String get settingsRepeatOnboarding;
-
-  /// No description provided for @settingsLimitsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Usage limits'**
-  String get settingsLimitsTitle;
-
-  /// No description provided for @settingsLimitsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'5 files per day, 15 MB per file. Quota resets at {time}.'**
-  String settingsLimitsBody(String time);
-
   /// No description provided for @settingsNotifications.
   ///
   /// In en, this message translates to:
@@ -361,12 +331,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading status...'**
   String get settingsNotificationLoading;
-
-  /// No description provided for @settingsNotificationEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Active. You will be notified when each document is done.'**
-  String get settingsNotificationEnabled;
 
   /// No description provided for @settingsNotificationDisabled.
   ///
@@ -1742,12 +1706,6 @@ abstract class AppLocalizations {
   /// **'Conversion'**
   String get settingsConversion;
 
-  /// No description provided for @settingsHelpGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'Help'**
-  String get settingsHelpGroup;
-
   /// No description provided for @drawerProfile.
   ///
   /// In en, this message translates to:
@@ -1865,7 +1823,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpMoreBody.
   ///
   /// In en, this message translates to:
-  /// **'WhatsApp is for general questions. Send security reports by email. Tap to copy.'**
+  /// **'WhatsApp is for general questions. Send security reports by email.'**
   String get helpMoreBody;
 
   /// No description provided for @helpEmail.
@@ -2089,6 +2047,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Field or major'**
   String get onboardingMajorField;
+
+  /// No description provided for @wikilinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wikilinks for images'**
+  String get wikilinkTitle;
+
+  /// No description provided for @wikilinkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write images as ![[name]]'**
+  String get wikilinkSubtitle;
+
+  /// No description provided for @actionCancelConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel conversion'**
+  String get actionCancelConversion;
+
+  /// No description provided for @cancellingConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling...'**
+  String get cancellingConversion;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @progressPages.
+  ///
+  /// In en, this message translates to:
+  /// **'page {count}'**
+  String progressPages(String count);
+
+  /// No description provided for @progressSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'slide {count}'**
+  String progressSlides(String count);
+
+  /// No description provided for @progressParagraphs.
+  ///
+  /// In en, this message translates to:
+  /// **'paragraph {count}'**
+  String progressParagraphs(String count);
+
+  /// No description provided for @progressSheets.
+  ///
+  /// In en, this message translates to:
+  /// **'sheet {count}'**
+  String progressSheets(String count);
+
+  /// No description provided for @historyDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all history'**
+  String get historyDeleteAll;
+
+  /// No description provided for @historyDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all history?'**
+  String get historyDeleteAllTitle;
+
+  /// No description provided for @historyDeleteAllMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Every history entry and its converted file will be deleted. This cannot be undone.'**
+  String get historyDeleteAllMessage;
+
+  /// No description provided for @historyDeletedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'History entries deleted: {count}'**
+  String historyDeletedCount(int count);
+
+  /// No description provided for @settingsData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get settingsData;
+
+  /// No description provided for @settingsHelpAndData.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and data'**
+  String get settingsHelpAndData;
+
+  /// No description provided for @profileEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEdit;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved.'**
+  String get profileSaved;
+
+  /// No description provided for @profileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the profile.'**
+  String get profileSaveFailed;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
 }
 
 class _AppLocalizationsDelegate

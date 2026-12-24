@@ -146,9 +146,12 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(right: 20, bottom: 20),
-                        child: ResultPreviewPane(
-                          outputPath: preview.outputPath,
-                          onDetail: () => _openDetail(preview!),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ResultPreviewPane(
+                            outputPath: preview.outputPath,
+                            onDetail: () => _openDetail(preview!),
+                          ),
                         ),
                       ),
                     ),
@@ -283,6 +286,12 @@ class _HistoryFilterPanelState extends ConsumerState<_HistoryFilterPanel> {
       ),
     );
 
+    // Board "history_nomatch": saat tidak ada yang cocok, "Bersihkan filter"
+    // sudah ada, jadi tombol hapus di kotak cari tidak ditampilkan.
+    final all = ref.watch(recentConversionsProvider).asData?.value;
+    final nothingMatches =
+        all != null && all.isNotEmpty && filter.apply(all).isEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -301,7 +310,7 @@ class _HistoryFilterPanelState extends ConsumerState<_HistoryFilterPanel> {
                 size: 19,
                 color: colors.textSecondary,
               ),
-              suffixIcon: filter.query.isEmpty
+              suffixIcon: filter.query.isEmpty || nothingMatches
                   ? null
                   : IconButton(
                       icon: Icon(

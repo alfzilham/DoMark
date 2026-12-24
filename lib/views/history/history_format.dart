@@ -15,8 +15,8 @@ const List<String> _bulanSingkat = <String>[
 
 String _duaDigit(int v) => v.toString().padLeft(2, '0');
 
-/// Tanggal relatif untuk daftar riwayat: yang baru saja terjadi jauh lebih
-/// cepat dibaca daripada tanggal absolut.
+/// Tanggal untuk daftar riwayat: hari ini dan kemarin relatif, sisanya
+/// absolut (board "history").
 ///
 /// [now] bisa diinjeksi supaya tesnya deterministik. Tanpa itu, tes yang
 /// membandingkan string tanggal akan gagal sendiri setiap pergantian hari
@@ -31,7 +31,6 @@ String formatHistoryDate(DateTime when, {DateTime? now}) {
 
   if (delta == 0) return 'Hari ini, $clock';
   if (delta == 1) return 'Kemarin, $clock';
-  if (delta > 1 && delta < 7) return '$delta hari lalu, $clock';
 
   final bulan = _bulanSingkat[local.month - 1];
   if (local.year == ref.year) return '${local.day} $bulan, $clock';

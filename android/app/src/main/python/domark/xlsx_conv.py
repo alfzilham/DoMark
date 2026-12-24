@@ -84,6 +84,8 @@ def convert(path, extract_images=False, image_sink=None, max_rows=MAX_ROWS_PER_S
             charts.append(_describe_chart(chart, chart_no))
         truncated = False
         for r, row in enumerate(ws.iter_rows()):
+            if progress is not None and r % 500 == 0:
+                progress.check()
             if r >= max_rows:
                 truncated = True
                 break

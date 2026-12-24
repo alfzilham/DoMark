@@ -35,6 +35,7 @@ import 'package:domark/services/platform/output_store_channel.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
+import 'package:domark/controllers/app/wikilink_controller.dart';
 import 'package:domark/services/quota_guard.dart';
 
 /// Tahap alur yang dilihat UI.
@@ -86,6 +87,7 @@ class ConvertFlowState {
     this.includeHiddenSheets = false,
     this.hiddenSheetDecisionMade = false,
     this.xlsxInspectionFailed = false,
+    this.cancelRequested = false,
   });
 
   final FlowStage stage;
@@ -119,6 +121,9 @@ class ConvertFlowState {
   final bool includeHiddenSheets;
   final bool hiddenSheetDecisionMade;
   final bool xlsxInspectionFailed;
+
+  /// User menekan Batalkan; menunggu mesin konversi berhenti.
+  final bool cancelRequested;
 
   bool get needsHiddenSheetConfirmation =>
       hiddenSheetsByPath.values.any((sheets) => sheets.isNotEmpty);
@@ -156,6 +161,7 @@ class ConvertFlowState {
     bool? includeHiddenSheets,
     bool? hiddenSheetDecisionMade,
     bool? xlsxInspectionFailed,
+    bool? cancelRequested,
     bool clearMessage = false,
   }) {
     return ConvertFlowState(
@@ -173,6 +179,7 @@ class ConvertFlowState {
       hiddenSheetDecisionMade:
           hiddenSheetDecisionMade ?? this.hiddenSheetDecisionMade,
       xlsxInspectionFailed: xlsxInspectionFailed ?? this.xlsxInspectionFailed,
+      cancelRequested: cancelRequested ?? this.cancelRequested,
     );
   }
 }
@@ -184,6 +191,7 @@ class BatchDocumentResult {
     this.message,
     this.outputPath,
     this.rejection,
+    this.cancelled = false,
   });
 
   final ImportedDocument document;
@@ -195,6 +203,9 @@ class BatchDocumentResult {
 
   /// File ini tidak akan diproses.
   bool get isRejected => rejection != null || message != null;
+
+  /// Tidak diproses karena batch dibatalkan.
+  final bool cancelled;
   final String? outputPath;
 }
 
@@ -326,6 +337,45 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     );
   }
 
+  /// Buang satu file dari batch sebelum konversi dimulai. Kalau tersisa
+  /// satu, alurnya menjadi konfirmasi satu file.
+  Future<void> removeFromBatch(int index) async {
+    if (!state.isBatch || state.stage != FlowStage.confirming) return;
+    final removed = state.documents[index];
+    final documents = [...state.documents]..removeAt(index);
+    final results = [...state.batchResults]..removeAt(index);
+    final hidden = {...state.hiddenSheetsByPath}..remove(removed.path);
+    final single = documents.length == 1;
+    state = ConvertFlowState(
+      stage: FlowStage.confirming,
+      document: documents.first,
+      documents: single ? const [] : documents,
+      batchResults: single ? const [] : results,
+      hiddenSheetsByPath: hidden,
+      includeHiddenSheets: state.includeHiddenSheets,
+      hiddenSheetDecisionMade: state.hiddenSheetDecisionMade,
+      xlsxInspectionFailed: state.xlsxInspectionFailed,
+    );
+    await _dropImportCopy(removed.path);
+    if (single) await revalidate();
+  }
+
+  /// Batalkan konversi yang sedang berjalan. Tidak menagih kuota dan tidak
+  /// menulis Riwayat untuk file yang belum selesai.
+  Future<void> cancel() async {
+    if (state.stage != FlowStage.converting || state.cancelRequested) return;
+    state = state.copyWith(cancelRequested: true);
+    await ref.read(conversionControllerProvider.notifier).cancel();
+  }
+
+  Future<String> _imageMode() async {
+    try {
+      return await ref.read(wikilinkProvider.future) ? 'obsidian' : 'standard';
+    } catch (_) {
+      return 'standard';
+    }
+  }
+
   /// Jalankan gerbang validasi: format, ukuran, kuota.
   ///
   /// Dipanggil ulang kalau user membuka ulang halaman konfirmasi, supaya
@@ -398,10 +448,27 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     String? displayName,
     int sourceSize = 0,
   }) async {
-    state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
+    state = state.copyWith(
+      stage: FlowStage.converting,
+      cancelRequested: false,
+      clearMessage: true,
+    );
 
     final controller = ref.read(conversionControllerProvider.notifier);
-    await controller.resume(path, checkpointId, displayName: displayName ?? '');
+    final imageMode = await _imageMode();
+    if (!state.cancelRequested) {
+      await controller.resume(
+        path,
+        checkpointId,
+        displayName: displayName ?? '',
+        imageMode: imageMode,
+      );
+    }
+    if (state.cancelRequested) {
+      await _dropImportCopy(path);
+      state = const ConvertFlowState();
+      return false;
+    }
 
     final result = ref.read(conversionControllerProvider);
     if (result.hasError) {
@@ -487,13 +554,26 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     if (doc == null || !state.canConvert) return false;
 
     final controller = ref.read(conversionControllerProvider.notifier);
-    state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
-
-    await controller.start(
-      doc.path,
-      displayName: doc.displayName,
-      includeHiddenSheets: state.includeHiddenSheets,
+    state = state.copyWith(
+      stage: FlowStage.converting,
+      cancelRequested: false,
+      clearMessage: true,
     );
+
+    final imageMode = await _imageMode();
+    if (!state.cancelRequested) {
+      await controller.start(
+        doc.path,
+        displayName: doc.displayName,
+        includeHiddenSheets: state.includeHiddenSheets,
+        imageMode: imageMode,
+      );
+    }
+    if (state.cancelRequested) {
+      await _dropImportCopy(doc.path);
+      state = const ConvertFlowState();
+      return false;
+    }
 
     final result = ref.read(conversionControllerProvider);
     if (result.hasError) {
@@ -586,13 +666,19 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     if (!state.isBatch || !state.canConvert) return false;
 
     var results = List<BatchDocumentResult>.of(state.batchResults);
-    state = state.copyWith(stage: FlowStage.converting, clearMessage: true);
+    state = state.copyWith(
+      stage: FlowStage.converting,
+      cancelRequested: false,
+      clearMessage: true,
+    );
     final controller = ref.read(conversionControllerProvider.notifier);
+    final imageMode = await _imageMode();
     final db = await ref.read(databaseProvider.future);
     final guard = QuotaGuard(db);
     var succeeded = 0;
 
     for (var index = 0; index < state.documents.length; index++) {
+      if (state.cancelRequested) break;
       final item = results[index];
       if (item.isRejected) continue;
       final doc = item.document;
@@ -613,11 +699,14 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
 
       state = state.copyWith(batchIndex: index, document: doc);
 
+      if (state.cancelRequested) break;
       await controller.start(
         doc.path,
         displayName: doc.displayName,
         includeHiddenSheets: state.includeHiddenSheets,
+        imageMode: imageMode,
       );
+      if (state.cancelRequested) break;
       final result = ref.read(conversionControllerProvider);
       if (result.hasError) {
         results[index] = BatchDocumentResult(
@@ -673,6 +762,26 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       );
       unawaited(_notifyFinished(doc));
       await _dropImportCopy(doc.path);
+    }
+
+    if (state.cancelRequested) {
+      // File yang belum selesai ditandai batal; salinan impornya dibuang.
+      for (var i = 0; i < results.length; i++) {
+        final item = results[i];
+        if (item.success) continue;
+        await _dropImportCopy(item.document.path);
+        if (!item.isRejected) {
+          results[i] = BatchDocumentResult(
+            document: item.document,
+            success: false,
+            cancelled: true,
+          );
+        }
+      }
+      if (succeeded == 0) {
+        state = const ConvertFlowState();
+        return false;
+      }
     }
 
     final completed = results.where((item) => item.success).length;

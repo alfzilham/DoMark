@@ -147,7 +147,7 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
       ),
       children: [
         for (final role in UserRole.values)
-          _RoleOption(
+          RoleOption(
             key: ValueKey('role-${role.name}'),
             icon: switch (role) {
               UserRole.mahasiswa => LucideIcons.graduationCap,
@@ -196,8 +196,8 @@ class _OnboardingRolePageState extends ConsumerState<OnboardingRolePage> {
   }
 }
 
-class _RoleOption extends StatelessWidget {
-  const _RoleOption({
+class RoleOption extends StatelessWidget {
+  const RoleOption({
     super.key,
     required this.icon,
     required this.label,

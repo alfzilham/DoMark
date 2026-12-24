@@ -221,8 +221,21 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    // Jalan di coroutine IO lain, jadi bisa masuk selagi
+                    // konversi masih berjalan.
+                    "cancelConversion" -> {
+                        val jobId: String = requireNotNull(
+                            call.argument<String>("jobId")
+                        ) { "jobId wajib diisi" }
+                        val api = Python.getInstance().getModule("domark.api")
+                        api.callAttr("cancel_conversion", jobId)
+                        withContext(Dispatchers.Main) {
+                            result.success(null)
+                        }
+                    }
+
                     "convertDocument" -> {
-                        val imageMode = call.argument<String>("imageMode") ?: "obsidian"
+                        val imageMode = call.argument<String>("imageMode") ?: "standard"
                         val writeOutput = call.argument<Boolean>("writeOutput") ?: false
                         val includeHiddenSheets = call.argument<Boolean>("includeHiddenSheets") ?: false
                         // `jobId` dibuat oleh Dart lalu diteruskan apa adanya.
@@ -273,7 +286,7 @@ class MainActivity : FlutterActivity() {
                     }
 
                     "resumeParse" -> {
-                        val imageMode = call.argument<String>("imageMode") ?: "obsidian"
+                        val imageMode = call.argument<String>("imageMode") ?: "standard"
                         val jobId: String? = call.argument("jobId")
                         val displayName: String? = call.argument("displayName")
                         val checkpointId: String = requireNotNull(

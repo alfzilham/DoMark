@@ -75,7 +75,7 @@ class ConverterChannel {
   /// file hasil diambil dari sini.
   static Future<Map<String, dynamic>> convertDocument(
     String path, {
-    String imageMode = 'obsidian',
+    String imageMode = 'standard',
     bool writeOutput = false,
     String? jobId,
     String? displayName,
@@ -382,7 +382,7 @@ class ConverterChannel {
   static Future<Map<String, dynamic>> resumeParse(
     String path,
     String checkpointId, {
-    String imageMode = 'obsidian',
+    String imageMode = 'standard',
     String? jobId,
     String? displayName,
   }) async {
@@ -394,6 +394,18 @@ class ConverterChannel {
       'displayName': displayName,
     });
     return jsonDecode(json!) as Map<String, dynamic>;
+  }
+
+  /// Minta pekerjaan [jobId] berhenti. Balasan konversinya tetap datang
+  /// lewat panggilan yang sedang menunggu.
+  static Future<void> cancelConversion(String jobId) async {
+    try {
+      await _channel.invokeMethod<void>('cancelConversion', {'jobId': jobId});
+    } on MissingPluginException {
+      // Tanpa host Android (tes) tidak ada yang perlu dihentikan.
+    } on PlatformException {
+      // Konversi tetap berjalan; hasilnya dibuang oleh pemanggil.
+    }
   }
 
   /// Checkpoint yang masih bisa dilanjutkan.
@@ -831,7 +843,7 @@ class ResumableJob {
       _ => 'bagian',
     };
     if (elementTotal <= 0) return 'diproses sebagian';
-    return '$elementIndex dari $elementTotal $unit';
+    return '$unit $elementIndex dari $elementTotal';
   }
 }
 

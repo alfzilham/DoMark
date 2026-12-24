@@ -359,16 +359,16 @@ class _BatchResultPage extends ConsumerWidget {
   Widget _row(BuildContext context, BatchDocumentResult item) {
     final l10n = AppLocalizations.of(context);
     final rejection = item.rejection;
-    final message =
-        item.message ??
-        (rejection == null ? null : quotaMessage(l10n, rejection));
+    final message = item.cancelled
+        ? l10n.statusCancelled
+        : item.message ??
+              (rejection == null ? null : quotaMessage(l10n, rejection));
 
     return DmRow(
       lead: DmFormatTile(item.document.format),
       title: item.document.displayName,
       subtitle:
           message ?? (item.success ? l10n.statusOk : l10n.conversionFailed),
-      subtitleColor: item.success ? null : context.colors.error,
       trailing: item.success
           ? DmPill(l10n.statusOk, icon: LucideIcons.check)
           : DmPill(l10n.statusFail, tone: DmTone.error, icon: LucideIcons.x),

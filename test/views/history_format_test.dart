@@ -29,14 +29,14 @@ void main() {
       expect(s, 'Kemarin, 23.59');
     });
 
-    test('2-6 hari lalu tampil sebagai jumlah hari', () {
+    test('lebih dari kemarin tampil sebagai tanggal', () {
       expect(
         formatHistoryDate(DateTime(2026, 9, 27, 8, 0), now: now),
-        '2 hari lalu, 08.00',
+        '27 Sep, 08.00',
       );
       expect(
         formatHistoryDate(DateTime(2026, 9, 23, 8, 0), now: now),
-        '6 hari lalu, 08.00',
+        '23 Sep, 08.00',
       );
     });
 

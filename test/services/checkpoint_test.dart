@@ -505,7 +505,7 @@ void main() {
       // karena itu BENAR - yang tidak boleh adalah persentasenya saja.
       expect(job.percent, 0);
       expect(job.displayPercent, greaterThan(0));
-      expect(job.elementSummary, '0 dari 40 halaman');
+      expect(job.elementSummary, 'halaman 0 dari 40');
     });
   });
 }

@@ -229,7 +229,7 @@ void main() {
       await tester.tap(find.text('Pengaturan'));
       expect(find.byTooltip('Konversi file'), findsOneWidget);
       await tester.pumpAndSettle();
-      expect(find.text('Profil'), findsOneWidget);
+      expect(find.text('Data'), findsOneWidget);
 
       await unmountApp(tester);
     });
