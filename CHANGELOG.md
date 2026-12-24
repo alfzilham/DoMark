@@ -9,6 +9,7 @@ Penomoran versi dimulai ulang: 0.1.0 (versionCode 5) menggantikan 1.1.2 (version
 - Unduhan tetap di https://domark.xyz/apk, mengarah ke DoMark.apk pada rilis terbaru.
 - Situs memakai header keamanan, halaman 404 bahasa Inggris, dan pemeriksaan CI.
 - Perbaikan konversi: page break dan section break DOCX tidak hilang lagi, sel gabungan DOCX ditulis sekali, baris baru di sel XLSX tidak memecah tabel. ([PR #251](https://github.com/alfzilham/DoMark/pull/251))
+- Isi yang sebelumnya hilang kini ikut: persamaan, sisipan track changes, content control, field, komentar, catatan kaki, dan SmartArt (DOCX); teks dalam grup, chart, SmartArt, daftar, catatan pembicara, dan tautan (PPTX); tautan, komentar, dan isian formulir (PDF); kotak teks (XLSX). Slide tersembunyi diberi tanda, persen, mata uang, dan tanggal XLSX mengikuti format sel, dan gambar PDF yang tidak digambar tidak diekstrak. File Office berpassword dikenali. ([PR #253](https://github.com/alfzilham/DoMark/pull/253))
 - Kesetiaan konverter diaudit; hasil dan keterbatasan di [docs/FIDELITY.md](docs/FIDELITY.md).
 
 ## v1.1.2 - 24 Desember 2026
