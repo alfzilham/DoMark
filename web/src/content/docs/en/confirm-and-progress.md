@@ -9,6 +9,11 @@ order: 4
 
 - File name, format and size.
 - Conversions left today.
+- The wikilink choice for images.
+
+## Cancel
+
+Tap Cancel conversion or the close button while it runs. A file that did not finish produces no output and does not use your quota.
 
 ## If a file is rejected
 
@@ -16,4 +21,4 @@ Files over 15 MB cannot be converted. The Convert button is disabled, the reason
 
 ## Progress
 
-A percentage is shown during conversion. You may leave the app; a notification appears when it finishes if the permission is granted.
+A percentage is shown during conversion. A notification appears when it finishes if the permission is granted.

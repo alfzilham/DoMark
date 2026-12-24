@@ -5,7 +5,7 @@ export const id: Dict = {
   numberLocale: 'id-ID',
   meta: {
     landingTitle: 'DoMark: ubah dokumen jadi Markdown di ponsel',
-    landingDescription: 'Ubah DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown di perangkat Android. Tanpa AI, tanpa server konversi, tanpa akun.',
+    landingDescription: 'Ubah DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android. Tanpa AI, tanpa server konversi, tanpa akun.',
   },
   common: {
     skip: 'Langsung ke isi', download: 'Unduh APK', docs: 'Dokumentasi', downloadNav: 'Unduh', changelog: 'Changelog', demo: 'Demo',
@@ -20,7 +20,7 @@ export const id: Dict = {
   landing: {
     badge: 'Panduan DoMark',
     title: 'Ubah dokumen jadi Markdown, langsung di ponsel',
-    lede: 'DoMark mengubah DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown di perangkat Android Anda. Tanpa AI, tanpa server konversi, tanpa akun.',
+    lede: 'DoMark mengubah DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android Anda. Tanpa AI, tanpa server konversi, tanpa akun.',
     demoButton: 'Lihat demo antarmuka', androidMin: 'Android 7.0 ke atas', noRelease: 'APK belum dirilis', released: 'Versi',
     phoneLabel: 'Tampilan beranda aplikasi DoMark dengan data contoh',
     toc: { how: 'Cara kerja', formats: 'Format yang didukung', privacy: 'Privasi', limits: 'Batas pemakaian', faq: 'Pertanyaan umum' },
@@ -35,7 +35,7 @@ export const id: Dict = {
       ['Periksa, lalu konversi', 'Layar konfirmasi menampilkan ukuran, format, dan sisa kuota. Jika file tidak memenuhi syarat, alasannya tertulis.'],
       ['Baca, salin, atau bagikan', 'Buka pratinjau, salin Markdown, bagikan sebagai .md atau .zip, atau rapikan di editor.'],
     ],
-    formats: { DOCX: 'Heading, tebal, tabel, gambar', PPTX: 'Per slide, termasuk gambar', XLSX: 'Satu tabel per sheet', PDF: 'Berbasis teks, pakai outline' },
+    formats: { DOCX: 'Heading, tebal, tabel, gambar', PPTX: 'Per slide, termasuk gambar', XLSX: 'Satu tabel per sheet', CSV: 'Satu tabel Markdown', PDF: 'Berbasis teks, pakai outline' },
     formatsNote: 'PDF hasil pindaian dan file .xls lama tidak diterima.',
     privacyTitle: 'Dokumen diproses di perangkat ini',
     privacyPoints: [
@@ -81,7 +81,7 @@ export const id: Dict = {
     error: 'Indeks pencarian gagal dimuat. Muat ulang halaman.', noscript: 'Pencarian membutuhkan JavaScript. Buka daftar dokumentasi.',
   },
   changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'Rilis yang sudah ada berisi kode sumber dan catatan, belum menyertakan APK.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
-  legal: { draft: 'Status: draf', effective: 'Tanggal berlaku: belum ditentukan', banner: 'Dokumen ini masih draf, belum berlaku, dan perlu tinjauan hukum.', toc: 'Isi dokumen' },
+  legal: { effective: 'Tanggal berlaku', onPublication: 'sejak dipublikasikan', toc: 'Isi dokumen' },
   errors: {
     notFoundTitle: 'Halaman tidak ditemukan', notFoundText: 'Alamatnya mungkin salah ketik atau halaman sudah dipindahkan.',
     serverTitle: 'Halaman gagal dimuat', serverText: 'Terjadi masalah di server situs. Aplikasi di ponsel Anda tidak terpengaruh.',

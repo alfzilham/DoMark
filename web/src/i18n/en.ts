@@ -5,7 +5,7 @@ export const en: Dict = {
   numberLocale: 'en-US',
   meta: {
     landingTitle: 'DoMark: turn documents into Markdown on your phone',
-    landingDescription: 'Turn DOCX, PPTX, XLSX and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
+    landingDescription: 'Turn DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
   },
   common: {
     skip: 'Skip to content', download: 'Download APK', docs: 'Documentation', downloadNav: 'Download', changelog: 'Changelog', demo: 'Demo',
@@ -20,7 +20,7 @@ export const en: Dict = {
   landing: {
     badge: 'DoMark guide',
     title: 'Turn documents into Markdown, right on your phone',
-    lede: 'DoMark turns DOCX, PPTX, XLSX and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
+    lede: 'DoMark turns DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
     demoButton: 'See the UI demo', androidMin: 'Android 7.0 or newer', noRelease: 'APK not released yet', released: 'Version',
     phoneLabel: 'The DoMark home screen with sample data',
     toc: { how: 'How it works', formats: 'Supported formats', privacy: 'Privacy', limits: 'Usage limits', faq: 'Common questions' },
@@ -35,7 +35,7 @@ export const en: Dict = {
       ['Check, then convert', 'The confirmation screen shows size, format and remaining quota. If a file does not qualify, the reason is written out.'],
       ['Read, copy or share', 'Open the preview, copy the Markdown, share it as .md or .zip, or tidy it up in the editor.'],
     ],
-    formats: { DOCX: 'Headings, bold, tables, images', PPTX: 'Slide by slide, with images', XLSX: 'One table per sheet', PDF: 'Text-based, uses the outline' },
+    formats: { DOCX: 'Headings, bold, tables, images', PPTX: 'Slide by slide, with images', XLSX: 'One table per sheet', CSV: 'One Markdown table', PDF: 'Text-based, uses the outline' },
     formatsNote: 'Scanned PDFs and old .xls files are not accepted.',
     privacyTitle: 'Documents are processed on this device',
     privacyPoints: [
@@ -81,7 +81,7 @@ export const en: Dict = {
     error: 'The search index could not be loaded. Reload the page.', noscript: 'Search needs JavaScript. Open the documentation list.',
   },
   changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'Existing releases contain source code and notes only. They do not include an APK.', unreleased: 'Unreleased', next: 'Next' },
-  legal: { draft: 'Status: draft', effective: 'Effective date: not set', banner: 'This document is a draft. It is not in effect and needs legal review.', toc: 'Contents' },
+  legal: { effective: 'Effective date', onPublication: 'from the date of publication', toc: 'Contents' },
   errors: {
     notFoundTitle: 'Page not found', notFoundText: 'The address may be mistyped or the page has moved.',
     serverTitle: 'The page failed to load', serverText: 'Something went wrong on the website server. The app on your phone is not affected.',

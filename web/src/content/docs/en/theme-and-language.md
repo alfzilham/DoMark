@@ -16,3 +16,7 @@ order: 18
 - Follow the device language
 - Bahasa Indonesia
 - English
+
+## Image links
+
+Images are written as standard Markdown links by default. Turn on Wikilinks for images in Settings or on the confirmation screen to use ![[name]].

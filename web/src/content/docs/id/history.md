@@ -13,7 +13,7 @@ order: 11
 
 ## Detail
 
-Ketuk satu entri untuk melihat durasi, jumlah karakter, jumlah gambar, dan pratinjau.
+Ketuk satu entri untuk melihat jumlah karakter, jumlah gambar, ukuran, dan cuplikan hasil.
 
 ## Menghapus
 

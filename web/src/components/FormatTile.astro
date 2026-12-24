@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 
 interface Props {
-  format: 'DOCX' | 'PPTX' | 'XLSX' | 'PDF' | 'MD';
+  format: 'DOCX' | 'PPTX' | 'XLSX' | 'CSV' | 'PDF' | 'MD';
   size?: number;
 }
 const { format, size = 48 } = Astro.props;
@@ -10,6 +10,7 @@ const map = {
   DOCX: ['file-text', 'tile-docx'],
   PPTX: ['presentation', 'tile-terra'],
   XLSX: ['table-2', 'tile-gold'],
+  CSV: ['sheet', 'tile-gold'],
   PDF: ['file-type', ''],
   MD: ['file-code', ''],
 } as const;

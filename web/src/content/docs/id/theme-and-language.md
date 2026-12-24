@@ -16,3 +16,7 @@ order: 18
 - Ikuti bahasa perangkat
 - Bahasa Indonesia
 - English
+
+## Tautan gambar
+
+Secara default gambar ditulis sebagai tautan Markdown biasa. Aktifkan Wikilink untuk gambar di Pengaturan atau layar konfirmasi untuk memakai ![[nama]].

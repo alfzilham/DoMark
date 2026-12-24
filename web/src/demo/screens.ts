@@ -42,9 +42,9 @@ function hero(inner: string, pad = 22, r = 30) {
   return `<div style="position:relative;overflow:hidden;background:linear-gradient(150deg,${V('hero1')},${V('hero2')});color:${V('onhero')};border-radius:${r}px;padding:${pad}px;flex:none">${ring(220, 0.13)}${ring(120, 0.1)}<div style="position:relative">${inner}</div></div>`;
 }
 
-type Format = 'DOCX' | 'PPTX' | 'XLSX' | 'PDF';
+type Format = 'DOCX' | 'PPTX' | 'XLSX' | 'CSV' | 'PDF';
 const FMT: Record<Format, [string, string, string]> = {
-  DOCX: ['file-text', 'p', 'op'], PPTX: ['presentation', 'terrasoft', 'terra'], XLSX: ['table-2', 'goldsoft', 't'], PDF: ['file-type', 'soft', 't'],
+  DOCX: ['file-text', 'p', 'op'], PPTX: ['presentation', 'terrasoft', 'terra'], XLSX: ['table-2', 'goldsoft', 't'], CSV: ['sheet', 'goldsoft', 't'], PDF: ['file-type', 'soft', 't'],
 };
 const tile = (iconName: string, bg = 'soft', fg = 't', s = 48) =>
   `<span style="width:${s}px;height:${s}px;border-radius:${Math.round(s * 0.34)}px;background:${V(bg)};color:${V(fg)};display:flex;align-items:center;justify-content:center;flex:none">${ic(iconName, Math.round(s * 0.46))}</span>`;
@@ -104,7 +104,7 @@ export function screen(name: DemoScreen, lang: Locale): string {
     case 'home': {
       const greet = `<div style="display:flex;align-items:center;gap:12px;padding:8px 20px 12px">${avatar(48)}<div style="flex:1">${T(w.hello, 20, 700)}${T(w.role, 12.5, 500, V('t2'))}</div>${ibtn('menu', '', true)}</div>`;
       const quota = hero(`<div style="display:flex;justify-content:space-between;align-items:center">${T(w.quotaLeft, 13.5, 500, V('onhero2'))}${pill(w.onDevice, 'gold', 'smartphone')}</div><div style="display:flex;align-items:baseline;gap:8px;margin:6px 0 12px"><span style="font-size:52px;font-weight:700;line-height:1;letter-spacing:-.03em">3</span><span style="font-size:18px;color:${V('onhero2')}">${w.ofFive}</span></div>${segments(3)}${T(w.quotaNote, 12.5, 500, V('onhero2'), 'margin:10px 0 14px')}${btn(w.choose, 'file-up', { kind: 'gold', full: true })}`, 20);
-      const formats = `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${(['DOCX', 'PPTX', 'XLSX', 'PDF'] as const).map((f) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${ftile(f, 58)}<span style="font-size:12.5px;font-weight:700">${f}</span></div>`).join('')}</div>`;
+      const formats = `<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${(['DOCX', 'PPTX', 'XLSX', 'CSV', 'PDF'] as const).map((f) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${ftile(f, 54)}<span style="font-size:12.5px;font-weight:700">${f}</span></div>`).join('')}</div>`;
       const recent = head(w.recent, w.seeAll) + row(ftile(history[0][0], 46), history[0][1], history[0][2], ic('chevron-right', 19), 10);
       return F(greet + col(quota + btn(w.chooseMany, 'files', { kind: 'secondary', full: true, h: 50 }) + head(w.formats) + formats + recent, 12, '0 20px 12px'), 0);
     }
@@ -140,7 +140,7 @@ export function screen(name: DemoScreen, lang: Locale): string {
       }
       const search = `<span style="display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border:1.5px solid ${V('edge')};border-radius:999px;background:${V('sf')};color:${V('t2')}">${ic('search', 19)}${w.searchName}</span>`;
       const rows = history.map(([f, n, date]) => row(ftile(f, 46), n, date, ibtn('trash-2', V('t2')), 11)).join('');
-      return F(bar(w.history, null, ibtn('combine', '', true)) + col(search + chips(w.periods) + chips([w.all, 'DOCX', 'PPTX', 'XLSX', 'PDF']) + rows, 10), 1);
+      return F(bar(w.history, null, ibtn('combine', '', true)) + col(search + chips(w.periods) + chips([w.all, 'DOCX', 'PPTX', 'XLSX', 'CSV', 'PDF']) + rows, 10), 1);
     }
     case 'merge': {
       const rows = history.slice(0, 3).map(([f, n], j) => row(ftile(f, 46), n, `${w.order} ${j + 1}`, ibtn('grip-vertical', V('t2')))).join('');
@@ -157,8 +157,9 @@ export function screen(name: DemoScreen, lang: Locale): string {
       const group = (h: string, x: string) => `<div style="display:flex;flex-direction:column;gap:6px">${T(h, 14, 700)}<div style="background:${V('sf')};border:1px solid ${V('line')};border-radius:22px;overflow:hidden">${x}</div></div>`;
       const profile = hero(`<div style="display:flex;gap:14px;align-items:center">${avatar(52)}<span style="flex:1">${T('Alfiz', 19, 700)}${T(w.role, 13, 500, V('onhero2'))}</span>${ibtn('pencil', V('onhero'))}</div>`, 14, 26);
       const theme = card(T(w.themeLabel, 13, 700) + '<div style="height:6px"></div>' + chips(w.themes, 2) + '<div style="height:10px"></div>' + T(w.languageLabel, 13, 700) + '<div style="height:6px"></div>' + chips(w.languages, 0), 14, '', 22);
-      const conv = group(w.conversion, li('bell', w.notify, toggle(true)));
-      return F(bar(w.settings, null) + col(profile + theme + conv, 8, '0 18px 8px'), 3);
+      const conv = group(w.conversion, li('image', w.wikilink, toggle(false)) + li('bell', w.notify, toggle(true)));
+      const data = group(w.data, li('trash-2', w.deleteAll, ic('chevron-right', 18)));
+      return F(bar(w.settings, null) + col(profile + theme + conv + data, 8, '0 18px 8px'), 3);
     }
     case 'error': {
       const art = `<div style="width:150px;height:150px;border-radius:50%;background:${V('errsoft')};display:flex;align-items:center;justify-content:center;color:${V('err')}">${ic('scan-line', 66, 1.5)}</div>`;

@@ -8,7 +8,7 @@
 
 ## 1. Ringkasan dan masalah
 
-Mahasiswa dan pekerja yang memakai asisten AI sering menyalin isi dokumen secara manual atau mengunggah dokumen mentah, yang memboroskan token dan membocorkan dokumen ke layanan lain. DoMark mengubah DOCX, PPTX, XLSX, dan PDF berisi teks menjadi Markdown yang rapi, langsung di ponsel Android, tanpa AI, tanpa OCR, tanpa server, dan tanpa akun.
+Mahasiswa dan pekerja yang memakai asisten AI sering menyalin isi dokumen secara manual atau mengunggah dokumen mentah, yang memboroskan token dan membocorkan dokumen ke layanan lain. DoMark mengubah DOCX, PPTX, XLSX, CSV, dan PDF berisi teks menjadi Markdown yang rapi, langsung di ponsel Android, tanpa AI, tanpa OCR, tanpa server, dan tanpa akun.
 
 Proposisi nilai: "Save your AI token with 0 AI".
 
@@ -42,13 +42,14 @@ Bukan tujuan:
 
 | Area | Kebutuhan | Prioritas |
 |---|---|---|
-| Konversi | DOCX, PPTX, XLSX, PDF berisi teks ke Markdown; gambar diekstrak ke `assets/`; keluaran `.md` atau `.zip` | P0 |
+| Konversi | DOCX, PPTX, XLSX, CSV, PDF berisi teks ke Markdown; gambar diekstrak ke `assets/`; keluaran `.md` atau `.zip` | P0 |
 | Penolakan jelas | `.xls` lama, PDF hasil pindai, file rusak, file berkata sandi, melebihi batas: pesan jelas, tanpa crash | P0 |
 | Batas dan kuota | 5 file per hari dan maksimal 15 MB per file untuk semua pengguna; reset 00:00 UTC; anti-cheat lokal | P0 |
 | Riwayat | Daftar hasil, cari, filter, hapus | P0 |
 | Lanjutkan konversi | Untuk PDF dan PPTX | P1 |
 | Preview, Editor (autosave), Gabung File, multi-file | Tersedia untuk semua pengguna (D-11); multi-file tunduk pada kuota harian dan batas 15 MB | P1 |
-| Pengaturan | Tema, bahasa ID/EN, format wikilink gambar, hapus riwayat, statistik | P1 |
+| Pengaturan | Tema, bahasa ID/EN, format wikilink gambar, hapus semua riwayat, ubah profil (statistik belum dibuat) | P1 |
+| Batalkan dan pilih file | Batalkan konversi berjalan; keluarkan satu file dari batch | P1 |
 | Database lokal | Drift + SQLCipher, kunci di Android Keystore, migrasi aman, penanganan penyimpanan penuh dan database rusak | P0 |
 | Aksesibilitas | TalkBack, tap target 48dp, kontras WCAG AA, skala teks | P0 |
 | Tentang | Versi, tautan GitHub, lisensi, cara memperbarui manual | P1 |
@@ -83,7 +84,7 @@ Lisensi Apache-2.0, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, CODEOWNERS
 Rilis publik pertama yang menyertakan APK diizinkan hanya jika semua terpenuhi dan dicatat dengan bukti:
 
 1. `flutter analyze` bersih, seluruh tes lulus, audit karakter lulus, dan CI hijau.
-2. APK production bertanda tangan rilis terpasang bersih di perangkat nyata, dan empat format diuji dari awal sampai Preview/berbagi. Jumlah dan jenis perangkat dicatat.
+2. APK production bertanda tangan rilis terpasang bersih di perangkat nyata, dan lima format diuji dari awal sampai Preview/berbagi. Jumlah dan jenis perangkat dicatat.
 3. `apksigner verify` lulus; SHA-256 dan sidik jari dipublikasikan.
 4. Error state penyimpanan penuh dan database rusak diuji di lingkungan sintetis terisolasi.
 5. Batas 5 file per hari dan 15 MB berlaku untuk semua di kode, string ID/EN, dan tes; gerbang Premium 50 MiB sudah dihapus (SPEC.md bagian 4).

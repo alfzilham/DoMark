@@ -25,8 +25,8 @@ describe('language parity', () => {
       for (const f of md(kind, 'id')) expect(meta(kind, 'en', f), f).toEqual(meta(kind, 'id', f));
     });
   }
-  it('ships 21 documentation articles per language', () => {
-    expect(md('docs', 'id')).toHaveLength(21);
+  it('ships 22 documentation articles per language', () => {
+    expect(md('docs', 'id')).toHaveLength(22);
   });
 });
 
@@ -45,11 +45,6 @@ describe('public content rules', () => {
     expect(checked.filter(([, text]) => pattern.test(text)).map(([n]) => n)).toEqual([]);
   });
 
-  it('does not describe features the app does not have yet', () => {
-    const planned = /wikilink|delete all history|hapus semua riwayat/i;
-    expect(checked.filter(([, text]) => planned.test(text)).map(([n]) => n)).toEqual([]);
-  });
-
   it('mentions .xls only to say it is rejected', () => {
     const lines = checked.flatMap(([n, text]) => text.split('\n').filter((l) => /\.xls\b/i.test(l)).map((l) => [n, l] as const));
     expect(lines.length).toBeGreaterThan(0);
@@ -60,14 +55,22 @@ describe('public content rules', () => {
     expect(files.filter(([, text]) => /type=["']file["']/.test(text)).map(([n]) => n)).toEqual([]);
   });
 
-  it('keeps legal pages marked as drafts', () => {
-    for (const [n, text] of files.filter(([n]) => n.startsWith('content/legal/'))) expect(text, n).toMatch(/draft|draf/i);
+  it('has no draft wording in the legal texts', () => {
+    for (const [n, text] of files.filter(([n]) => n.startsWith('content/legal/'))) expect(text, n).not.toMatch(/\bdraft\b|\bdraf\b|not in effect|belum berlaku/i);
+  });
+
+  it('names the governing law and the PDP law', () => {
+    const read = (lang: string, kind: string) => readFileSync(join(src, 'content/legal', lang, kind), 'utf8');
+    expect(read('id', 'terms.md')).toMatch(/hukum Republik Indonesia/);
+    expect(read('en', 'terms.md')).toMatch(/law of the Republic of Indonesia/);
+    expect(read('id', 'privacy.md')).toMatch(/27 Tahun 2022/);
+    expect(read('en', 'privacy.md')).toMatch(/Law Number 27 of 2022/);
   });
 
   it('states the backup behaviour in both privacy policies', () => {
     const read = (lang: string) => readFileSync(join(src, 'content/legal', lang, 'privacy.md'), 'utf8');
     expect(read('en')).toMatch(/excluded from Android backup/);
-    expect(read('en')).toMatch(/do not move to a new phone/);
+    expect(read('en')).toMatch(/do \*?\*?not move to a new phone/);
     expect(read('id')).toMatch(/tidak disertakan dalam cadangan Android/);
     expect(read('id')).toMatch(/tidak berpindah ke ponsel baru/);
   });

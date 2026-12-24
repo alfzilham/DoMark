@@ -15,6 +15,6 @@ order: 2
 
 After onboarding, a tour points at the convert button, History, Editor and Settings. You can skip it.
 
-## Run it again
+## Edit your profile
 
-Open Settings, then choose Repeat onboarding.
+Open Settings, then tap the pencil on the profile card.

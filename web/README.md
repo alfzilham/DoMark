@@ -28,7 +28,8 @@ The two browser scripts use an installed Microsoft Edge. Set `BROWSER_CHANNEL` o
 | Release version, size, hashes, APK link | `src/data/release.json` |
 | Page text (ID and EN) | `src/i18n/id.ts`, `src/i18n/en.ts` |
 | Documentation articles | `src/content/docs/{id,en}/` |
-| Privacy Policy and Terms (drafts) | `src/content/legal/{id,en}/` |
+| Privacy Policy and Terms (also bundled into the app) | `src/content/legal/{id,en}/` |
+| Effective date of both (set when published) | `src/data/legal.json` |
 | Release notes | `src/data/changelog.ts` |
 | Design tokens | `src/styles/tokens.css` (see `docs/DESIGN.md`) |
 | UI demo screens | `src/demo/` |

@@ -1,7 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Icon from '../components/Icon.astro';
+import legal from '../data/legal.json';
 import { t, type Locale } from '../i18n';
 
 interface Props { lang: Locale; kind: 'privacy' | 'terms' }
@@ -10,11 +10,15 @@ const d = t(lang);
 const entry = await getEntry('legal', `${lang}/${kind}`);
 if (!entry) throw new Error(`Missing legal text: ${lang}/${kind}`);
 const { Content, headings } = await render(entry);
+// The publication date is set in src/data/legal.json, which the app reads too.
+const effective = legal.effectiveDate
+  ? new Intl.DateTimeFormat(d.numberLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(legal.effectiveDate))
+  : d.legal.onPublication;
 ---
 <Base lang={lang} page={kind} title={entry.data.title} description={entry.data.description}>
   <div class="wrap page">
     <h1 class="h1">{entry.data.title}</h1>
-    <div class="status"><span class="placeholder">{d.legal.draft}</span><span class="placeholder">{d.legal.effective}</span></div>
+    <p class="muted">{d.legal.effective}: {effective}</p>
     <div class="layout">
       <aside>
         <nav class="card toc" aria-label={d.legal.toc}>
@@ -23,7 +27,6 @@ const { Content, headings } = await render(entry);
         </nav>
       </aside>
       <article class="stack">
-        <p class="banner"><Icon name="triangle-alert" size={19} />{d.legal.banner}</p>
         <div class="card text prose"><Content /></div>
       </article>
     </div>
@@ -32,7 +35,6 @@ const { Content, headings } = await render(entry);
 
 <style>
   .page { --max: 760px; gap: 22px; }
-  .status { display: flex; gap: 10px; flex-wrap: wrap; }
   aside { display: none; }
   .text { padding: 20px; border-radius: var(--r-hero); }
   .text :global(h2) { font-size: 20px; margin-top: 8px; }
