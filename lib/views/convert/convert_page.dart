@@ -1,7 +1,7 @@
 // Home/Convert (SPEC.md section 10.1).
 //
-// Alur: tombol "Convert File" -> picker native -> halaman konfirmasi
-// (validasi + preview singkat) -> progress liquid fill -> halaman hasil.
+// Alur: tombol "Pilih file" -> picker native -> halaman konfirmasi
+// (validasi + preview singkat) -> progres donut -> halaman hasil.
 //
 // CTA membuka picker sistem (SAF) secara langsung - ini yang ditulis di
 // SPEC.md section 10.1 setelah revisi Batch 3b, BUKAN penyimpangan dari
@@ -25,8 +25,11 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
-import 'package:domark/views/widgets/app_section_header.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/quota_segments.dart';
+import 'package:domark/controllers/convert/quota_today_provider.dart';
+import 'package:domark/views/navigation/app_routes.dart' show AppTab;
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/views/history/history_detail_page.dart';
@@ -37,10 +40,7 @@ import 'package:domark/views/convert/convert_result_page.dart';
 import 'package:domark/views/convert/resume_section.dart';
 
 class ConvertPage extends ConsumerStatefulWidget {
-  const ConvertPage({super.key, this.tourAnchorKey});
-
-  /// Disorot oleh App Tour step 1 (SPEC.md section 9).
-  final GlobalKey? tourAnchorKey;
+  const ConvertPage({super.key});
 
   @override
   ConsumerState<ConvertPage> createState() => ConvertPageState();
@@ -53,76 +53,87 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
   @override
   Widget build(BuildContext context) {
     _listenForHomeResumeResult(context, ref);
-    final colors = context.colors;
     final profile = ref.watch(currentProfileProvider).value;
     final l10n = AppLocalizations.of(context);
+    final tablet = isTabletWidth(context);
+    final hasResume =
+        ref.watch(resumableJobsProvider).asData?.value.isNotEmpty ?? false;
+    final role = _roleLabel(profile?.role, profile?.customRole, l10n);
+    final major = profile?.major?.trim();
+
+    final hero = _QuotaHero(onPick: () => _startFlow(context, ref));
+    final batch = AppButton(
+      label: l10n.homeBatchConvert,
+      icon: LucideIcons.files,
+      variant: AppButtonVariant.secondary,
+      onPressed: () => _startBatchFlow(context, ref),
+    );
+    // ResumeSection selalu ada di pohon (ia juga menyegarkan daftar saat
+    // aplikasi kembali ke depan), dan merender kosong kalau tidak ada.
+    const resume = ResumeSection();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _HomeHeader(
           name: profile?.displayName,
-          role: _roleLabel(profile?.role, profile?.customRole, l10n),
+          role: [
+            ?role,
+            if (major != null && major.isNotEmpty) major,
+          ].join(', '),
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              AppButton(
-                key: widget.tourAnchorKey,
-                label: l10n.actionConvertFile,
-                icon: LucideIcons.fileText,
-                size: AppButtonSize.large,
-                onPressed: () => _startFlow(context, ref),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppButton(
-                label: l10n.homeBatchConvert,
-                variant: AppButtonVariant.secondary,
-                onPressed: () => _startBatchFlow(context, ref),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.homeSupportedFormats,
-                textAlign: TextAlign.center,
-                style: AppTypography.caption.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-              // SPEC.md section 10.1 butir tambahan: Home menampilkan
-              // pekerjaan yang belum selesai. Diletakkan SEBELUM
-              // "Yang bisa dikonversi" karena lebih penting: kalau ada
-              // pekerjaan yang terpotong, itu hal pertama yang perlu
-              // diputuskan user, bukan informasi format.
-              const ResumeSection(),
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(l10n.homeSupportedFormatsHeading),
-              _FormatGrid(),
-              const SizedBox(height: AppSpacing.lg),
-              // SPEC.md section 10.1 item 5: Home menampilkan
-              // quick-access riwayat terakhir. Read-only - tanpa
-              // swipe hapus, karena menghapus dari Home adalah
-              // tindakan yang terlalu cepat untuk sengaja, dan
-              // tidak ada tempat untuk undo di sana.
-              const _RecentHistorySection(),
-              const SizedBox(height: AppSpacing.md),
-              AppCard(
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.shield, color: colors.primary),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        l10n.homePrivacy,
-                        style: AppTypography.body.copyWith(
-                          color: colors.textPrimary,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            children: tablet
+                ? [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: DmColumn(
+                            padding: EdgeInsets.zero,
+                            children: [
+                              hero,
+                              batch,
+                              DmTip(
+                                title: l10n.homeTipTitle,
+                                text: l10n.homeTipBody,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              resume,
+                              _RecentHistorySection(limit: hasResume ? 3 : 4),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 18),
+                    DmSectionHead(l10n.homeSupportedFormatsHeading),
+                    const SizedBox(height: 10),
+                    const DmCard(child: _FormatGrid()),
+                  ]
+                : [
+                    hero,
+                    const SizedBox(height: 12),
+                    resume,
+                    batch,
+                    if (!hasResume) ...[
+                      const SizedBox(height: 12),
+                      DmSectionHead(l10n.homeSupportedFormatsHeading),
+                      const SizedBox(height: 10),
+                      const _FormatGrid(),
+                      const SizedBox(height: 12),
+                      const _RecentHistorySection(limit: 1),
+                    ],
                   ],
-                ),
-              ),
-            ],
           ),
         ),
       ],
@@ -168,6 +179,10 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     if (state.needsHiddenSheetConfirmation) {
       final includeHidden = await _askAboutHiddenSheets(context, state);
       if (!context.mounted) return;
+      if (includeHidden == null) {
+        flow.reset();
+        return;
+      }
       flow.decideHiddenSheets(includeHidden);
     }
 
@@ -187,6 +202,10 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     if (flow.needsHiddenSheetConfirmation) {
       final includeHidden = await _askAboutHiddenSheets(context, flow);
       if (!context.mounted) return;
+      if (includeHidden == null) {
+        ref.read(convertFlowProvider.notifier).reset();
+        return;
+      }
       ref.read(convertFlowProvider.notifier).decideHiddenSheets(includeHidden);
     }
     await Navigator.of(
@@ -194,7 +213,8 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
     ).push(MaterialPageRoute<void>(builder: (_) => const ConfirmConvertPage()));
   }
 
-  Future<bool> _askAboutHiddenSheets(
+  /// Null berarti user membatalkan.
+  Future<bool?> _askAboutHiddenSheets(
     BuildContext context,
     ConvertFlowState flow,
   ) async {
@@ -225,37 +245,58 @@ class ConvertPageState extends ConsumerState<ConvertPage> {
         })
         .join('\n');
 
-    return await showDialog<bool>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(l10n.xlsxHiddenSheetTitle),
-            content: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(l10n.xlsxHiddenSheetMessage),
-                  const SizedBox(height: 12),
-                  Text(l10n.xlsxHiddenSheetListTitle),
-                  const SizedBox(height: 8),
-                  SelectableText(entries),
-                ],
+    return showDmSheet<bool>(
+      context,
+      dismissible: false,
+      builder: (sheetContext) => [
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: DmTile(LucideIcons.eyeOff, tone: DmTone.gold, size: 56),
+        ),
+        DmText(l10n.xlsxHiddenSheetTitle, size: 21, weight: FontWeight.w700),
+        DmText(
+          l10n.xlsxHiddenSheetMessage,
+          size: 14.5,
+          color: context.colors.textSecondary,
+        ),
+        DmCard(
+          radius: 18,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DmText(
+                l10n.xlsxHiddenSheetListTitle,
+                size: 13,
+                weight: FontWeight.w700,
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(l10n.xlsxHiddenSheetVisibleOnly),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(l10n.xlsxHiddenSheetExportAll),
+              const SizedBox(height: 4),
+              SelectableText(
+                entries,
+                style: AppTypography.body.copyWith(
+                  fontSize: 14,
+                  color: context.colors.textSecondary,
+                ),
               ),
             ],
           ),
-        ) ??
-        false;
+        ),
+        AppButton(
+          label: l10n.xlsxHiddenSheetVisibleOnly,
+          onPressed: () => Navigator.of(sheetContext).pop(false),
+        ),
+        AppButton(
+          label: l10n.xlsxHiddenSheetExportAll,
+          variant: AppButtonVariant.secondary,
+          onPressed: () => Navigator.of(sheetContext).pop(true),
+        ),
+        AppButton(
+          label: l10n.actionCancel,
+          variant: AppButtonVariant.text,
+          onPressed: () => Navigator.of(sheetContext).pop(),
+        ),
+      ],
+    );
   }
 
   /// Label role untuk sapaan di Home.
@@ -321,62 +362,144 @@ class _HomeHeader extends StatelessWidget {
   const _HomeHeader({required this.name, required this.role});
 
   final String? name;
-  final String? role;
+  final String role;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
-    final greeting = name == null || name!.trim().isEmpty
+    final trimmed = name?.trim() ?? '';
+    final greeting = trimmed.isEmpty
         ? l10n.homeGreeting
-        : l10n.homeGreetingNamed(name!.trim());
+        : l10n.homeGreetingNamed(trimmed);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Row(
         children: [
+          ExcludeSemantics(
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.gold,
+                shape: BoxShape.circle,
+              ),
+              child: trimmed.isEmpty
+                  ? Icon(LucideIcons.userRound, color: colors.onGold)
+                  : Text(
+                      trimmed.characters.first.toUpperCase(),
+                      textScaler: TextScaler.noScaling,
+                      style: AppTypography.body.copyWith(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onGold,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  greeting,
-                  style: AppTypography.h1.copyWith(color: colors.textPrimary),
-                ),
-                if (role != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    role!,
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
+                DmText(greeting, size: 20, weight: FontWeight.w700),
+                if (role.isNotEmpty)
+                  DmText(role, size: 12.5, color: colors.textSecondary),
               ],
             ),
           ),
-          // DESIGN.md section 7: 48x48dp. Di tablet tidak ada drawer (rail
-          // menggantikan navigasi), jadi tombol menu tidak ditampilkan.
           Builder(
             builder: (context) {
-              if (!(Scaffold.maybeOf(context)?.hasDrawer ?? false)) {
+              if (!(Scaffold.maybeOf(context)?.hasEndDrawer ?? false)) {
                 return const SizedBox.shrink();
               }
-              return IconButton(
-                onPressed: Scaffold.of(context).openDrawer,
-                icon: Icon(LucideIcons.menu, color: colors.textPrimary),
+              return DmIconButton(
+                icon: LucideIcons.menu,
                 tooltip: l10n.menu,
-                constraints: const BoxConstraints(
-                  minWidth: AppSpacing.minTapTarget,
-                  minHeight: AppSpacing.minTapTarget,
-                ),
+                onPressed: Scaffold.of(context).openEndDrawer,
               );
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu hero: sisa kuota hari ini dan CTA utama.
+class _QuotaHero extends ConsumerWidget {
+  const _QuotaHero({required this.onPick});
+
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final quota = ref.watch(quotaTodayProvider).asData?.value;
+    final total = quota?.dailyLimit ?? kDailyFileLimit;
+    final left = quota?.remaining;
+
+    return DmHero(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              DmText(
+                l10n.homeQuotaToday,
+                size: 13.5,
+                color: colors.onHeroMuted,
+              ),
+              DmPill(
+                l10n.homeOnDevice,
+                tone: DmTone.gold,
+                icon: LucideIcons.smartphone,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text.rich(
+            TextSpan(
+              style: AppTypography.body.copyWith(
+                fontSize: 18,
+                color: colors.onHeroMuted,
+              ),
+              children: [
+                TextSpan(
+                  text: left?.toString() ?? '-',
+                  style: TextStyle(
+                    fontSize: 52,
+                    height: 1,
+                    letterSpacing: -1.5,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onHero,
+                  ),
+                ),
+                TextSpan(text: '  ${l10n.homeQuotaOf(total)}'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          QuotaSegments(total: total, remaining: left ?? 0),
+          const SizedBox(height: 10),
+          DmText(
+            l10n.homeResetNote(quotaResetClock(quota?.resetAtUtc)),
+            size: 12.5,
+            color: colors.onHeroMuted,
+          ),
+          const SizedBox(height: 14),
+          AppButton(
+            label: l10n.actionPickFile,
+            icon: LucideIcons.fileUp,
+            variant: AppButtonVariant.gold,
+            onPressed: onPick,
           ),
         ],
       ),
@@ -388,130 +511,66 @@ class _FormatGrid extends StatelessWidget {
   const _FormatGrid();
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    final items = <(String, String, String, Color, Color)>[
-      (
-        'DOCX',
-        l10n.formatDocx,
-        l10n.formatDocxDetails,
-        colors.primary,
-        colors.onPrimary,
-      ),
-      (
-        'PPTX',
-        l10n.formatPptx,
-        l10n.formatPptxDetails,
-        colors.terraSoft,
-        colors.terra,
-      ),
-      (
-        'XLSX',
-        l10n.formatXlsx,
-        l10n.formatXlsxDetails,
-        colors.goldSoft,
-        colors.textPrimary,
-      ),
-      (
-        'PDF',
-        l10n.formatPdf,
-        l10n.formatPdfDetails,
-        colors.soft,
-        colors.textPrimary,
-      ),
-    ];
-
-    return Column(
-      children: [
-        for (final (ext, formatTitle, desc, tileBg, tileFg) in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: AppCard(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: tileBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      ext,
-                      style: AppTypography.rawMarkdown.copyWith(
-                        fontSize: 11,
-                        color: tileFg,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          formatTitle,
-                          style: AppTypography.body.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          desc,
-                          style: AppTypography.caption.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final format in const ['DOCX', 'PPTX', 'XLSX', 'PDF'])
+        Expanded(
+          child: Column(
+            children: [
+              ExcludeSemantics(child: DmFormatTile(format, size: 58)),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: DmText(format, size: 12.5, weight: FontWeight.w700),
               ),
-            ),
+            ],
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }
 
-/// Quick-access riwayat terakhir (SPEC.md section 10.1 item 5).
-///
-/// Sepenuhnya read-only. Kalau belum ada riwayat, bagian ini TIDAK
-/// dirender sama sekali - bukan menampilkan empty state. Di Home sudah
-/// ada CTA utama dan penjelasan format; empty state kedua hanya menambah
-/// kebisingan. Empty state yang tepat sudah ada di tab Riwayat.
+/// Quick-access riwayat terakhir (SPEC.md section 10.1 item 5). Read-only;
+/// tidak dirender kalau belum ada riwayat.
 class _RecentHistorySection extends ConsumerWidget {
-  const _RecentHistorySection();
+  const _RecentHistorySection({required this.limit});
+
+  final int limit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(recentHistoryPreviewProvider);
-    final entries = async.asData?.value ?? const <ConversionHistoryEntry>[];
+    final source = limit > 3
+        ? recentConversionsProvider
+        : recentHistoryPreviewProvider;
+    final entries =
+        ref.watch(source).asData?.value ?? const <ConversionHistoryEntry>[];
     if (entries.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(l10n.homeLastConverted),
-        for (final e in entries)
+        DmSectionHead(
+          l10n.homeRecentConversions,
+          link: l10n.homeSeeAll,
+          onLink: () => AppShellState.goToTab(context, AppTab.history),
+        ),
+        for (final e in entries.take(limit))
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: AppCard(
-              padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.only(top: 10),
+            child: HistoryEntryLine(
+              entry: e,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => HistoryDetailPage(entry: e),
                 ),
               ),
-              // Chevron disembunyikan: tiga chevron beruntun di Home
-              // terlihat ramai, dan ke mana pun kartu ini membawa
-              // sudah jelas dari posisinya.
-              child: HistoryEntryLine(entry: e, showChevron: false),
+              trailing: Icon(
+                LucideIcons.chevronRight,
+                size: 19,
+                color: context.colors.textSecondary,
+              ),
             ),
           ),
       ],

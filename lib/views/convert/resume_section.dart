@@ -32,14 +32,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
-import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
 import 'package:domark/services/checkpoint_service.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/views/convert/resume_foreground_refresh.dart';
@@ -173,7 +171,7 @@ class _ResumeSectionState extends ConsumerState<ResumeSection>
         resetResumeStuckWatch();
         if (list.isEmpty) return const SizedBox.shrink();
         return Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          padding: const EdgeInsets.only(bottom: 12),
           child: _ResumeCard(jobs: list),
         );
       },
@@ -196,49 +194,60 @@ class _ResumeCard extends ConsumerWidget {
     final job = jobs.first;
     final busy = ref.watch(homeResumeInFlightProvider);
 
-    return AppCard(
+    return DmCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(LucideIcons.rotateCcw, color: colors.primary),
-              const SizedBox(width: AppSpacing.sm),
+              DmFormatTile(job.sourceName.split('.').last, size: 44),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  l10n.resumeTitle,
-                  style: AppTypography.body.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DmText(l10n.resumeTitle, weight: FontWeight.w700),
+                    DmText(
+                      l10n.resumeJobSummary(job.sourceName, job.elementSummary),
+                      size: 12.5,
+                      color: colors.textSecondary,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.resumeJobSummary(
-              job.sourceName,
-              job.elementSummary,
-              job.displayPercent,
+          const SizedBox(height: 11),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+              value: (job.displayPercent / 100).clamp(0.0, 1.0),
+              minHeight: 10,
+              color: colors.gold,
+              backgroundColor: colors.backgroundAlternate,
             ),
-            style: AppTypography.caption.copyWith(color: colors.textSecondary),
           ),
-          const SizedBox(height: AppSpacing.md),
-          AppButton(
-            label: l10n.actionContinue,
-            icon: LucideIcons.play,
-            // NON-AKTIF selama resume berjalan. Tombol yang bisa ditekan
-            // tanpa efek apa pun adalah penyebab user menekan 31 kali:
-            // tekan pertama berhasil, lalu tidak ada umpan balik sama
-            // sekali, jadi user menekan lagi dan seterusnya.
-            onPressed: busy ? null : () => _resume(context, ref, job),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          AppButton(
-            label: l10n.resumeAbandon,
-            variant: AppButtonVariant.secondary,
-            onPressed: busy ? null : () => _abandon(context, ref, job),
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: l10n.actionContinue,
+                  // NON-AKTIF selama resume berjalan. Tombol yang bisa
+                  // ditekan tanpa efek apa pun adalah penyebab user menekan
+                  // 31 kali: tidak ada umpan balik sama sekali.
+                  onPressed: busy ? null : () => _resume(context, ref, job),
+                ),
+              ),
+              const SizedBox(width: 8),
+              AppButton(
+                label: l10n.resumeAbandon,
+                variant: AppButtonVariant.text,
+                expand: false,
+                onPressed: busy ? null : () => _abandon(context, ref, job),
+              ),
+            ],
           ),
         ],
       ),

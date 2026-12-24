@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/platform/converter_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
@@ -269,89 +271,133 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (_loading) {
+    final colors = context.colors;
+    void back() => Navigator.of(context).maybePop();
+
+    if (_loading || _loadFailed) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.editorMarkdown)),
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (_loadFailed) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.editorMarkdown)),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Text(
-              _saveMessage!,
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(
-                color: context.colors.textSecondary,
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppPageHeader(title: l10n.editorMarkdown, onBack: back),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : DmCenter(
+                        children: [
+                          DmText(
+                            _saveMessage!,
+                            color: colors.textSecondary,
+                            align: TextAlign.center,
+                          ),
+                        ],
+                      ),
               ),
-            ),
+            ],
           ),
         ),
       );
     }
 
+    final name = p.basenameWithoutExtension(widget.outputPath);
     return PopScope<Object?>(
       canPop: _allowPopAfterSave || (!_dirty && !_saving),
       onPopInvokedWithResult: (didPop, _) => _handleBack(didPop),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(p.basenameWithoutExtension(widget.outputPath)),
-          actions: [
-            _SaveStatus(
-              message: _saveMessage,
-              saving: _saving,
-              saved:
-                  _saveMessage == null ||
-                  _saveMessage == 'Semua perubahan tersimpan',
-            ),
-            IconButton(
-              tooltip: l10n.editorSaveNow,
-              onPressed: _dirty && !_saving ? () => _saveNow() : null,
-              icon: const Icon(LucideIcons.save),
-            ),
-          ],
-        ),
         body: SafeArea(
-          child: Stack(
+          child: Column(
             children: [
-              Positioned.fill(
-                child: TextField(
-                  controller: _controller,
-                  keyboardType: TextInputType.multiline,
-                  textInputAction: TextInputAction.newline,
-                  textAlignVertical: TextAlignVertical.top,
-                  expands: true,
-                  maxLines: null,
-                  minLines: null,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  cursorColor: context.colors.primary,
-                  style: AppTypography.rawMarkdown.copyWith(
-                    color: context.colors.textPrimary,
-                    height: 1.55,
+              AppPageHeader(
+                title: l10n.navEditor,
+                onBack: back,
+                actions: [
+                  _SaveStatus(
+                    message: _saveMessage,
+                    saving: _saving,
+                    saved:
+                        _saveMessage == null ||
+                        _saveMessage == 'Semua perubahan tersimpan',
                   ),
-                  decoration: InputDecoration(
-                    hintText: l10n.editorWriteMarkdown,
-                    hintStyle: AppTypography.body.copyWith(
-                      color: context.colors.textSecondary,
+                  if (_dirty && !_saving)
+                    DmIconButton(
+                      icon: LucideIcons.save,
+                      tooltip: l10n.editorSaveNow,
+                      onPressed: _saveNow,
                     ),
-                    contentPadding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      AppSpacing.md,
-                      96,
-                    ),
-                    border: InputBorder.none,
+                ],
+              ),
+              Expanded(
+                child: DmFlexScroll(
+                  minHeight: 140,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 700),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  DmText(
+                                    '$name.md',
+                                    size: 13,
+                                    weight: FontWeight.w700,
+                                    color: colors.textSecondary,
+                                    maxLines: 1,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Expanded(
+                                    child: DmCard(
+                                      padding: EdgeInsets.zero,
+                                      child: TextField(
+                                        controller: _controller,
+                                        keyboardType: TextInputType.multiline,
+                                        textInputAction:
+                                            TextInputAction.newline,
+                                        textAlignVertical:
+                                            TextAlignVertical.top,
+                                        expands: true,
+                                        maxLines: null,
+                                        minLines: null,
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        cursorColor: colors.primary,
+                                        style: AppTypography.rawMarkdown
+                                            .copyWith(
+                                              color: colors.textPrimary,
+                                              height: 1.7,
+                                            ),
+                                        decoration: InputDecoration(
+                                          hintText: l10n.editorWriteMarkdown,
+                                          hintStyle: AppTypography.body
+                                              .copyWith(
+                                                color: colors.textSecondary,
+                                              ),
+                                          contentPadding: const EdgeInsets.all(
+                                            20,
+                                          ),
+                                          filled: false,
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: AppSpacing.sm,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
                 child: _FormattingPill(
                   onBold: () =>
                       _wrapSelection('**', '**', l10n.editorBoldPlaceholder),
@@ -389,24 +435,24 @@ class _SaveStatus extends StatelessWidget {
         : saved
         ? l10n.editorSaved
         : message!;
-    final color = saving || saved
-        ? context.colors.textSecondary
-        : context.colors.error;
     return Semantics(
       liveRegion: true,
       label: label,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        child: saving
-            ? const SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                saved ? LucideIcons.circleCheck : LucideIcons.circleAlert,
-                size: 18,
-                color: color,
-              ),
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 170),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: DmPill(
+            label,
+            tone: saving || saved ? DmTone.soft : DmTone.error,
+            icon: saving
+                ? LucideIcons.loader
+                : saved
+                ? LucideIcons.check
+                : LucideIcons.circleAlert,
+          ),
+        ),
       ),
     );
   }
@@ -430,18 +476,12 @@ class _FormattingPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: context.colors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        gradient: LinearGradient(
+          colors: [context.colors.heroStart, context.colors.heroEnd],
+        ),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        boxShadow: dmShadow(context),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -461,7 +501,7 @@ class _FormattingPill extends StatelessWidget {
             ),
             _ToolButton(
               label: AppLocalizations.of(context).editorHeading,
-              icon: LucideIcons.heading2,
+              icon: LucideIcons.heading,
               onTap: onHeading,
             ),
             _ToolButton(
@@ -497,7 +537,8 @@ class _ToolButton extends StatelessWidget {
     tooltip: label,
     onPressed: onTap,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-    icon: Icon(icon, size: 20),
+    color: context.colors.onHero,
+    icon: Icon(icon, size: 21),
   );
 }
 
@@ -531,7 +572,7 @@ class _MarkdownEditingController extends TextEditingController {
       }
       final token = match[0]!;
       final tokenColor = token.startsWith('#')
-          ? scheme.primary
+          ? context.colors.terra
           : token.startsWith('`')
           ? scheme.tertiary
           : scheme.secondary;

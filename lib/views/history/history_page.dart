@@ -22,7 +22,10 @@ import 'package:domark/controllers/history/history_providers.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
+import 'package:domark/views/history/delete_dialog.dart';
+import 'package:domark/views/preview/preview_page.dart';
 import 'package:domark/views/widgets/app_empty_state.dart';
 import 'package:domark/views/widgets/app_skeleton.dart';
 import 'package:domark/views/widgets/page_header.dart';
@@ -32,13 +35,7 @@ import 'package:domark/views/history/history_entry_line.dart';
 import 'package:domark/views/history/history_merge_page.dart';
 
 class HistoryPage extends ConsumerStatefulWidget {
-  const HistoryPage({super.key, this.tourAnchorKey});
-
-  /// Ditandai app shell supaya tab Riwayat bisa disorot App Tour.
-  /// key-nya dipasang di header halaman karena `NavigationBar` milik shell
-  /// berada di luar subtree halaman ini.
-  final GlobalKey? tourAnchorKey;
-
+  const HistoryPage({super.key});
   @override
   ConsumerState<HistoryPage> createState() => _HistoryPageState();
 }
@@ -47,73 +44,160 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   final Map<int, ConversionHistoryEntry> _selected = {};
   bool _selectionMode = false;
 
+  /// Entry yang dipratinjau di panel kanan (tablet).
+  int? _previewId;
+
   @override
   Widget build(BuildContext context) {
-    final ref = this.ref;
     final async = ref.watch(recentConversionsProvider);
     final filter = ref.watch(historyFilterProvider);
     final l10n = AppLocalizations.of(context);
+    final all = async.asData?.value ?? const <ConversionHistoryEntry>[];
+    final shown = filter.apply(all);
+    final tablet = isTabletWidth(context);
+    ConversionHistoryEntry? preview;
+    if (tablet && !_selectionMode && shown.isNotEmpty) {
+      preview = shown.firstWhere(
+        (e) => e.id == _previewId,
+        orElse: () => shown.first,
+      );
+    }
+
+    final list = CustomScrollView(
+      slivers: [
+        // Filter ikut dapat digulir pada layar pendek atau saat skala teks
+        // sistem diperbesar.
+        const SliverToBoxAdapter(child: _HistoryFilterPanel()),
+        switch (async) {
+          AsyncData(:final value) when value.isEmpty => SliverFillRemaining(
+            hasScrollBody: true,
+            child: _empty(context),
+          ),
+          AsyncData() when shown.isEmpty => SliverFillRemaining(
+            hasScrollBody: true,
+            child: _NoFilterMatch(filter: filter),
+          ),
+          AsyncData() => SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            sliver: SliverList.separated(
+              itemCount: shown.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, i) {
+                final entry = shown[i];
+                return _HistoryRow(
+                  key: ValueKey('row-${entry.id}'),
+                  entry: entry,
+                  selectionMode: _selectionMode,
+                  selected: _selected.containsKey(entry.id),
+                  onToggleSelection: () => _toggleSelection(entry),
+                  onOpen: tablet
+                      ? () => setState(() => _previewId = entry.id)
+                      : () => _openDetail(entry),
+                );
+              },
+            ),
+          ),
+          AsyncError(:final error) => SliverFillRemaining(
+            hasScrollBody: true,
+            child: _ErrorState(error: error),
+          ),
+          _ => const SliverFillRemaining(
+            hasScrollBody: true,
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: AppSkeletonList(),
+            ),
+          ),
+        },
+      ],
+    );
+
+    final emptyHistory = async.asData != null && all.isEmpty;
 
     return Column(
-      key: widget.tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppPageHeader(title: l10n.navHistory, menuIcon: LucideIcons.history),
-        Expanded(
-          child: CustomScrollView(
-            slivers: [
-              // Filter dan tindakan gabung ikut dapat digulir pada layar
-              // pendek atau saat skala teks sistem diperbesar.
-              const SliverToBoxAdapter(child: _HistoryFilterPanel()),
-              SliverToBoxAdapter(
-                child: _MergeBar(
-                  selectionMode: _selectionMode,
-                  selectedCount: _selected.length,
-                  onPressed: _onMergePressed,
-                  onCancel: _selectionMode ? _cancelSelection : null,
-                  onMerge: _selected.length >= 2 ? _openMergePage : null,
+        if (_selectionMode)
+          AppPageHeader(
+            title: l10n.historySelectedCount(_selected.length),
+            onClose: _cancelSelection,
+          )
+        else
+          AppPageHeader(
+            title: l10n.navHistory,
+            actions: [
+              if (all.isNotEmpty)
+                DmIconButton(
+                  icon: LucideIcons.combine,
+                  tooltip: l10n.historyChooseFiles,
+                  onPressed: _startSelection,
                 ),
-              ),
-              switch (async) {
-                AsyncData(:final value) when value.isEmpty =>
-                  SliverFillRemaining(
-                    hasScrollBody: true,
-                    child: AppEmptyState(
-                      title: l10n.emptyHistoryTitle,
-                      tip: l10n.emptyHistoryTip,
-                      ctaLabel: l10n.actionConvertFileNow,
-                      onCtaPressed: () =>
-                          AppShellState.goToTab(context, AppTab.convert),
-                    ),
-                  ),
-                AsyncData(:final value) => _HistoryListSliver(
-                  entries: filter.apply(value),
-                  totalCount: value.length,
-                  filter: filter,
-                  selectionMode: _selectionMode,
-                  selectedIds: _selected.keys.toSet(),
-                  onToggleSelection: _toggleSelection,
-                ),
-                AsyncError(:final error) => SliverFillRemaining(
-                  hasScrollBody: true,
-                  child: _ErrorState(error: error),
-                ),
-                _ => const SliverFillRemaining(
-                  hasScrollBody: true,
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: AppSkeletonList(),
-                  ),
-                ),
-              },
             ],
           ),
+        Expanded(
+          child: emptyHistory
+              ? _empty(context)
+              : preview == null
+              ? list
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: 370, child: list),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 20, bottom: 20),
+                        child: ResultPreviewPane(
+                          outputPath: preview.outputPath,
+                          onDetail: () => _openDetail(preview!),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
+        if (_selectionMode)
+          DmBottomActions(
+            children: [
+              AppButton(
+                label: l10n.historyMergeCount(_selected.length),
+                icon: LucideIcons.combine,
+                size: AppButtonSize.large,
+                onPressed: _selected.length >= 2 ? _openMergePage : null,
+              ),
+            ],
+          ),
       ],
     );
   }
 
-  void _onMergePressed() {
+  Widget _empty(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppEmptyState(
+      title: l10n.emptyHistoryTitle,
+      tip: l10n.emptyHistoryTip,
+      ctaLabel: l10n.actionPickFile,
+      ctaIcon: LucideIcons.fileUp,
+      onCtaPressed: () => AppShellState.goToTab(context, AppTab.convert),
+      illustration: Container(
+        width: 140,
+        height: 140,
+        decoration: BoxDecoration(
+          color: context.colors.goldSoft,
+          shape: BoxShape.circle,
+        ),
+        child: const AppLineArtLogo(size: 80),
+      ),
+    );
+  }
+
+  void _openDetail(ConversionHistoryEntry entry) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => HistoryDetailPage(entry: entry)),
+    );
+  }
+
+  void _startSelection() {
+    historySelecting.value = true;
     setState(() {
       _selectionMode = true;
       _selected.clear();
@@ -131,6 +215,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   }
 
   void _cancelSelection() {
+    historySelecting.value = false;
     setState(() {
       _selectionMode = false;
       _selected.clear();
@@ -147,135 +232,73 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   }
 }
 
-/// Kontrol pemilihan dan tindakan Gabung File (SPEC.md section 10.3).
-class _MergeBar extends StatelessWidget {
-  const _MergeBar({
-    required this.selectionMode,
-    required this.selectedCount,
-    required this.onPressed,
-    required this.onCancel,
-    required this.onMerge,
-  });
+/// Search, periode, dan format (SPEC.md section 10.3).
+class _HistoryFilterPanel extends ConsumerStatefulWidget {
+  const _HistoryFilterPanel();
 
-  final bool selectionMode;
-  final int selectedCount;
-  final VoidCallback onPressed;
-  final VoidCallback? onCancel;
-  final VoidCallback? onMerge;
+  @override
+  ConsumerState<_HistoryFilterPanel> createState() =>
+      _HistoryFilterPanelState();
+}
+
+class _HistoryFilterPanelState extends ConsumerState<_HistoryFilterPanel> {
+  late final TextEditingController _query = TextEditingController(
+    text: ref.read(historyFilterProvider).query,
+  );
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-        0,
-      ),
-      child: AppCard(
-        child: Row(
-          children: [
-            Icon(LucideIcons.merge, size: 18, color: colors.primary),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          selectionMode
-                              ? AppLocalizations.of(context).historyMergeChoose
-                              : AppLocalizations.of(context).historyMergeTitle,
-                          style: AppTypography.body.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    selectionMode
-                        ? AppLocalizations.of(context)
-                              .historyMergeSelected(selectedCount)
-                        : AppLocalizations.of(context).historyMergeDescription,
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            if (selectionMode) ...[
-              IconButton(
-                tooltip: AppLocalizations.of(context).historyChooseCancel,
-                onPressed: onCancel,
-                icon: const Icon(Icons.close),
-              ),
-              IconButton(
-                tooltip: AppLocalizations.of(context).historyChooseContinue,
-                onPressed: onMerge,
-                icon: const Icon(Icons.arrow_forward),
-              ),
-            ] else
-              IconButton(
-                tooltip: AppLocalizations.of(context).historyChooseFiles,
-                onPressed: onPressed,
-                icon: const Icon(Icons.library_add_check),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Search + filter nama/format/tanggal (SPEC.md section 10.3).
-class _HistoryFilterPanel extends ConsumerWidget {
-  const _HistoryFilterPanel();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
     final filter = ref.watch(historyFilterProvider);
     final notifier = ref.read(historyFilterProvider.notifier);
     final l10n = AppLocalizations.of(context);
+    if (_query.text != filter.query) {
+      _query.value = TextEditingValue(
+        text: filter.query,
+        selection: TextSelection.collapsed(offset: filter.query.length),
+      );
+    }
+    OutlineInputBorder border(Color color, [double width = 1.5]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    Widget strip(List<Widget> chips) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          for (final (i, chip) in chips.indexed) ...[
+            if (i > 0) const SizedBox(width: 6),
+            chip,
+          ],
+        ],
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            0,
-            AppSpacing.md,
-            AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: TextField(
-            // Key supaya state teks search tidak ikut hilang kalau user
-            // berpindah tab dan kembali - IndexedStack di shell mempertahankan
-            // halaman, tapi `TextField` tanpa controller akan membangun ulang
-            // isi dari nilai awal provider saat subtree di-rebuild.
-            controller: TextEditingController(
-              text: filter.query,
-            )..selection = TextSelection.collapsed(offset: filter.query.length),
+            controller: _query,
             onChanged: notifier.setQuery,
             textInputAction: TextInputAction.search,
             style: AppTypography.body.copyWith(color: colors.textPrimary),
             cursorColor: colors.primary,
             decoration: InputDecoration(
               hintText: l10n.historySearchHint,
-              hintStyle: AppTypography.body.copyWith(
-                color: colors.textSecondary,
-              ),
               prefixIcon: Icon(
                 LucideIcons.search,
-                size: 20,
+                size: 19,
                 color: colors.textSecondary,
               ),
               suffixIcon: filter.query.isEmpty
@@ -289,69 +312,55 @@ class _HistoryFilterPanel extends ConsumerWidget {
                       tooltip: l10n.historyClearSearch,
                       onPressed: () => notifier.setQuery(''),
                     ),
-              isDense: true,
               filled: true,
               fillColor: colors.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.md,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                borderSide: BorderSide(color: colors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                borderSide: BorderSide(color: colors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                borderSide: BorderSide(color: colors.primary, width: 1.6),
-              ),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              border: border(colors.edge),
+              enabledBorder: border(colors.edge),
+              focusedBorder: border(colors.primary, 2),
             ),
           ),
         ),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            children: [
-              for (final f in HistoryFormat.values) ...[
-                _FilterChip(
-                  key: ValueKey('chip-format-${f.storageValue}'),
-                  label: f == HistoryFormat.merge
-                      ? l10n.historyFormatCombined
-                      : f.label,
-                  selected: filter.format == f,
-                  onTap: () =>
-                      notifier.setFormat(filter.format == f ? null : f),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-              for (final p in HistoryPeriod.values) ...[
-                _FilterChip(
-                  key: ValueKey('chip-period-${p.name}'),
-                  label: switch (p) {
-                    HistoryPeriod.all => l10n.historyPeriodAll,
-                    HistoryPeriod.today => l10n.historyPeriodToday,
-                    HistoryPeriod.week => l10n.historyPeriodWeek,
-                    HistoryPeriod.month => l10n.historyPeriodMonth,
-                  },
-                  selected: filter.period == p,
-                  onTap: () => notifier.setPeriod(p),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-            ],
+        strip([
+          for (final p in HistoryPeriod.values)
+            _FilterChip(
+              key: ValueKey('chip-period-${p.name}'),
+              label: switch (p) {
+                HistoryPeriod.all => l10n.historyPeriodAll,
+                HistoryPeriod.today => l10n.historyPeriodToday,
+                HistoryPeriod.week => l10n.historyPeriodWeek,
+                HistoryPeriod.month => l10n.historyPeriodMonth,
+              },
+              selected: filter.period == p,
+              onTap: () => notifier.setPeriod(p),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        strip([
+          _FilterChip(
+            key: const ValueKey('chip-format-all'),
+            label: l10n.historyFormatAll,
+            selected: filter.format == null,
+            onTap: () => notifier.setFormat(null),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+          for (final f in HistoryFormat.values)
+            _FilterChip(
+              key: ValueKey('chip-format-${f.storageValue}'),
+              label: f == HistoryFormat.merge
+                  ? l10n.historyFormatCombined
+                  : f.label,
+              selected: filter.format == f,
+              onTap: () => notifier.setFormat(filter.format == f ? null : f),
+            ),
+        ]),
+        const SizedBox(height: 8),
       ],
     );
   }
 }
 
+/// Chip pil: tinggi tampak 40, area sentuh 48.
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     super.key,
@@ -365,106 +374,11 @@ class _FilterChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Center(
-      child: Material(
-        color: selected ? colors.primary : colors.surface,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          onTap: onTap,
-          child: Container(
-            // Padding vertikal 8 + tinggi font 15 -> total di atas 48? Tidak.
-            // Tap target minimum dikembalikan lewat `AppSpacing.minTapTarget`
-            // pada tinggi list (40) DAN area sentuh di-expand dengan
-            // `Behavior` opaque lewat Material di bawah.
-            constraints: const BoxConstraints(
-              minHeight: AppSpacing.minTapTarget,
-              minWidth: 48,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              border: Border.all(
-                color: selected ? colors.primary : colors.border,
-              ),
-            ),
-            child: Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                // Token `onPrimary` untuk chip terpilih, `textSecondary`
-                // untuk yang tidak - chip tidak terpilih memakai
-                // `textPrimary` dan itu membuat label chip kedua jauh
-                // lebih gelap dari teks body sehingga hierarki terbalik.
-                color: selected ? colors.onPrimary : colors.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HistoryListSliver extends ConsumerWidget {
-  const _HistoryListSliver({
-    required this.entries,
-    required this.totalCount,
-    required this.filter,
-    required this.selectionMode,
-    required this.selectedIds,
-    required this.onToggleSelection,
-  });
-
-  /// Hasil setelah filter diterapkan.
-  final List<ConversionHistoryEntry> entries;
-
-  /// Jumlah SEBELUM filter. Dipakai untuk membedakan "tidak ada riwayat
-  /// sama sekali" dari "riwayat ada tapi tidak cocok dengan filter".
-  final int totalCount;
-  final HistoryFilter filter;
-  final bool selectionMode;
-  final Set<int> selectedIds;
-  final ValueChanged<ConversionHistoryEntry> onToggleSelection;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Dua kondisi kosong itu BERBEDA dan tidak boleh dirender sama.
-    // "Belum ada riwayat" saat daftar sebenarnya berisi 7 entri tapi
-    // tersaring 0 akan membuat user menyimpulkan datanya hilang - persis
-    // risiko yang yang dicatat di catatan Batch 4 soal search/filter.
-    if (entries.isEmpty && totalCount > 0) {
-      return SliverFillRemaining(
-        hasScrollBody: true,
-        child: _NoFilterMatch(filter: filter),
-      );
-    }
-
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        0,
-        AppSpacing.md,
-        AppSpacing.md,
-      ),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate((context, i) {
-          if (i.isOdd) return const SizedBox(height: AppSpacing.sm);
-          final entry = entries[i ~/ 2];
-          return _HistoryRow(
-            entry: entry,
-            selectionMode: selectionMode,
-            selected: selectedIds.contains(entry.id),
-            onToggleSelection: () => onToggleSelection(entry),
-          );
-        }, childCount: entries.isEmpty ? 0 : entries.length * 2 - 1),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: DmChip(label: label, selected: selected, onTap: onTap, padding: 11),
+  );
 }
 
 /// "Tidak ada yang cocok" - BUKAN "belum ada riwayat".
@@ -479,53 +393,49 @@ class _NoFilterMatch extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final notifier = ref.read(historyFilterProvider.notifier);
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.searchX, size: 44, color: colors.textSecondary),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.historyNoFilterMatch,
-              style: AppTypography.h2.copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              filter.activeCount == 1
-                  ? l10n.historyNoFilterMatchSingular
-                  : l10n.historyNoFilterMatchPlural,
-              textAlign: TextAlign.center,
-              style: AppTypography.body.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: l10n.historyClearFilter,
-              icon: LucideIcons.filterX,
-              variant: AppButtonVariant.secondary,
-              expand: false,
-              onPressed: notifier.clear,
-            ),
-          ],
+    return DmCenter(
+      children: [
+        const DmTile(LucideIcons.searchX, size: 92),
+        DmText(
+          l10n.historyNoFilterMatch,
+          size: 22,
+          weight: FontWeight.w700,
+          align: TextAlign.center,
         ),
-      ),
+        DmText(
+          filter.activeCount == 1
+              ? l10n.historyNoFilterMatchSingular
+              : l10n.historyNoFilterMatchPlural,
+          align: TextAlign.center,
+          color: colors.textSecondary,
+        ),
+        AppButton(
+          label: l10n.historyClearFilter,
+          icon: LucideIcons.x,
+          variant: AppButtonVariant.secondary,
+          expand: false,
+          onPressed: notifier.clear,
+        ),
+      ],
     );
   }
 }
 
 class _HistoryRow extends ConsumerStatefulWidget {
   const _HistoryRow({
+    super.key,
     required this.entry,
     required this.selectionMode,
     required this.selected,
     required this.onToggleSelection,
+    required this.onOpen,
   });
 
   final ConversionHistoryEntry entry;
   final bool selectionMode;
   final bool selected;
   final VoidCallback onToggleSelection;
+  final VoidCallback onOpen;
 
   @override
   ConsumerState<_HistoryRow> createState() => _HistoryRowState();
@@ -538,100 +448,69 @@ class _HistoryRowState extends ConsumerState<_HistoryRow> {
   Widget build(BuildContext context) {
     final e = widget.entry;
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final selecting = widget.selectionMode;
 
     return Dismissible(
-      // `key` wajib dan harus unik per entry - kalau tidak, Flutter akan
-      // salah mencocokkan baris saat daftar berubah.
+      // `key` wajib unik per entry.
       key: ValueKey('hist-${e.id}'),
-      direction: _busy
-          ? DismissDirection.none
-          : widget.selectionMode
+      direction: _busy || selecting
           ? DismissDirection.none
           : DismissDirection.endToStart,
       background: const SizedBox.shrink(),
       secondaryBackground: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
           color: colors.error,
-          borderRadius: BorderRadius.circular(AppRadii.card),
+          borderRadius: BorderRadius.circular(AppRadii.listRow),
         ),
-        // `background`, BUKAN `textPrimary`. Rasio kontras dihitung untuk
-        // kedua mode (DESIGN.md section 7):
-        //   textPrimary di atas error : 2.84 (dark) / 2.95 (light) - GAGAL,
-        //                              di bawah ambang 3.0 untuk ikonografi
-        //   background di atas error : 5.65 (dark) / 5.36 (light) - LOLOS
-        // `textPrimary` kelihatan "benar" karena gelap di mode terang, tapi
-        // justru itu yang membuatnya gagal di kedua mode.
-        child: Icon(LucideIcons.trash, color: colors.background),
+        // `background`, BUKAN `textPrimary`: kontras di atas error hanya
+        // lolos dengan warna latar, di kedua mode (DESIGN.md section 7).
+        child: Icon(LucideIcons.trash2, color: colors.background),
       ),
       confirmDismiss: (_) async {
         if (_busy) return false;
-        return _confirm(context);
+        return confirmDeleteHistory(context, e.sourceFileName);
       },
       onDismissed: (_) => _delete(),
       child: Opacity(
         opacity: _busy ? 0.5 : 1,
-        child: Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(AppRadii.card),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadii.card),
-            onTap: _busy
-                ? null
-                : widget.selectionMode
-                ? widget.onToggleSelection
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => HistoryDetailPage(entry: e),
-                    ),
+        child: HistoryEntryLine(
+          entry: e,
+          selected: selecting && widget.selected,
+          onTap: _busy
+              ? null
+              : selecting
+              ? widget.onToggleSelection
+              : widget.onOpen,
+          trailing: selecting
+              ? Semantics(
+                  label: l10n.historySelectOne(e.sourceFileName),
+                  child: Checkbox(
+                    value: widget.selected,
+                    shape: const CircleBorder(),
+                    onChanged: _busy ? null : (_) => widget.onToggleSelection(),
                   ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              // Isi baris dipindah ke `HistoryEntryLine` supaya Home
-              // dan tab Riwayat tidak punya dua versi dari badge, nama,
-              // tanggal, dan ikon gambar yang bisa melenceng.
-              child: Row(
-                children: [
-                  if (widget.selectionMode)
-                    Checkbox(
-                      value: widget.selected,
-                      onChanged: _busy
-                          ? null
-                          : (_) => widget.onToggleSelection(),
-                    ),
-                  Expanded(child: HistoryEntryLine(entry: e)),
-                ],
-              ),
-            ),
-          ),
+                )
+              : DmIconButton(
+                  icon: LucideIcons.trash2,
+                  tooltip: l10n.historyDeleteOne(e.sourceFileName),
+                  filled: false,
+                  color: colors.textSecondary,
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          final ok = await confirmDeleteHistory(
+                            context,
+                            e.sourceFileName,
+                          );
+                          if (ok && mounted) await _delete();
+                        },
+                ),
         ),
       ),
     );
-  }
-
-  /// Konfirmasi dulu. Menghapus entry tidak bisa dibatalkan - file
-  /// hasilnya ikut terhapus, dan tidak ada tempat memulihkannya.
-  Future<bool> _confirm(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.historyDeleteTitle),
-        content: Text(l10n.historyDeleteMessage(widget.entry.sourceFileName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.actionDelete),
-          ),
-        ],
-      ),
-    );
-    return confirmed ?? false;
   }
 
   Future<void> _delete() async {
@@ -639,8 +518,7 @@ class _HistoryRowState extends ConsumerState<_HistoryRow> {
     setState(() => _busy = true);
     try {
       await ref.read(historyActionsProvider).delete(widget.entry);
-      // Baris hilang dari stream, jadi tidak ada state yang perlu
-      // disetel di sini.
+      // Baris hilang dari stream, jadi tidak ada state yang perlu disetel.
     } finally {
       if (mounted) setState(() => _busy = false);
     }

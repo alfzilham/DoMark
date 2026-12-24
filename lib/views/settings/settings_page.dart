@@ -1,22 +1,15 @@
-// Placeholder tab Settings.
+// Pengaturan (board "settings").
 //
-// SPEC.md section 10.6 menyebut isi Settings, tapi hampir semuanya bergantung
-// pada fitur yang belum ada: kuota harian (butuh pipeline convert),
-// preferensi bahasa dan notifikasi (butuh runtime permission), dan reset data.
-//
-// Yang ditampilkan di Fase 3 hanya yang benar-benar bisa bekerja sekarang:
-//   - Profil user dari onboarding (SPEC.md section 9)
-//   - Tema terang/gelap/system (DESIGN.md section 2)
-//   - Tombol "Ulangi onboarding", berguna untuk menguji alur first-run
-//
-// Catatan: item lain sengaja tidak ditambahkan. Mengisi konten yang tidak ada
-// di dokumen sama dengan mengarang fitur. Soal ikon "filled" yang diminta
-// DESIGN.md section 4.2, lihat catatan di views/navigation/app_shell.dart.
+// Board juga menampilkan "Wikilink untuk gambar", "Hapus semua riwayat", dan
+// ubah profil; ketiganya belum ada di aplikasi, jadi tidak digambar. Profil
+// diubah lewat "Ulangi onboarding".
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:domark/controllers/convert/quota_today_provider.dart';
+import 'package:domark/app_info.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/controllers/app/notification_controller.dart';
 import 'package:domark/controllers/app/theme_controller.dart';
@@ -26,16 +19,14 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/user_role.dart';
-import 'package:domark/views/widgets/app_card.dart';
-import 'package:domark/views/widgets/app_section_header.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
 import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/views/settings/about_page.dart';
+import 'package:domark/views/settings/help_page.dart';
+import 'package:domark/views/settings/legal_page.dart';
 
 class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key, this.tourAnchorKey});
-
-  final GlobalKey? tourAnchorKey;
-
+  const SettingsPage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
@@ -43,193 +34,209 @@ class SettingsPage extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final language = ref.watch(appLanguageProvider);
     final l10n = AppLocalizations.of(context);
+    final tablet = isTabletWidth(context);
+
+    final name = profile?.displayName.trim() ?? '';
+    final major = profile?.major?.trim() ?? '';
+    final subtitle = [
+      _roleLabel(profile?.role, profile?.customRole, l10n),
+      if (major.isNotEmpty) major,
+    ].join(', ');
+
+    void open(Widget page) =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => page));
+
+    final profileCard = DmHero(
+      radius: 26,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.gold,
+                shape: BoxShape.circle,
+              ),
+              child: name.isEmpty
+                  ? Icon(LucideIcons.userRound, color: colors.onGold)
+                  : Text(
+                      name.characters.first.toUpperCase(),
+                      textScaler: TextScaler.noScaling,
+                      style: AppTypography.body.copyWith(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onGold,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DmText(
+                  name.isEmpty ? l10n.unknownValue : name,
+                  size: 19,
+                  weight: FontWeight.w700,
+                  color: colors.onHero,
+                ),
+                DmText(subtitle, size: 13, color: colors.onHeroMuted),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final appearance = DmCard(
+      radius: AppRadii.listRow,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Choice<ThemeMode>(
+            label: l10n.settingsTheme,
+            values: const [ThemeMode.light, ThemeMode.dark, ThemeMode.system],
+            selected: themeMode,
+            labelOf: (mode) => switch (mode) {
+              ThemeMode.system => l10n.settingsThemeSystem,
+              ThemeMode.light => l10n.settingsThemeLight,
+              ThemeMode.dark => l10n.settingsThemeDark,
+            },
+            onSelected: (mode) =>
+                ref.read(themeModeProvider.notifier).setMode(mode),
+          ),
+          const SizedBox(height: 8),
+          _Choice<AppLanguage>(
+            label: l10n.settingsLanguage,
+            values: AppLanguage.values,
+            selected: language.asData?.value ?? AppLanguage.system,
+            labelOf: (value) => switch (value) {
+              AppLanguage.system => l10n.settingsLanguageSystem,
+              AppLanguage.indonesian => l10n.settingsLanguageIndonesian,
+              AppLanguage.english => l10n.settingsLanguageEnglish,
+            },
+            onSelected: language.isLoading
+                ? null
+                : (value) =>
+                      ref.read(appLanguageProvider.notifier).setLanguage(value),
+          ),
+        ],
+      ),
+    );
+
+    final conversion = _Group(
+      title: l10n.settingsConversion,
+      children: [
+        const _NotificationItem(),
+        _SettingsItem(
+          icon: LucideIcons.gauge,
+          title: l10n.settingsLimitsTitle,
+          subtitle: l10n.settingsLimitsBody(quotaResetClock()),
+          trailing: const SizedBox.shrink(),
+        ),
+      ],
+    );
+
+    final onboarding = _Group(
+      title: l10n.settingsProfile,
+      children: [
+        _SettingsItem(
+          icon: LucideIcons.rotateCcw,
+          title: l10n.settingsRepeatOnboarding,
+          onTap: () async {
+            await ref.read(onboardingGateProvider.notifier).restart();
+            ref.read(onboardingFormProvider.notifier).reset();
+          },
+        ),
+      ],
+    );
+
+    final help = _Group(
+      title: l10n.settingsHelpGroup,
+      children: [
+        if (tablet) ...[
+          _SettingsItem(
+            icon: LucideIcons.circleHelp,
+            title: l10n.drawerHelp,
+            onTap: () => open(const HelpPage()),
+          ),
+          _SettingsItem(
+            icon: LucideIcons.shield,
+            title: l10n.drawerPrivacy,
+            onTap: () => open(const LegalPage.privacy()),
+          ),
+          _SettingsItem(
+            icon: LucideIcons.fileText,
+            title: l10n.drawerTerms,
+            onTap: () => open(const LegalPage.terms()),
+          ),
+        ],
+        _SettingsItem(
+          icon: LucideIcons.info,
+          title: l10n.drawerAbout,
+          subtitle: l10n.aboutVersionPill(kAppVersion),
+          onTap: () => open(const AboutPage()),
+        ),
+      ],
+    );
+
+    final appearanceTitle = Semantics(
+      header: true,
+      child: DmText(l10n.settingsAppearance, size: 14, weight: FontWeight.w700),
+    );
 
     return Column(
-      key: tourAnchorKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppPageHeader(title: l10n.navSettings, menuIcon: LucideIcons.settings),
+        AppPageHeader(title: l10n.navSettings),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              SectionHeader(l10n.settingsProfile),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Row(
-                      label: l10n.settingsName,
-                      value: profile?.displayName ?? l10n.unknownValue,
-                    ),
-                    _Row(
-                      label: l10n.settingsRole,
-                      value: _roleLabel(
-                        profile?.role,
-                        profile?.customRole,
-                        l10n,
-                      ),
-                    ),
-                    _Row(
-                      label: l10n.settingsMajor,
-                      value: (profile?.major?.trim().isNotEmpty ?? false)
-                          ? profile!.major!.trim()
-                          : l10n.unknownValue,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(l10n.settingsAppearance),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.settingsTheme,
-                      style: AppTypography.caption.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    // DESIGN.md section 2: seluruh warna adaptif dark/light.
-                    Wrap(
-                      spacing: AppSpacing.sm,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            children: tablet
+                ? [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final mode in ThemeMode.values)
-                          ChoiceChip(
-                            label: Text(switch (mode) {
-                              ThemeMode.system => l10n.settingsThemeSystem,
-                              ThemeMode.light => l10n.settingsThemeLight,
-                              ThemeMode.dark => l10n.settingsThemeDark,
-                            }),
-                            selected: themeMode == mode,
-                            onSelected: (_) => ref
-                                .read(themeModeProvider.notifier)
-                                .setMode(mode),
+                        Expanded(
+                          child: DmColumn(
+                            padding: EdgeInsets.zero,
+                            children: [
+                              profileCard,
+                              appearanceTitle,
+                              appearance,
+                              conversion,
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: DmColumn(
+                            padding: EdgeInsets.zero,
+                            children: [help, onboarding],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ]
+                : [
+                    DmColumn(
+                      gap: 10,
+                      padding: EdgeInsets.zero,
+                      children: [
+                        profileCard,
+                        appearance,
+                        conversion,
+                        onboarding,
+                        help,
                       ],
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              Text(
-                l10n.settingsLanguage,
-                style: AppTypography.caption.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<AppLanguage>(
-                initialValue: language.asData?.value ?? AppLanguage.system,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: colors.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.sm),
-                    borderSide: BorderSide(color: colors.border),
-                  ),
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: AppLanguage.system,
-                    child: Text(l10n.settingsLanguageSystem),
-                  ),
-                  DropdownMenuItem(
-                    value: AppLanguage.indonesian,
-                    child: Text(l10n.settingsLanguageIndonesian),
-                  ),
-                  DropdownMenuItem(
-                    value: AppLanguage.english,
-                    child: Text(l10n.settingsLanguageEnglish),
-                  ),
-                ],
-                onChanged: language.isLoading
-                    ? null
-                    : (value) {
-                        if (value != null) {
-                          ref
-                              .read(appLanguageProvider.notifier)
-                              .setLanguage(value);
-                        }
-                      },
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(l10n.settingsOnboarding),
-              AppCard(
-                onTap: () async {
-                  await ref.read(onboardingGateProvider.notifier).restart();
-                  ref.read(onboardingFormProvider.notifier).reset();
-                },
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.rotateCcw, color: colors.textSecondary),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        l10n.settingsRepeatOnboarding,
-                        style: AppTypography.body.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Icon(LucideIcons.chevronRight, color: colors.textSecondary),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(l10n.settingsLimitsTitle),
-              AppCard(
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.gauge, color: colors.textSecondary),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        l10n.settingsLimitsBody,
-                        style: AppTypography.body.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(l10n.settingsNotifications),
-              const _NotificationCard(),
-              const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(l10n.aboutTitle),
-              AppCard(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AboutPage()),
-                ),
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.info, color: colors.textSecondary),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        l10n.drawerAbout,
-                        style: AppTypography.body.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Icon(LucideIcons.chevronRight, color: colors.textSecondary),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
           ),
         ),
       ],
@@ -259,14 +266,14 @@ class SettingsPage extends ConsumerWidget {
 /// akan membangun ulang berkali-kali tiap frame saat ada state lain yang
 /// berubah; di sini status-nya dimuat sekali dan hanya di-refresh saat
 /// user menekan baris.
-class _NotificationCard extends ConsumerStatefulWidget {
-  const _NotificationCard();
+class _NotificationItem extends ConsumerStatefulWidget {
+  const _NotificationItem();
 
   @override
-  ConsumerState<_NotificationCard> createState() => _NotificationCardState();
+  ConsumerState<_NotificationItem> createState() => _NotificationItemState();
 }
 
-class _NotificationCardState extends ConsumerState<_NotificationCard> {
+class _NotificationItemState extends ConsumerState<_NotificationItem> {
   bool _granted = false;
   bool _loading = true;
 
@@ -277,9 +284,7 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
   }
 
   Future<void> _load() async {
-    final granted = await ref
-        .read(notificationControllerProvider)
-        .canNotify();
+    final granted = await ref.read(notificationControllerProvider).canNotify();
     if (!mounted) return;
     setState(() {
       _granted = granted;
@@ -328,75 +333,150 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return AppCard(
+    final l10n = AppLocalizations.of(context);
+    return _SettingsItem(
+      icon: LucideIcons.bell,
+      title: l10n.settingsNotificationTitle,
+      subtitle: _loading
+          ? l10n.settingsNotificationLoading
+          : (_granted
+                ? l10n.settingsNotificationEnabled
+                : l10n.settingsNotificationDisabled),
       onTap: _loading ? null : _toggle,
-      child: Row(
-        children: [
-          Icon(LucideIcons.bell, color: colors.textSecondary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppLocalizations.of(context).settingsNotificationTitle,
-                  style: AppTypography.body.copyWith(color: colors.textPrimary),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _loading
-                      ? AppLocalizations.of(context).settingsNotificationLoading
-                      : (_granted
-                            ? AppLocalizations.of(context)
-                                  .settingsNotificationEnabled
-                            : AppLocalizations.of(context)
-                                  .settingsNotificationDisabled),
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(LucideIcons.chevronRight, color: colors.textSecondary),
-        ],
+      trailing: ExcludeSemantics(
+        child: Switch(
+          value: _granted,
+          activeTrackColor: colors.primary,
+          onChanged: _loading ? null : (_) => _toggle(),
+        ),
       ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
+/// Satu kelompok baris dalam kartu dengan judul di atasnya.
+class _Group extends StatelessWidget {
+  const _Group({required this.title, required this.children});
 
-  final String label;
-  final String value;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: DmText(title, size: 14, weight: FontWeight.w700),
+      ),
+      const SizedBox(height: 6),
+      DmCard(
+        radius: AppRadii.listRow,
+        padding: EdgeInsets.zero,
+        shadow: false,
+        child: Column(
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) Divider(height: 1, color: context.colors.border),
+              child,
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _SettingsItem extends StatelessWidget {
+  const _SettingsItem({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                color: colors.textSecondary,
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Row(
+            children: [
+              DmTile(icon, size: 34),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DmText(title, size: 14.5, weight: FontWeight.w700),
+                    if (subtitle != null)
+                      DmText(subtitle!, size: 12, color: colors.textSecondary),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              trailing ??
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: colors.textSecondary,
+                  ),
+            ],
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTypography.body.copyWith(color: colors.textPrimary),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Deretan chip satu pilihan.
+class _Choice<T> extends StatelessWidget {
+  const _Choice({
+    required this.label,
+    required this.values,
+    required this.selected,
+    required this.labelOf,
+    required this.onSelected,
+  });
+
+  final String label;
+  final List<T> values;
+  final T selected;
+  final String Function(T) labelOf;
+  final ValueChanged<T>? onSelected;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      DmText(label, size: 13, weight: FontWeight.w700),
+      const SizedBox(height: 2),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final value in values)
+            Semantics(
+              selected: value == selected,
+              button: true,
+              child: DmChip(
+                label: labelOf(value),
+                selected: value == selected,
+                onTap: onSelected == null ? null : () => onSelected!(value),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
 }

@@ -17,18 +17,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:domark/views/widgets/paper_placeholder.dart';
+import 'package:domark/views/widgets/formats.dart';
 import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/views/theme/app_colors.dart';
-import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/navigation/app_shell.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
-import 'package:domark/views/widgets/app_liquid_fill_progress.dart';
+import 'package:domark/views/widgets/dm_donut.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/error_state.dart';
 import 'package:domark/views/widgets/page_header.dart';
+import 'package:domark/views/widgets/quota_message.dart';
 import 'package:domark/views/widgets/quota_segments.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/controllers/convert/conversion_controller.dart';
-import 'package:domark/services/quota_guard.dart';
+import 'package:domark/controllers/convert/quota_today_provider.dart';
 import 'package:domark/views/convert/convert_result_page.dart';
 
 class ConfirmConvertPage extends ConsumerWidget {
@@ -48,206 +52,281 @@ class ConfirmConvertPage extends ConsumerWidget {
       return Scaffold(body: Center(child: Text(l10n.confirmNoFile)));
     }
 
+    void back() {
+      ref.read(convertFlowProvider.notifier).reset();
+      Navigator.of(context).maybePop();
+    }
+
+    if (flow.stage == FlowStage.converting) return _ProgressView(flow: flow);
+
+    final quota = flow.quota;
+    if (!flow.isBatch && quota != null && quota.reason == 'daily_limit') {
+      return DmErrorView(
+        icon: LucideIcons.timer,
+        title: l10n.errQuotaTitle,
+        body: l10n.errQuotaBody(
+          quota.dailyLimit,
+          quotaResetClock(quota.resetAtUtc),
+        ),
+        onClose: back,
+        actions: [
+          AppButton(
+            label: l10n.openHistory,
+            icon: LucideIcons.history,
+            size: AppButtonSize.large,
+            onPressed: () {
+              back();
+              shellRequests.value = ShellRequest.openHistory;
+            },
+          ),
+        ],
+      );
+    }
+
+    final rejected = !flow.isBatch && quota != null && quota.allowed == false;
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            // `AppPageHeader` dengan `onBack`, bukan header sendiri: versi
-            // back-nya sudah ada di komponen shared, dan aturan tap target
-            // 48x48dp (DESIGN.md section 7) tidak boleh ditulis ulang di
-            // tiap file. Aksi kembalinya tetap lokal: halaman ini me-reset
-            // alur sebelum pop, supaya tidak ada state setengah jadi.
-            AppPageHeader(
-              title: l10n.confirmTitle,
-              onBack: () {
-                ref.read(convertFlowProvider.notifier).reset();
-                Navigator.of(context).maybePop();
-              },
-            ),
+            AppPageHeader(title: l10n.confirmTitle, onBack: back),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  if (flow.isBatch)
-                    _BatchFileCard(flow: flow)
-                  else
-                    _FileCard(doc: doc),
-                  const SizedBox(height: AppSpacing.md),
-                  if (flow.isBatch)
-                    _BatchCheckCard(flow: flow)
-                  else
-                    _QuotaCard(quota: flow.quota),
-                  if (flow.message != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    _MessageCard(message: flow.message!),
-                  ],
-                  if (flow.xlsxInspectionFailed) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    _MessageCard(message: l10n.xlsxInspectionFailed),
-                  ],
-                  if (flow.isBusy) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    _ProgressCard(conversion: flow.conversion),
-                  ],
+                  DmColumn(
+                    maxWidth: 560,
+                    children: [
+                      if (flow.isBatch)
+                        ..._batch(context, ref, flow)
+                      else
+                        ..._single(context, flow, doc),
+                      if (flow.message != null)
+                        DmNote(
+                          icon: LucideIcons.triangleAlert,
+                          text: flow.message!,
+                          tone: DmTone.error,
+                        ),
+                      if (flow.xlsxInspectionFailed)
+                        DmNote(
+                          icon: LucideIcons.triangleAlert,
+                          text: l10n.xlsxInspectionFailed,
+                          tone: DmTone.error,
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
-            _ActionBar(flow: flow),
+            DmBottomActions(
+              children: [
+                AppButton(
+                  label: flow.isBatch
+                      ? l10n.actionConvertCount(
+                          flow.batchResults
+                              .where((item) => !item.isRejected)
+                              .length,
+                        )
+                      : l10n.actionConvert,
+                  icon: LucideIcons.wandSparkles,
+                  size: AppButtonSize.large,
+                  isLoading: flow.isBusy,
+                  // Disabled + alasan di atas, bukan toast saat ditekan.
+                  onPressed: flow.canConvert
+                      ? () => ref.read(convertFlowProvider.notifier).convert()
+                      : null,
+                ),
+                if (rejected)
+                  AppButton(
+                    label: l10n.actionPickOther,
+                    variant: AppButtonVariant.secondary,
+                    onPressed: () {
+                      back();
+                      shellRequests.value = ShellRequest.pickFile;
+                    },
+                  ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
+
+  List<Widget> _single(
+    BuildContext context,
+    ConvertFlowState flow,
+    ImportedDocument doc,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final quota = flow.quota;
+    final tooLarge = quota?.reason == 'file_too_large';
+    final format = doc.format.toUpperCase();
+
+    return [
+      DmHero(
+        padding: const EdgeInsets.all(22),
+        child: Center(
+          // Thumbnail hanya untuk PDF. Format lain memakai tile format:
+          // tidak ada renderer untuk halaman pertama mereka.
+          child: doc.canRenderThumbnail
+              ? _PdfThumbnail(path: doc.path)
+              : ExcludeSemantics(child: PaperPlaceholder(format: doc.format)),
+        ),
+      ),
+      DmRow(
+        lead: DmFormatTile(doc.format),
+        title: doc.displayName,
+        subtitle: '$format, ${sizeLabel(context, doc.copiedBytes)}',
+        trailing: quota == null
+            ? null
+            : quota.allowed
+            ? DmPill(l10n.confirmReady, icon: LucideIcons.check)
+            : DmPill(
+                tooLarge ? l10n.confirmTooLarge : l10n.confirmRejected,
+                tone: DmTone.error,
+                icon: LucideIcons.x,
+              ),
+      ),
+      if (quota == null)
+        DmNote(icon: LucideIcons.gauge, text: l10n.quotaChecking)
+      else if (quota.allowed)
+        DmNote(
+          icon: LucideIcons.gauge,
+          text: l10n.confirmQuotaNote(quota.remaining, quota.dailyLimit),
+        )
+      else
+        DmNote(
+          icon: LucideIcons.circleAlert,
+          text: tooLarge
+              ? l10n.confirmTooLargeNote
+              : quotaMessage(l10n, quota)!,
+          tone: DmTone.error,
+        ),
+    ];
+  }
+
+  List<Widget> _batch(
+    BuildContext context,
+    WidgetRef ref,
+    ConvertFlowState flow,
+  ) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final today = ref.watch(quotaTodayProvider).asData?.value;
+    final remaining = today?.remaining ?? kDailyFileLimit;
+    final ready = flow.batchResults.where((item) => !item.isRejected).length;
+    final used = ready < remaining ? ready : remaining;
+
+    return [
+      DmHero(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DmText(
+              l10n.batchSelected(flow.documents.length),
+              size: 26,
+              weight: FontWeight.w700,
+              color: colors.onHero,
+            ),
+            const SizedBox(height: 4),
+            DmText(l10n.batchSequential, size: 13.5, color: colors.onHeroMuted),
+            const SizedBox(height: 14),
+            QuotaSegments(total: kDailyFileLimit, remaining: used),
+            const SizedBox(height: 10),
+            DmText(
+              l10n.batchUsesQuota(used, remaining),
+              size: 12.5,
+              color: colors.onHeroMuted,
+            ),
+          ],
+        ),
+      ),
+      for (var i = 0; i < flow.documents.length; i++)
+        _batchRow(context, flow, i),
+    ];
+  }
+
+  Widget _batchRow(BuildContext context, ConvertFlowState flow, int index) {
+    final l10n = AppLocalizations.of(context);
+    final doc = flow.documents[index];
+    final item = index < flow.batchResults.length
+        ? flow.batchResults[index]
+        : null;
+    final rejection = item?.rejection;
+    final problem =
+        item?.message ??
+        (rejection == null ? null : quotaMessage(l10n, rejection));
+
+    return DmRow(
+      lead: DmFormatTile(doc.format),
+      title: doc.displayName,
+      subtitle: problem ?? sizeLabel(context, doc.copiedBytes),
+      subtitleColor: problem == null ? null : context.colors.error,
+    );
+  }
 }
 
-class _FileCard extends ConsumerWidget {
-  const _FileCard({required this.doc});
+/// Progres konversi: donut, nama file, dan posisi halaman.
+class _ProgressView extends StatelessWidget {
+  const _ProgressView({required this.flow});
 
-  final ImportedDocument doc;
+  final ConvertFlowState flow;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.backgroundAlternate,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Text(
-                  doc.format.toUpperCase().isEmpty
-                      ? '?'
-                      : doc.format.toUpperCase(),
-                  style: AppTypography.rawMarkdown.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      doc.displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
+    final state = flow.conversion?.asData?.value;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppPageHeader(title: l10n.progressTitle),
+            Expanded(
+              child: Consumer(
+                builder: (context, ref, _) {
+                  // Progres hidup dibaca langsung dari controller konversi;
+                  // state alur hanya berisi hasil akhir.
+                  final live =
+                      ref.watch(conversionControllerProvider).asData?.value ??
+                      state;
+                  return DmCenter(
+                    children: [
+                      DmDonut(
+                        value: live?.fraction ?? 0,
+                        detail:
+                            live?.progress?.detailLabel ??
+                            l10n.progressPreparing,
+                        size: isTabletWidth(context) ? 260 : 220,
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_sizeLabel(doc.copiedBytes)} - disalin dalam '
-                      '${doc.copyMillis} ms',
-                      style: AppTypography.caption.copyWith(
+                      DmText(
+                        flow.document?.displayName ?? '',
+                        size: 19,
+                        weight: FontWeight.w700,
+                        align: TextAlign.center,
+                      ),
+                      if (flow.isBatch)
+                        DmText(
+                          l10n.progressBatch(
+                            (flow.batchIndex ?? 0) + 1,
+                            flow.documents.length,
+                          ),
+                          size: 13.5,
+                          color: colors.textSecondary,
+                        ),
+                      DmText(
+                        l10n.progressNotify,
+                        size: 13.5,
                         color: colors.textSecondary,
+                        align: TextAlign.center,
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                },
               ),
-            ],
-          ),
-          // Thumbnail hanya untuk PDF. Format lain memakai ikon format -
-          // keputusan Fase 4: tidak menambah renderer third-party hanya
-          // untuk thumbnail format non-PDF.
-          if (doc.canRenderThumbnail) ...[
-            const SizedBox(height: AppSpacing.md),
-            _PdfThumbnail(path: doc.path),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BatchFileCard extends StatelessWidget {
-  const _BatchFileCard({required this.flow});
-
-  final ConvertFlowState flow;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${flow.documents.length} file dipilih',
-            style: AppTypography.body.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w700,
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (var index = 0; index < flow.documents.length; index++) ...[
-            if (index > 0) Divider(color: colors.border),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    flow.documents[index].displayName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                Text(
-                  _sizeLabel(flow.documents[index].copiedBytes),
-                  style: AppTypography.caption.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            if (flow.batchResults[index].message case final message?)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  message,
-                  style: AppTypography.caption.copyWith(color: colors.error),
-                ),
-              ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BatchCheckCard extends StatelessWidget {
-  const _BatchCheckCard({required this.flow});
-
-  final ConvertFlowState flow;
-
-  @override
-  Widget build(BuildContext context) {
-    final ready = flow.batchResults
-        .where((item) => item.message == null)
-        .length;
-    return AppCard(
-      child: Text(
-        '$ready dari ${flow.documents.length} file siap diproses. '
-        'File akan dikonversi satu per satu; file yang gagal tidak '
-        'menghentikan file berikutnya.',
-        style: AppTypography.caption.copyWith(
-          color: context.colors.textSecondary,
         ),
       ),
     );
@@ -261,175 +340,27 @@ class _PdfThumbnail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    final thumb = ref.watch(documentThumbnailProvider(path));
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.control),
-      child: Container(
-        // Rasio A4, supaya placeholder tidak melompat saat thumbnail
-        // selesai dimuat.
-        constraints: const BoxConstraints(maxHeight: 220),
-        width: double.infinity,
-        color: colors.backgroundAlternate,
-        child: thumb.when(
-          loading: () => const SizedBox(
-            height: 160,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          // Thumbnail gagal BUKAN kondisi fatal. Konversi PDF tetap
-          // berjalan; yang hilang cuma konfirmasi visual.
-          error: (_, _) => SizedBox(
-            height: 72,
-            child: Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.fileText, color: colors.textSecondary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'Pratinjau tidak tersedia',
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          data: (t) =>
-              Image.memory(Uint8List.fromList(t.bytes), fit: BoxFit.contain),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuotaCard extends StatelessWidget {
-  const _QuotaCard({required this.quota});
-
-  final QuotaCheck? quota;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
     final l10n = AppLocalizations.of(context);
-    if (quota == null) {
-      return AppCard(
-        child: Row(
-          children: [
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            SizedBox(width: AppSpacing.sm),
-            Text(l10n.quotaChecking),
-          ],
+    final thumb = ref.watch(documentThumbnailProvider(path));
+    final height = isTabletWidth(context) ? 280.0 : 186.0;
+
+    return SizedBox(
+      height: height,
+      child: thumb.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        // Thumbnail gagal BUKAN kondisi fatal. Konversi PDF tetap berjalan;
+        // yang hilang cuma konfirmasi visual.
+        error: (_, _) => Center(
+          child: DmText(
+            l10n.previewUnavailableTitle,
+            size: 12.5,
+            color: context.colors.onHeroMuted,
+          ),
         ),
-      );
-    }
-
-    final q = quota!;
-    final ok = q.allowed;
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            ok ? LucideIcons.circleCheck : LucideIcons.circleAlert,
-            color: ok ? colors.primary : colors.error,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ok
-                      ? l10n.quotaRemaining(q.remaining, q.dailyLimit)
-                      : l10n.quotaUnavailable,
-                  style: AppTypography.body.copyWith(
-                    color: ok ? colors.textPrimary : colors.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (ok) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  QuotaSegments(
-                    total: q.dailyLimit,
-                    remaining: q.remaining,
-                    emptyColor: colors.border,
-                  ),
-                ],
-                if (!ok && q.message != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    q.message!,
-                    style: AppTypography.caption.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MessageCard extends StatelessWidget {
-  const _MessageCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AppCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.triangleAlert, color: colors.error, size: 20),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: AppTypography.body.copyWith(color: colors.textPrimary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.conversion});
-
-  final AsyncValue<ConversionState>? conversion;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final state = conversion?.asData?.value;
-    final progress = state?.progress;
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            progress?.detailLabel ?? 'Menyiapkan...',
-            style: AppTypography.body.copyWith(color: colors.textPrimary),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          // DESIGN.md section 4.4: liquid fill, warna primary.
-          AppLiquidFillProgress(value: state?.fraction ?? 0.0, height: 12),
-        ],
+        data: (t) => ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.memory(Uint8List.fromList(t.bytes), fit: BoxFit.contain),
+        ),
       ),
     );
   }
@@ -458,48 +389,4 @@ void _listenForResult(BuildContext context, WidgetRef ref) {
       MaterialPageRoute<void>(builder: (_) => const ConvertResultPage()),
     );
   });
-}
-
-class _ActionBar extends ConsumerWidget {
-  const _ActionBar({required this.flow});
-
-  final ConvertFlowState flow;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(convertFlowProvider.notifier);
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md + MediaQuery.of(context).padding.bottom,
-      ),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        border: Border(top: BorderSide(color: context.colors.border)),
-      ),
-      child: AppButton(
-        label: flow.isBusy
-            ? (flow.isBatch
-                  ? 'Memproses ${((flow.batchIndex ?? 0) + 1)} dari ${flow.documents.length}...'
-                  : 'Mengonversi...')
-            : (flow.isBatch
-                  ? 'Konversi ${flow.documents.length} file'
-                  : 'Convert'),
-        icon: LucideIcons.wand,
-        size: AppButtonSize.large,
-        expand: true,
-        isLoading: flow.isBusy,
-        // Disabled + pesan di kartu kuota di atas, bukan toast saat ditekan.
-        onPressed: flow.canConvert ? () => controller.convert() : null,
-      ),
-    );
-  }
-}
-
-String _sizeLabel(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }

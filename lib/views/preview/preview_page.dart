@@ -11,7 +11,8 @@ import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/widgets/app_button.dart';
-import 'package:domark/views/widgets/app_card.dart';
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/page_header.dart';
 import 'package:domark/views/editor/markdown_editor_page.dart';
 
 enum _PreviewMode { rendered, raw }
@@ -75,65 +76,101 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   Widget _previewScaffold(BuildContext context, MarkdownLoaded load) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
+    final name = p.basenameWithoutExtension(widget.outputPath);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(p.basenameWithoutExtension(widget.outputPath)),
-        backgroundColor: colors.background,
-        actions: [
-          IconButton(
-            tooltip: l10n.previewCopyTooltip,
-            icon: const Icon(LucideIcons.copy),
-            onPressed: () => _copy(context, load.markdown),
-          ),
-          IconButton(
-            tooltip: l10n.previewShareTooltip,
-            icon: const Icon(LucideIcons.share2),
-            onPressed: () => _share(context),
-          ),
-          IconButton(
-            tooltip: l10n.previewEditTooltip,
-            icon: const Icon(LucideIcons.pencilLine),
-            onPressed: () => _edit(context),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.sm,
-              ),
-              child: SegmentedButton<_PreviewMode>(
-                segments: [
-                  ButtonSegment(
-                    value: _PreviewMode.rendered,
-                    label: Text(l10n.previewRenderedMode),
-                    icon: const Icon(LucideIcons.eye),
-                  ),
-                  ButtonSegment(
-                    value: _PreviewMode.raw,
-                    label: Text(l10n.previewRawMode),
-                    icon: const Icon(LucideIcons.code),
-                  ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (selection) {
-                  setState(() => _mode = selection.first);
-                },
-              ),
+            AppPageHeader(
+              title: l10n.previewTitle,
+              onBack: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
-              child: _mode == _PreviewMode.raw
-                  ? _RawMarkdown(markdown: load.markdown)
-                  : _RenderedMarkdown(
-                      load: load,
-                      outputPath: widget.outputPath,
-                      assetLoads: _assetLoads,
+              child: DmFlexScroll(
+                minHeight: 260,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 700),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                DmText(
+                                  '$name.md',
+                                  size: 13,
+                                  weight: FontWeight.w700,
+                                  color: colors.textSecondary,
+                                  maxLines: 1,
+                                ),
+                                const SizedBox(height: 12),
+                                _ModeSwitch(
+                                  mode: _mode,
+                                  onChanged: (mode) =>
+                                      setState(() => _mode = mode),
+                                ),
+                                const SizedBox(height: 12),
+                                Expanded(
+                                  child: DmCard(
+                                    padding: EdgeInsets.zero,
+                                    child: SizedBox.expand(
+                                      child: _mode == _PreviewMode.raw
+                                          ? _RawMarkdown(
+                                              markdown: load.markdown,
+                                            )
+                                          : _RenderedMarkdown(
+                                              load: load,
+                                              outputPath: widget.outputPath,
+                                              assetLoads: _assetLoads,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            DmBottomActions(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Tooltip(
+                        message: l10n.previewCopyTooltip,
+                        child: AppButton(
+                          label: l10n.actionCopy,
+                          icon: LucideIcons.copy,
+                          size: AppButtonSize.large,
+                          onPressed: () => _copy(context, load.markdown),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    DmIconButton(
+                      icon: LucideIcons.share2,
+                      tooltip: l10n.previewShareTooltip,
+                      size: 56,
+                      onPressed: () => _share(context),
+                    ),
+                    const SizedBox(width: 10),
+                    DmIconButton(
+                      icon: LucideIcons.pencil,
+                      tooltip: l10n.previewEditTooltip,
+                      size: 56,
+                      onPressed: () => _edit(context),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
@@ -142,42 +179,56 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   }
 
   Widget _loadingPage(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).previewLoading)),
-    body: const Center(child: CircularProgressIndicator()),
+    body: SafeArea(
+      child: Column(
+        children: [
+          AppPageHeader(
+            title: AppLocalizations.of(context).previewLoading,
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
+          const Expanded(child: Center(child: CircularProgressIndicator())),
+        ],
+      ),
+    ),
   );
 
   Widget _unavailablePage(BuildContext context, String message, bool canRetry) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.previewTitle)),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: AppCard(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(LucideIcons.triangleAlert, color: colors.error),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  message,
-                  style: AppTypography.body.copyWith(color: colors.textPrimary),
-                ),
-                if (canRetry) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton(
-                    label: l10n.retryLoad,
-                    icon: LucideIcons.rotateCw,
-                    variant: AppButtonVariant.secondary,
-                    expand: true,
-                    onPressed: _retry,
-                  ),
-                ],
-              ],
+        child: Column(
+          children: [
+            AppPageHeader(
+              title: l10n.previewTitle,
+              onBack: () => Navigator.of(context).maybePop(),
             ),
-          ),
+            Expanded(
+              child: DmCenter(
+                children: [
+                  const DmTile(LucideIcons.fileClock, size: 96),
+                  DmText(
+                    l10n.previewUnavailableTitle,
+                    size: 23,
+                    weight: FontWeight.w700,
+                    align: TextAlign.center,
+                  ),
+                  DmText(
+                    message,
+                    color: colors.textSecondary,
+                    align: TextAlign.center,
+                  ),
+                  if (canRetry)
+                    AppButton(
+                      label: l10n.retryLoad,
+                      icon: LucideIcons.rotateCw,
+                      expand: false,
+                      onPressed: _retry,
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -214,6 +265,81 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   }
 }
 
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.mode, required this.onChanged});
+
+  final _PreviewMode mode;
+  final ValueChanged<_PreviewMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+
+    Widget segment(_PreviewMode value, IconData icon, String label) {
+      final on = mode == value;
+      final fg = on ? colors.onPrimary : colors.textPrimary;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: Material(
+            color: on ? colors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              onTap: () => onChanged(value),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (!isLargeText(context)) ...[
+                      Icon(icon, size: 18, color: fg),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: DmText(
+                        label,
+                        weight: FontWeight.w700,
+                        color: fg,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      container: true,
+      label: l10n.previewMode,
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: colors.backgroundAlternate,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+        child: Row(
+          children: [
+            segment(
+              _PreviewMode.rendered,
+              LucideIcons.eye,
+              l10n.previewRenderedMode,
+            ),
+            const SizedBox(width: 4),
+            segment(_PreviewMode.raw, LucideIcons.code, l10n.previewRawMode),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RawMarkdown extends StatelessWidget {
   const _RawMarkdown({required this.markdown});
 
@@ -221,14 +347,132 @@ class _RawMarkdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(AppSpacing.md),
-    child: SelectableText(
-      markdown,
-      style: AppTypography.rawMarkdown.copyWith(
-        color: context.colors.textPrimary,
-      ),
-    ),
+    padding: const EdgeInsets.all(20),
+    child: DmRawMarkdown(markdown, selectable: true),
   );
+}
+
+/// Pratinjau rapi satu hasil di samping daftar Riwayat (tablet).
+class ResultPreviewPane extends StatefulWidget {
+  const ResultPreviewPane({
+    super.key,
+    required this.outputPath,
+    required this.onDetail,
+  });
+
+  final String outputPath;
+  final VoidCallback onDetail;
+
+  @override
+  State<ResultPreviewPane> createState() => _ResultPreviewPaneState();
+}
+
+class _ResultPreviewPaneState extends State<ResultPreviewPane> {
+  final Map<String, Future<ResultAssetLoad>> _assetLoads = {};
+  late Future<MarkdownLoad> _markdown;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(ResultPreviewPane old) {
+    super.didUpdateWidget(old);
+    if (old.outputPath != widget.outputPath) {
+      _assetLoads.clear();
+      _load();
+    }
+  }
+
+  void _load() => _markdown = widget.outputPath.isEmpty
+      ? Future.value(const MarkdownUnavailable(MarkdownReasons.noPath))
+      : ConverterChannel.readResultMarkdown(widget.outputPath);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return DmCard(
+      padding: const EdgeInsets.all(4),
+      child: FutureBuilder<MarkdownLoad>(
+        future: _markdown,
+        builder: (context, snapshot) {
+          final load = snapshot.data;
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: load is MarkdownLoaded && !load.isEmpty
+                    ? _RenderedMarkdown(
+                        load: load,
+                        outputPath: widget.outputPath,
+                        assetLoads: _assetLoads,
+                      )
+                    : Center(
+                        child: DmText(
+                          l10n.previewUnavailable,
+                          color: context.colors.textSecondary,
+                          align: TextAlign.center,
+                        ),
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (load is MarkdownLoaded && !load.isEmpty) ...[
+                      AppButton(
+                        label: l10n.actionCopy,
+                        icon: LucideIcons.copy,
+                        expand: false,
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await Clipboard.setData(
+                            ClipboardData(text: load.markdown),
+                          );
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(l10n.detailCopied)),
+                          );
+                        },
+                      ),
+                      AppButton(
+                        label: l10n.actionEdit,
+                        icon: LucideIcons.pencil,
+                        variant: AppButtonVariant.secondary,
+                        expand: false,
+                        onPressed: () async {
+                          await Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MarkdownEditorPage(
+                                outputPath: widget.outputPath,
+                              ),
+                            ),
+                          );
+                          if (mounted) setState(_load);
+                        },
+                      ),
+                    ],
+                    AppButton(
+                      label: l10n.detailTitle,
+                      variant: AppButtonVariant.text,
+                      expand: false,
+                      onPressed: widget.onDetail,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _RenderedMarkdown extends StatelessWidget {
@@ -249,7 +493,7 @@ class _RenderedMarkdown extends StatelessWidget {
     return Markdown(
       data: _markdownForPreview(load),
       selectable: true,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(20),
       styleSheet: base.copyWith(
         p: AppTypography.body.copyWith(color: colors.textPrimary),
         h1: AppTypography.h1.copyWith(color: colors.textPrimary),
@@ -263,7 +507,15 @@ class _RenderedMarkdown extends StatelessWidget {
         blockquoteDecoration: BoxDecoration(
           border: Border(left: BorderSide(color: colors.primary, width: 3)),
         ),
-        tableBorder: TableBorder.all(color: colors.border),
+        tableBorder: TableBorder.all(
+          color: colors.border,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        tableHeadAlign: TextAlign.left,
+        tableCellsPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 8,
+        ),
       ),
       imageBuilder: (uri, title, alt) {
         if (uri.scheme.isNotEmpty || uri.hasAuthority) {

@@ -9,18 +9,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:domark/l10n/generated/app_localizations.dart';
 
-/// DESAIN CATATAN: DESIGN.md section 4.2 meminta ikon "filled" untuk tab
-/// aktif, tapi Lucide Icons (library yang DESIGN.md tetapkan) tidak punya
-/// varian filled - semuanya outline. Deviasi yang dipakai: stroke lebih
-/// tebal untuk state aktif, memakai API thickness bawaan package
-/// (`<nama>600` = stroke tebal, `<nama>200` = stroke tipis). Warna aktif
-/// tetap `primary` sesuai DESIGN.md section 2.
-
+/// Ikon tab mengikuti board: garis lebih tebal untuk tab aktif.
 enum AppTab {
-  convert(outline: LucideIcons.house200, active: LucideIcons.house600),
-  history(outline: LucideIcons.history200, active: LucideIcons.history600),
-  editor(outline: LucideIcons.pencil200, active: LucideIcons.pencil600),
-  settings(outline: LucideIcons.settings200, active: LucideIcons.settings600);
+  convert(outline: LucideIcons.house, active: LucideIcons.house500),
+  history(outline: LucideIcons.history, active: LucideIcons.history500),
+  editor(outline: LucideIcons.squarePen, active: LucideIcons.squarePen500),
+  settings(outline: LucideIcons.settings, active: LucideIcons.settings500);
 
   const AppTab({required this.outline, required this.active});
 

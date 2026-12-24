@@ -1,6 +1,6 @@
 // SPEC.md section 9 - orkestrator alur onboarding.
 //
-// Menjalankan step berurutan: nama -> role -> app tour, lalu onboarding
+// Menjalankan step berurutan: nama -> role -> batas pemakaian -> app tour, lalu onboarding
 // selesai dan Home boleh dipakai. Urutannya memenuhi acceptance criteria
 // Fase 3: "splash -> onboarding berjalan berurutan sebelum sampai Home".
 //
@@ -31,6 +31,10 @@ class OnboardingFlow extends ConsumerStatefulWidget {
 class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   late OnboardingStep _step = widget.startAt;
   final TourAnchors _anchors = TourAnchors.create();
+
+  /// Layar "Batas pemakaian": informasi saja, jadi tidak disimpan sebagai
+  /// langkah onboarding tersendiri.
+  bool _showLimits = false;
 
   @override
   void initState() {
@@ -103,9 +107,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       case OnboardingStep.name:
         return OnboardingNamePage(onNext: () => _goTo(OnboardingStep.role));
       case OnboardingStep.role:
+        if (_showLimits) {
+          return OnboardingLimitsPage(
+            onBack: () => setState(() => _showLimits = false),
+            onNext: _finishForms,
+          );
+        }
         return OnboardingRolePage(
           onBack: () => _goTo(OnboardingStep.name),
-          onNext: _finishForms,
+          onNext: () => setState(() => _showLimits = true),
         );
       case OnboardingStep.tour:
         // tourAnchors WAJIB diteruskan. Tanpa ini, GlobalKey yang dibaca
