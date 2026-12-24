@@ -72,9 +72,7 @@ void main() {
     useTallTestSurface(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          databaseProvider.overrideWith((ref) async => db),
-        ],
+        overrides: [databaseProvider.overrideWith((ref) async => db)],
         child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
       ),
     );
@@ -88,32 +86,22 @@ void main() {
   ) async {
     await pumpHome(tester);
 
-    expect(find.text('Terakhir dikonversi'), findsNothing);
+    expect(find.text('Konversi terbaru'), findsNothing);
     // Home tetap utuh: CTA dan penjelasan format masih ada.
-    expect(find.text('Convert File'), findsOneWidget);
+    expect(find.text('Pilih file'), findsOneWidget);
     expect(find.text('Format yang didukung'), findsOneWidget);
 
     await unmountApp(tester);
   });
 
-  testWidgets('maksimal 3 entry, terbaru di atas', (tester) async {
+  testWidgets('ponsel hanya menampilkan entry terbaru', (tester) async {
     await seed('Paling_Lama.docx', at: DateTime(2026, 9, 1));
-    await seed('Agak_Lama.docx', at: DateTime(2026, 9, 2));
-    await seed('Lumayan_Baru.docx', at: DateTime(2026, 9, 3));
     await seed('Paling_Baru.docx', at: DateTime(2026, 9, 4));
     await pumpHome(tester);
 
-    expect(find.text('Terakhir dikonversi'), findsOneWidget);
-    // Tiga terbaru tampil.
+    expect(find.text('Konversi terbaru'), findsOneWidget);
     expect(find.text('Paling_Baru.docx'), findsOneWidget);
-    expect(find.text('Lumayan_Baru.docx'), findsOneWidget);
-    expect(find.text('Agak_Lama.docx'), findsOneWidget);
-    // Yang keempat TIDAK - inilah yang membatasi `limit`.
     expect(find.text('Paling_Lama.docx'), findsNothing);
-
-    final baru = tester.getTopLeft(find.text('Paling_Baru.docx'));
-    final aging = tester.getTopLeft(find.text('Agak_Lama.docx'));
-    expect(baru.dy < aging.dy, isTrue, reason: 'terbaru harus di atas');
 
     await unmountApp(tester);
   });
@@ -123,9 +111,7 @@ void main() {
     useTallTestSurface(tester);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          databaseProvider.overrideWith((ref) async => db),
-        ],
+        overrides: [databaseProvider.overrideWith((ref) async => db)],
         child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
       ),
     );
@@ -178,7 +164,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(HistoryDetailPage),
-        matching: find.text('Preview hasil'),
+        matching: find.text('Buka pratinjau'),
       ),
       findsOneWidget,
     );

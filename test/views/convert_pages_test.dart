@@ -70,11 +70,7 @@ ImportedDocument _doc({
   );
 }
 
-QuotaCheck _quota({
-  required bool allowed,
-  int used = 0,
-  String? reason,
-}) {
+QuotaCheck _quota({required bool allowed, int used = 0, String? reason}) {
   return QuotaCheck(
     allowed: allowed,
     usedToday: used,
@@ -178,14 +174,13 @@ void main() {
       await pumpConfirm(tester, _flow());
 
       expect(find.text('Memo_Rapat.docx'), findsOneWidget);
-      expect(find.text('DOCX'), findsOneWidget);
-      expect(find.textContaining('disalin dalam'), findsOneWidget);
+      expect(find.text('DOCX, 36 KB'), findsOneWidget);
     });
 
-    testWidgets('kuota cukup: tombol Convert aktif', (tester) async {
+    testWidgets('kuota cukup: tombol Konversi aktif', (tester) async {
       await pumpConfirm(tester, _flow(quota: _quota(allowed: true, used: 0)));
 
-      expect(find.text('5 dari 5 kuota tersisa'), findsOneWidget);
+      expect(find.text('Sisa kuota hari ini: 5 dari 5.'), findsOneWidget);
 
       final button = tester.widget<AppButton>(find.byType(AppButton));
       expect(
@@ -195,7 +190,7 @@ void main() {
       );
     });
 
-    testWidgets('kuota habis: tombol Convert NONAKTIF, alasan terlihat', (
+    testWidgets('kuota habis: layar penjelasan, tanpa tombol Konversi', (
       tester,
     ) async {
       await pumpConfirm(
@@ -209,21 +204,25 @@ void main() {
         ),
       );
 
-      // Aturan yang dikunci: tombol grey DAN alasannya di layar yang sama.
+      // Aturan yang dikunci: tidak ada aksi yang pasti ditolak, dan alasan
+      // penolakannya terlihat di layar yang sama.
+      expect(find.widgetWithText(AppButton, 'Konversi'), findsNothing);
+      expect(find.text('Kuota hari ini habis'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Buka Riwayat'), findsOneWidget);
+    });
+
+    testWidgets('file terlalu besar: tombol Konversi NONAKTIF', (tester) async {
+      await pumpConfirm(
+        tester,
+        _flow(quota: _quota(allowed: false, reason: 'file_too_large')),
+      );
+
       final button = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Convert'),
+        find.widgetWithText(AppButton, 'Konversi'),
       );
-      expect(
-        button.onPressed,
-        isNull,
-        reason: 'tombol harus nonaktif, bukan aktif-lalu-ditolak-saat-ditekan',
-      );
-      expect(find.text('Tidak bisa dikonversi'), findsOneWidget);
-      expect(
-        find.textContaining('Kuota hari ini habis', findRichText: true),
-        findsOneWidget,
-        reason: 'user harus tahu APA yang menahannya, bukan hanya "tidak bisa"',
-      );
+      expect(button.onPressed, isNull);
+      expect(find.text('Terlalu besar'), findsOneWidget);
+      expect(find.textContaining('Kuota Anda tidak berkurang'), findsOneWidget);
     });
 
     testWidgets('error impor ditampilkan sebagai pesan terpisah', (
@@ -249,18 +248,12 @@ void main() {
   });
 
   group('Halaman hasil (SPEC.md section 10.2)', () {
-    Future<void> pumpResult(
-      WidgetTester tester,
-      ConvertFlowState state,
-    ) async {
+    Future<void> pumpResult(WidgetTester tester, ConvertFlowState state) async {
       useTallTestSurface(tester);
       final db = createTestDatabase();
       addTearDown(db.close);
       await tester.pumpWidget(
-        _WithState(
-          wrapTestApp(const ConvertResultPage(), db: db),
-          state,
-        ),
+        _WithState(wrapTestApp(const ConvertResultPage(), db: db), state),
       );
       await tester.pumpAndSettle();
     }
@@ -268,18 +261,11 @@ void main() {
     testWidgets('sukses: nama file hasil dan statistik tampil', (tester) async {
       await pumpResult(tester, _flow(conversion: AsyncData(_converted())));
 
-      expect(find.text('Dokumen berhasil dikonversi'), findsOneWidget);
-      expect(find.text('Memo_Rapat.md'), findsOneWidget);
-      // Statistik adalah satu `Text` ber-span, jadi dicari sebagai teks
-      // kaya utuh - persis seperti yang dibacakan screen reader.
-      expect(
-        find.textContaining('Karakter: ', findRichText: true),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('Gambar: 0', findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.text('Selesai'), findsOneWidget);
+      expect(find.text('Memo_Rapat.md, Markdown'), findsOneWidget);
+      expect(find.text('Karakter'), findsOneWidget);
+      expect(find.text('Gambar'), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
     });
 
     testWidgets('aksi hasil konversi memenuhi tap target Android', (
@@ -300,13 +286,14 @@ void main() {
     ) async {
       await pumpResult(tester, _flow(conversion: AsyncData(_converted())));
 
-      // Isi markdown tidak dirender di halaman hasil; Preview yang
-      // merendernya. Halaman ini tetap memberi jalur Copy dan Share.
-      expect(find.textContaining('Paragraf pertama'), findsNothing);
-
-      expect(find.text('Salin teks Markdown'), findsOneWidget);
-      expect(find.text('Bagikan file'), findsOneWidget);
-      expect(find.text('Preview hasil'), findsOneWidget);
+      // Cuplikan Markdown terlihat, plus jalur Salin, Bagikan, Pratinjau.
+      expect(
+        find.textContaining('Paragraf pertama', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Salin'), findsOneWidget);
+      expect(find.text('Bagikan'), findsOneWidget);
+      expect(find.text('Lihat pratinjau'), findsOneWidget);
     });
 
     testWidgets('warning validasi tetap terlihat although hasil dipakai', (
@@ -320,7 +307,7 @@ void main() {
       // Hasilnya sah dan tetap bisa dipakai, tapi user harus tahu ada
       // yang tidak lengkap. Menyembunyikan ini berarti user mengira
       // konversinya sempurna.
-      expect(find.text('Dokumen berhasil dikonversi'), findsOneWidget);
+      expect(find.text('Selesai'), findsOneWidget);
       expect(find.text('Gambar tidak semua bisa diekstraksi.'), findsOneWidget);
     });
 
@@ -345,7 +332,7 @@ void main() {
       );
       // Tidak ada file hasil, jadi tidak boleh ada tombol berbagi -
       // tombolnya akan gagal atau, lebih buruk, Sharing file kosong.
-      expect(find.text('Bagikan file'), findsNothing);
+      expect(find.text('Bagikan'), findsNothing);
     });
   });
 }

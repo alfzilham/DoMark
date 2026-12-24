@@ -60,6 +60,8 @@ void main() {
     await tester.pumpAndSettle();
     await expectTargets();
 
+    await tester.tap(find.text('Beranda'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     await expectTargets();
@@ -93,9 +95,7 @@ void main() {
     }
   });
 
-  testWidgets('tour memenuhi tap target Android', (
-    tester,
-  ) async {
+  testWidgets('tour memenuhi tap target Android', (tester) async {
     final db = createTestDatabase();
     useTallTestSurface(tester);
     final semantics = tester.ensureSemantics();
@@ -165,12 +165,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final homeTab = find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == 'Home',
+        (widget) => widget is Semantics && widget.properties.label == 'Beranda',
       );
       final node = tester.getSemantics(homeTab);
 
       expect(homeTab, findsOneWidget);
-      expect(node.label, 'Home');
+      expect(node.label, 'Beranda');
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     } finally {
       await unmountApp(tester);

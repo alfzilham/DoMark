@@ -15,6 +15,8 @@
 //      salinan internal yang diprefix timestamp. Ini regresi yang pernah
 //      terjadi: outputnya `1790660993812_Laporan_Q1.zip`.
 
+import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/views/history/history_detail_page.dart';
@@ -104,9 +106,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          databaseProvider.overrideWith((ref) async => db),
-        ],
+        overrides: [databaseProvider.overrideWith((ref) async => db)],
         child: LocalizedTestApp(
           builder: (context, child) {
             final scaler = textScaler;
@@ -126,9 +126,12 @@ void main() {
     // berikutnya berjalan terlalu awal. Ditunggu dua-duanya: panel sudah
     // muncul, dan skeleton sudah hilang karena dia hanya ada di cabang
     // loading.
-    await pumpUntilFound(tester, find.text('Cari nama file'));
     await pumpUntil(
-      () => find.byType(AppSkeletonList).evaluate().isEmpty,
+      // Riwayat kosong menampilkan empty state tanpa panel filter.
+      () =>
+          find.byType(AppEmptyState).evaluate().isNotEmpty ||
+          (find.text('Cari nama file').evaluate().isNotEmpty &&
+              find.byType(AppSkeletonList).evaluate().isEmpty),
       tester: tester,
       description: 'skeleton Riwayat belum selesai',
     );
@@ -139,7 +142,7 @@ void main() {
       await pumpHistory(tester);
 
       expect(find.text('Belum ada riwayat konversi'), findsOneWidget);
-      expect(find.text('Convert File Sekarang'), findsOneWidget);
+      expect(find.text('Pilih file'), findsOneWidget);
 
       await unmountApp(tester);
     });
@@ -153,19 +156,20 @@ void main() {
       await pumpHistory(tester);
 
       expect(find.text('Laporan_Q1.pdf'), findsOneWidget);
-      // `find.text('PDF')` polos finds DUA widget sejak panel filter
-      // ditambah: badge format di baris riwayat DAN chip filter PDF.
-      //mereka di-scope ke baris riwayat supaya tes ini masih menguji
-      // badge-nya, bukan ikut menghitung chip.
+      // Tile format di baris, di-scope supaya chip filter PDF tidak ikut.
       final row = find.ancestor(
         of: find.text('Laporan_Q1.pdf'),
-        matching: find.byType(Row),
+        matching: find.byType(DmRow),
       );
       expect(
-        find.descendant(of: row, matching: find.text('PDF')),
+        find.descendant(
+          of: row,
+          matching: find.byWidgetPredicate(
+            (w) => w is DmFormatTile && w.format == 'pdf',
+          ),
+        ),
         findsOneWidget,
       );
-      expect(find.textContaining('43 karakter'), findsOneWidget);
       expect(find.textContaining('Hari ini'), findsWidgets);
 
       await unmountApp(tester);
@@ -281,7 +285,7 @@ void main() {
 
       await tester.drag(find.text('Dihapus.docx'), const Offset(-500, 0));
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+      await tester.tap(find.widgetWithText(AppButton, 'Hapus'));
 
       // Menunggu sampai file benar-benar tercatat dihapus. Satu pompa
       // tidak cukup: `HistoryActions.delete` punya tiga await berurutan
@@ -333,14 +337,14 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(HistoryDetailPage),
-          matching: find.text('Salin teks Markdown'),
+          matching: find.text('Buka pratinjau'),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byType(HistoryDetailPage),
-          matching: find.text('Bagikan file'),
+          matching: find.text('Bagikan'),
         ),
         findsOneWidget,
       );
@@ -357,9 +361,9 @@ void main() {
 
       // Isi markdown tidak dirender di halaman detail; Preview yang
       // merendernya. Tidak ada paywall yang menghalangi keduanya.
-      expect(find.textContaining('# Judul'), findsNothing);
-      expect(find.text('Preview hasil'), findsOneWidget);
-      expect(find.text('Edit Markdown'), findsOneWidget);
+      // Cuplikan Markdown tampil (board "history_detail").
+      // Edit dibuka dari Pratinjau (board "history_detail").
+      expect(find.text('Buka pratinjau'), findsOneWidget);
 
       await unmountApp(tester);
     });

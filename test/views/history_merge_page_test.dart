@@ -46,7 +46,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '  Rangkuman semester  ');
       await tester.tap(find.byType(SwitchListTile));
       await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Gabungkan'));
+      await tester.tap(find.textContaining('Gabungkan'));
       await tester.pumpAndSettle();
 
       expect(controller.entries?.map((entry) => entry.id), [2, 1, 3]);
@@ -77,7 +77,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Gabungkan'));
+    await tester.tap(find.textContaining('Gabungkan'));
     await tester.pumpAndSettle();
 
     expect(controller.entries?.map((entry) => entry.id), [1, 2]);

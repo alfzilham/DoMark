@@ -1,3 +1,4 @@
+import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/views/theme/app_theme.dart';
 import 'package:domark/views/history/history_page.dart';
@@ -57,7 +58,7 @@ void main() {
         find.textContaining('Tindakan ini tidak dapat dibatalkan.'),
         findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+      await tester.tap(find.widgetWithText(AppButton, 'Batal'));
       await tester.pumpAndSettle();
       expect(find.text('Contoh-Sintetis.docx'), findsOneWidget);
     } finally {

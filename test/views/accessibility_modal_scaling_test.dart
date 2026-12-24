@@ -1,3 +1,4 @@
+import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/views/theme/app_theme.dart';
@@ -94,8 +95,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Hapus dari riwayat?'), findsOneWidget);
 
-          final cancel = find.widgetWithText(TextButton, 'Batal');
-          final delete = find.widgetWithText(TextButton, 'Hapus');
+          final cancel = find.widgetWithText(AppButton, 'Batal');
+          final delete = find.widgetWithText(AppButton, 'Hapus');
           await tester.ensureVisible(cancel);
           _expectOnScreen(tester, cancel, surface.size);
           _expectOnScreen(tester, delete, surface.size);

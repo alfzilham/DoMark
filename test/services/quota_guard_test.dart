@@ -4,6 +4,9 @@
 // menunggu tengah malam dan tanpa memanipulasi jam device. Ini satu alasan
 // utama jam sumber dijadikan interface, bukan `DateTime.now()` langsung.
 
+import 'dart:ui' show Locale;
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/views/widgets/quota_message.dart';
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/quota_guard.dart';
 import 'package:drift/native.dart';
@@ -20,6 +23,8 @@ class FakeClock implements TrustedClock {
   @override
   DateTime now() => _now;
 }
+
+final _l10n = lookupAppLocalizations(const Locale('id'));
 
 void main() {
   late AppDatabase db;
@@ -42,7 +47,7 @@ void main() {
     for (final fmt in ['docx', 'pptx', 'xlsx', 'pdf', 'DOCX', '.pdf']) {
       test('format $fmt diterima', () async {
         final r = await guard().check(fileSizeBytes: smallFile, format: fmt);
-        expect(r.allowed, isTrue, reason: r.message ?? '');
+        expect(r.allowed, isTrue, reason: quotaMessage(_l10n, r) ?? '');
       });
     }
 
@@ -51,8 +56,8 @@ void main() {
       final r = await guard().check(fileSizeBytes: smallFile, format: 'txt');
       expect(r.allowed, isFalse);
       expect(r.reason, 'unsupported_format');
-      expect(r.message, contains('.docx'));
-      expect(r.message, isNot(contains('null')));
+      expect(quotaMessage(_l10n, r), contains('.docx'));
+      expect(quotaMessage(_l10n, r), isNot(contains('null')));
     });
   });
 
@@ -62,7 +67,7 @@ void main() {
         fileSizeBytes: 15 * 1024 * 1024,
         format: 'docx',
       );
-      expect(r.allowed, isTrue, reason: r.message ?? '');
+      expect(r.allowed, isTrue, reason: quotaMessage(_l10n, r) ?? '');
     });
 
     test('15 MB + 1 byte ditolak', () async {
@@ -72,7 +77,7 @@ void main() {
       );
       expect(r.allowed, isFalse);
       expect(r.reason, 'file_too_large');
-      expect(r.message, contains('15 MB'));
+      expect(quotaMessage(_l10n, r), contains('15 MB'));
     });
   });
 
@@ -98,8 +103,8 @@ void main() {
         await g.recordSuccess();
       }
       final r = await g.check(fileSizeBytes: smallFile, format: 'docx');
-      expect(r.message, contains('5 dari 5'));
-      expect(r.message, contains('UTC'));
+      expect(quotaMessage(_l10n, r), contains('5 dari 5'));
+      expect(quotaMessage(_l10n, r), contains('Reset pukul'));
     });
 
     test('check TIDAK menambah kuota', () async {
@@ -176,7 +181,7 @@ void main() {
       expect(r.allowed, isFalse);
       expect(r.reason, 'clock_rollback');
       expect(r.anomaly, ClockAnomaly.rolledBack);
-      expect(r.message, contains('dimundurkan'));
+      expect(quotaMessage(_l10n, r), contains('dimundurkan'));
     });
 
     test('selisih kecil dalam toleransi BUKAN anomali', () async {
@@ -187,7 +192,7 @@ void main() {
       clock.value = DateTime.utc(2026, 3, 15, 9, 58);
       final r = await g.check(fileSizeBytes: smallFile, format: 'docx');
       expect(r.anomaly, ClockAnomaly.none);
-      expect(r.allowed, isTrue, reason: r.message ?? '');
+      expect(r.allowed, isTrue, reason: quotaMessage(_l10n, r) ?? '');
     });
 
     test('tepat di batas toleransi masih bukan anomali', () async {

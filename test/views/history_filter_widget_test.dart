@@ -14,6 +14,7 @@
 //      satunya harus menyebut bahwa riwayatnya ADA.
 //   3. Saringan benar-benariringkan isi daftar.
 
+import 'package:domark/views/widgets/app_empty_state.dart';
 import 'package:domark/models/database/app_database.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/controllers/history/history_providers.dart';
@@ -82,9 +83,12 @@ void main() {
         child: const LocalizedTestApp(home: Scaffold(body: HistoryPage())),
       ),
     );
-    await pumpUntilFound(tester, find.text('Cari nama file'));
     await pumpUntil(
-      () => find.byType(AppSkeletonList).evaluate().isEmpty,
+      // Riwayat kosong menampilkan empty state tanpa panel filter.
+      () =>
+          find.byType(AppEmptyState).evaluate().isNotEmpty ||
+          (find.text('Cari nama file').evaluate().isNotEmpty &&
+              find.byType(AppSkeletonList).evaluate().isEmpty),
       tester: tester,
       description: "skeleton Riwayat belum selesai",
     );
@@ -160,13 +164,13 @@ void main() {
   });
 
   group('Panel filter', () {
-    testWidgets('muncul walau riwayat kosong', (tester) async {
+    testWidgets('riwayat kosong: empty state tanpa panel filter', (
+      tester,
+    ) async {
+      // Board "history_empty": tidak ada yang bisa dicari.
       await pumpHistory(tester);
 
-      // Panel ada di luar `Expanded`, jadi tidak ikut hilang bersama
-      // empty state.
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Cari nama file'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
       await unmountApp(tester);
     });
 

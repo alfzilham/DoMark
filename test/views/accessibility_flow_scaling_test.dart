@@ -11,7 +11,6 @@ import 'package:domark/views/convert/confirm_convert_page.dart';
 import 'package:domark/views/convert/convert_result_page.dart';
 import 'package:domark/views/editor/markdown_editor_page.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
-import 'package:domark/models/onboarding/user_role.dart';
 import 'package:domark/views/onboarding/onboarding_flow.dart';
 import 'package:domark/views/preview/preview_page.dart';
 import 'package:flutter/material.dart';
@@ -139,17 +138,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final roleField = find.byWidgetPredicate(
-        (widget) => widget is DropdownButtonFormField<UserRole>,
-      );
-      expect(roleField, findsOneWidget);
-      await tester.ensureVisible(roleField);
-      await tester.tap(roleField);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mahasiswa').last);
+      final role = find.text('Mahasiswa');
+      await tester.ensureVisible(role);
+      await tester.tap(role);
       await tester.pumpAndSettle();
 
-      final startButton = find.widgetWithText(FilledButton, 'Mulai');
+      final startButton = find.widgetWithText(FilledButton, 'Lanjut');
       await tester.ensureVisible(startButton);
       expect(startButton, findsOneWidget);
       _expectOnScreen(tester, startButton, surface.size);
@@ -187,7 +181,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final convert = find.widgetWithText(FilledButton, 'Convert');
+      final convert = find.widgetWithText(FilledButton, 'Konversi');
       expect(convert, findsOneWidget);
       _expectOnScreen(tester, convert, surface.size);
       expect(tester.takeException(), isNull);
@@ -217,7 +211,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('File tidak dapat dibaca.'), findsOneWidget);
-      final retry = find.widgetWithText(FilledButton, 'Convert lagi');
+      final retry = find.widgetWithText(FilledButton, 'Pilih file lain');
       expect(retry, findsOneWidget);
       _expectOnScreen(tester, retry, surface.size);
       expect(tester.takeException(), isNull);
