@@ -34,7 +34,7 @@ const commands = [
           <span class="pill pill-gold"><Icon name="smartphone" size={14} />{d.landing.androidMin}</span>
           <h1 class="h1">{p.title}</h1>
           <p class="muted">{p.lede}</p>
-          <a class="btn btn-gold btn-block-mobile" href={release.apkUrl ?? site.releases} rel="noopener"><Icon name="download" size={19} />{d.common.download}</a>
+          <a class="btn btn-gold btn-block-mobile" href={release.apkUrl ? site.apk : site.releases} rel="noopener"><Icon name="download" size={19} />{d.common.download}</a>
           {!release.apkUrl && <p class="muted small">{p.pending}</p>}
         </div>
         <div class="art"><Mark size={220} onHero /></div>
