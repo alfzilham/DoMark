@@ -5,7 +5,7 @@ description: "Ketentuan layanan DoMark."
 
 ## Persetujuan
 
-Ketentuan ini berlaku untuk situs domark.alfizilham.my.id dan aplikasi Android DoMark yang dikelola Alfiz Ilham. Dengan memakainya, Anda menyetujui ketentuan ini. Jika tidak setuju, jangan gunakan layanannya.
+Ketentuan ini berlaku untuk situs domark.xyz dan aplikasi Android DoMark yang dikelola Alfiz Ilham. Dengan memakainya, Anda menyetujui ketentuan ini. Jika tidak setuju, jangan gunakan layanannya.
 
 ## Layanan
 

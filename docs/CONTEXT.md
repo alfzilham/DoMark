@@ -13,7 +13,7 @@ Tanda status: **[terverifikasi]** dicek langsung di repo pada tanggal di atas.
 
 Aplikasi Android offline yang mengubah DOCX, PPTX, XLSX, CSV, dan PDF berisi teks menjadi Markdown, sepenuhnya di perangkat. Tagline: "Save your AI token with 0 AI". Pemilik dan satu-satunya developer: Alfiz Ilham. Bahasa kerja: Indonesia.
 
-Teknologi: Flutter dan Dart, Riverpod 3, Drift dengan SQLCipher, mesin Python lewat Chaquopy, host Kotlin lewat MethodChannel. Situs web: Astro statis di `web/`, domain domark.alfizilham.my.id, belum dideploy.
+Teknologi: Flutter dan Dart, Riverpod 3, Drift dengan SQLCipher, mesin Python lewat Chaquopy, host Kotlin lewat MethodChannel. Situs web: Astro statis di `web/`, domain domark.xyz, belum dideploy.
 
 ## 2. Klaim produk
 
@@ -46,11 +46,12 @@ Tidak boleh ditulis:
 | D-9 | 2026-11-15 **[catatan]** | Rilis v1.0.8 hanya berisi catatan dan sumber, tanpa APK, karena keystore produksi tidak tersedia. Tidak pernah menerbitkan APK debug. |
 | D-10 | sebelumnya **[catatan]** | Refactor MVC (ADR-002) selesai dan merged (PR #157 sampai #176). Arah dependensi `views -> controllers -> services -> models`. |
 | D-14 | 2026-12-24 | Situs memakai Astro dengan keluaran statis. Tanpa backend, tanpa Rust, tanpa login, tanpa pelacakan. Menggantikan Next.js. |
-| D-15 | 2026-12-24 | Domain: domark.alfizilham.my.id. DNS diubah oleh pemilik. |
+| D-15 | 2026-12-24 | Domain: domark.alfizilham.my.id. DNS diubah oleh pemilik. Digantikan D-19. |
 | D-16 | 2026-12-24 | Dokumen yang diimpor dan hasil konversi dikecualikan dari cadangan Android dan tidak pindah ke ponsel baru. Diterapkan di kode (#192, v1.1.0). |
 | D-17 | 2026-12-24 | CSV menjadi format kelima. Output tanpa komentar DoMark. Wikilink, batalkan, hapus file batch, hapus semua riwayat, dan ubah profil dibangun. |
 | D-18 | 2026-12-24 | Privasi dan Ketentuan final (hukum Indonesia, UU 27/2022). Satu sumber di web/src/content/legal, dipakai juga oleh aplikasi. Tanggal berlaku di web/src/data/legal.json, diisi saat publikasi. |
 | D-17 | 2026-12-21 | Desain baru (hijau tua, krem, emas, logo dua dokumen) disetujui dan menggantikan token biru. |
+| D-19 | 2026-12-24 | Domain: domark.xyz (dibeli di Vercel, akun yang sama), menggantikan domark.alfizilham.my.id. DNS dikelola Vercel, tanpa record di Hostinger. |
 
 ## 4. Keputusan yang masih terbuka
 
