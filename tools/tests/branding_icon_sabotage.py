@@ -47,7 +47,7 @@ import _repo_guard as G  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 RES = os.path.join(REPO, "android", "app", "src", "main", "res")
-TES = os.path.join(REPO, "test", "branding_icon_test.dart")
+TES = os.path.join(REPO, "test", "views", "branding_icon_test.dart")
 
 LEGACY_MDPI = os.path.join(RES, "mipmap-mdpi", "ic_launcher.png")
 FG_MDPI = os.path.join(RES, "mipmap-mdpi", "ic_launcher_foreground.png")

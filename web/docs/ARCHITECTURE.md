@@ -274,7 +274,7 @@ web/
 │   ├── docs/{en,id}/<grup>/<halaman>.mdx
 │   └── legal/{en,id}/{privacy,terms}.mdx
 ├── messages/{en,id}.json
-├── public/                           # light-theme/ dan dark-theme/, SVG UI serta aset raster
+├── public/                           # brand/ (mark per tema), favicon dan gambar Open Graph
 ├── scripts/validate-content.ts
 ├── src/
 │   ├── app/
@@ -455,7 +455,7 @@ Landing page memakai komponen berat: splash Particle Text, background Gradient A
 5. **Jeda saat tak terlihat.** Gradient ASCII dan marquee berhenti saat di luar viewport (IntersectionObserver) atau tab tidak aktif. Batas fps (usulan ≤ 30) bila komponen menyediakannya atau dapat dimodifikasi.
 6. **Anggaran render.** `devicePixelRatio` canvas dibatasi (usulan ≤ 1,5) dan resolusi grid ASCII diturunkan di layar kecil. Komponen tetap tampil, bukan dihapus.
 7. **Fallback bukan penghapusan.** Tanpa WebGL/canvas, saat `prefers-reduced-motion`, atau saat penghemat data: Gradient ASCII diganti latar statis dari token, splash dilewati, animasi teks dimatikan (teks langsung tampil). Pada kondisi normal semua komponen tampil di semua ukuran layar.
-8. **Gambar dan font.** Logo berupa SVG. Gambar lain lewat `next/image` dengan dimensi eksplisit (CLS). Font lewat `next/font`.
+8. **Gambar dan font.** Logo berupa PNG mark per tema. Gambar lain lewat `next/image` dengan dimensi eksplisit (CLS). Font lewat `next/font`.
 9. **Tanpa skrip pihak ketiga runtime.** Animate UI dan React Bits menjadi kode/paket build-time, bukan CDN runtime.
 10. **Halaman lain tidak membayar biaya landing.** Splash, ASCII, dan animasi teks hanya dimuat di landing (dan Gradient ASCII di halaman "Coming Soon").
 

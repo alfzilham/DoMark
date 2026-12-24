@@ -66,7 +66,7 @@ Rincian komponen dan status layar ada di `docs/agents/handoff-mobile.md`.
 
 ## 5. Splash Screen
 
-1. Logo mark DoMark di tengah, memakai `assets/branding/light-theme/logo-mark.webp` pada mode terang dan `assets/branding/dark-theme/logo-mark.webp` pada mode gelap.
+1. Logo mark DoMark di tengah, memakai `assets/branding/light-theme/mark.png` pada mode terang dan `assets/branding/dark-theme/mark.png` pada mode gelap.
 2. Background adaptif dark/light sesuai system
 3. Tagline muncul di bawah logo dengan **animasi typewriter** (huruf per huruf):
    > **"Save your AI token with 0 AI"**
