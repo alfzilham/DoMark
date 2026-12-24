@@ -47,6 +47,23 @@ class ConvertPage extends ConsumerStatefulWidget {
 }
 
 class ConvertPageState extends ConsumerState<ConvertPage> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Kuota berganti hari saat aplikasi di latar belakang: hitung ulang.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(quotaTodayProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   /// Dipanggil FAB navigasi bawah dan memakai alur konversi Home yang sama.
   Future<void> startFromBottomBar() => _startFlow(context, ref);
 
