@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_name">Konversi selesai</string>
+    <string name="notif_channel_description">Memberi tahu saat konversi dokumen selesai.</string>
+    <string name="notif_done_title">Konversi selesai</string>
+    <string name="notif_done_body">Dokumenmu sudah jadi Markdown.</string>
+    <string name="share_chooser_title">Bagikan hasil konversi</string>
+</resources>

@@ -23,6 +23,8 @@
 // baru lalu memberitahu user file-nya melebihi batas adalah cara yang
 // paling membuang waktu dan kesabaran.
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -250,7 +252,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       }
       state = ConvertFlowState(message: e.userMessage);
     } catch (e) {
-      state = ConvertFlowState(message: 'Tidak bisa menyiapkan file: $e');
+      state = ConvertFlowState(message: currentL10n.errPrepareFile(e));
     }
   }
 
@@ -312,7 +314,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       for (final doc in imported) {
         await _dropImportCopy(doc.path);
       }
-      state = ConvertFlowState(message: 'Tidak bisa memeriksa file: $e');
+      state = ConvertFlowState(message: currentL10n.errCheckFile(e));
     }
   }
 
@@ -422,7 +424,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       // tidak pernah berhenti dan tidak bisa dijelaskan apa pun.
       state = state.copyWith(
         stage: FlowStage.confirming,
-        message: 'Tidak bisa memeriksa kuota: $e',
+        message: currentL10n.errCheckQuota(e),
       );
     }
   }
@@ -484,7 +486,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       state = state.copyWith(
         stage: FlowStage.failed,
         conversion: result,
-        message: 'Konversi selesai tapi hasilnya tidak terbaca.',
+        message: currentL10n.errDoneButUnreadable,
       );
       return false;
     }
@@ -497,9 +499,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       final db = await ref.read(databaseProvider.future);
       await QuotaGuard(db).recordSuccess();
     } catch (e) {
-      state = state.copyWith(
-        message: 'Dokumen siap, tapi pencatatan kuota gagal: $e',
-      );
+      state = state.copyWith(message: currentL10n.errQuotaRecordFailed(e));
     }
 
     // Riwayat butuh ImportedDocument. Dibuat dari checkpoint supaya tidak
@@ -518,6 +518,8 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       converted,
       fallbackSourceSize: sourceSize > 0 ? sourceSize : _fileSizeOf(path),
     );
+    // Setelah riwayat, karena ukuran sumber dibaca dari file ini.
+    await _dropImportCopy(path);
     state = state.copyWith(
       stage: FlowStage.done,
       conversion: result,
@@ -543,7 +545,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       await ref.read(checkpointRecorderProvider).finish();
     } catch (e) {
       state = state.copyWith(
-        message: 'Dokumen siap, tapi pembersihan checkpoint gagal: $e',
+        message: currentL10n.errCheckpointCleanupFailed(e),
       );
     }
   }
@@ -594,7 +596,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       state = state.copyWith(
         stage: FlowStage.failed,
         conversion: result,
-        message: 'Konversi selesai tapi hasilnya tidak terbaca.',
+        message: currentL10n.errDoneButUnreadable,
       );
       return false;
     }
@@ -627,9 +629,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       // berhasil. User harus tetap bisa memakai dokumennya; pencatatan
       // kuota yang gagal akan ketahuan di pemakaian berikutnya.
       // Dicatat sebagai pesan tanpa mengubah state jadi gagal.
-      state = state.copyWith(
-        message: 'Dokumen siap, tapi pencatatan kuota gagal: $e',
-      );
+      state = state.copyWith(message: currentL10n.errQuotaRecordFailed(e));
     }
 
     final historyId = await _saveHistory(doc, converted);
@@ -712,7 +712,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         results[index] = BatchDocumentResult(
           document: doc,
           success: false,
-          message: result.userMessage ?? 'Konversi gagal.',
+          message: result.userMessage ?? currentL10n.errConversionFailed,
         );
         state = state.copyWith(conversion: result, batchResults: results);
         continue;
@@ -723,7 +723,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         results[index] = BatchDocumentResult(
           document: doc,
           success: false,
-          message: 'Hasil konversi tidak terbaca.',
+          message: currentL10n.errResultNotReadable,
         );
         state = state.copyWith(conversion: result, batchResults: results);
         continue;
@@ -736,7 +736,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
         results[index] = BatchDocumentResult(
           document: doc,
           success: true,
-          message: 'Hasil siap, tetapi pencatatan kuota gagal: $e',
+          message: currentL10n.errReadyQuotaFailed(e),
           outputPath: converted.outputPath,
         );
         state = state.copyWith(batchResults: results);
@@ -749,9 +749,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
       results[index] = BatchDocumentResult(
         document: doc,
         success: true,
-        message: historyId == null
-            ? 'Hasil siap, tetapi gagal masuk Riwayat.'
-            : null,
+        message: historyId == null ? currentL10n.errReadyHistoryFailed : null,
         outputPath: converted.outputPath,
       );
       succeeded++;
@@ -788,7 +786,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     state = state.copyWith(
       stage: completed > 0 ? FlowStage.done : FlowStage.failed,
       batchResults: results,
-      message: '$completed dari ${results.length} file berhasil dikonversi.',
+      message: currentL10n.batchDoneNotice(completed, results.length),
     );
     return succeeded > 0;
   }
@@ -808,8 +806,8 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     try {
       if (!await NotificationChannel.canNotify()) return;
       await NotificationChannel.notifyFinished(
-        title: 'Konversi selesai',
-        body: '${doc.displayName} sudah jadi Markdown.',
+        title: currentL10n.notifDoneTitle,
+        body: currentL10n.notifDoneBody(doc.displayName),
       );
     } catch (_) {
       // Sengaja ditelan; lihat catatan kontrak kegagalan di atas.
@@ -868,9 +866,7 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     } catch (e) {
       // Hasil konversi tetap sahih walau gagal masuk daftar. Riwayat
       // adalah indeks navigasi, bukan syarat konversi berhasil.
-      state = state.copyWith(
-        message: 'Dokumen siap, tapi gagal disimpan ke riwayat: $e',
-      );
+      state = state.copyWith(message: currentL10n.errHistorySaveFailed(e));
       return null;
     }
   }

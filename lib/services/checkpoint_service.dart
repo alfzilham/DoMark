@@ -26,6 +26,8 @@
 //   menghasilkan file Markdown yang terpotong dan-diretaskan sebagai
 //   "hasil konversi" - lebih buruk daripada mengatakan tidak didukung.
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -91,17 +93,17 @@ class ResumePlan {
   /// Label stage yang sama dengan yang dipakai `ConversionProgress`, jadi
   /// teks yang tampil di dialog resume dan di progress bar tidak berbeda.
   String get label => switch (stage) {
-    'buka' => 'Membuka dokumen',
-    'parse' => 'Membaca isi',
-    'gambar' => 'Mengambil gambar',
-    'rakit' => 'Menyusun Markdown',
-    'tulis' => 'Menyimpan hasil',
-    'selesai' => 'Selesai',
-    _ => 'Memproses',
+    'buka' => currentL10n.stageOpening,
+    'parse' => currentL10n.stageReading,
+    'gambar' => currentL10n.stageImages,
+    'rakit' => currentL10n.stageWriting,
+    'tulis' => currentL10n.stageSaving,
+    'selesai' => currentL10n.stageDone,
+    _ => currentL10n.stageWorking,
   };
 
   /// Ringkasan yang jujur untuk user: berapa persen sudah selesai.
-  String get summary => '$percent% selesai - $label';
+  String get summary => currentL10n.progressPercent(percent, label);
 }
 
 /// Source file checkpoint, di-inject supaya bisa diuji tanpa database.
@@ -150,9 +152,7 @@ void reportStoreUnavailable(Object error, StackTrace stack) {
       exception: error,
       stack: stack,
       library: 'domark/checkpoint',
-      context: ErrorDescription(
-        'membuka checkpoint store (database) gagal',
-      ),
+      context: ErrorDescription('membuka checkpoint store (database) gagal'),
     ),
   );
 }
@@ -320,8 +320,8 @@ final checkpointListingProvider = FutureProvider<ResumeListing>((ref) {
 /// jalur "Abaikan" tidak bisa diuji tanpa channel native sungguhan.
 final checkpointDropProvider =
     Provider<Future<void> Function(String checkpointId)>(
-  (ref) => ConverterChannel.dropCheckpoint,
-);
+      (ref) => ConverterChannel.dropCheckpoint,
+    );
 
 /// Aksi "Abaikan": buang checkpoint dari KEDUA sisi.
 ///
@@ -505,8 +505,7 @@ class CheckpointRecorder {
   /// menunggu, bukan `.requireValue` yang melempar. Semua pemanggil store
   /// di kelas ini sudah async, jadi tidak ada yang kehilangan kemampuan
   /// memakai store.
-  CheckpointRecorder.lazy(CheckpointStoreResolver resolve)
-      : _resolve = resolve;
+  CheckpointRecorder.lazy(CheckpointStoreResolver resolve) : _resolve = resolve;
 
   final CheckpointStoreResolver _resolve;
 
@@ -733,5 +732,7 @@ final checkpointRecorderProvider = Provider<CheckpointRecorder>((ref) {
   // Tidak ada lagi `try/catch` di sini karena `requireValue` sudah
   // tidak dipakai - kegagalan ditangani di [CheckpointRecorder.store]
   // yang melaporkannya lewat [reportStoreUnavailable], bukan menelan.
-  return CheckpointRecorder.lazy(() => ref.read(checkpointStoreProvider.future));
+  return CheckpointRecorder.lazy(
+    () => ref.read(checkpointStoreProvider.future),
+  );
 });

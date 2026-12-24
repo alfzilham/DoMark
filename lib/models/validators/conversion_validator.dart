@@ -12,6 +12,8 @@
 // sebagai error state (DESIGN.md section 6.2).
 
 /// Hasil validasi. [isValid] false berarti jangan simpan sebagai sukses.
+import 'package:domark/l10n/current_l10n.dart';
+
 class ValidationResult {
   const ValidationResult({
     required this.isValid,
@@ -95,10 +97,10 @@ class ConversionValidator {
     if (markdown.trim().isEmpty) {
       return ValidationResult(
         isValid: false,
-        issues: const [
+        issues: [
           ValidationIssue(
             kind: ValidationIssueKind.emptyOutput,
-            message: 'Hasil konversi kosong.',
+            message: currentL10n.errResultEmpty,
           ),
         ],
       );
@@ -121,11 +123,11 @@ class ConversionValidator {
           ValidationIssue(
             kind: ValidationIssueKind.imagesNotFullyExtracted,
             severity: ValidationSeverity.warning,
-            message:
-                '$imagesDetected gambar terdeteksi, hanya $imagesExtracted '
-                'yang berhasil diekstrak. '
-                '${imagesDetected - imagesExtracted} gambar tidak ikut '
-                'disimpan.',
+            message: currentL10n.warnImagesMissing(
+              imagesDetected,
+              imagesExtracted,
+              imagesDetected - imagesExtracted,
+            ),
           ),
         ],
         imageReferences: result.imageReferences,
@@ -152,9 +154,7 @@ class ConversionValidator {
       result = result.addIssue(
         ValidationIssue(
           kind: ValidationIssueKind.missingImageAsset,
-          message:
-              'Gambar "$name" dirujuk di markdown tapi tidak ada '
-              'di hasil ekstraksi.',
+          message: currentL10n.warnImageReference(name),
         ),
       );
     }
@@ -211,9 +211,7 @@ class ConversionValidator {
           r = r.addIssue(
             ValidationIssue(
               kind: ValidationIssueKind.tableColumnMismatch,
-              message:
-                  'Tabel mulai di baris ${i + 1} memiliki $bad baris '
-                  'dengan jumlah kolom tidak sesuai ($expected kolom).',
+              message: currentL10n.warnTableColumns(i + 1, bad, expected),
               line: i + 1,
             ),
           );
@@ -240,9 +238,9 @@ class ConversionValidator {
     final boldAny = '**'.allMatches(stripped).length;
     if (boldAny.isOdd) {
       r = r.addIssue(
-        const ValidationIssue(
+        ValidationIssue(
           kind: ValidationIssueKind.unclosedEmphasis,
-          message: 'Jumlah penanda bold (**) ganjil - ada yang tidak tertutup.',
+          message: currentL10n.warnBoldMarkers,
         ),
       );
     }
@@ -251,10 +249,9 @@ class ConversionValidator {
     final italicAny = _countItalicDelimiters(noBold);
     if (italicAny.isOdd) {
       r = r.addIssue(
-        const ValidationIssue(
+        ValidationIssue(
           kind: ValidationIssueKind.unclosedEmphasis,
-          message:
-              'Jumlah penanda italic (*) ganjil - ada yang tidak tertutup.',
+          message: currentL10n.warnItalicMarkers,
         ),
       );
     }
@@ -300,9 +297,9 @@ class ConversionValidator {
     final fences = lines.where((l) => l.trimLeft().startsWith('```')).length;
     if (fences.isOdd) {
       r = r.addIssue(
-        const ValidationIssue(
+        ValidationIssue(
           kind: ValidationIssueKind.unclosedCodeFence,
-          message: 'Code block (```) tidak tertutup.',
+          message: currentL10n.warnCodeBlock,
         ),
       );
     }
@@ -313,9 +310,9 @@ class ConversionValidator {
   ValidationResult _validatePlaceholders(String markdown, ValidationResult r) {
     if (markdown.contains('<!--IMAGE:')) {
       r = r.addIssue(
-        const ValidationIssue(
+        ValidationIssue(
           kind: ValidationIssueKind.orphanImagePlaceholder,
-          message: 'Placeholder gambar internal belum tergantikan di output.',
+          message: currentL10n.warnImagePlaceholder,
         ),
       );
     }

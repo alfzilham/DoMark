@@ -19,6 +19,8 @@
 //     masuk SEBELUM Dart sempatubscribe. Kalau tidak, progress yang
 //     dikirim dalam beberapa milidetik pertama akan hilang.
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -60,13 +62,13 @@ class ConversionProgress {
   /// Label ramah untuk UI. Sengaja dipetakan dari nama stage internal,
   /// supaya UI tidak pernah menampilkan string teknis ke user.
   String get label => switch (stage) {
-    'buka' => 'Membuka dokumen',
-    'parse' => 'Membaca isi',
-    'gambar' => 'Mengambil gambar',
-    'rakit' => 'Menyusun Markdown',
-    'tulis' => 'Menyimpan hasil',
-    'selesai' => 'Selesai',
-    _ => 'Memproses',
+    'buka' => currentL10n.stageOpening,
+    'parse' => currentL10n.stageReading,
+    'gambar' => currentL10n.stageImages,
+    'rakit' => currentL10n.stageWriting,
+    'tulis' => currentL10n.stageSaving,
+    'selesai' => currentL10n.stageDone,
+    _ => currentL10n.stageWorking,
   };
 
   /// Label turunan saat tahu di elemen ke berapa, misal "Membaca isi 1200/2000".
@@ -133,7 +135,7 @@ abstract class ConversionProgressSource {
 /// Sumber event progress mentah yang bicara lewat EventChannel.
 class ConversionProgressChannel implements ConversionProgressSource {
   ConversionProgressChannel({EventChannel? channel})
-      : _channel = channel ?? const EventChannel('com.domark/progress') {
+    : _channel = channel ?? const EventChannel('com.domark/progress') {
     // `onListen` dipasang SEKALI di sini, bukan di dalam getter `stream`.
     // Kalau dipasang di getter, setiap pemanggilan getter menimpa handler
     // dan event yang tertunda bisa terkirim berulang kali.

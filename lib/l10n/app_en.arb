@@ -643,5 +643,279 @@
       }
     }
   },
-  "legalEffectiveOnPublication": "Effective from the date of publication."
+  "legalEffectiveOnPublication": "Effective from the date of publication.",
+  "bootErrorTitle": "DoMark can't be opened",
+  "bootErrorBody": "Encrypted storage could not be opened.\n{error}",
+  "@bootErrorBody": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "actionTryAgain": "Try again",
+  "errEngineUnreachable": "Can't reach the conversion engine.",
+  "errEngineNotReady": "The conversion engine is not ready yet.",
+  "errResultUnreadable": "The conversion result can't be read.",
+  "errConversionFailed": "Conversion failed.",
+  "errResultEmpty": "The conversion result is empty.",
+  "errResultNoText": "The conversion result contains no text.",
+  "errResultInvalid": "The resulting document is not valid, so the conversion was cancelled.",
+  "errFileNotFound": "File not found.",
+  "errPermissionDenied": "The file cannot be read (permission denied).",
+  "errCorruptDocument": "The file cannot be read. It may be damaged or not a valid format.",
+  "errPasswordProtected": "The file is locked with a password.",
+  "errEncryptedPdf": "This PDF file is encrypted.",
+  "errUnsupportedFormat": "This file format is not supported yet.",
+  "errLegacyXls": "The .xls format (Excel 97-2003) is not supported yet. Save it as .xlsx and try again.",
+  "errEmptyDocument": "This document is empty; there is nothing to convert.",
+  "errTooLarge": "The file is too large to process.",
+  "errWriteFailed": "The conversion result could not be saved.",
+  "errResumeRejected": "The unfinished job does not match this document, so the conversion started over.",
+  "errCancelled": "Conversion cancelled.",
+  "errInternal": "Something went wrong inside the app.",
+  "errPrepareFile": "Can't prepare the file: {error}",
+  "@errPrepareFile": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCheckFile": "Can't check the file: {error}",
+  "@errCheckFile": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCheckQuota": "Can't check the quota: {error}",
+  "@errCheckQuota": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errDoneButUnreadable": "The conversion finished, but the result cannot be read.",
+  "errQuotaRecordFailed": "The document is ready, but recording the quota failed: {error}",
+  "@errQuotaRecordFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errCheckpointCleanupFailed": "The document is ready, but cleaning up the checkpoint failed: {error}",
+  "@errCheckpointCleanupFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errResultNotReadable": "The conversion result could not be read.",
+  "errReadyQuotaFailed": "The result is ready, but recording the quota failed: {error}",
+  "@errReadyQuotaFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "errReadyHistoryFailed": "The result is ready, but it was not added to History.",
+  "batchDoneNotice": "{done} of {total} files converted.",
+  "@batchDoneNotice": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "notifDoneTitle": "Conversion finished",
+  "notifDoneBody": "{name} is now Markdown.",
+  "@notifDoneBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "errHistorySaveFailed": "The document is ready, but it could not be saved to History: {error}",
+  "@errHistorySaveFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "mergeErrSelectTwo": "Select at least two results that are still available.",
+  "mergeErrSourceCount": "The number of sources in the merged result does not match your selection.",
+  "mergeErrUnreadable": "The merged result cannot be read for validation yet.",
+  "mergeErrAssets": "The asset list of the merged result is inconsistent.",
+  "keyErrResponse": "The Android Keystore response is not valid.",
+  "keyErrEmpty": "The key is empty.",
+  "keyErrOpen": "The database key could not be opened from Android Keystore: {code}",
+  "@keyErrOpen": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "keyErrEnvelope": "The database key envelope is damaged.",
+  "keyErrFormat": "The database key has an invalid format.",
+  "keyErrMissing": "An encrypted database was found, but its recovery key is missing. The database was not changed.",
+  "keyErrLegacy": "The old database key is damaged; your data was not changed.",
+  "keyErrVersion": "This envelope version is not supported.",
+  "keyErrEnvelopeUnsupported": "The database key envelope is damaged or not supported.",
+  "nameErrorEmpty": "Name cannot be empty.",
+  "nameErrorShort": "Name must be at least 2 characters.",
+  "nameErrorLong": "Name can be at most 60 characters.",
+  "roleErrorMissing": "Choose a role first.",
+  "warnImagesMissing": "{detected} images detected, only {extracted} extracted. {missing} images were not saved.",
+  "@warnImagesMissing": {
+    "placeholders": {
+      "detected": {},
+      "extracted": {},
+      "missing": {}
+    }
+  },
+  "warnImageReference": "Image \"{name}\" is referenced in the Markdown but is not among the extracted images.",
+  "@warnImageReference": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "warnTableColumns": "The table starting at line {line} has {bad} rows with the wrong number of columns ({expected} columns).",
+  "@warnTableColumns": {
+    "placeholders": {
+      "line": {},
+      "bad": {},
+      "expected": {}
+    }
+  },
+  "warnBoldMarkers": "Odd number of bold markers (**): one is not closed.",
+  "warnItalicMarkers": "Odd number of italic markers (*): one is not closed.",
+  "warnCodeBlock": "A code block (```) is not closed.",
+  "warnImagePlaceholder": "An internal image placeholder was not replaced in the output.",
+  "stageOpening": "Opening document",
+  "stageReading": "Reading content",
+  "stageImages": "Extracting images",
+  "stageWriting": "Building Markdown",
+  "stageSaving": "Saving result",
+  "stageDone": "Done",
+  "stageWorking": "Processing",
+  "progressPercent": "{percent}% done - {stage}",
+  "@progressPercent": {
+    "placeholders": {
+      "percent": {},
+      "stage": {}
+    }
+  },
+  "errSheetReplyEmpty": "The sheet check returned nothing.",
+  "errReplyUnknown": "Unrecognized reply.",
+  "errSheetListMissing": "The sheet list is not available.",
+  "mergeErrTitle": "Enter a title for the merged file.",
+  "mergeErrFileMissing": "One of the result files is no longer on this device.",
+  "errOutsideStorage": "The result file is outside app storage.",
+  "mergeErrDuplicate": "Your selection contains the same result file more than once.",
+  "mergeErrFormat": "One of the result formats cannot be merged yet.",
+  "mergeErrNoMarkdown": "One of the archives has no Markdown file.",
+  "mergeErrTooLarge": "The merged result is too large to validate.",
+  "mergeErrBadMarkdown": "One of the results contains Markdown that cannot be read.",
+  "mergeErrCorrupt": "One of the result archives is damaged or has ambiguous assets.",
+  "mergeErrWrite": "The merged file could not be saved. Try again.",
+  "mergeErrGeneric": "The results could not be merged. Try again.",
+  "mergeErrNotReady": "Merging is not ready yet. Try again in a moment.",
+  "errResultFileGone": "The result file is no longer on this device.",
+  "saveErrFormat": "The editor does not support this result format yet.",
+  "saveErrNoMarkdown": "The result archive has no Markdown file.",
+  "saveErrTooLarge": "The Markdown is too large to save.",
+  "saveErrCorrupt": "The result archive is damaged and cannot be updated.",
+  "saveErrGeneric": "Your changes could not be saved. Try again.",
+  "saveErrNotReady": "Storage is not ready yet. Try again in a moment.",
+  "readErrNotFound": "The result file is no longer on this phone. Convert the document again.",
+  "readErrOutside": "This result file is outside app storage, so the app cannot read it. Convert the document again.",
+  "readErrTooLarge": "The Markdown is too large to show here. Share the .zip file instead.",
+  "readErrType": "The app can't read this result type yet. Share the file directly instead.",
+  "readErrNoMarkdown": "The result archive has no Markdown file, so there is no text to copy. Share the .zip file instead.",
+  "readErrCorrupt": "The result archive is damaged or unreadable. Convert the document again.",
+  "readErrNoPath": "The result file location is unknown, so it can't be opened. Convert the document again.",
+  "readErrUnknown": "There is a problem with the result file and the cause is unknown. Reload it, or share the file instead.",
+  "readErrGeneric": "There is a problem with the result file. Share the file instead.",
+  "readErrNotReady": "The app can't read the result file yet. Try again in a moment.",
+  "resumePartial": "partly processed",
+  "pickCancelled": "File selection cancelled.",
+  "pickBusy": "A file picker is already open.",
+  "pickNotReady": "The app is not ready to pick a file yet.",
+  "previewUnsupported": "A preview cannot be created for this file.",
+  "pickUnreadable": "The file can't be read. Try another file.",
+  "pickFailed": "Could not open the file picker.",
+  "pickChannelMissing": "The file import channel is not registered on the native side.",
+  "pickNoResult": "The system did not return a result.",
+  "pickInvalid": "The import data is not valid.",
+  "pickNoPath": "The system did not return a readable file path.",
+  "thumbEmpty": "The thumbnail is empty.",
+  "thumbNoImage": "The thumbnail contains no image data.",
+  "previewFailed": "The preview could not be created.",
+  "thumbChannelMissing": "The thumbnail channel is not registered.",
+  "shareErrNoPath": "The result file location is unknown.",
+  "shareErrGone": "The result file no longer exists. Convert the document again.",
+  "shareErrForbidden": "This result file cannot be shared outside the app.",
+  "shareErrPrepare": "The result file could not be prepared for sharing.",
+  "shareErrNoApp": "No app on this phone can open a .zip file. Install a file manager or archive app first.",
+  "appNotReady": "The app is not ready. Try again in a moment.",
+  "shareErrNotReady": "Sharing is not ready in this app.",
+  "shareErrMenu": "Can't open the share menu.",
+  "editorLoadFailed": "The document content could not be loaded.",
+  "editorSavedNoSummary": "Saved, but the History summary was not updated",
+  "editorSaveFailed": "Your changes could not be saved",
+  "editorSaveFailedSentence": "Your changes could not be saved.",
+  "editorLinkText": "link text",
+  "editorTableTemplate": "\n| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n",
+  "detailNoPath": "This entry is still here, but the result file location is unknown. Convert the document again.",
+  "detailEmptyContent": "The result file was read but it is empty, so there is no text to copy.",
+  "historyTodayAt": "Today, {time}",
+  "@historyTodayAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "historyYesterdayAt": "Yesterday, {time}",
+  "@historyYesterdayAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "mergeDefaultTitle": "Merged documents",
+  "mergeTitleRequired": "Enter a title for the result.",
+  "mergeProcessFailed": "The result could not be processed. Please try again.",
+  "mergeHistoryFailed": "The merged file was created, but it could not be added to History.",
+  "historyLoadFailed": "Could not load history",
+  "progressSemantics": "Conversion progress",
+  "resumeUnitPage": "page {index} of {total}",
+  "@resumeUnitPage": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "resumeUnitSlide": "slide {index} of {total}",
+  "@resumeUnitSlide": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "resumeUnitParagraph": "paragraph {index} of {total}",
+  "@resumeUnitParagraph": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "resumeUnitSection": "section {index} of {total}",
+  "@resumeUnitSection": {
+    "placeholders": {
+      "index": {},
+      "total": {}
+    }
+  },
+  "monthShortNames": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+  "quotaBatchSegments": "This conversion uses {used} of {limit} daily files",
+  "@quotaBatchSegments": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editorSavingMsg": "Saving changes",
+  "editorSavedMsg": "All changes saved",
+  "fallbackFileName": "document",
+  "pickNoApp": "No file manager app is available on this device."
 }

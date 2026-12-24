@@ -13,6 +13,7 @@
 // API bawaan tidak sebanding, dan bridge native sudah jadi pola di
 // project ini (`OutputStore`, `ProgressBridge`, `DocumentImporter`).
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/services.dart';
 
 class OutputStoreChannel {
@@ -31,10 +32,9 @@ class OutputStoreChannel {
   static Future<bool> deleteIfExists(String? path) async {
     if (path == null || path.isEmpty) return false;
     try {
-      final ok = await _channel.invokeMethod<bool>(
-        mDeleteIfExists,
-        {'path': path},
-      );
+      final ok = await _channel.invokeMethod<bool>(mDeleteIfExists, {
+        'path': path,
+      });
       return ok ?? false;
     } on MissingPluginException {
       return false;
@@ -81,10 +81,9 @@ class OutputStoreChannel {
     }
     try {
       // Native mengembalikan String: kosong = berhasil, isi = kode alasan.
-      final reason = await _channel.invokeMethod<String>(
-        mShareFile,
-        {'path': path},
-      );
+      final reason = await _channel.invokeMethod<String>(mShareFile, {
+        'path': path,
+      });
       if (reason == null || reason.isEmpty) {
         return const ShareResult.ok();
       }
@@ -116,17 +115,14 @@ class ShareResult {
   /// berguna kalau masalahnya sebenarnya app-nya belum siap.
   String? get message => switch (reason) {
     '' => null,
-    'no_path' => 'Lokasi file hasilnya tidak diketahui.',
-    'file_missing' => 'File hasilnya sudah tidak ada. '
-        'Coba convert ulang dokumennya.',
-    'outside_files_dir' => 'File hasil ini tidak bisa dibagikan dari '
-        'luar aplikasi.',
-    'uri_failed' => 'File hasil tidak bisa disiapkan untuk dibagikan.',
-    'no_receiver' => 'Tidak ada aplikasi di HP ini yang bisa membuka '
-        'file .zip. Pasang file manager atau aplikasi arsip dulu.',
-    'no_context' => 'Aplikasi belum siap. Coba lagi sebentar.',
-    'no_channel' => 'Fitur berbagi belum siap di aplikasi ini.',
-    _ => 'Tidak bisa membuka menu berbagi.',
+    'no_path' => currentL10n.shareErrNoPath,
+    'file_missing' => currentL10n.shareErrGone,
+    'outside_files_dir' => currentL10n.shareErrForbidden,
+    'uri_failed' => currentL10n.shareErrPrepare,
+    'no_receiver' => currentL10n.shareErrNoApp,
+    'no_context' => currentL10n.appNotReady,
+    'no_channel' => currentL10n.shareErrNotReady,
+    _ => currentL10n.shareErrMenu,
   };
 
   @override

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -61,7 +62,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
         ? result.message
         : result is MarkdownChannelBroken
         ? result.message
-        : 'Isi dokumen belum bisa dimuat.';
+        : currentL10n.editorLoadFailed;
     setState(() {
       _loading = false;
       _loadFailed = true;
@@ -75,7 +76,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     setState(() {
       _dirty = true;
       _allowPopAfterSave = false;
-      _saveMessage = 'Perubahan belum disimpan';
+      _saveMessage = currentL10n.editorUnsaved;
     });
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 800), () {
@@ -93,7 +94,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     final value = _controller.text;
     setState(() {
       _saving = true;
-      _saveMessage = 'Menyimpan perubahan';
+      _saveMessage = currentL10n.editorSavingMsg;
     });
     final result = await ConverterChannel.saveResultMarkdown(
       widget.outputPath,
@@ -119,14 +120,14 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
         _dirty = false;
         _observedText = value;
         _saveMessage = historySynced
-            ? 'Semua perubahan tersimpan'
-            : 'Tersimpan, tetapi ringkasan Riwayat belum diperbarui';
+            ? currentL10n.editorSavedMsg
+            : currentL10n.editorSavedNoSummary;
       } else if (!saved) {
         _saveMessage = result is SaveMarkdownUnavailable
             ? result.message
             : result is SaveMarkdownChannelBroken
             ? result.message
-            : 'Perubahan belum berhasil disimpan';
+            : currentL10n.editorSaveFailed;
       }
       if (_controller.text != value) _saveAgain = true;
     });
@@ -135,7 +136,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
           ? result.message
           : result is SaveMarkdownChannelBroken
           ? result.message
-          : 'Perubahan belum berhasil disimpan.';
+          : currentL10n.editorSaveFailedSentence;
       _showMessage(message);
     }
     if (_saveAgain) {
@@ -217,7 +218,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     final end = selection.isValid ? selection.end : text.length;
     final selected = text.substring(start, end);
     if (selected.isEmpty) {
-      const label = 'teks tautan';
+      final label = currentL10n.editorLinkText;
       final replacement = '[$label](url)';
       _controller.value = TextEditingValue(
         text: text.replaceRange(start, end, replacement),
@@ -252,9 +253,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
     );
   }
 
-  void _insertTable() => _insertAtSelection(
-    '\n| Kolom 1 | Kolom 2 |\n| --- | --- |\n| Isi | Isi |\n',
-  );
+  void _insertTable() => _insertAtSelection(currentL10n.editorTableTemplate);
 
   void _insertAtSelection(String value) {
     final selection = _controller.selection;
@@ -316,7 +315,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
                     saving: _saving,
                     saved:
                         _saveMessage == null ||
-                        _saveMessage == 'Semua perubahan tersimpan',
+                        _saveMessage == currentL10n.editorSavedMsg,
                   ),
                   if (_dirty && !_saving)
                     DmIconButton(

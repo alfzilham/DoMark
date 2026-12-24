@@ -1,5 +1,7 @@
 // SPEC.md section 6: kunci SQLCipher dilindungi oleh Android Keystore.
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -18,7 +20,8 @@ class EncryptionKey {
   String get sqlCipherKey => _raw;
 
   @override
-  bool operator ==(Object other) => other is EncryptionKey && other._raw == _raw;
+  bool operator ==(Object other) =>
+      other is EncryptionKey && other._raw == _raw;
 
   @override
   int get hashCode => _raw.hashCode;
@@ -41,17 +44,18 @@ class EncryptionKeyRecoveryException implements Exception {
 /// Channel native hanya menjalankan operasi kriptografi dengan Keystore.
 class AndroidKeyStoreVault {
   AndroidKeyStoreVault({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel('com.domark/keystore');
+    : _channel = channel ?? const MethodChannel('com.domark/keystore');
 
   final MethodChannel _channel;
 
   Future<Map<String, String>> wrap(List<int> keyBytes) async {
-    final result = await _channel.invokeMapMethod<String, String>(
-      'wrapKey',
-      {'key': base64Encode(keyBytes)},
-    );
-    if (result == null || result['nonce'] == null || result['ciphertext'] == null) {
-      throw const EncryptionKeyRecoveryException('Respons Android Keystore tidak valid.');
+    final result = await _channel.invokeMapMethod<String, String>('wrapKey', {
+      'key': base64Encode(keyBytes),
+    });
+    if (result == null ||
+        result['nonce'] == null ||
+        result['ciphertext'] == null) {
+      throw EncryptionKeyRecoveryException(currentL10n.keyErrResponse);
     }
     return result;
   }
@@ -62,14 +66,12 @@ class AndroidKeyStoreVault {
         'nonce': envelope['nonce'],
         'ciphertext': envelope['ciphertext'],
       });
-      if (key == null) throw const FormatException('Kunci kosong.');
+      if (key == null) throw FormatException(currentL10n.keyErrEmpty);
       return base64Decode(key);
     } on PlatformException catch (error) {
-      throw EncryptionKeyRecoveryException(
-        'Kunci database tidak dapat dibuka dari Android Keystore: ${error.code}',
-      );
+      throw EncryptionKeyRecoveryException(currentL10n.keyErrOpen(error.code));
     } on FormatException {
-      throw const EncryptionKeyRecoveryException('Envelope kunci database rusak.');
+      throw EncryptionKeyRecoveryException(currentL10n.keyErrEnvelope);
     }
   }
 }
@@ -94,7 +96,7 @@ Future<EncryptionKey> loadOrCreateEncryptionKey({
       final bytes = await keystore.unwrap(envelope);
       final key = _keyFromBytes(bytes);
       if (!isValidKeyFormat(key)) {
-        throw const EncryptionKeyRecoveryException('Kunci database memiliki format tidak valid.');
+        throw EncryptionKeyRecoveryException(currentL10n.keyErrFormat);
       }
       return key;
     } on EncryptionKeyRecoveryException {
@@ -114,9 +116,7 @@ Future<EncryptionKey> loadOrCreateEncryptionKey({
   }
 
   if (databaseExists) {
-    throw const EncryptionKeyRecoveryException(
-      'Database terenkripsi ditemukan, tetapi kunci pemulihannya tidak ada. Database tidak diubah.',
-    );
+    throw EncryptionKeyRecoveryException(currentL10n.keyErrMissing);
   }
 
   final random = Random.secure();
@@ -129,13 +129,15 @@ Future<EncryptionKey> loadOrCreateEncryptionKey({
 Future<EncryptionKey> _readLegacyKey(File file) async {
   final key = EncryptionKey((await file.readAsString()).trim());
   if (!isValidKeyFormat(key)) {
-    throw const EncryptionKeyRecoveryException('Kunci lama database rusak; data tidak diubah.');
+    throw EncryptionKeyRecoveryException(currentL10n.keyErrLegacy);
   }
   return key;
 }
 
 /// Hapus plaintext hanya setelah database sukses dibuka dan dibaca.
-Future<void> confirmEncryptionKeyMigration({Directory? supportDirectory}) async {
+Future<void> confirmEncryptionKeyMigration({
+  Directory? supportDirectory,
+}) async {
   final support = supportDirectory ?? await getApplicationSupportDirectory();
   final legacy = File(p.join(support.path, _legacyKeyFileName));
   if (await legacy.exists()) await legacy.delete();
@@ -145,11 +147,11 @@ Future<Map<String, dynamic>> _readEnvelope(File file) async {
   try {
     final decoded = jsonDecode(await file.readAsString());
     if (decoded is! Map<String, dynamic> || decoded['version'] != 1) {
-      throw const FormatException('Versi envelope tidak didukung.');
+      throw FormatException(currentL10n.keyErrVersion);
     }
     return decoded;
   } on FormatException {
-    throw const EncryptionKeyRecoveryException('Envelope kunci database rusak atau tidak didukung.');
+    throw EncryptionKeyRecoveryException(currentL10n.keyErrEnvelopeUnsupported);
   }
 }
 
@@ -169,13 +171,13 @@ Future<void> _writeEnvelope(
 }
 
 EncryptionKey _keyFromBytes(List<int> bytes) => EncryptionKey(
-      bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join(),
-    );
+  bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join(),
+);
 
 List<int> _hexToBytes(String value) => List<int>.generate(
-      value.length ~/ 2,
-      (index) => int.parse(value.substring(index * 2, index * 2 + 2), radix: 16),
-    );
+  value.length ~/ 2,
+  (index) => int.parse(value.substring(index * 2, index * 2 + 2), radix: 16),
+);
 
 EncryptionKey debugEncryptionKey(String hex) => EncryptionKey(hex);
 
@@ -185,4 +187,5 @@ bool isValidKeyFormat(EncryptionKey key) =>
     key.sqlCipherKey.length == _keyBytes * 2 &&
     RegExp(r'^[0-9a-f]+$').hasMatch(key.sqlCipherKey);
 
-String keyToBase64(EncryptionKey key) => base64Encode(utf8.encode(key.sqlCipherKey));
+String keyToBase64(EncryptionKey key) =>
+    base64Encode(utf8.encode(key.sqlCipherKey));

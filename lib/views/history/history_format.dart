@@ -8,10 +8,7 @@
 // pertama yang digantikan.
 
 /// Bulan dalam Bahasa Indonesia, singkat.
-const List<String> _bulanSingkat = <String>[
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', //
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-];
+import 'package:domark/l10n/current_l10n.dart';
 
 String _duaDigit(int v) => v.toString().padLeft(2, '0');
 
@@ -29,10 +26,10 @@ String formatHistoryDate(DateTime when, {DateTime? now}) {
   final clock = '${_duaDigit(local.hour)}.${_duaDigit(local.minute)}';
   final delta = today.difference(thatDay).inDays;
 
-  if (delta == 0) return 'Hari ini, $clock';
-  if (delta == 1) return 'Kemarin, $clock';
+  if (delta == 0) return currentL10n.historyTodayAt(clock);
+  if (delta == 1) return currentL10n.historyYesterdayAt(clock);
 
-  final bulan = _bulanSingkat[local.month - 1];
+  final bulan = currentL10n.monthShortNames.split(',')[local.month - 1];
   if (local.year == ref.year) return '${local.day} $bulan, $clock';
   return '${local.day} $bulan ${local.year}, $clock';
 }

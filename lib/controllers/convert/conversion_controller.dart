@@ -16,6 +16,8 @@
 //  * Gagal di lapisan mana pun (MethodChannel, JSON, Python, validasi)
 //    berakhir di `AsyncError`, bukan exception yang lepas ke widget.
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -339,20 +341,20 @@ class ConversionController extends AsyncNotifier<ConversionState> {
       // seperti di Flutter versi lama. Both diekspor dari
       // `package:flutter/services.dart`.
       _activeJobId = null;
-      _fail('Tidak bisa menghubungi mesin konversi.', e.message ?? e.code);
+      _fail(currentL10n.errEngineUnreachable, e.message ?? e.code);
     } on MissingPluginException {
       _activeJobId = null;
-      _fail('Mesin konversi belum siap.', 'missing-plugin');
+      _fail(currentL10n.errEngineNotReady, 'missing-plugin');
     } on FormatException catch (e) {
       // Ini yang terjadi kalau balasan native bukan JSON yang valid.
       // Kejadian ini nyata di spike: `PyObject.toString()` mengembalikan
       // `repr`, bukan JSON. Karena itu jalur ini harus menghasilkan state
       // error yang jelas, bukan Future yang menggantung.
       _activeJobId = null;
-      _fail('Hasil konversi tidak bisa dibaca.', e.message);
+      _fail(currentL10n.errResultUnreadable, e.message);
     } catch (e) {
       _activeJobId = null;
-      _fail('Konversi gagal.', e.toString());
+      _fail(currentL10n.errConversionFailed, e.toString());
     }
   }
 
@@ -426,16 +428,16 @@ class ConversionController extends AsyncNotifier<ConversionState> {
       _ingestReply(reply, fileName: fileName, format: format);
     } on PlatformException catch (e) {
       _activeJobId = null;
-      _fail('Tidak bisa menghubungi mesin konversi.', e.message ?? e.code);
+      _fail(currentL10n.errEngineUnreachable, e.message ?? e.code);
     } on MissingPluginException {
       _activeJobId = null;
-      _fail('Mesin konversi belum siap.', 'missing-plugin');
+      _fail(currentL10n.errEngineNotReady, 'missing-plugin');
     } on FormatException catch (e) {
       _activeJobId = null;
-      _fail('Hasil konversi tidak bisa dibaca.', e.message);
+      _fail(currentL10n.errResultUnreadable, e.message);
     } catch (e) {
       _activeJobId = null;
-      _fail('Konversi gagal.', e.toString());
+      _fail(currentL10n.errConversionFailed, e.toString());
     }
   }
 
@@ -482,13 +484,13 @@ class ConversionController extends AsyncNotifier<ConversionState> {
     }
 
     if (data is! Map) {
-      _fail('Hasil konversi kosong.', 'no-data');
+      _fail(currentL10n.errResultEmpty, 'no-data');
       return;
     }
 
     final markdown = data['markdown'];
     if (markdown is! String) {
-      _fail('Hasil konversi tidak berisi teks.', 'no-markdown');
+      _fail(currentL10n.errResultNoText, 'no-markdown');
       return;
     }
 
@@ -515,7 +517,7 @@ class ConversionController extends AsyncNotifier<ConversionState> {
       }
       state = AsyncError(
         ConversionFailure(
-          message: 'Dokumen hasil tidak valid, konversi dibatalkan.',
+          message: currentL10n.errResultInvalid,
           detail: validation.issues
               .map((i) => '${i.kind.name}: ${i.message}')
               .join('\n'),
@@ -665,37 +667,32 @@ class ConversionController extends AsyncNotifier<ConversionState> {
 
   /// Pesan siap tampil.
   ///
-  /// Prioritasnya: pesan yang sudah ditulis Python (bahasa yang sama,
-  /// sudah dikurasi di `pipeline.MESSAGES`), baru tabel di bawah sebagai
-  /// cadangan kalau Python mengirim kode yang belum dikenal.
+  /// Prioritasnya: kode yang dikenal dipetakan ke teks berbahasa aplikasi.
+  /// Teks dari Python (selalu Bahasa Indonesia) hanya dipakai kalau kodenya
+  /// belum dikenal.
   ///
-  /// Tabel di sini BUKAN sumber kebenaran. Sumber kebenaran ada di
+  /// Sumber kebenaran daftar kode ada di
   /// `android/app/src/main/python/domark/pipeline.py`; tes
   /// `error_contract_test.dart` membacanya langsung dari sana, jadi kode
   /// yang hanya ada di satu sisi akan menggagalkan build.
   static String _userMessage({String? code, String? text}) {
-    if (text != null && text.isNotEmpty) return text;
     return switch (code) {
-      'FILE_NOT_FOUND' => 'File tidak ditemukan.',
-      'PERMISSION_DENIED' => 'File tidak dapat dibaca (izin ditolak).',
-      'CORRUPT_DOCUMENT' =>
-        'File tidak dapat dibaca - mungkin rusak atau bukan format yang valid.',
-      'PASSWORD_PROTECTED' => 'File terkunci password.',
-      'ENCRYPTED_PDF' => 'File PDF ini terenkripsi.',
-      'UNSUPPORTED_FORMAT' => 'Format file ini belum didukung.',
-      'UNSUPPORTED_LEGACY_XLS' =>
-        'Format .xls belum didukung. Simpan ulang sebagai .xlsx.',
-      'EMPTY_DOCUMENT' =>
-        'Dokumen ini kosong, tidak ada isi yang bisa dikonversi.',
-      'TOO_LARGE' => 'File terlalu besar untuk diproses.',
-      'WRITE_FAILED' => 'Hasil konversi gagal disimpan.',
-      'RESUME_REJECTED' =>
-        'Pekerjaan yang tersisa tidak cocok dengan dokumen ini, jadi '
-            'konversi diulang dari awal.',
-      'CONVERSION_FAILED' => 'Konversi gagal.',
-      'CANCELLED' => 'Konversi dibatalkan.',
-      'INTERNAL_ERROR' => 'Terjadi kesalahan di dalam aplikasi.',
-      _ => 'Konversi gagal.',
+      'FILE_NOT_FOUND' => currentL10n.errFileNotFound,
+      'PERMISSION_DENIED' => currentL10n.errPermissionDenied,
+      'CORRUPT_DOCUMENT' => currentL10n.errCorruptDocument,
+      'PASSWORD_PROTECTED' => currentL10n.errPasswordProtected,
+      'ENCRYPTED_PDF' => currentL10n.errEncryptedPdf,
+      'UNSUPPORTED_FORMAT' => currentL10n.errUnsupportedFormat,
+      'UNSUPPORTED_LEGACY_XLS' => currentL10n.errLegacyXls,
+      'EMPTY_DOCUMENT' => currentL10n.errEmptyDocument,
+      'TOO_LARGE' => currentL10n.errTooLarge,
+      'WRITE_FAILED' => currentL10n.errWriteFailed,
+      'RESUME_REJECTED' => currentL10n.errResumeRejected,
+      'CONVERSION_FAILED' => currentL10n.errConversionFailed,
+      'CANCELLED' => currentL10n.errCancelled,
+      'INTERNAL_ERROR' => currentL10n.errInternal,
+      _ when text != null && text.isNotEmpty => text,
+      _ => currentL10n.errConversionFailed,
     };
   }
 
@@ -732,7 +729,7 @@ extension ConversionStateView on AsyncValue<ConversionState> {
   String? get userMessage {
     final error = this.error;
     if (error is ConversionFailure) return error.message;
-    if (error != null) return 'Konversi gagal.';
+    if (error != null) return currentL10n.errConversionFailed;
     return null;
   }
 

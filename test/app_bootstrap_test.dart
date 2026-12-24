@@ -23,12 +23,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('DoMark tidak bisa dibuka'), findsOneWidget);
+    expect(find.text("DoMark can't be opened"), findsOneWidget);
     expect(
       find.textContaining('Kunci database tidak dapat dipulihkan'),
       findsOneWidget,
     );
-    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
@@ -49,9 +49,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('DoMark tidak bisa dibuka'), findsOneWidget);
+    expect(find.text("DoMark can't be opened"), findsOneWidget);
     expect(find.textContaining('Profil tidak dapat dibaca'), findsOneWidget);
-    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }

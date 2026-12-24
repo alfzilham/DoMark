@@ -4,6 +4,8 @@
 //   - images travel as a raw byte array, never base64
 //   - parse results travel as a single JSON string
 
+import 'package:domark/l10n/current_l10n.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -100,18 +102,18 @@ class ConverterChannel {
       'path': path,
     });
     if (payload == null || payload.isEmpty) {
-      throw const FormatException('Balasan pemeriksaan sheet kosong.');
+      throw FormatException(currentL10n.errSheetReplyEmpty);
     }
     final decoded = jsonDecode(payload);
     if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
       throw FormatException(
         (decoded is Map ? decoded['error']?.toString() : null) ??
-            'Balasan tidak dikenal.',
+            currentL10n.errReplyUnknown,
       );
     }
     final sheets = decoded['sheets'];
     if (sheets is! List) {
-      throw const FormatException('Daftar sheet tidak tersedia.');
+      throw FormatException(currentL10n.errSheetListMissing);
     }
     return sheets
         .whereType<Map>()
@@ -507,22 +509,18 @@ final class MergeMarkdownUnavailable extends MergeMarkdownResult {
   final String code;
 
   String get message => switch (code) {
-    'invalid_selection' => 'Pilih setidaknya dua hasil yang masih tersedia.',
-    'invalid_title' => 'Judul gabungan belum diisi.',
-    'file_missing' => 'Salah satu file hasil sudah tidak ada di perangkat.',
-    'outside_files_dir' => 'File hasil berada di luar penyimpanan aplikasi.',
-    'duplicate_source' =>
-      'Pilihan berisi file hasil yang sama lebih dari sekali.',
-    'unsupported_output' =>
-      'Salah satu format hasil belum didukung untuk digabung.',
-    'markdown_not_found' => 'Salah satu arsip tidak berisi file Markdown.',
-    'markdown_too_large' => 'Hasil gabungan terlalu besar untuk divalidasi.',
-    'invalid_markdown' =>
-      'Salah satu hasil berisi Markdown yang tidak dapat dibaca.',
-    'corrupt_output' =>
-      'Salah satu arsip hasil rusak atau memiliki aset ambigu.',
-    'write_failed' => 'File gabungan belum berhasil disimpan. Coba lagi.',
-    _ => 'Hasil belum berhasil digabung. Coba lagi.',
+    'invalid_selection' => currentL10n.mergeErrSelectTwo,
+    'invalid_title' => currentL10n.mergeErrTitle,
+    'file_missing' => currentL10n.mergeErrFileMissing,
+    'outside_files_dir' => currentL10n.errOutsideStorage,
+    'duplicate_source' => currentL10n.mergeErrDuplicate,
+    'unsupported_output' => currentL10n.mergeErrFormat,
+    'markdown_not_found' => currentL10n.mergeErrNoMarkdown,
+    'markdown_too_large' => currentL10n.mergeErrTooLarge,
+    'invalid_markdown' => currentL10n.mergeErrBadMarkdown,
+    'corrupt_output' => currentL10n.mergeErrCorrupt,
+    'write_failed' => currentL10n.mergeErrWrite,
+    _ => currentL10n.mergeErrGeneric,
   };
 }
 
@@ -531,7 +529,7 @@ final class MergeMarkdownChannelBroken extends MergeMarkdownResult {
 
   final String detail;
 
-  String get message => 'Fitur gabung file belum siap. Coba lagi sebentar.';
+  String get message => currentL10n.mergeErrNotReady;
 }
 
 final class SaveMarkdownSaved extends SaveMarkdownResult {
@@ -544,13 +542,13 @@ final class SaveMarkdownUnavailable extends SaveMarkdownResult {
   final String code;
 
   String get message => switch (code) {
-    'file_missing' => 'File hasil sudah tidak ada di perangkat.',
-    'outside_files_dir' => 'File hasil berada di luar penyimpanan aplikasi.',
-    'unsupported_output' => 'Format file hasil ini belum didukung editor.',
-    'markdown_not_found' => 'Arsip hasil tidak berisi file Markdown.',
-    'markdown_too_large' => 'Markdown terlalu besar untuk disimpan.',
-    'corrupt_output' => 'Arsip hasil rusak dan tidak dapat diperbarui.',
-    _ => 'Perubahan belum berhasil disimpan. Coba lagi.',
+    'file_missing' => currentL10n.errResultFileGone,
+    'outside_files_dir' => currentL10n.errOutsideStorage,
+    'unsupported_output' => currentL10n.saveErrFormat,
+    'markdown_not_found' => currentL10n.saveErrNoMarkdown,
+    'markdown_too_large' => currentL10n.saveErrTooLarge,
+    'corrupt_output' => currentL10n.saveErrCorrupt,
+    _ => currentL10n.saveErrGeneric,
   };
 }
 
@@ -559,7 +557,7 @@ final class SaveMarkdownChannelBroken extends SaveMarkdownResult {
 
   final String detail;
 
-  String get message => 'Penyimpanan belum siap. Coba lagi sebentar.';
+  String get message => currentL10n.saveErrNotReady;
 }
 
 final class ResultAssetLoaded extends ResultAssetLoad {
@@ -635,34 +633,15 @@ final class MarkdownUnavailable extends MarkdownLoad {
   /// dicoba ulang, sedangkan arsip rusak mungkin terbaca di percobaan
   /// berikutnya.
   String get message => switch (reason) {
-    MarkdownReasons.fileNotFound =>
-      'File hasilnya sudah tidak ada di HP ini. '
-          'Coba convert ulang dokumennya.',
-    MarkdownReasons.outsideStorage =>
-      'File hasil ini berada di luar penyimpanan aplikasi, jadi '
-          'aplikasi tidak bisa membacanya. Coba convert ulang '
-          'dokumennya.',
-    MarkdownReasons.markdownTooLarge =>
-      'Isi markdown-nya terlalu besar untuk ditampilkan di sini. '
-          'Bagikan file .zip-nya sebagai gantinya.',
-    MarkdownReasons.unsupportedOutput =>
-      'Jenis file hasil ini belum bisa dibaca di aplikasi. '
-          'Bagikan file-nya langsung sebagai gantinya.',
-    MarkdownReasons.markdownNotFound =>
-      'Arsip hasilnya tidak berisi file Markdown, jadi tidak ada teks '
-          'yang bisa disalin. Bagikan file .zip-nya sebagai gantinya.',
-    MarkdownReasons.corruptOutput =>
-      'Arsip hasilnya rusak atau tidak terbaca. '
-          'Coba convert ulang dokumennya.',
-    MarkdownReasons.noPath =>
-      'Lokasi file hasilnya tidak diketahui, jadi isinya tidak '
-          'bisa dibuka. Coba convert ulang dokumennya.',
-    MarkdownReasons.unknown =>
-      'File hasilnya bermasalah dan penyebabnya belum dikenali. '
-          'Coba muat ulang, atau bagikan file-nya sebagai gantinya.',
-    _ =>
-      'File hasilnya bermasalah. Bagikan file-nya sebagai '
-          'gantinya.',
+    MarkdownReasons.fileNotFound => currentL10n.readErrNotFound,
+    MarkdownReasons.outsideStorage => currentL10n.readErrOutside,
+    MarkdownReasons.markdownTooLarge => currentL10n.readErrTooLarge,
+    MarkdownReasons.unsupportedOutput => currentL10n.readErrType,
+    MarkdownReasons.markdownNotFound => currentL10n.readErrNoMarkdown,
+    MarkdownReasons.corruptOutput => currentL10n.readErrCorrupt,
+    MarkdownReasons.noPath => currentL10n.readErrNoPath,
+    MarkdownReasons.unknown => currentL10n.readErrUnknown,
+    _ => currentL10n.readErrGeneric,
   };
 
   /// Apakah mencoba lagi masuk akal.
@@ -692,8 +671,7 @@ final class MarkdownChannelBroken extends MarkdownLoad {
   /// isinya bisa berisi path internal aplikasi.
   final String detail;
 
-  String get message =>
-      'Aplikasi belum bisa membaca file hasil. Coba lagi sebentar.';
+  String get message => currentL10n.readErrNotReady;
 
   bool get canRetry => true;
 }
@@ -847,14 +825,14 @@ class ResumableJob {
   /// Settara yang jujur untuk element yang soal, misal "12 dari 96
   /// halaman".
   String get elementSummary {
-    final unit = switch (format) {
-      'pdf' => 'halaman',
-      'pptx' => 'slide',
-      'docx' => 'paragraf',
-      _ => 'bagian',
+    final l10n = currentL10n;
+    if (elementTotal <= 0) return l10n.resumePartial;
+    return switch (format) {
+      'pdf' => l10n.resumeUnitPage(elementIndex, elementTotal),
+      'pptx' => l10n.resumeUnitSlide(elementIndex, elementTotal),
+      'docx' => l10n.resumeUnitParagraph(elementIndex, elementTotal),
+      _ => l10n.resumeUnitSection(elementIndex, elementTotal),
     };
-    if (elementTotal <= 0) return 'diproses sebagian';
-    return '$unit $elementIndex dari $elementTotal';
   }
 }
 
