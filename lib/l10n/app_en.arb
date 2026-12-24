@@ -561,28 +561,6 @@
   "helpMoreBody": "WhatsApp is for general questions. Send security reports by email.",
   "helpEmail": "Email",
   "helpWhatsapp": "WhatsApp",
-  "legalDraft": "Draft, not yet in effect.",
-  "privacyDocsTitle": "Documents and conversion",
-  "privacyDocsBody": "The document you choose is copied into app storage and converted on the device. It is not sent to a conversion service or processed by AI.",
-  "privacyBackupTitle": "Android backup",
-  "privacyBackupBody": "Documents, results, and the history database are left out of Android backup, so they do not move to a new phone. Keep your own copy of results you want.",
-  "privacyDataTitle": "Data on the device",
-  "privacyDataBody": "History, daily quota, profile, and conversion checkpoints. The database uses SQLCipher.",
-  "privacyDeleteTitle": "Storage and deletion",
-  "privacyDeleteBody": "Deleting a History entry removes the record and its result file. Uninstalling removes app data.",
-  "privacyAccountTitle": "Accounts and permissions",
-  "privacyAccountBody": "There is no account. The app asks for notification permission.",
-  "privacyContactTitle": "Contact",
-  "termsServiceTitle": "Service",
-  "termsServiceBody": "DoMark converts DOCX, PPTX, XLSX, CSV, and text-based PDF to Markdown.",
-  "termsResultTitle": "Results",
-  "termsResultBody": "Check results before using or sharing them. Damaged, locked, or unsupported files may fail.",
-  "termsDocsTitle": "Your documents",
-  "termsDocsBody": "You are responsible for having the right to process and share the document.",
-  "termsLimitTitle": "Usage limits",
-  "termsLimitBody": "5 files per day, 15 MB per file, the same for everyone.",
-  "termsLawTitle": "Liability and law",
-  "termsLawBody": "Warranties, liability limits, and governing law have not been decided.",
   "splashOnDevice": "Everything runs on your device",
   "limitsTitle": "Ready to go",
   "limitsSubtitle": "Everything runs on your phone, no account.",
@@ -656,5 +634,14 @@
   "profileEdit": "Edit profile",
   "profileSaved": "Profile saved.",
   "profileSaveFailed": "Could not save the profile.",
-  "actionSave": "Save"
+  "actionSave": "Save",
+  "legalEffective": "Effective from {date}.",
+  "@legalEffective": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "legalEffectiveOnPublication": "Effective from the date of publication."
 }

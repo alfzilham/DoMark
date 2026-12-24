@@ -561,28 +561,6 @@
   "helpMoreBody": "WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email.",
   "helpEmail": "Email",
   "helpWhatsapp": "WhatsApp",
-  "legalDraft": "Draf, belum berlaku.",
-  "privacyDocsTitle": "Dokumen dan konversi",
-  "privacyDocsBody": "Dokumen pilihan Anda disalin ke penyimpanan internal aplikasi lalu dikonversi di perangkat. Tidak dikirim ke layanan konversi dan tidak diproses AI.",
-  "privacyBackupTitle": "Cadangan Android",
-  "privacyBackupBody": "Dokumen, hasil konversi, dan basis data riwayat tidak disertakan dalam cadangan Android, jadi tidak berpindah ke ponsel baru. Simpan sendiri hasil yang ingin dipertahankan.",
-  "privacyDataTitle": "Data di perangkat",
-  "privacyDataBody": "Riwayat, kuota harian, profil, dan titik lanjut konversi. Basis data memakai SQLCipher.",
-  "privacyDeleteTitle": "Penyimpanan dan penghapusan",
-  "privacyDeleteBody": "Menghapus entri Riwayat menghapus baris dan file hasilnya. Mencopot aplikasi menghapus data aplikasi.",
-  "privacyAccountTitle": "Akun dan izin",
-  "privacyAccountBody": "Tidak ada akun. Aplikasi meminta izin notifikasi.",
-  "privacyContactTitle": "Kontak",
-  "termsServiceTitle": "Layanan",
-  "termsServiceBody": "DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown.",
-  "termsResultTitle": "Hasil konversi",
-  "termsResultBody": "Periksa hasil sebelum dipakai atau dibagikan. File rusak, terkunci, atau tidak didukung bisa gagal dibaca.",
-  "termsDocsTitle": "Dokumen Anda",
-  "termsDocsBody": "Anda bertanggung jawab atas hak untuk memproses dan membagikan dokumen tersebut.",
-  "termsLimitTitle": "Batas pemakaian",
-  "termsLimitBody": "5 file per hari, maksimal 15 MB per file, sama untuk semua orang.",
-  "termsLawTitle": "Tanggung jawab dan hukum",
-  "termsLawBody": "Jaminan, batas tanggung jawab, dan hukum yang berlaku belum ditetapkan.",
   "splashOnDevice": "Semua diproses di perangkat",
   "limitsTitle": "Siap dipakai",
   "limitsSubtitle": "Semua diproses di ponsel Anda, tanpa akun.",
@@ -656,5 +634,14 @@
   "profileEdit": "Ubah profil",
   "profileSaved": "Profil disimpan.",
   "profileSaveFailed": "Profil tidak bisa disimpan.",
-  "actionSave": "Simpan"
+  "actionSave": "Simpan",
+  "legalEffective": "Berlaku sejak {date}.",
+  "@legalEffective": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "legalEffectiveOnPublication": "Berlaku sejak dipublikasikan."
 }

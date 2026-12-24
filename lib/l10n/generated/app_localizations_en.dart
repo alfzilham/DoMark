@@ -983,82 +983,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpWhatsapp => 'WhatsApp';
 
   @override
-  String get legalDraft => 'Draft, not yet in effect.';
-
-  @override
-  String get privacyDocsTitle => 'Documents and conversion';
-
-  @override
-  String get privacyDocsBody =>
-      'The document you choose is copied into app storage and converted on the device. It is not sent to a conversion service or processed by AI.';
-
-  @override
-  String get privacyBackupTitle => 'Android backup';
-
-  @override
-  String get privacyBackupBody =>
-      'Documents, results, and the history database are left out of Android backup, so they do not move to a new phone. Keep your own copy of results you want.';
-
-  @override
-  String get privacyDataTitle => 'Data on the device';
-
-  @override
-  String get privacyDataBody =>
-      'History, daily quota, profile, and conversion checkpoints. The database uses SQLCipher.';
-
-  @override
-  String get privacyDeleteTitle => 'Storage and deletion';
-
-  @override
-  String get privacyDeleteBody =>
-      'Deleting a History entry removes the record and its result file. Uninstalling removes app data.';
-
-  @override
-  String get privacyAccountTitle => 'Accounts and permissions';
-
-  @override
-  String get privacyAccountBody =>
-      'There is no account. The app asks for notification permission.';
-
-  @override
-  String get privacyContactTitle => 'Contact';
-
-  @override
-  String get termsServiceTitle => 'Service';
-
-  @override
-  String get termsServiceBody =>
-      'DoMark converts DOCX, PPTX, XLSX, CSV, and text-based PDF to Markdown.';
-
-  @override
-  String get termsResultTitle => 'Results';
-
-  @override
-  String get termsResultBody =>
-      'Check results before using or sharing them. Damaged, locked, or unsupported files may fail.';
-
-  @override
-  String get termsDocsTitle => 'Your documents';
-
-  @override
-  String get termsDocsBody =>
-      'You are responsible for having the right to process and share the document.';
-
-  @override
-  String get termsLimitTitle => 'Usage limits';
-
-  @override
-  String get termsLimitBody =>
-      '5 files per day, 15 MB per file, the same for everyone.';
-
-  @override
-  String get termsLawTitle => 'Liability and law';
-
-  @override
-  String get termsLawBody =>
-      'Warranties, liability limits, and governing law have not been decided.';
-
-  @override
   String get splashOnDevice => 'Everything runs on your device';
 
   @override
@@ -1166,4 +1090,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionSave => 'Save';
+
+  @override
+  String legalEffective(String date) {
+    return 'Effective from $date.';
+  }
+
+  @override
+  String get legalEffectiveOnPublication =>
+      'Effective from the date of publication.';
 }

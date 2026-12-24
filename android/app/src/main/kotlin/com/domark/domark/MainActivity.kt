@@ -234,6 +234,14 @@ class MainActivity : FlutterActivity() {
                         }
                     }
 
+                    "pruneImports" -> {
+                        val api = Python.getInstance().getModule("domark.api")
+                        api.callAttr("prune_imports")
+                        withContext(Dispatchers.Main) {
+                            result.success(null)
+                        }
+                    }
+
                     "convertDocument" -> {
                         val imageMode = call.argument<String>("imageMode") ?: "standard"
                         val writeOutput = call.argument<Boolean>("writeOutput") ?: false

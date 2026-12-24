@@ -985,82 +985,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get helpWhatsapp => 'WhatsApp';
 
   @override
-  String get legalDraft => 'Draf, belum berlaku.';
-
-  @override
-  String get privacyDocsTitle => 'Dokumen dan konversi';
-
-  @override
-  String get privacyDocsBody =>
-      'Dokumen pilihan Anda disalin ke penyimpanan internal aplikasi lalu dikonversi di perangkat. Tidak dikirim ke layanan konversi dan tidak diproses AI.';
-
-  @override
-  String get privacyBackupTitle => 'Cadangan Android';
-
-  @override
-  String get privacyBackupBody =>
-      'Dokumen, hasil konversi, dan basis data riwayat tidak disertakan dalam cadangan Android, jadi tidak berpindah ke ponsel baru. Simpan sendiri hasil yang ingin dipertahankan.';
-
-  @override
-  String get privacyDataTitle => 'Data di perangkat';
-
-  @override
-  String get privacyDataBody =>
-      'Riwayat, kuota harian, profil, dan titik lanjut konversi. Basis data memakai SQLCipher.';
-
-  @override
-  String get privacyDeleteTitle => 'Penyimpanan dan penghapusan';
-
-  @override
-  String get privacyDeleteBody =>
-      'Menghapus entri Riwayat menghapus baris dan file hasilnya. Mencopot aplikasi menghapus data aplikasi.';
-
-  @override
-  String get privacyAccountTitle => 'Akun dan izin';
-
-  @override
-  String get privacyAccountBody =>
-      'Tidak ada akun. Aplikasi meminta izin notifikasi.';
-
-  @override
-  String get privacyContactTitle => 'Kontak';
-
-  @override
-  String get termsServiceTitle => 'Layanan';
-
-  @override
-  String get termsServiceBody =>
-      'DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown.';
-
-  @override
-  String get termsResultTitle => 'Hasil konversi';
-
-  @override
-  String get termsResultBody =>
-      'Periksa hasil sebelum dipakai atau dibagikan. File rusak, terkunci, atau tidak didukung bisa gagal dibaca.';
-
-  @override
-  String get termsDocsTitle => 'Dokumen Anda';
-
-  @override
-  String get termsDocsBody =>
-      'Anda bertanggung jawab atas hak untuk memproses dan membagikan dokumen tersebut.';
-
-  @override
-  String get termsLimitTitle => 'Batas pemakaian';
-
-  @override
-  String get termsLimitBody =>
-      '5 file per hari, maksimal 15 MB per file, sama untuk semua orang.';
-
-  @override
-  String get termsLawTitle => 'Tanggung jawab dan hukum';
-
-  @override
-  String get termsLawBody =>
-      'Jaminan, batas tanggung jawab, dan hukum yang berlaku belum ditetapkan.';
-
-  @override
   String get splashOnDevice => 'Semua diproses di perangkat';
 
   @override
@@ -1168,4 +1092,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get actionSave => 'Simpan';
+
+  @override
+  String legalEffective(String date) {
+    return 'Berlaku sejak $date.';
+  }
+
+  @override
+  String get legalEffectiveOnPublication => 'Berlaku sejak dipublikasikan.';
 }

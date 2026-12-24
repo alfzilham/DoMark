@@ -408,6 +408,17 @@ class ConverterChannel {
     }
   }
 
+  /// Buang salinan dokumen impor yang tertinggal lebih dari sehari.
+  static Future<void> pruneImports() async {
+    try {
+      await _channel.invokeMethod<void>('pruneImports');
+    } on MissingPluginException {
+      // Tanpa host Android (tes) tidak ada yang perlu dibersihkan.
+    } on PlatformException {
+      // Dicoba lagi saat aplikasi dibuka berikutnya.
+    }
+  }
+
   /// Checkpoint yang masih bisa dilanjutkan.
   ///
   /// Mengembalikan daftar kosong kalau tidak ada. Tidak pernah melempar,
