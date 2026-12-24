@@ -1,7 +1,7 @@
 # Berkontribusi ke DoMark
 
 Terima kasih sudah mau membantu. DoMark adalah aplikasi Android offline yang
-mengubah DOCX, PPTX, XLSX, dan PDF (berisi teks) menjadi Markdown, tanpa AI,
+mengubah DOCX, PPTX, XLSX, CSV, dan PDF (berisi teks) menjadi Markdown, tanpa AI,
 tanpa server, dan tanpa akun. Proyek berlisensi [Apache-2.0](LICENSE) dan
 tunduk pada [Kode Etik](CODE_OF_CONDUCT.md).
 
@@ -18,7 +18,7 @@ tunduk pada [Kode Etik](CODE_OF_CONDUCT.md).
 - **Tanpa izin INTERNET pada build rilis.** Hanya `POST_NOTIFICATIONS`.
 - **Jangan menulis klaim yang belum benar di kode.** `.xls` lama ditolak
   (`UNSUPPORTED_LEGACY_XLS`), PDF hasil pindai belum didukung, dan melanjutkan
-  konversi hanya untuk PDF, PPTX, dan DOCX.
+  konversi hanya untuk PDF dan PPTX.
 - **Gagal harus terlihat.** Tidak boleh ada kegagalan senyap pada hasil konversi
   (lihat `docs/ARCHITECTURE.md` bagian 4).
 
