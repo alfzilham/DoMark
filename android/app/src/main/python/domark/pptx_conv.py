@@ -8,6 +8,7 @@ Aturan:
 """
 
 from .common import escape_md, is_cjk, normalize_ws, xml_escape
+from .texts import tr
 
 
 def _para_md(para):
@@ -218,7 +219,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None,
     # dan antar slide dipisahkan divider `---`.
     blocks = []
     for s in slides:
-        chunk = ["## Slide %d: %s" % (s["index"], s["title"] or "(tanpa judul)")]
+        chunk = ["## Slide %d: %s" % (s["index"], s["title"] or tr("untitled"))]
         chunk.extend(s["body"])
         blocks.append("\n\n".join(chunk))
     markdown = normalize_ws("\n\n---\n\n".join(blocks))

@@ -11,6 +11,7 @@ import re
 from html import escape as html_escape
 
 from .common import escape_md, normalize_ws, table_to_markdown, xml_escape
+from .texts import tr
 
 HEADING_STYLE_RE = re.compile(r"^heading\s*(\d)$", re.I)
 
@@ -171,16 +172,16 @@ def _paragraph_inline_parts(para):
                     for chart in charts:
                         rel_id = chart.get(R_NS + "id")
                         if not rel_id or para.part is None:
-                            append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                            append_text(tr("chart_unmapped"), flags)
                             continue
                         try:
                             chart_part = para.part.related_parts[rel_id]
                         except KeyError:
-                            append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                            append_text(tr("chart_unmapped"), flags)
                             continue
                         rendered = _chart_html(chart_part)
                         if rendered is None:
-                            append_text("Chart DOCX terdeteksi, data belum dipetakan", flags)
+                            append_text(tr("chart_unmapped"), flags)
                             continue
                         flush_text()
                         if segment:
@@ -189,7 +190,7 @@ def _paragraph_inline_parts(para):
                         out.append(("chart", rendered[0], rendered[1]))
                     if not charts and not textboxes and not has_image:
                         append_text(
-                            "Objek DOCX tanpa teks atau data tidak didukung", flags
+                            tr("object_unsupported"), flags
                         )
         elif child.tag == W_NS + "hyperlink":
             flush_text()
@@ -259,7 +260,7 @@ def _chart_series_name(series, index):
         direct = tx.find(".//" + C_NS + "v")
         if direct is not None and direct.text:
             return direct.text
-    return "Seri %d" % index
+    return tr("series_n") % index
 
 
 def _chart_html(chart_part):
@@ -311,7 +312,8 @@ def _chart_html(chart_part):
     title_html = html_escape(title, quote=True)
     html = [
         "<figure><figcaption>Chart: %s</figcaption>" % title_html,
-        "<table><thead><tr><th>Kategori</th><th>Seri</th><th>Nilai</th></tr></thead><tbody>",
+        "<table><thead><tr><th>%s</th><th>%s</th><th>%s</th></tr></thead><tbody>" % (
+            tr("category"), tr("series"), tr("value")),
     ]
     for category, series_name, value in rows:
         html.append(
@@ -651,7 +653,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                     ])
                 nested_md = table_to_markdown(nested_rows).replace("|", "\\|")
                 if nested_md:
-                    content.append("Tabel bersarang: " + nested_md.replace("\n", "<br>"))
+                    content.append(tr("nested_table") + nested_md.replace("\n", "<br>"))
         return content
 
     for block in iter_block_items(d):

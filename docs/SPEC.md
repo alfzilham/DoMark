@@ -113,6 +113,15 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 - Batas sama dengan XLSX: 5.000 baris dan 60 kolom, masing-masing dengan peringatan di output
 - File berisi byte biner ditolak sebagai dokumen rusak; file tanpa sel berisi ditolak sebagai dokumen kosong
 
+### 3.8 Bahasa teks buatan mesin
+
+Teks yang ditulis mesin ke dalam Markdown mengikuti bahasa aplikasi (Indonesia atau Inggris): catatan baris/kolom terpotong (CSV, XLSX), catatan sheet tersembunyi, komentar dan rumus XLSX, label chart (XLSX, DOCX), catatan objek DOCX yang tidak didukung, penanda tabel bersarang DOCX, judul slide PPTX tanpa judul, serta "Daftar Isi", "Dokumen N", dan "Sumber" pada hasil gabungan. Semua teks itu ada di `domark/texts.py`.
+
+- Isi dokumen sumber tidak diterjemahkan.
+- Konversi yang dilanjutkan memakai bahasa aplikasi saat dilanjutkan untuk seluruh file, jadi satu file tidak bercampur bahasa. PDF dan PPTX (format yang bisa dilanjutkan) menyusun teks mesin di akhir, tidak menyimpannya di checkpoint.
+- Hasil yang sudah tersimpan tidak diubah. Menggabungkan hasil dari bahasa berbeda mempertahankan isi masing-masing.
+- Mesin PDF tidak menulis judul halaman; antar halaman hanya ada pembatas `---`.
+
 ---
 
 ## 4. Fitur MVP

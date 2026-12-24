@@ -14,7 +14,7 @@ import posixpath
 import traceback
 import zipfile
 
-from . import csv_conv, docx_conv, pdf_conv, pptx_conv, xlsx_conv
+from . import csv_conv, docx_conv, pdf_conv, pptx_conv, texts, xlsx_conv
 from .common import safe_stem
 from .images import MODE_OBSIDIAN, ImageCollector, replace_placeholders
 from .progress import ConversionCancelled, ProgressReporter
@@ -141,7 +141,8 @@ def friendly_error(exc):
 def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
              display_name=None,
             reporter=None, checkpoint_id=None, resume_state=None,
-            min_work_ms=None, max_write_ms=None, include_hidden_sheets=False):
+            min_work_ms=None, max_write_ms=None, include_hidden_sheets=False,
+            language=texts.DEFAULT):
     """
     Konversi satu dokumen. Mengembalikan dict terstruktur.
 
@@ -224,10 +225,11 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
             format_options = {"title": title.replace("<", "&lt;")}
         # Semua konverter menerima signature yang sama. `progress` opsional
         # supaya test lama yang memanggil tanpa progress tetap jalan.
-        result = CONVERTERS[fmt].convert(
-            path, extract_images=True, image_sink=collector,
-            progress=reporter, **extra, **format_options
-        )
+        with texts.use(language):
+            result = CONVERTERS[fmt].convert(
+                path, extract_images=True, image_sink=collector,
+                progress=reporter, **extra, **format_options
+            )
     except ConversionCancelled:
         # Dibatalkan user: tidak ada yang boleh ditawarkan "Lanjutkan".
         if writer is not None:

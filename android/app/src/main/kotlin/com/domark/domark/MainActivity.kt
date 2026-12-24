@@ -179,6 +179,7 @@ class MainActivity : FlutterActivity() {
                             pythonSourceNames,
                             title,
                             includeToc,
+                            call.argument<String>("language") ?: "id",
                         ).toString())
                         val ok = pythonPayload.optBoolean("ok")
                         val payload = JSONObject().put("ok", ok)
@@ -276,6 +277,7 @@ class MainActivity : FlutterActivity() {
                             displayName,
                             checkpointId,
                             includeHiddenSheets,
+                            call.argument<String>("language") ?: "id",
                         ).toString()
                         withContext(Dispatchers.Main) {
                             result.success(payload)
@@ -308,6 +310,7 @@ class MainActivity : FlutterActivity() {
                             imageMode,
                             jobId,
                             displayName,
+                            call.argument<String>("language") ?: "id",
                         ).toString()
                         withContext(Dispatchers.Main) {
                             result.success(payload)

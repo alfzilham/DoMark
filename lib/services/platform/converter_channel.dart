@@ -88,6 +88,7 @@ class ConverterChannel {
       'path': path,
       'imageMode': imageMode,
       'writeOutput': writeOutput,
+      'language': currentL10n.localeName,
       'jobId': jobId,
       'displayName': displayName,
       'checkpointId': checkpointId,
@@ -266,6 +267,7 @@ class ConverterChannel {
           'sourceNames': sourceNames,
           'title': title,
           'includeToc': includeToc,
+          'language': currentL10n.localeName,
         },
       );
       if (payload == null || payload.isEmpty) {
@@ -392,6 +394,7 @@ class ConverterChannel {
       'path': path,
       'checkpointId': checkpointId,
       'imageMode': imageMode,
+      'language': currentL10n.localeName,
       'jobId': jobId,
       'displayName': displayName,
     });
