@@ -1,4 +1,39 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": false }
+  "git": {
+    "deploymentEnabled": false
+  },
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'sha256-/ojOQryg2uvbGH+4W3pqKGe5PGrSO7PIJzSGiaW2EqE=' 'sha256-CR1cgYEyH7Zn+qOnKfAqWkyGBgQCoeSdoXLyGKbxp0s=' 'sha256-HTIqe2Wzo7tl1Vg6u1UagvrkqKQpdVO4W3VFUeZOm/g=' 'sha256-IbNqS08GgPnuew5hqBGrA+jB8F0iTljbKhH93z3JBCU=' 'sha256-PmEbA6z2TivXk9UQ5IQhXoIjfDTGEISx+6kitgNpPy0=' 'sha256-pNrHBLl9qH1LSluzIEraQPqH59HIvloOXlxKIXrdgug='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()"
+      },
+      "continue": true
+    },
+    {
+      "src": "/apk/?",
+      "status": 307,
+      "headers": {
+        "Location": "https://github.com/alfzilham/DoMark/releases/latest/download/DoMark.apk"
+      }
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/en/.*",
+      "status": 404,
+      "dest": "/en/404/index.html"
+    },
+    {
+      "src": "/.*",
+      "status": 404,
+      "dest": "/404.html"
+    }
+  ]
 }
