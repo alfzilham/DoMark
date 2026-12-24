@@ -16,4 +16,4 @@ order: 1
 
 > **Note**
 >
-> Compare the SHA-256 of the file with the value on the Download page. The first APK has not been released, so that value is not available yet.
+> Compare the SHA-256 of the file with the value on the Download page.
