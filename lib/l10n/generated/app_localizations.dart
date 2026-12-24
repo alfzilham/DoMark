@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionStartConversion.
   ///
   /// In en, this message translates to:
-  /// **'Start conversion'**
+  /// **'Convert a file'**
   String get actionStartConversion;
 
   /// No description provided for @actionMergeFiles.
@@ -305,13 +305,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLanguageSystem.
   ///
   /// In en, this message translates to:
-  /// **'Follow device language'**
+  /// **'Follow device'**
   String get settingsLanguageSystem;
 
   /// No description provided for @settingsLanguageIndonesian.
   ///
   /// In en, this message translates to:
-  /// **'Bahasa Indonesia'**
+  /// **'Indonesia'**
   String get settingsLanguageIndonesian;
 
   /// No description provided for @settingsLanguageEnglish.
@@ -341,8 +341,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLimitsBody.
   ///
   /// In en, this message translates to:
-  /// **'5 files per day, up to 15 MB per file. Quota resets at 00:00 UTC.'**
-  String get settingsLimitsBody;
+  /// **'5 files per day, 15 MB per file. Quota resets at {time}.'**
+  String settingsLimitsBody(String time);
 
   /// No description provided for @settingsNotifications.
   ///
@@ -431,7 +431,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeGreetingNamed.
   ///
   /// In en, this message translates to:
-  /// **'Hello, {name}!'**
+  /// **'Hello, {name}'**
   String homeGreetingNamed(String name);
 
   /// No description provided for @formatDocx.
@@ -503,8 +503,8 @@ abstract class AppLocalizations {
   /// No description provided for @resumeJobSummary.
   ///
   /// In en, this message translates to:
-  /// **'{fileName} - {summary}, {percent}% complete'**
-  String resumeJobSummary(String fileName, String summary, int percent);
+  /// **'{fileName}, {summary}'**
+  String resumeJobSummary(String fileName, String summary);
 
   /// No description provided for @resumeAbandon.
   ///
@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyPeriodAll.
   ///
   /// In en, this message translates to:
-  /// **'Any time'**
+  /// **'All'**
   String get historyPeriodAll;
 
   /// No description provided for @historyPeriodToday.
@@ -569,13 +569,13 @@ abstract class AppLocalizations {
   /// No description provided for @historyPeriodWeek.
   ///
   /// In en, this message translates to:
-  /// **'Last 7 days'**
+  /// **'7 days'**
   String get historyPeriodWeek;
 
   /// No description provided for @historyPeriodMonth.
   ///
   /// In en, this message translates to:
-  /// **'Last 30 days'**
+  /// **'30 days'**
   String get historyPeriodMonth;
 
   /// No description provided for @historyMergeChoose.
@@ -617,7 +617,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyChooseFiles.
   ///
   /// In en, this message translates to:
-  /// **'Select files'**
+  /// **'Select to merge'**
   String get historyChooseFiles;
 
   /// No description provided for @tourTitle.
@@ -629,7 +629,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourConvertTitle.
   ///
   /// In en, this message translates to:
-  /// **'Start with Convert'**
+  /// **'Start with the plus button'**
   String get tourConvertTitle;
 
   /// No description provided for @tourConvertBody.
@@ -725,7 +725,7 @@ abstract class AppLocalizations {
   /// No description provided for @mergeTocDescription.
   ///
   /// In en, this message translates to:
-  /// **'A table of contents will be added at the beginning.'**
+  /// **'Added at the start of the document'**
   String get mergeTocDescription;
 
   /// No description provided for @mergeAction.
@@ -797,7 +797,7 @@ abstract class AppLocalizations {
   /// No description provided for @drawerHelp.
   ///
   /// In en, this message translates to:
-  /// **'Help / FAQ'**
+  /// **'Help and FAQ'**
   String get drawerHelp;
 
   /// No description provided for @drawerPrivacy.
@@ -815,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @drawerOfflineNote.
   ///
   /// In en, this message translates to:
-  /// **'All conversions run on this device. Your documents are never uploaded to a server.'**
+  /// **'All conversion runs on this device. Documents are not uploaded to a conversion server.'**
   String get drawerOfflineNote;
 
   /// No description provided for @close.
@@ -845,7 +845,7 @@ abstract class AppLocalizations {
   /// No description provided for @emptyHistoryTip.
   ///
   /// In en, this message translates to:
-  /// **'Convert a document and save your AI tokens.'**
+  /// **'Convert your first document and save AI tokens.'**
   String get emptyHistoryTip;
 
   /// No description provided for @openHistory.
@@ -881,7 +881,7 @@ abstract class AppLocalizations {
   /// No description provided for @conversionBatchResults.
   ///
   /// In en, this message translates to:
-  /// **'Batch conversion results'**
+  /// **'Batch results'**
   String get conversionBatchResults;
 
   /// No description provided for @noConversionResult.
@@ -1007,13 +1007,13 @@ abstract class AppLocalizations {
   /// No description provided for @retryLoad.
   ///
   /// In en, this message translates to:
-  /// **'Retry loading'**
+  /// **'Try again'**
   String get retryLoad;
 
   /// No description provided for @detailTitle.
   ///
   /// In en, this message translates to:
-  /// **'Result details'**
+  /// **'History detail'**
   String get detailTitle;
 
   /// No description provided for @detailCopied.
@@ -1139,7 +1139,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingNameSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Used to personalize greetings in DoMark.'**
+  /// **'Used to greet you in DoMark. Stored on this device.'**
   String get onboardingNameSubtitle;
 
   /// No description provided for @onboardingRoleTitle.
@@ -1151,7 +1151,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingRoleSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'So DoMark can provide relevant examples.'**
+  /// **'So the examples in DoMark fit you.'**
   String get onboardingRoleSubtitle;
 
   /// No description provided for @onboardingNameHint.
@@ -1211,7 +1211,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleTeacher.
   ///
   /// In en, this message translates to:
-  /// **'Teacher / lecturer'**
+  /// **'Lecturer or teacher'**
   String get roleTeacher;
 
   /// No description provided for @roleTeacherHint.
@@ -1223,7 +1223,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleProfessional.
   ///
   /// In en, this message translates to:
-  /// **'Professional / employee'**
+  /// **'Professional'**
   String get roleProfessional;
 
   /// No description provided for @roleProfessionalHint.
@@ -1321,6 +1321,774 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'-'**
   String get unknownValue;
+
+  /// No description provided for @actionPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get actionPickFile;
+
+  /// No description provided for @actionPickOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get actionPickOther;
+
+  /// No description provided for @actionConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get actionConvert;
+
+  /// No description provided for @actionConvertCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert {count} files'**
+  String actionConvertCount(int count);
+
+  /// No description provided for @actionNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get actionNext;
+
+  /// No description provided for @actionViewPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'View preview'**
+  String get actionViewPreview;
+
+  /// No description provided for @actionOpenPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Open preview'**
+  String get actionOpenPreview;
+
+  /// No description provided for @actionCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get actionCopy;
+
+  /// No description provided for @actionShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get actionShare;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEdit;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionRetry;
+
+  /// No description provided for @homeQuotaToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Left today'**
+  String get homeQuotaToday;
+
+  /// No description provided for @homeQuotaOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {limit} files'**
+  String homeQuotaOf(int limit);
+
+  /// No description provided for @homeOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'On device'**
+  String get homeOnDevice;
+
+  /// No description provided for @homeResetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets at {time}. Max 15 MB per file.'**
+  String homeResetNote(String time);
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeTipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save AI tokens'**
+  String get homeTipTitle;
+
+  /// No description provided for @homeTipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown is compact and easy to paste into an AI assistant.'**
+  String get homeTipBody;
+
+  /// No description provided for @confirmReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get confirmReady;
+
+  /// No description provided for @confirmTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large'**
+  String get confirmTooLarge;
+
+  /// No description provided for @confirmRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get confirmRejected;
+
+  /// No description provided for @confirmTooLargeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 15 MB. Choose a smaller file. Your quota is unchanged.'**
+  String get confirmTooLargeNote;
+
+  /// No description provided for @confirmQuotaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Left today: {remaining} of {limit}.'**
+  String confirmQuotaNote(int remaining, int limit);
+
+  /// No description provided for @batchSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files selected'**
+  String batchSelected(int count);
+
+  /// No description provided for @batchSequential.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed one by one on this device.'**
+  String get batchSequential;
+
+  /// No description provided for @batchUsesQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses {count} of {remaining} left today.'**
+  String batchUsesQuota(int count, int remaining);
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting'**
+  String get progressTitle;
+
+  /// No description provided for @progressPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing...'**
+  String get progressPreparing;
+
+  /// No description provided for @progressNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'A \"Conversion finished\" notification appears if notifications are allowed.'**
+  String get progressNotify;
+
+  /// No description provided for @progressBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'File {index} of {total}'**
+  String progressBatch(int index, int total);
+
+  /// No description provided for @resultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion result'**
+  String get resultTitle;
+
+  /// No description provided for @resultDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get resultDone;
+
+  /// No description provided for @resultZip.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, Markdown and assets'**
+  String resultZip(String name);
+
+  /// No description provided for @resultMd.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, Markdown'**
+  String resultMd(String name);
+
+  /// No description provided for @statDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get statDuration;
+
+  /// No description provided for @statSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get statSize;
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} s'**
+  String durationSeconds(String value);
+
+  /// No description provided for @batchSummaryShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{succeeded} done, {failed} failed'**
+  String batchSummaryShort(int succeeded, int failed);
+
+  /// No description provided for @batchFailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A failed file does not stop the others.'**
+  String get batchFailNote;
+
+  /// No description provided for @statusOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get statusOk;
+
+  /// No description provided for @statusFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFail;
+
+  /// No description provided for @errScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion'**
+  String get errScreenTitle;
+
+  /// No description provided for @errFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'DoMark could not finish this file. Try again, or save the document again from the app that made it.'**
+  String get errFailedBody;
+
+  /// No description provided for @errQuotaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No quota left today'**
+  String get errQuotaTitle;
+
+  /// No description provided for @errQuotaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have converted {limit} files. Quota resets at {time}. History and the editor still work.'**
+  String errQuotaBody(int limit, String time);
+
+  /// No description provided for @errLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password-protected file'**
+  String get errLockedTitle;
+
+  /// No description provided for @errLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the document in the app that made it, save it again, then choose it again.'**
+  String get errLockedBody;
+
+  /// No description provided for @errCorruptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The file cannot be read'**
+  String get errCorruptTitle;
+
+  /// No description provided for @errCorruptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The document may be damaged. Save it again from the app that made it, then retry.'**
+  String get errCorruptBody;
+
+  /// No description provided for @errScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has no text'**
+  String get errScanTitle;
+
+  /// No description provided for @errScanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned PDFs are not supported. Use a PDF whose text can be selected.'**
+  String get errScanBody;
+
+  /// No description provided for @errXlsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'.xls is not supported'**
+  String get errXlsTitle;
+
+  /// No description provided for @errXlsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save it as .xlsx in a spreadsheet app, then choose it again.'**
+  String get errXlsBody;
+
+  /// No description provided for @quotaMsgDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'No quota left today. You used {used} of {limit} files. Resets at {time}.'**
+  String quotaMsgDaily(int used, int limit, String time);
+
+  /// No description provided for @quotaMsgTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File too large. The maximum size of one file is {mb} MB.'**
+  String quotaMsgTooLarge(int mb);
+
+  /// No description provided for @quotaMsgFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This file format is not supported. Supported: .docx, .pptx, .xlsx, and .pdf.'**
+  String get quotaMsgFormat;
+
+  /// No description provided for @quotaMsgClock.
+  ///
+  /// In en, this message translates to:
+  /// **'The device clock appears to have been set back, so quota was not reset. Resets at {time}.'**
+  String quotaMsgClock(String time);
+
+  /// No description provided for @quotaMsgDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion is not allowed.'**
+  String get quotaMsgDenied;
+
+  /// No description provided for @previewUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The result cannot be loaded yet'**
+  String get previewUnavailableTitle;
+
+  /// No description provided for @previewMode.
+  ///
+  /// In en, this message translates to:
+  /// **'View mode'**
+  String get previewMode;
+
+  /// No description provided for @historyFormatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get historyFormatAll;
+
+  /// No description provided for @historySelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String historySelectedCount(int count);
+
+  /// No description provided for @historyMergeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {count} files'**
+  String historyMergeCount(int count);
+
+  /// No description provided for @historyDeleteOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String historyDeleteOne(String name);
+
+  /// No description provided for @historySelectOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {name}'**
+  String historySelectOne(String name);
+
+  /// No description provided for @detailSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a result in the list to preview it.'**
+  String get detailSelectHint;
+
+  /// No description provided for @detailFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The result file is no longer on this device.'**
+  String get detailFileMissing;
+
+  /// No description provided for @mergeOrderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Position {number}'**
+  String mergeOrderNumber(int number);
+
+  /// No description provided for @mergeDragTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder {name}'**
+  String mergeDragTooltip(String name);
+
+  /// No description provided for @settingsConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion'**
+  String get settingsConversion;
+
+  /// No description provided for @settingsHelpGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsHelpGroup;
+
+  /// No description provided for @drawerProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get drawerProfile;
+
+  /// No description provided for @drawerTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get drawerTerms;
+
+  /// No description provided for @drawerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close menu'**
+  String get drawerClose;
+
+  /// No description provided for @aboutVersionPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersionPill(String version);
+
+  /// No description provided for @aboutLicenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apache-2.0 license'**
+  String get aboutLicenseTitle;
+
+  /// No description provided for @aboutLicenseSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source; name and logo excluded'**
+  String get aboutLicenseSub;
+
+  /// No description provided for @aboutContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get aboutContact;
+
+  /// No description provided for @copiedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} copied.'**
+  String copiedValue(String value);
+
+  /// No description provided for @faqAiQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Does DoMark use AI?'**
+  String get faqAiQ;
+
+  /// No description provided for @faqAiA.
+  ///
+  /// In en, this message translates to:
+  /// **'No. Document reader libraries on your device do the conversion.'**
+  String get faqAiA;
+
+  /// No description provided for @faqFormatsQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Which formats are supported?'**
+  String get faqFormatsQ;
+
+  /// No description provided for @faqFormatsA.
+  ///
+  /// In en, this message translates to:
+  /// **'DOCX, PPTX, XLSX, and PDFs with selectable text. The old .xls format is not supported.'**
+  String get faqFormatsA;
+
+  /// No description provided for @faqPdfQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Why was my PDF rejected?'**
+  String get faqPdfQ;
+
+  /// No description provided for @faqPdfA.
+  ///
+  /// In en, this message translates to:
+  /// **'A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit is 15 MB.'**
+  String get faqPdfA;
+
+  /// No description provided for @faqQuotaQ.
+  ///
+  /// In en, this message translates to:
+  /// **'When does the quota reset?'**
+  String get faqQuotaQ;
+
+  /// No description provided for @faqQuotaA.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day at {time}. The limit is 5 files per day.'**
+  String faqQuotaA(String time);
+
+  /// No description provided for @faqMergeQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I merge files?'**
+  String get faqMergeQ;
+
+  /// No description provided for @faqMergeA.
+  ///
+  /// In en, this message translates to:
+  /// **'Open History, press the merge button at the top right, select at least two results, then continue.'**
+  String get faqMergeA;
+
+  /// No description provided for @helpMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Still need help?'**
+  String get helpMore;
+
+  /// No description provided for @helpMoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp is for general questions. Send security reports by email. Tap to copy.'**
+  String get helpMoreBody;
+
+  /// No description provided for @helpEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get helpEmail;
+
+  /// No description provided for @helpWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get helpWhatsapp;
+
+  /// No description provided for @legalDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft, not yet in effect.'**
+  String get legalDraft;
+
+  /// No description provided for @privacyDocsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents and conversion'**
+  String get privacyDocsTitle;
+
+  /// No description provided for @privacyDocsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The document you choose is copied into app storage and converted on the device. It is not sent to a conversion service or processed by AI.'**
+  String get privacyDocsBody;
+
+  /// No description provided for @privacyBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android backup'**
+  String get privacyBackupTitle;
+
+  /// No description provided for @privacyBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents, results, and the history database are left out of Android backup, so they do not move to a new phone. Keep your own copy of results you want.'**
+  String get privacyBackupBody;
+
+  /// No description provided for @privacyDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data on the device'**
+  String get privacyDataTitle;
+
+  /// No description provided for @privacyDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'History, daily quota, profile, and conversion checkpoints. The database uses SQLCipher.'**
+  String get privacyDataBody;
+
+  /// No description provided for @privacyDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage and deletion'**
+  String get privacyDeleteTitle;
+
+  /// No description provided for @privacyDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting a History entry removes the record and its result file. Uninstalling removes app data.'**
+  String get privacyDeleteBody;
+
+  /// No description provided for @privacyAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and permissions'**
+  String get privacyAccountTitle;
+
+  /// No description provided for @privacyAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no account. The app asks for notification permission.'**
+  String get privacyAccountBody;
+
+  /// No description provided for @privacyContactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get privacyContactTitle;
+
+  /// No description provided for @termsServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get termsServiceTitle;
+
+  /// No description provided for @termsServiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'DoMark converts DOCX, PPTX, XLSX, and text-based PDF to Markdown.'**
+  String get termsServiceBody;
+
+  /// No description provided for @termsResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get termsResultTitle;
+
+  /// No description provided for @termsResultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check results before using or sharing them. Damaged, locked, or unsupported files may fail.'**
+  String get termsResultBody;
+
+  /// No description provided for @termsDocsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your documents'**
+  String get termsDocsTitle;
+
+  /// No description provided for @termsDocsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are responsible for having the right to process and share the document.'**
+  String get termsDocsBody;
+
+  /// No description provided for @termsLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limits'**
+  String get termsLimitTitle;
+
+  /// No description provided for @termsLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'5 files per day, 15 MB per file, the same for everyone.'**
+  String get termsLimitBody;
+
+  /// No description provided for @termsLawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Liability and law'**
+  String get termsLawTitle;
+
+  /// No description provided for @termsLawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Warranties, liability limits, and governing law have not been decided.'**
+  String get termsLawBody;
+
+  /// No description provided for @splashOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything runs on your device'**
+  String get splashOnDevice;
+
+  /// No description provided for @limitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to go'**
+  String get limitsTitle;
+
+  /// No description provided for @limitsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything runs on your phone, no account.'**
+  String get limitsSubtitle;
+
+  /// No description provided for @limitsFormats.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert 4 formats'**
+  String get limitsFormats;
+
+  /// No description provided for @limitsFormatsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'DOCX, PPTX, XLSX, text PDF'**
+  String get limitsFormatsSub;
+
+  /// No description provided for @limitsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and editor'**
+  String get limitsPreview;
+
+  /// No description provided for @limitsPreviewSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Read, copy, tidy up'**
+  String get limitsPreviewSub;
+
+  /// No description provided for @limitsMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge results'**
+  String get limitsMerge;
+
+  /// No description provided for @limitsMergeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine several files'**
+  String get limitsMergeSub;
+
+  /// No description provided for @limitsPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'files per day, max 15 MB per file'**
+  String get limitsPerDay;
+
+  /// No description provided for @limitsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets at {time}.'**
+  String limitsReset(String time);
+
+  /// No description provided for @tourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tourNext;
+
+  /// No description provided for @onboardingMajorField.
+  ///
+  /// In en, this message translates to:
+  /// **'Field or major'**
+  String get onboardingMajorField;
 }
 
 class _AppLocalizationsDelegate

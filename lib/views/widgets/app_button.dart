@@ -1,10 +1,7 @@
-// DESIGN.md section 2 - tombol primer dan sekunder.
+// Tombol pil dari board desain.
 //
-// `primary`   : CTA utama, warna `primary`.
-// `secondary` : aksi pendamping dengan garis tepi.
-//
-// DESIGN.md section 7: tap target minimal 48x48dp - dijamin oleh
-// minimumSize di setiap style, bukan dengan menebak padding.
+// Tap target minimal 48x48dp (DESIGN.md section 7). Tinggi adalah MINIMUM:
+// pada skala teks besar label boleh membungkus dan tombol ikut meninggi.
 
 import 'package:flutter/material.dart';
 
@@ -15,15 +12,27 @@ enum AppButtonVariant {
   /// CTA utama.
   primary,
 
-  /// Aksi sekunder yang tidak boleh bersaing dengan CTA utama.
+  /// Aksi sekunder dengan garis tepi.
   secondary,
+
+  /// CTA emas di atas kartu hijau.
+  gold,
+
+  /// Garis tipis di atas kartu hijau.
+  onHero,
+
+  /// Aksi merusak.
+  danger,
+
+  /// Tautan tanpa latar.
+  text,
 }
 
 enum AppButtonSize {
-  /// 48dp tinggi - default, memenuhi DESIGN.md section 7.
+  /// 52dp.
   regular,
 
-  /// 56dp - untuk tombol Convert yang jadi fokus utama halaman (SPEC.md 10.1).
+  /// 56dp, untuk aksi di dasar layar.
   large,
 }
 
@@ -53,14 +62,35 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final enabled = onPressed != null && !isLoading;
-
     final height = size == AppButtonSize.large ? 56.0 : 52.0;
 
-    final (bg, fg) = switch (variant) {
-      // Foreground memakai token eksplisit per mode agar memenuhi
-      // kontras teks normal. Lihat DESIGN.md section 2.
-      AppButtonVariant.primary => (colors.primary, colors.onPrimary),
-      AppButtonVariant.secondary => (Colors.transparent, colors.textPrimary),
+    final (bg, fg, line) = switch (variant) {
+      AppButtonVariant.primary => (
+        colors.primary,
+        colors.onPrimary,
+        colors.primary,
+      ),
+      AppButtonVariant.secondary => (
+        colors.surface,
+        colors.textPrimary,
+        colors.edge,
+      ),
+      AppButtonVariant.gold => (colors.gold, colors.onGold, colors.gold),
+      AppButtonVariant.onHero => (
+        Colors.transparent,
+        colors.onHero,
+        colors.onHero.withValues(alpha: 0.55),
+      ),
+      AppButtonVariant.danger => (
+        colors.errorSoft,
+        colors.error,
+        colors.errorSoft,
+      ),
+      AppButtonVariant.text => (
+        Colors.transparent,
+        colors.link,
+        Colors.transparent,
+      ),
     };
 
     final child = isLoading
@@ -70,67 +100,48 @@ class AppButton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
           )
         : Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20, color: fg),
-                const SizedBox(width: AppSpacing.sm),
+                Icon(icon, size: 19),
+                const SizedBox(width: 9),
               ],
               Flexible(
                 child: Text(
                   label,
+                  maxLines: 2,
+                  // Warna eksplisit supaya kontras bisa diuji dari label.
+                  style: TextStyle(color: enabled ? fg : colors.textSecondary),
+                  textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w600,
-                  ),
                 ),
               ),
             ],
           );
 
-    final shape = RoundedRectangleBorder(
-      // Handoff bagian 4: tombol berbentuk pil.
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      side: variant == AppButtonVariant.secondary
-          ? BorderSide(color: colors.border)
-          : BorderSide.none,
+    final button = FilledButton(
+      onPressed: enabled ? onPressed : null,
+      style: FilledButton.styleFrom(
+        minimumSize: Size(AppSpacing.minTapTarget, height),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        backgroundColor: bg,
+        foregroundColor: fg,
+        disabledBackgroundColor: colors.backgroundAlternate,
+        disabledForegroundColor: colors.textSecondary,
+        side: BorderSide(
+          color: enabled || isLoading ? line : colors.border,
+          width: 1.5,
+        ),
+        shape: const StadiumBorder(),
+        textStyle: AppTypography.body.copyWith(
+          fontWeight: FontWeight.w700,
+          height: 1.3,
+        ),
+      ),
+      child: child,
     );
 
-    return SizedBox(
-      height: height,
-      width: expand ? double.infinity : null,
-      child: variant == AppButtonVariant.secondary
-          ? OutlinedButton(
-              onPressed: enabled ? onPressed : null,
-              style: OutlinedButton.styleFrom(
-                minimumSize: Size(0, height),
-                foregroundColor: colors.textPrimary,
-                disabledForegroundColor: colors.textSecondary,
-                side: BorderSide(color: colors.border),
-                shape: shape,
-                textStyle: AppTypography.body.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              child: child,
-            )
-          : FilledButton(
-              onPressed: enabled ? onPressed : null,
-              style: FilledButton.styleFrom(
-                minimumSize: Size(0, height),
-                backgroundColor: bg,
-                foregroundColor: fg,
-                disabledBackgroundColor: colors.border,
-                disabledForegroundColor: colors.textSecondary,
-                shape: shape,
-                textStyle: AppTypography.body.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              child: child,
-            ),
-    );
+    return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }

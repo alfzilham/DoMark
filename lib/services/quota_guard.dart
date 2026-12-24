@@ -89,9 +89,9 @@ enum ClockAnomaly {
   final String stored;
 
   static ClockAnomaly fromStored(String value) => values.firstWhere(
-        (a) => a.stored == value,
-        orElse: () => ClockAnomaly.none,
-      );
+    (a) => a.stored == value,
+    orElse: () => ClockAnomaly.none,
+  );
 }
 
 /// Hasil pemeriksaan satu pekerjaan sebelum diizinkan.
@@ -114,8 +114,8 @@ class QuotaCheck {
 
   /// Kode alasan penolakan, atau null kalau diizinkan.
   ///
-  /// Nilai ini BUKAN pesan untuk user. Pesannya dibentuk `quotaMessage()`,
-  /// di satu tempat, supaya setiap alasan punya tepat satu kalimat.
+  /// Nilai ini BUKAN pesan untuk user. Pesannya dibentuk `quotaMessage()`
+  /// (views/widgets/quota_message.dart) dari string ARB.
   final String? reason;
 
   final ClockAnomaly anomaly;
@@ -124,35 +124,6 @@ class QuotaCheck {
   final DateTime? resetAtUtc;
 
   int get remaining => math.max(0, dailyLimit - usedToday);
-
-  /// Pesan Bahasa Indonesia, persis seperti yang diminta SPEC.md section 7
-  /// ("pesan sisa kuota + waktu reset").
-  String? get message {
-    if (allowed) return null;
-    return switch (reason) {
-      'daily_limit' =>
-        'Kuota hari ini habis. Kamu sudah memakai $usedToday dari '
-            '$dailyLimit file. Reset pukul ${_resetClock()}.',
-      'file_too_large' =>
-        'File terlalu besar. Ukuran maksimum satu file adalah '
-            '${kMaxFileBytes ~/ (1024 * 1024)} MB.',
-      'unsupported_format' =>
-        'Format file ini belum didukung. Format yang didukung: .docx, '
-            '.pptx, .xlsx, dan .pdf.',
-      'clock_rollback' =>
-        'Waktu perangkat terlihat dimundurkan, jadi kuota tidak direset. '
-            'Reset pukul ${_resetClock()}.',
-      _ => 'Konversi tidak diizinkan.',
-    };
-  }
-
-  String _resetClock() {
-    final at = resetAtUtc;
-    if (at == null) return '00:00 UTC';
-    final hh = at.hour.toString().padLeft(2, '0');
-    final mm = at.minute.toString().padLeft(2, '0');
-    return '$hh:$mm UTC';
-  }
 }
 
 /// Batas harian untuk semua pengguna (D-13).
@@ -333,9 +304,11 @@ class QuotaGuard {
         int.parse(latest.date.substring(5, 7)),
         int.parse(latest.date.substring(8, 10)),
       );
-      final gapDays = DateTime.utc(now.year, now.month, now.day)
-          .difference(latestDate)
-          .inDays;
+      final gapDays = DateTime.utc(
+        now.year,
+        now.month,
+        now.day,
+      ).difference(latestDate).inDays;
       await _stampReset(now);
       return gapDays > 1 ? ClockAnomaly.jumpedForward : ClockAnomaly.none;
     }

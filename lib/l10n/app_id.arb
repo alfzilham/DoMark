@@ -1,13 +1,13 @@
 {
   "@@locale": "id",
-  "navHome": "Home",
+  "navHome": "Beranda",
   "navHistory": "Riwayat",
   "navEditor": "Editor",
   "navSettings": "Pengaturan",
   "actionConvertFile": "Convert File",
   "actionConvertFileNow": "Convert File Sekarang",
   "actionConvertAgain": "Convert lagi",
-  "actionStartConversion": "Mulai konversi",
+  "actionStartConversion": "Konversi file",
   "actionMergeFiles": "Gabungkan file",
   "actionContinue": "Lanjutkan",
   "actionBack": "Kembali",
@@ -17,18 +17,35 @@
   "xlsxHiddenSheetMessage": "Workbook ini berisi sheet tersembunyi. Mengekspornya dapat menampilkan data yang tidak terlihat di spreadsheet.",
   "xlsxHiddenSheetListTitle": "Sheet tersembunyi yang ditemukan:",
   "xlsxHiddenSheetFile": "{fileName}: {sheetNames}",
-  "@xlsxHiddenSheetFile": {"placeholders": {"fileName": {"type": "String"}, "sheetNames": {"type": "String"}}},
+  "@xlsxHiddenSheetFile": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "sheetNames": {
+        "type": "String"
+      }
+    }
+  },
   "xlsxHiddenSheetExportAll": "Ekspor sheet tersembunyi",
   "xlsxHiddenSheetVisibleOnly": "Sheet terlihat saja",
   "xlsxInspectionFailed": "Visibilitas sheet tidak dapat diperiksa. Konversi diblokir agar data tersembunyi tidak diekspor tanpa konfirmasi.",
   "quotaChecking": "Memeriksa kuota...",
   "quotaRemaining": "{remaining} dari {limit} kuota tersisa",
-  "@quotaRemaining": {"placeholders": {"remaining": {"type": "int"}, "limit": {"type": "int"}}},
+  "@quotaRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "quotaUnavailable": "Tidak bisa dikonversi",
   "actionCancel": "Batal",
   "actionDelete": "Hapus",
   "actionLater": "Nanti saja",
-  "actionBack": "Kembali",
   "actionStart": "Mulai",
   "settingsProfile": "Profil",
   "settingsName": "Nama",
@@ -37,13 +54,13 @@
   "settingsAppearance": "Tampilan",
   "settingsTheme": "Tema",
   "settingsLanguage": "Bahasa",
-  "settingsLanguageSystem": "Ikuti bahasa perangkat",
-  "settingsLanguageIndonesian": "Bahasa Indonesia",
+  "settingsLanguageSystem": "Ikuti perangkat",
+  "settingsLanguageIndonesian": "Indonesia",
   "settingsLanguageEnglish": "English",
   "settingsOnboarding": "Onboarding",
   "settingsRepeatOnboarding": "Ulangi onboarding",
   "settingsLimitsTitle": "Batas pemakaian",
-  "settingsLimitsBody": "5 file per hari, maksimal 15 MB per file. Kuota reset pukul 00:00 UTC.",
+  "settingsLimitsBody": "5 file per hari, maksimal 15 MB per file. Kuota diatur ulang pukul {time}.",
   "settingsNotifications": "Notifikasi",
   "settingsNotificationTitle": "Notifikasi konversi selesai",
   "settingsNotificationLoading": "Memuat status...",
@@ -58,8 +75,14 @@
   "homeSupportedFormatsHeading": "Format yang didukung",
   "homePrivacy": "Dokumen Anda tidak pernah meninggalkan perangkat ini.",
   "homeGreeting": "Halo!",
-  "homeGreetingNamed": "Halo, {name}!",
-  "@homeGreetingNamed": {"placeholders": {"name": {"type": "String"}}},
+  "homeGreetingNamed": "Halo, {name}",
+  "@homeGreetingNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "formatDocx": "Dokumen Word",
   "formatDocxDetails": "Heading, tebal, tabel, gambar",
   "formatPptx": "Presentasi",
@@ -71,32 +94,59 @@
   "homeRecentConversions": "Konversi terbaru",
   "homeLastConverted": "Terakhir dikonversi",
   "resumeTitle": "Konversi belum selesai",
-  "resumeJobSummary": "{fileName} - {summary}, {percent}% selesai",
-  "@resumeJobSummary": {"placeholders": {"fileName": {"type": "String"}, "summary": {"type": "String"}, "percent": {"type": "int"}}},
+  "resumeJobSummary": "{fileName}, {summary}",
+  "@resumeJobSummary": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
   "resumeAbandon": "Abaikan",
   "resumeFailed": "Gagal melanjutkan: {error}",
-  "@resumeFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@resumeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "resumeAbandonFailed": "Gagal membuang pekerjaan: {error}",
-  "@resumeAbandonFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@resumeAbandonFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "historyNoFilterMatch": "Tidak ada yang cocok",
   "historyNoFilterMatchSingular": "Riwayat Anda ada, tetapi tidak ada entri yang cocok dengan filter ini.",
   "historyNoFilterMatchPlural": "Riwayat Anda ada, tetapi tidak ada entri yang cocok dengan filter aktif.",
   "historySearchHint": "Cari nama file",
   "historyFormatCombined": "Gabungan",
-  "historyPeriodAll": "Semua waktu",
+  "historyPeriodAll": "Semua",
   "historyPeriodToday": "Hari ini",
-  "historyPeriodWeek": "7 hari terakhir",
-  "historyPeriodMonth": "30 hari terakhir",
+  "historyPeriodWeek": "7 hari",
+  "historyPeriodMonth": "30 hari",
   "historyMergeChoose": "Pilih file untuk digabung",
   "historyMergeTitle": "Gabungkan file",
   "historyMergeSelected": "{count} dipilih. Pilih minimal 2 hasil.",
-  "@historyMergeSelected": {"placeholders": {"count": {"type": "int"}}},
+  "@historyMergeSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "historyMergeDescription": "Gabungkan beberapa hasil Markdown menjadi satu.",
   "historyChooseCancel": "Batal memilih",
   "historyChooseContinue": "Lanjutkan",
-  "historyChooseFiles": "Pilih file",
+  "historyChooseFiles": "Pilih untuk digabung",
   "tourTitle": "Tur aplikasi",
-  "tourConvertTitle": "Mulai dari tombol Convert",
+  "tourConvertTitle": "Mulai dari tombol tambah",
   "tourConvertBody": "Pilih file DOCX, PPTX, XLSX, atau PDF. Semua diproses di perangkat ini tanpa server.",
   "tourHistoryTitle": "Hasil tersimpan di Riwayat",
   "tourHistoryBody": "Setiap hasil konversi tersimpan di tab Riwayat, termasuk gambar hasil ekstraksi.",
@@ -112,7 +162,7 @@
   "mergeOutputTitle": "Judul hasil",
   "mergeTitleHint": "misal: Catatan kuliah",
   "mergeIncludeToc": "Sertakan daftar isi otomatis",
-  "mergeTocDescription": "Daftar isi akan ditambahkan di awal.",
+  "mergeTocDescription": "Ditambahkan di awal dokumen",
   "mergeAction": "Gabungkan",
   "drawerUser": "Pengguna",
   "drawerUnconfigured": "Belum diatur",
@@ -124,36 +174,51 @@
   "aboutLicenseBody": "Apache-2.0. Nama dan logo DoMark tidak termasuk lisensi (lihat NOTICE).",
   "aboutUpdateTitle": "Memperbarui aplikasi",
   "aboutUpdateBody": "Unduh APK terbaru dari GitHub Releases, buka filenya, izinkan pemasangan dari sumber ini, lalu pasang di atas versi lama tanpa mencopot aplikasi. Riwayat tetap di perangkat ini dan tidak ikut cadangan Android.",
-  "drawerHelp": "Bantuan / FAQ",
+  "drawerHelp": "Bantuan dan FAQ",
   "drawerPrivacy": "Kebijakan Privasi",
   "drawerComingSoon": "Segera hadir",
-  "drawerOfflineNote": "Semua konversi berjalan di perangkat ini. Dokumen Anda tidak pernah diunggah ke server.",
+  "drawerOfflineNote": "Semua konversi berjalan di perangkat ini. Dokumen tidak diunggah ke server konversi.",
   "close": "Tutup",
   "emptyEditorTitle": "Editor Markdown",
   "emptyEditorTip": "Buka hasil dari Riwayat, lalu pilih Edit Markdown.",
   "emptyHistoryTitle": "Belum ada riwayat konversi",
-  "emptyHistoryTip": "Konversi dokumen dan hemat token AI Anda.",
+  "emptyHistoryTip": "Konversi dokumen pertama Anda dan hemat token AI.",
   "openHistory": "Buka Riwayat",
   "conversionComplete": "Konversi selesai",
   "conversionFailed": "Konversi gagal",
   "conversionFinished": "Selesai",
   "conversionSuccess": "Dokumen berhasil dikonversi",
-  "conversionBatchResults": "Hasil konversi batch",
+  "conversionBatchResults": "Hasil beberapa file",
   "noConversionResult": "Belum ada hasil konversi.",
   "batchSummary": "{succeeded} dari {total} file berhasil dikonversi.",
-  "@batchSummary": {"placeholders": {"succeeded": {"type": "int"}, "total": {"type": "int"}}},
+  "@batchSummary": {
+    "placeholders": {
+      "succeeded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "batchConversionSuccess": "Konversi berhasil",
   "conversionDuration": "Selesai dalam {duration}",
-  "@conversionDuration": {"placeholders": {"duration": {"type": "String"}}},
+  "@conversionDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "resultActionsHeading": "Simpan atau bagikan hasilnya",
   "markdownWithAssets": "Markdown + aset",
   "markdownOnly": "Markdown",
   "copyMarkdown": "Salin teks Markdown",
   "markdownCopied": "Markdown disalin ke clipboard.",
   "shareFile": "Bagikan file",
-  "previewResult":  "Preview hasil",
-  "previewTitle": "Preview",
-  "previewLoading": "Memuat Preview",
+  "previewResult": "Preview hasil",
+  "previewTitle": "Pratinjau",
+  "previewLoading": "Memuat pratinjau",
   "previewCopyTooltip": "Salin Markdown",
   "previewShareTooltip": "Bagikan atau unduh file",
   "previewEditTooltip": "Edit Markdown",
@@ -161,11 +226,11 @@
   "previewRawMode": "Markdown",
   "previewUnavailable": "Hasil belum bisa dimuat. Silakan coba lagi.",
   "previewEmpty": "File hasil terbaca, tetapi tidak berisi teks Markdown.",
-  "retryLoad": "Coba muat ulang",
-  "detailTitle": "Detail hasil",
+  "retryLoad": "Coba lagi",
+  "detailTitle": "Detail riwayat",
   "detailCopied": "Markdown disalin ke clipboard.",
   "detailCopiedLabel": "Tersalin",
-  "editMarkdown":  "Edit Markdown",
+  "editMarkdown": "Edit Markdown",
   "imageUnavailable": "Gambar tidak tersedia",
   "editorWriteMarkdown": "Tulis Markdown di sini",
   "editorSaving": "Menyimpan",
@@ -184,13 +249,15 @@
   "historyDeleteMessage": "{fileName} dan hasil konversinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
   "@historyDeleteMessage": {
     "placeholders": {
-      "fileName": {"type": "String"}
+      "fileName": {
+        "type": "String"
+      }
     }
   },
   "onboardingNameTitle": "Siapa nama Anda?",
-  "onboardingNameSubtitle": "Dipakai untuk personalisasi sapaan di dalam DoMark.",
+  "onboardingNameSubtitle": "Dipakai untuk menyapa Anda di DoMark. Disimpan di perangkat ini.",
   "onboardingRoleTitle": "Anda siapa?",
-  "onboardingRoleSubtitle": "Agar DoMark bisa memberikan contoh yang relevan.",
+  "onboardingRoleSubtitle": "Agar contoh di DoMark relevan.",
   "onboardingNameHint": "misal: Alex",
   "onboardingMajorHint": "misal: Ilmu Komputer",
   "onboardingOptional": "opsional",
@@ -198,12 +265,21 @@
   "onboardingMajor": "Bidang / jurusan",
   "onboardingBegin": "Mulai",
   "onboardingStepLabel": "Langkah {step} dari {total}",
-  "@onboardingStepLabel": {"placeholders": {"step": {"type": "int"}, "total": {"type": "int"}}},
+  "@onboardingStepLabel": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "roleStudent": "Mahasiswa",
   "roleStudentHint": "kuliah, tugas, makalah",
-  "roleTeacher": "Dosen/Pengajar",
+  "roleTeacher": "Dosen atau pengajar",
   "roleTeacherHint": "materi, soal, riset",
-  "roleProfessional": "Profesional/Pekerja",
+  "roleProfessional": "Profesional atau pekerja",
   "roleProfessionalHint": "dokumen kerja, laporan",
   "roleOther": "Lainnya",
   "roleOtherHint": "tulis sendiri peran Anda",
@@ -219,5 +295,336 @@
   "historyDelete": "Hapus",
   "menu": "Menu",
   "back": "Kembali",
-  "unknownValue": "-"
+  "unknownValue": "-",
+  "actionPickFile": "Pilih file",
+  "actionPickOther": "Pilih file lain",
+  "actionConvert": "Konversi",
+  "actionConvertCount": "Konversi {count} file",
+  "@actionConvertCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionNext": "Lanjut",
+  "actionViewPreview": "Lihat pratinjau",
+  "actionOpenPreview": "Buka pratinjau",
+  "actionCopy": "Salin",
+  "actionShare": "Bagikan",
+  "actionEdit": "Edit",
+  "actionRetry": "Coba lagi",
+  "homeQuotaToday": "Sisa kuota hari ini",
+  "homeQuotaOf": "dari {limit} file",
+  "@homeQuotaOf": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "homeOnDevice": "Di perangkat",
+  "homeResetNote": "Diatur ulang pukul {time}. Maks. 15 MB per file.",
+  "@homeResetNote": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSeeAll": "Lihat semua",
+  "homeTipTitle": "Hemat token AI",
+  "homeTipBody": "Markdown ringkas dan mudah ditempel ke asisten AI.",
+  "confirmReady": "Siap",
+  "confirmTooLarge": "Terlalu besar",
+  "confirmRejected": "Ditolak",
+  "confirmTooLargeNote": "Ukuran file melebihi 15 MB. Pilih file yang lebih kecil. Kuota Anda tidak berkurang.",
+  "confirmQuotaNote": "Sisa kuota hari ini: {remaining} dari {limit}.",
+  "@confirmQuotaNote": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "batchSelected": "{count} file dipilih",
+  "@batchSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batchSequential": "Diproses satu per satu di perangkat ini.",
+  "batchUsesQuota": "Memakai {count} dari {remaining} sisa kuota hari ini.",
+  "@batchUsesQuota": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "progressTitle": "Mengonversi",
+  "progressPreparing": "Menyiapkan...",
+  "progressNotify": "Notifikasi \"Konversi selesai\" muncul jika notifikasi diizinkan.",
+  "progressBatch": "File {index} dari {total}",
+  "@progressBatch": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "resultTitle": "Hasil konversi",
+  "resultDone": "Selesai",
+  "resultZip": "{name}, Markdown dan aset",
+  "@resultZip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resultMd": "{name}, Markdown",
+  "@resultMd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statDuration": "Durasi",
+  "statSize": "Ukuran",
+  "durationSeconds": "{value} dtk",
+  "@durationSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "batchSummaryShort": "{succeeded} berhasil, {failed} gagal",
+  "@batchSummaryShort": {
+    "placeholders": {
+      "succeeded": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "batchFailNote": "File yang gagal tidak menghentikan file lain.",
+  "statusOk": "Berhasil",
+  "statusFail": "Gagal",
+  "errScreenTitle": "Konversi",
+  "errFailedBody": "DoMark tidak bisa menyelesaikan file ini. Coba lagi, atau simpan ulang dokumen dari aplikasi asalnya.",
+  "errQuotaTitle": "Kuota hari ini habis",
+  "errQuotaBody": "Anda sudah mengonversi {limit} file. Kuota diatur ulang pukul {time}. Riwayat dan editor tetap bisa dipakai.",
+  "@errQuotaBody": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "errLockedTitle": "File dilindungi kata sandi",
+  "errLockedBody": "Buka kunci dokumen di aplikasi asalnya, simpan ulang, lalu pilih lagi.",
+  "errCorruptTitle": "File tidak bisa dibaca",
+  "errCorruptBody": "Dokumen mungkin rusak. Simpan ulang dari aplikasi asalnya, lalu coba lagi.",
+  "errScanTitle": "PDF ini tidak berisi teks",
+  "errScanBody": "PDF hasil pindaian tidak didukung. Gunakan PDF yang teksnya bisa diseleksi.",
+  "errXlsTitle": "Format .xls tidak didukung",
+  "errXlsBody": "Simpan sebagai .xlsx di aplikasi spreadsheet, lalu pilih lagi.",
+  "quotaMsgDaily": "Kuota hari ini habis. Kamu sudah memakai {used} dari {limit} file. Reset pukul {time}.",
+  "@quotaMsgDaily": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quotaMsgTooLarge": "File terlalu besar. Ukuran maksimum satu file adalah {mb} MB.",
+  "@quotaMsgTooLarge": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "quotaMsgFormat": "Format file ini belum didukung. Format yang didukung: .docx, .pptx, .xlsx, dan .pdf.",
+  "quotaMsgClock": "Waktu perangkat terlihat dimundurkan, jadi kuota tidak direset. Reset pukul {time}.",
+  "@quotaMsgClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quotaMsgDenied": "Konversi tidak diizinkan.",
+  "previewUnavailableTitle": "Hasil belum bisa dimuat",
+  "previewMode": "Mode tampilan",
+  "historyFormatAll": "Semua",
+  "historySelectedCount": "{count} dipilih",
+  "@historySelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyMergeCount": "Gabungkan {count} file",
+  "@historyMergeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDeleteOne": "Hapus {name}",
+  "@historyDeleteOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historySelectOne": "Pilih {name}",
+  "@historySelectOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "detailSelectHint": "Pilih hasil di daftar untuk melihat pratinjaunya.",
+  "detailFileMissing": "File hasil sudah tidak ada di perangkat ini.",
+  "mergeOrderNumber": "Urutan {number}",
+  "@mergeOrderNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mergeDragTooltip": "Seret untuk mengurutkan {name}",
+  "@mergeDragTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsConversion": "Konversi",
+  "settingsHelpGroup": "Bantuan",
+  "drawerProfile": "Profil",
+  "drawerTerms": "Ketentuan Layanan",
+  "drawerClose": "Tutup menu",
+  "aboutVersionPill": "Versi {version}",
+  "@aboutVersionPill": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseTitle": "Lisensi Apache-2.0",
+  "aboutLicenseSub": "Sumber terbuka; nama dan logo dikecualikan",
+  "aboutContact": "Hubungi kami",
+  "copiedValue": "{value} disalin.",
+  "@copiedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "faqAiQ": "Apakah DoMark memakai AI?",
+  "faqAiA": "Tidak. Konversi dikerjakan pustaka pembaca dokumen di perangkat Anda.",
+  "faqFormatsQ": "Format apa yang didukung?",
+  "faqFormatsA": "DOCX, PPTX, XLSX, dan PDF yang teksnya bisa diseleksi. Format .xls lama tidak didukung.",
+  "faqPdfQ": "Mengapa PDF saya ditolak?",
+  "faqPdfA": "PDF hasil pindaian tidak berisi teks, dan PDF terkunci harus dibuka dulu di aplikasi asalnya. Ukuran maksimal 15 MB.",
+  "faqQuotaQ": "Kapan kuota diatur ulang?",
+  "faqQuotaA": "Setiap hari pukul {time}. Batasnya 5 file per hari.",
+  "@faqQuotaA": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "faqMergeQ": "Bagaimana menggabungkan file?",
+  "faqMergeA": "Buka Riwayat, tekan tombol gabung di kanan atas, pilih minimal dua hasil, lalu lanjutkan.",
+  "helpMore": "Masih butuh bantuan?",
+  "helpMoreBody": "WhatsApp untuk pertanyaan umum. Laporan keamanan lewat email. Tekan untuk menyalin.",
+  "helpEmail": "Email",
+  "helpWhatsapp": "WhatsApp",
+  "legalDraft": "Draf, belum berlaku.",
+  "privacyDocsTitle": "Dokumen dan konversi",
+  "privacyDocsBody": "Dokumen pilihan Anda disalin ke penyimpanan internal aplikasi lalu dikonversi di perangkat. Tidak dikirim ke layanan konversi dan tidak diproses AI.",
+  "privacyBackupTitle": "Cadangan Android",
+  "privacyBackupBody": "Dokumen, hasil konversi, dan basis data riwayat tidak disertakan dalam cadangan Android, jadi tidak berpindah ke ponsel baru. Simpan sendiri hasil yang ingin dipertahankan.",
+  "privacyDataTitle": "Data di perangkat",
+  "privacyDataBody": "Riwayat, kuota harian, profil, dan titik lanjut konversi. Basis data memakai SQLCipher.",
+  "privacyDeleteTitle": "Penyimpanan dan penghapusan",
+  "privacyDeleteBody": "Menghapus entri Riwayat menghapus baris dan file hasilnya. Mencopot aplikasi menghapus data aplikasi.",
+  "privacyAccountTitle": "Akun dan izin",
+  "privacyAccountBody": "Tidak ada akun. Aplikasi meminta izin notifikasi.",
+  "privacyContactTitle": "Kontak",
+  "termsServiceTitle": "Layanan",
+  "termsServiceBody": "DoMark mengonversi DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown.",
+  "termsResultTitle": "Hasil konversi",
+  "termsResultBody": "Periksa hasil sebelum dipakai atau dibagikan. File rusak, terkunci, atau tidak didukung bisa gagal dibaca.",
+  "termsDocsTitle": "Dokumen Anda",
+  "termsDocsBody": "Anda bertanggung jawab atas hak untuk memproses dan membagikan dokumen tersebut.",
+  "termsLimitTitle": "Batas pemakaian",
+  "termsLimitBody": "5 file per hari, maksimal 15 MB per file, sama untuk semua orang.",
+  "termsLawTitle": "Tanggung jawab dan hukum",
+  "termsLawBody": "Jaminan, batas tanggung jawab, dan hukum yang berlaku belum ditetapkan.",
+  "splashOnDevice": "Semua diproses di perangkat",
+  "limitsTitle": "Siap dipakai",
+  "limitsSubtitle": "Semua diproses di ponsel Anda, tanpa akun.",
+  "limitsFormats": "Konversi 4 format",
+  "limitsFormatsSub": "DOCX, PPTX, XLSX, PDF teks",
+  "limitsPreview": "Pratinjau dan editor",
+  "limitsPreviewSub": "Baca, salin, rapikan",
+  "limitsMerge": "Gabungkan hasil",
+  "limitsMergeSub": "Satukan beberapa file",
+  "limitsPerDay": "file per hari, maks. 15 MB per file",
+  "limitsReset": "Diatur ulang pukul {time}.",
+  "@limitsReset": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tourNext": "Berikutnya",
+  "onboardingMajorField": "Bidang atau jurusan",
+  "@settingsLimitsBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

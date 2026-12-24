@@ -29,6 +29,7 @@ class AppTheme {
 
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: AppFontFamilies.spaceGrotesk,
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: c.background,
@@ -107,22 +108,22 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.backgroundAlternate,
+        fillColor: c.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
         hintStyle: AppTypography.body.copyWith(color: c.textSecondary),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(AppRadii.input),
+          borderSide: BorderSide(color: c.edge, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(AppRadii.input),
+          borderSide: BorderSide(color: c.edge, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.control),
+          borderRadius: BorderRadius.circular(AppRadii.input),
           borderSide: BorderSide(color: c.primary, width: 2),
         ),
       ),
@@ -200,6 +201,6 @@ class AppTheme {
           labelMedium: AppTypography.caption.copyWith(color: c.textSecondary),
           labelSmall: AppTypography.caption.copyWith(color: c.textSecondary),
         )
-        .apply(fontFamily: AppFontFamilies.manrope);
+        .apply(fontFamily: AppFontFamilies.spaceGrotesk);
   }
 }

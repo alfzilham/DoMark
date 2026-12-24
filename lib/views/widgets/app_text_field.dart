@@ -1,4 +1,4 @@
-// DESIGN.md section 2-3 & 7 - input teks dan pilihan.
+// Input teks dari board desain (tinggi 54, radius 18).
 //
 // Dipakai di onboarding (nama, role manual, bidang/jurusan). Label selalu
 // tampil di atas field (bukan placeholder) supaya label tidak hilang begitu
@@ -20,7 +20,10 @@ class AppTextField extends StatelessWidget {
     this.textInputAction,
     this.maxLength,
     this.autofocus = false,
+    this.icon,
   });
+
+  final IconData? icon;
 
   final String label;
   final TextEditingController? controller;
@@ -44,9 +47,9 @@ class AppTextField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTypography.caption.copyWith(color: colors.textSecondary),
+          style: AppTypography.label.copyWith(color: colors.textPrimary),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: 7),
         TextField(
           controller: controller,
           onChanged: onChanged,
@@ -55,28 +58,28 @@ class AppTextField extends StatelessWidget {
           maxLength: maxLength,
           style: AppTypography.body.copyWith(color: colors.textPrimary),
           cursorColor: colors.primary,
-          // Panjang error message ikut state, supaya layout tidak melompat
-          // saat pesan validasi muncul/hilang.
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AppTypography.body.copyWith(color: colors.textSecondary),
+            prefixIcon: icon == null
+                ? null
+                : Icon(icon, size: 19, color: colors.textSecondary),
             filled: true,
-            fillColor: colors.backgroundAlternate,
+            fillColor: colors.surface,
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: 14,
+              vertical: 16,
             ),
-            // DESIGN.md section 7: tinggi field >= 48dp.
-            constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
-            border: _border(colors.border),
-            enabledBorder: _border(colors.border),
+            constraints: const BoxConstraints(minHeight: 54),
+            border: _border(colors.edge, width: 1.5),
+            enabledBorder: _border(colors.edge, width: 1.5),
             focusedBorder: _border(
               hasError ? colors.error : colors.primary,
-              width: 1.6,
+              width: 2,
             ),
-            errorBorder: _border(colors.error),
-            focusedErrorBorder: _border(colors.error, width: 1.6),
+            errorBorder: _border(colors.error, width: 1.5),
+            focusedErrorBorder: _border(colors.error, width: 2),
           ),
         ),
         if (hasError) ...[
@@ -101,94 +104,7 @@ class AppTextField extends StatelessWidget {
 
   OutlineInputBorder _border(Color color, {double width = 1.0}) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadii.control),
-      borderSide: BorderSide(color: color, width: width),
-    );
-  }
-}
-
-/// Pilihan dari daftar tetap (dropdown role, SPEC.md section 9).
-///
-/// Dipakai DropdownButtonFormField (bukan DropdownMenu) supaya perilakunya
-/// konsisten dengan [AppTextField] dan ukurannya bisa dikontrol penuh
-/// mengikuti token spacing/radius.
-class AppSelectField<T> extends StatelessWidget {
-  const AppSelectField({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.labelBuilder,
-    required this.onChanged,
-    this.hint,
-  });
-
-  final String label;
-  final T? value;
-  final List<T> items;
-  final String Function(T) labelBuilder;
-  final ValueChanged<T?> onChanged;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTypography.caption.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        DropdownButtonFormField<T>(
-          initialValue: value,
-          isExpanded: true,
-          hint: hint == null
-              ? null
-              : Text(
-                  hint!,
-                  style: AppTypography.body.copyWith(color: colors.textSecondary),
-                ),
-          icon: Icon(
-            Icons.expand_more,
-            color: colors.textSecondary,
-          ),
-          dropdownColor: colors.surface,
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          style: AppTypography.body.copyWith(color: colors.textPrimary),
-          items: [
-            for (final item in items)
-              DropdownMenuItem<T>(
-                value: item,
-                child: Text(
-                  labelBuilder(item),
-                  style: AppTypography.body.copyWith(color: colors.textPrimary),
-                ),
-              ),
-          ],
-          onChanged: onChanged,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: colors.backgroundAlternate,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 14,
-            ),
-            constraints: const BoxConstraints(minHeight: AppSpacing.minTapTarget),
-            border: _border(colors.border),
-            enabledBorder: _border(colors.border),
-            focusedBorder: _border(colors.primary, width: 1.6),
-          ),
-        ),
-      ],
-    );
-  }
-
-  OutlineInputBorder _border(Color color, {double width = 1.0}) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadii.control),
+      borderRadius: BorderRadius.circular(AppRadii.input),
       borderSide: BorderSide(color: color, width: width),
     );
   }

@@ -12,3 +12,7 @@ const String kAppVersion = '1.0.8+3';
 
 /// URL publik kode sumber.
 const String kAppRepositoryUrl = 'https://github.com/alfzilham/DoMark';
+
+/// Kontak pemilik, sama dengan web/src/config/site.ts.
+const String kContactEmail = 'alfizilham@gmail.com';
+const String kContactWhatsApp = '+62 878-2206-5257';
