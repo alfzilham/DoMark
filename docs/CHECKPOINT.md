@@ -3177,3 +3177,62 @@ Handoff `docs/agents/handoff-mobile.md`, keputusan D-17.
   responsif, onboarding batas pemakaian, Bantuan, Privasi) belum dibuat
   karena board desainnya adalah artefak pribadi yang tidak bisa diakses
   dari sesi ini.
+
+## 73. UJI PERANGKAT FISIK: LIMIT, BACKUP, SKALA TEKS - 24 DESEMBER 2026
+
+Perangkat SM-A075F (Android 16/API 36, arm64), ADB
+`D:\.Android\Sdk\platform-tools\adb.exe`. `com.domark.domark` (data pemilik)
+TIDAK pernah dicopot, di-clear, atau ditimpa; hanya flavor validasi
+`com.domark.domark.validation.keystore.lifecycle` dan
+`com.domark.domark.validation.keystore.backuprestore` yang dipasang,
+digunakan, lalu di-uninstall. Semua berkas uji sintetis dibuat di
+`/sdcard/Download/DoMark-QA-20261224/` dan dihapus setelah uji.
+
+### Batas 5 file/hari dan 15 MB (flavor validation)
+
+Berkas: enam salinan `spike_fixtures/sample.docx` (37.012 byte),
+`qa-exact15.docx` (tepat 15.728.640 byte), dan `qa-oversize.docx`
+(15.728.641 byte = 15 MB + 1 byte). Semua lolos `zipfile.testzip()`.
+
+| Aksi | Hasil yang teramati |
+| --- | --- |
+| Pilih `qa-oversize.docx` | Konfirmasi: "Conversion unavailable / File terlalu besar. Ukuran maksimum satu file adalah 15 MB." Tombol Convert nonaktif |
+| Pilih `qa-exact15.docx` | "5 of 5 quota remaining", lima segmen emas, tombol Convert aktif |
+| Konversi `qa-1.docx` .. `qa-5.docx` | Lima konversi berhasil; segmen kuota turun 5 -> 4 -> 3 -> 2 -> 1 -> 0; `files/converted/` berisi tepat lima `.md` (487 byte tiap) |
+| Pilih `qa-6.docx` setelah lima konversi | "Conversion unavailable / Kuota hari ini habis. Kamu sudah memakai 5 dari 5 file. Reset pukul 00:00 UTC." Tombol Convert nonaktif |
+
+Temuan l10n: pesan kuota di `QuotaGuard.message` masih hardcode Bahasa
+Indonesia walaupun bahasa perangkat Inggris. Bukan penghalang fungsi;
+perlu diputuskan apakah dipindah ke ARB ID/EN.
+
+### Pengecualian cadangan Android (flavor validationBackupRestore)
+
+- Pengaturan awal: transport aktif
+  `com.google.android.gms/.backup.BackupTransportService`, `bmgr enabled`.
+  Transport diganti sementara ke
+  `com.android.localtransport/.LocalTransport`, lalu dikembalikan.
+- Berkas sintetis dibuat dengan `run-as` di paket validasi saja:
+  `files/imported/sintetis.docx`, `files/converted/sintetis.md`,
+  `files/checkpoints/job-sintetis/manifest.json`, dan
+  `shared_prefs/sintetis_settings.xml` (pengaturan non-dokumen, 84 byte).
+- `bmgr backupnow --monitor com.domark.domark.validation.keystore.backuprestore`:
+  `Success` (9772 byte).
+- Berkas sintetis dihapus, lalu
+  `bmgr restore 1 com.domark.domark.validation.keystore.backuprestore --monitor-verbose`:
+  `RESTORE_COMPLETE`.
+- Setelah restore: `shared_prefs/sintetis_settings.xml` (84 byte) dan
+  `files/profileInstalled` KEMBALI; `files/imported/`, `files/converted/`,
+  `files/checkpoints/job-sintetis/`, dan `.domark_db_key_v1.json` TIDAK
+  ada. Ini membuktikan isi dokumen dan kunci tidak ikut cadangan/local
+  restore, sementara pengaturan non-dokumen tetap ikut.
+
+### Pemulihan perangkat
+
+`font_scale` dikembalikan ke `1.0`, `display_density_forced` tetap `null`,
+`wm density` tetap `300`, `bmgr enabled`, transport aktif kembali ke GMS,
+`enabled_accessibility_services` tetap `null`, folder QA dan berkas
+sementara dihapus, kedua paket validasi di-uninstall, dan
+`pm list packages | grep domark` hanya menampilkan `com.domark.domark`.
+
+Belum diuji: TalkBack (butuh tangan pemilik), uji cadangan/transfer GMS
+dan D2D sungguhan, serta APK production (M8 tetap ditunda).
