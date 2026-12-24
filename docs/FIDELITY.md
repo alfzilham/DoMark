@@ -2,27 +2,23 @@
 
 Fixture sintetis, dijalankan di komputer lewat `pytests/fidelity_audit_test.py`
 (mesin Python yang sama dengan aplikasi). Belum diulang per kasus di perangkat.
-Perilaku mapping belum diubah.
+Perilaku mapping hanya diubah untuk kelompok A.
 
 ## Ringkasan
 
 | Format | Lulus | Gagal |
 | --- | --- | --- |
-| DOCX | 17 | 8 |
+| DOCX | 22 | 5 |
 | PPTX | 6 | 6 |
-| XLSX | 12 | 4 |
+| XLSX | 13 | 3 |
 | PDF | 11 | 5 |
 | Lintas | 4 | 0 |
-| Total | 50 | 23 |
+| Total | 56 | 19 |
 
 ## A. Melanggar SPEC atau merusak keluaran
 
-| Kasus | Temuan |
-| --- | --- |
-| DOCX.page_break_alone | SPEC 3.1: page break jadi ---. Paragraf yang hanya berisi break dibuang. |
-| DOCX.section_break | SPEC 3.1: section break jadi ---. Penyebab sama. |
-| DOCX.merged_cells | Isi sel gabungan tertulis dua kali. |
-| XLSX.escaping | Baris baru di sel memecah tabel Markdown (CSV sudah memakai <br>). |
+Sudah diperbaiki sebelum v0.1.0: page break di paragraf tersendiri, section break,
+sel gabungan DOCX yang tertulis dua kali, dan baris baru di sel XLSX yang memecah tabel.
 
 ## B. Isi hilang tanpa pemberitahuan
 
@@ -71,9 +67,14 @@ Perilaku mapping belum diubah.
 | DOCX.internal_link | Tautan TOC ke bookmark |
 | DOCX.nested_list | Daftar bertingkat |
 | DOCX.table | Tabel |
+| DOCX.merged_cells | Sel gabungan tidak menggandakan isi |
 | DOCX.image_paragraph | Gambar di paragraf |
 | DOCX.image_cell | Gambar di sel tabel |
 | DOCX.page_break | Page break eksplisit |
+| DOCX.page_break_alone | Page break di paragraf tersendiri (Ctrl+Enter) |
+| DOCX.page_break_at_end | Page break di akhir dokumen tidak menyisakan pembatas |
+| DOCX.merged_vertical | Sel gabungan vertikal tidak menggandakan isi |
+| DOCX.section_break | Section break |
 | DOCX.header_footer | Header dan footer |
 | DOCX.textbox | Teks di text box |
 | DOCX.tracked_delete | Tracked change: hapusan tidak ikut |
@@ -88,6 +89,7 @@ Perilaku mapping belum diubah.
 | XLSX.sheets | Urutan dan nama sheet |
 | XLSX.gaps | Baris dan kolom kosong di tengah |
 | XLSX.merged | Sel gabungan: nilai kiri atas |
+| XLSX.escaping | Pipa dan baris baru di sel |
 | XLSX.hyperlink | Tautan sel |
 | XLSX.image | Gambar |
 | XLSX.row_limit | Batas 5.000 baris diberi peringatan |

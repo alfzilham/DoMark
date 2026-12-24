@@ -250,6 +250,26 @@ def _(b):
     ordered(b.md(docx(b, f)), "depan", "---", "belakang")
 
 
+@case("DOCX", "page_break_at_end", "Page break di akhir dokumen tidak menyisakan pembatas")
+def _(b):
+    def f(d):
+        d.add_paragraph("isi")
+        d.add_page_break()
+    assert not b.md(docx(b, f)).rstrip().endswith("---")
+
+
+@case("DOCX", "merged_vertical", "Sel gabungan vertikal tidak menggandakan isi")
+def _(b):
+    def f(d):
+        t = d.add_table(rows=2, cols=2)
+        t.cell(0, 0).merge(t.cell(1, 0)).text = "gabung-tegak"
+        t.cell(0, 1).text = "kanan-atas"
+        t.cell(1, 1).text = "kanan-bawah"
+    md = b.md(docx(b, f))
+    assert md.count("gabung-tegak") == 1, md
+    ordered(md, "gabung-tegak", "kanan-atas", "kanan-bawah")
+
+
 @case("DOCX", "section_break", "Section break")
 def _(b):
     def f(d):
@@ -824,9 +844,6 @@ UNTESTED = [
 ]
 
 KNOWN_GAPS = {
-    "DOCX.merged_cells",
-    "DOCX.page_break_alone",
-    "DOCX.section_break",
     "DOCX.equation",
     "DOCX.tracked_insert",
     "DOCX.content_control",
@@ -841,7 +858,6 @@ KNOWN_GAPS = {
     "XLSX.date",
     "XLSX.percent",
     "XLSX.currency",
-    "XLSX.escaping",
     "PDF.columns_interleaved",
     "PDF.table_structure",
     "PDF.link",
