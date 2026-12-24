@@ -319,7 +319,7 @@ Warna `error` memakai nilai standar merah (konvensi UI universal), sama seperti 
 ## 10. Elemen di Luar Cakupan Dokumen Ini
 
 - **Logo dan app icon:** didesain sendiri oleh Alfiz, dipasok terpisah
-  - Logo lockup SVG dari `web/public/light-theme/svg/` atau `web/public/dark-theme/svg/` dipakai di navbar dan footer sesuai tema aktif. Logo mark SVG dipakai untuk penanda visual yang ringkas. Aset raster WebP dan PNG, serta `icon.ico`, disimpan per tema di `web/public/light-theme/` dan `web/public/dark-theme/`.
+  - Logo mark dua dokumen: `web/public/brand/mark-light.png` dan `mark-dark.png`, sesuai tema aktif, disertai teks "DoMark". Favicon dan ikon sentuh: `web/public/favicon.png` dan `apple-touch-icon.png`.
 - **Ilustrasi hero dan screenshot aplikasi:** menunggu UI aplikasi stabil
 - Gambar Open Graph: ditentukan saat implementasi
 

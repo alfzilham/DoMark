@@ -7,6 +7,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Salinan impor dihapus setelah konversi yang dilanjutkan berhasil; kalau gagal tetap disimpan untuk dicoba lagi.
 - Pesan, tanggal Riwayat, progres kartu Lanjutkan, dan notifikasi mengikuti bahasa aplikasi atau perangkat, tidak lagi selalu Bahasa Indonesia.
 - Label pembaca layar untuk kuota di layar Konfirmasi menyebut jumlah yang dipakai, bukan sisa.
+- Ikon peluncur dan ikon notifikasi memakai logo dua dokumen yang baru; file logo lama dihapus.
 - Privasi dan Ketentuan dalam bentuk final, dipakai situs dan aplikasi dari satu sumber.
 - Teks yang ditulis mesin ke dalam Markdown (catatan, komentar, rumus, chart, hasil gabungan) mengikuti bahasa aplikasi.
 - Tanggal publikasi Privasi dan Ketentuan: 24 Desember 2026.

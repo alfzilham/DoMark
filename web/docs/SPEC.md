@@ -217,7 +217,7 @@ Susunan desktop:
 [ logo-lockup ] | [ Getting Started > ]  [ Product > ]  [ Docs > ] | [ Bahasa v ]  [ Tema ]  [ rating 4.8 ]
 ```
 
-- **Kiri, rata kiri:** logo lockup SVG sesuai tema aktif (`web/public/light-theme/svg/logo-lockup.svg` atau `web/public/dark-theme/svg/logo-lockup.svg`), menuju `/{locale}`.
+- **Kiri, rata kiri:** mark per tema (`web/public/brand/mark-light.png` atau `mark-dark.png`) dan teks "DoMark", menuju `/{locale}`.
 - **Tengah, rata tengah:** tiga nav-group (tabel di bawah). Isi nav-group muncul saat hover, fokus keyboard, atau klik/Enter. Hover saja tidak cukup karena layar sentuh dan keyboard tidak punya hover.
 - **Kanan, rata kanan:** dropdown bahasa (Indonesia / English), Theme Toggler (light, dark, system), dan rating bintang.
 - Pemisah tipis memisahkan tiga zona.
@@ -549,6 +549,6 @@ Hal-hal berikut perlu diputuskan atau dipasok:
 - **Teks hero** (section 6.2) dan **isi FAQ** (section 6.11) adalah usulan; perlu disetujui.
 - **Interpretasi "tanpa interaksi kursor".** Diasumsikan: tanpa input pointer, sedangkan animasi ambient berbasis waktu pada Gradient ASCII tetap berjalan dengan batas fps dan jeda di luar viewport. Konfirmasi.
 - **Nama paket Android, project Google Cloud / service account, dan bucket laporan Play** belum ada; jangan dikarang. Akun Play Console dan listing belum tersedia, jadi sinkronisasi belum bisa diuji.
-- **Logo per tema.** Navbar, footer, splash, dan halaman Coming Soon memilih SVG dari `public/light-theme/svg/` atau `public/dark-theme/svg/` sesuai tema aktif. Favicon mengikuti preferensi tema browser/OS, sedangkan ikon aplikasi dan gambar Open Graph memakai aset PNG tema terang.
+- **Logo per tema.** Navbar dan footer memilih `mark-light.png` atau `mark-dark.png` dari `web/public/brand/` sesuai tema aktif.
 - **Dua halaman "Convert a File"** (`docs/convert/convert-a-file` dan `getting-started/convert-a-file`). Putuskan saat halaman baru dirancang apakah digabung atau tetap dua.
 - **Tautan Getting Started ke docs** bergantung status halaman docs (section 4.3): bila `introduction` atau `first-launch` belum `released` saat rilis, entrinya tersaring.

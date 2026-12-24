@@ -96,8 +96,8 @@ def main():
                          ("mipmap-night-anydpi-v26", False),
                          ("mipmap-night-anydpi-v33", True)):
         adaptive(folder, mono)
-    colors("values", "#F8F0E2")
-    colors("values-night", "#0D152D")
+    colors("values", "#F3EBE0")
+    colors("values-night", "#112E23")
     drawable_references()
     print("\nTOTAL: %d pemeriksaan, %d gagal" % (COUNT, len(FAILS)))
     if FAILS:
