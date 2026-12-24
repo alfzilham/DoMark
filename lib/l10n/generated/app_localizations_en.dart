@@ -174,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSupportedFormats =>
-      'Choose .docx, .pptx, .xlsx, or .pdf. Everything is processed on this device.';
+      'Choose .docx, .pptx, .xlsx, .csv, or .pdf. Everything is processed on this device.';
 
   @override
   String get homeSupportedFormatsHeading => 'Supported formats';
@@ -302,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourConvertBody =>
-      'Choose a DOCX, PPTX, XLSX, or PDF file. Everything is processed on this device, without a server.';
+      'Choose a DOCX, PPTX, XLSX, CSV, or PDF file. Everything is processed on this device, without a server.';
 
   @override
   String get tourHistoryTitle => 'Your results are saved in History';
@@ -869,7 +869,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quotaMsgFormat =>
-      'This file format is not supported. Supported: .docx, .pptx, .xlsx, and .pdf.';
+      'This file format is not supported. Supported: .docx, .pptx, .xlsx, .csv, and .pdf.';
 
   @override
   String quotaMsgClock(String time) {
@@ -971,7 +971,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqFormatsA =>
-      'DOCX, PPTX, XLSX, and PDFs with selectable text. The old .xls format is not supported.';
+      'DOCX, PPTX, XLSX, CSV, and PDFs with selectable text. The old .xls format is not supported.';
 
   @override
   String get faqPdfQ => 'Why was my PDF rejected?';
@@ -1054,7 +1054,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsServiceBody =>
-      'DoMark converts DOCX, PPTX, XLSX, and text-based PDF to Markdown.';
+      'DoMark converts DOCX, PPTX, XLSX, CSV, and text-based PDF to Markdown.';
 
   @override
   String get termsResultTitle => 'Results';
@@ -1094,10 +1094,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limitsSubtitle => 'Everything runs on your phone, no account.';
 
   @override
-  String get limitsFormats => 'Convert 4 formats';
+  String get limitsFormats => 'Convert 5 formats';
 
   @override
-  String get limitsFormatsSub => 'DOCX, PPTX, XLSX, text PDF';
+  String get limitsFormatsSub => 'DOCX, PPTX, XLSX, CSV, text PDF';
 
   @override
   String get limitsPreview => 'Preview and editor';

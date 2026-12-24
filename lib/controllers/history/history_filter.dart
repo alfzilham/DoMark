@@ -32,6 +32,7 @@ enum HistoryFormat {
   docx('docx', 'DOCX'),
   pptx('pptx', 'PPTX'),
   xlsx('xlsx', 'XLSX'),
+  csv('csv', 'CSV'),
   pdf('pdf', 'PDF'),
   merge('merge', 'Gabungan');
 

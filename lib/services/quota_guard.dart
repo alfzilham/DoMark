@@ -133,7 +133,13 @@ const int kDailyFileLimit = 5;
 const int kMaxFileBytes = 15 * 1024 * 1024;
 
 /// Format yang didukung, untuk pesan penolakan.
-const Set<String> kSupportedFormats = {'docx', 'pptx', 'xlsx', 'pdf'};
+const Set<String> kSupportedFormats = {
+  'docx',
+  'pptx',
+  'xlsx',
+  'csv',
+  'pdf',
+};
 
 /// Penjaga kuota. Injeksi [AppDatabase] dan [TrustedClock] supaya seluruh
 /// aturan bisa diuji tanpa device dan tanpa monkey-patching global.

@@ -175,7 +175,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get homeSupportedFormats =>
-      'Pilih format .docx, .pptx, .xlsx, atau .pdf. Semua diproses di perangkat ini.';
+      'Pilih format .docx, .pptx, .xlsx, .csv, atau .pdf. Semua diproses di perangkat ini.';
 
   @override
   String get homeSupportedFormatsHeading => 'Format yang didukung';
@@ -304,7 +304,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tourConvertBody =>
-      'Pilih file DOCX, PPTX, XLSX, atau PDF. Semua diproses di perangkat ini tanpa server.';
+      'Pilih file DOCX, PPTX, XLSX, CSV, atau PDF. Semua diproses di perangkat ini tanpa server.';
 
   @override
   String get tourHistoryTitle => 'Hasil tersimpan di Riwayat';
@@ -870,7 +870,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get quotaMsgFormat =>
-      'Format file ini belum didukung. Format yang didukung: .docx, .pptx, .xlsx, dan .pdf.';
+      'Format file ini belum didukung. Format yang didukung: .docx, .pptx, .xlsx, .csv, dan .pdf.';
 
   @override
   String quotaMsgClock(String time) {
@@ -973,7 +973,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get faqFormatsA =>
-      'DOCX, PPTX, XLSX, dan PDF yang teksnya bisa diseleksi. Format .xls lama tidak didukung.';
+      'DOCX, PPTX, XLSX, CSV, dan PDF yang teksnya bisa diseleksi. Format .xls lama tidak didukung.';
 
   @override
   String get faqPdfQ => 'Mengapa PDF saya ditolak?';
@@ -1056,7 +1056,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get termsServiceBody =>
-      'DoMark mengonversi DOCX, PPTX, XLSX, dan PDF berbasis teks menjadi Markdown.';
+      'DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown.';
 
   @override
   String get termsResultTitle => 'Hasil konversi';
@@ -1096,10 +1096,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get limitsSubtitle => 'Semua diproses di ponsel Anda, tanpa akun.';
 
   @override
-  String get limitsFormats => 'Konversi 4 format';
+  String get limitsFormats => 'Konversi 5 format';
 
   @override
-  String get limitsFormatsSub => 'DOCX, PPTX, XLSX, PDF teks';
+  String get limitsFormatsSub => 'DOCX, PPTX, XLSX, CSV, PDF teks';
 
   @override
   String get limitsPreview => 'Pratinjau dan editor';
