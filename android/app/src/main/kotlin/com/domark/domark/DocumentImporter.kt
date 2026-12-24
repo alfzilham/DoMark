@@ -20,7 +20,7 @@ package com.domark.domark
 //     `registerForActivityResult`. Alasannya ada di catatan `attach`:
 //     `FlutterActivity` di Flutter 3.47.5 mewarisi `android.app.Activity`
 //     biasa, jadi API Activity Result modern tidak tersedia di sana.
-//  2. MIME type disempit ke empat format yang benar-benar didukung.
+//  2. MIME type disempit ke format yang benar-benar didukung.
 //     Spike memakai `application/octet-stream`, yang membuat DocumentsUI
 //     menampilkan semua file - termasuk yang pasti ditolak.
 //  3. `FLAG_GRANT_PERSISTABLE_URI_PERMISSION` DIHAPUS. Kita menyalin
@@ -65,6 +65,9 @@ object DocumentImporter {
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/pdf",
+        // Android memetakan .csv ke salah satu dari dua MIME ini.
+        "text/csv",
+        "text/comma-separated-values",
     )
 
     private var pending: MethodChannel.Result? = null

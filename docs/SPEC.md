@@ -2,7 +2,7 @@
 
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
-**Diperbarui:** 2026-12-09
+**Diperbarui:** 2026-12-24
 **Motto:** "Save your AI tokens by converting document files to Markdown with 0 AI"
 
 > **Perubahan 2026-12-09 (keputusan pemilik proyek):**
@@ -12,11 +12,16 @@
 > 4. Format `.xls` lama tidak didukung (`UNSUPPORTED_LEGACY_XLS`). Draf lama yang menulis ".xlsx/.xls" sudah dikoreksi.
 > 5. Versi Web hanya demo antarmuka (tidak mengonversi dokumen) dan berfungsi sebagai iklan. Lihat `docs/PRD.md` dan `docs/CONTEXT.md`.
 
+> **Perubahan 2026-12-24 (keputusan pemilik proyek):**
+> 1. CSV menjadi format kelima (section 3.7).
+> 2. Output tidak lagi memuat komentar HTML `DoMark`.
+> 3. Resume hanya untuk PDF dan PPTX.
+
 ---
 
 ## 1. Ringkasan Produk
 
-DoMark Mobile adalah aplikasi Android yang mengonversi dokumen (.docx, .pptx, .xlsx, .pdf berisi teks) menjadi Markdown, sepenuhnya **on-device** tanpa AI dan tanpa server. Target utama: mahasiswa/pelajar yang sering kehabisan token AI karena upload dokumen mentah.
+DoMark Mobile adalah aplikasi Android yang mengonversi dokumen (.docx, .pptx, .xlsx, .csv, .pdf berisi teks) menjadi Markdown, sepenuhnya **on-device** tanpa AI dan tanpa server. Target utama: mahasiswa/pelajar yang sering kehabisan token AI karena upload dokumen mentah.
 
 Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform mobile. Repository ini sekarang berada di https://github.com/alfzilham/DoMark.
 
@@ -49,6 +54,7 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 - **.docx** → `python-docx`
 - **.pptx** → `python-pptx`
 - **.xlsx** → `openpyxl`. File `.xls` (Excel 97-2003) ditolak dengan kode `UNSUPPORTED_LEGACY_XLS`; pengguna diminta menyimpan ulang sebagai `.xlsx`
+- **.csv** → modul `csv` pustaka standar Python, tanpa dependensi tambahan
 - **.pdf** → `pypdf` (tervalidasi Fase 0: bekerja di 3 ABI, memenuhi kedua jalur mapping - baca outline/bookmark dan ekstraksi teks untuk fallback heuristik font-size)
 
 ---
@@ -61,9 +67,9 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 - Page break dan section break eksplisit pada paragraf isi dipetakan menjadi divider Markdown `---`; halaman yang terbentuk hanya dari tata letak otomatis Word tidak dihitung ulang
 - List Word bernomor dan bullet dipetakan ke list Markdown; level style bertingkat dipertahankan dengan indentasi
 - Entri daftar isi dengan tautan bookmark internal dipetakan menjadi tautan Markdown; bookmark pada heading menjadi anchor HTML
-- Alignment paragraf dan ukuran font yang eksplisit dicatat sebagai komentar HTML `DoMark DOCX` sebelum konten, karena Markdown tidak memiliki padanan visual yang setara
+- Alignment paragraf dan ukuran font tidak diekspor karena Markdown tidak memiliki padanan yang setara; output tidak memuat komentar HTML berisi metadata
 - Header/footer yang berisi teks diekspor sebagai bagian berlabel; teks di text box diekspor sebagai paragraf
-- Page break eksplisit di dalam sel tabel ditulis dengan `<br>` dan komentar penanda agar tetap berada di sel yang sama; tabel bersarang diringkas sebagai teks tabel inline
+- Page break eksplisit di dalam sel tabel ditulis dengan `<br>` agar tetap berada di sel yang sama; tabel bersarang diringkas sebagai teks tabel inline
 - Shape tanpa teks/data diberi penanda teks agar tidak hilang tanpa pemberitahuan
 - Chart DOCX dengan cache kategori/nilai yang terbaca diekspor sebagai ringkasan dan tabel HTML pada urutan sumber; nilai tidak dihitung ulang. Chart tanpa data cache yang dapat dibaca diberi penanda keterbatasan
 
@@ -99,19 +105,27 @@ Nama produk melanjutkan proyek CLI DoMark sebelumnya sebagai evolusi ke platform
 - **Tanpa gambar** → langsung file `.md` saja, penamaan mengikuti nama asli (`contoh.pdf` → `contoh.md`)
 - **Dengan gambar** → dibungkus `.zip`, isi: folder `<nama-dokumen>/` berisi `<nama-dokumen>.md` + `<nama-dokumen>/assets/`
 
+### 3.7 CSV
+- Satu file menjadi satu tabel Markdown dengan heading `## <nama file>`; baris pertama menjadi header tabel
+- Encoding: UTF-8 dengan atau tanpa BOM; byte yang bukan UTF-8 dibaca sebagai Windows-1252. UTF-16 ber-BOM juga diterima
+- Delimiter: koma, titik koma, atau tab, dipilih dari jumlah kolom yang paling konsisten. Baris petunjuk `sep=` dipakai bila ada dan tidak ikut diekspor
+- Baris baru di dalam sel ditulis `<br>`; `|` di-escape; `<!--` dari data dinetralkan
+- Batas sama dengan XLSX: 5.000 baris dan 60 kolom, masing-masing dengan peringatan di output
+- File berisi byte biner ditolak sebagai dokumen rusak; file tanpa sel berisi ditolak sebagai dokumen kosong
+
 ---
 
 ## 4. Fitur MVP
 
 | Fitur | Status |
 |---|---|
-| Convert (docx/pptx/xlsx/pdf) | 5 file/hari, maks 15 MB/file, untuk semua pengguna |
+| Convert (docx/pptx/xlsx/csv/pdf) | 5 file/hari, maks 15 MB/file, untuk semua pengguna |
 | Multi-file per proses | Ya; setiap file dihitung ke kuota harian dan tunduk pada batas 15 MB |
 | Riwayat/library hasil konversi | Ya |
 | Gabung file jadi satu | Ya |
 | Preview mode | Ya |
 | Editor mode | Ya |
-| Resume proses gagal di tengah jalan | Ya (PDF, PPTX) |
+| Resume proses gagal di tengah jalan | Ya, hanya PDF dan PPTX |
 | Notifikasi lokal saat convert selesai | Ya |
 
 **Tidak ada tier (keputusan 2026-12-09, D-11 dan D-13).** Premium dibuka untuk
@@ -192,7 +206,7 @@ disetujui user dan ditulis di Fase 4, item 4.
 | Format tidak didukung | Validasi ekstensi sebelum convert, tolak di awal + list format didukung |
 | Melebihi limit ukuran file | Pesan limit + ukuran dokumen vs batas 15 MB |
 | Proses gagal di tengah jalan | Tangkap exception, simpan progress parsial untuk resume, opsi "Coba lagi" tanpa crash total |
-| Proses gagal di tengah jalan (xlsx) | Berbeda dari tiga format lain: **resume tidak lebih cepat dari konversi ulang** (1,59x-1,75x lebih lambat pada 120-5.200 baris/sheet, karena workbook di-load ulang). Di luar scope MVP; user offered "Coba lagi" yang mengulang dari nol. |
+| Proses gagal di tengah jalan (xlsx) | Resume hanya untuk PDF dan PPTX. Untuk XLSX, **resume tidak lebih cepat dari konversi ulang** (1,59x-1,75x lebih lambat pada 120-5.200 baris/sheet, karena workbook di-load ulang). Di luar scope MVP; user offered "Coba lagi" yang mengulang dari nol. |
 
 | Melebihi limit convert harian | Pesan sisa kuota + waktu reset (00:00 UTC) |
 
@@ -292,7 +306,7 @@ di Home, termasuk izin notifikasi, pemilih berkas, dan konfirmasi.
 ## 10. Spesifikasi Halaman
 
 ### 10.1 Home/Convert
-1. Tombol besar "Convert File" → langsung membuka picker sistem (SAF - Storage Access Framework) yang menampilkan Files serta Google Drive/OneDrive secara otomatis jika terpasang di device. Action sheet terpisah tidak diperlukan karena picker SAF sudah mencakup semua sumber file yang relevan (docx/pptx/xlsx/pdf) - Camera dan Photos tidak relevan karena aplikasi ini menerima dokumen terstruktur, bukan gambar (divalidasi Fase 4 Batch 3b).
+1. Tombol besar "Convert File" → langsung membuka picker sistem (SAF - Storage Access Framework) yang menampilkan Files serta Google Drive/OneDrive secara otomatis jika terpasang di device. Action sheet terpisah tidak diperlukan karena picker SAF sudah mencakup semua sumber file yang relevan (docx/pptx/xlsx/csv/pdf) - Camera dan Photos tidak relevan karena aplikasi ini menerima dokumen terstruktur, bukan gambar (divalidasi Fase 4 Batch 3b).
 2. Pilih file → **halaman konfirmasi**:
    - Validasi otomatis: ukuran file, format didukung, sisa kuota harian (tombol "Convert" disabled + pesan error jika gagal validasi)
    - Preview singkat (thumbnail halaman/slide pertama)

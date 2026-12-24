@@ -225,7 +225,7 @@ class DmTile extends StatelessWidget {
   }
 }
 
-/// Tile format dokumen: DOCX, PPTX, XLSX, PDF, ZIP, MD, atau gabungan.
+/// Tile format dokumen: DOCX, PPTX, XLSX, CSV, PDF, ZIP, MD, atau gabungan.
 class DmFormatTile extends StatelessWidget {
   const DmFormatTile(this.format, {super.key, this.size = 46});
 
@@ -238,6 +238,7 @@ class DmFormatTile extends StatelessWidget {
       'docx' => (LucideIcons.fileText, DmTone.primary),
       'pptx' => (LucideIcons.presentation, DmTone.terra),
       'xlsx' => (LucideIcons.table2, DmTone.gold),
+      'csv' => (LucideIcons.sheet, DmTone.gold),
       'pdf' => (LucideIcons.fileType, DmTone.soft),
       'zip' => (LucideIcons.fileArchive, DmTone.gold),
       'merge' => (LucideIcons.combine, DmTone.gold),

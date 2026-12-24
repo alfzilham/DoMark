@@ -54,6 +54,7 @@ GRANULARITY = {
     "docx": "paragraf",
     "pptx": "slide",
     "xlsx": "sheet",
+    "csv": "sheet",
     "pdf": "halaman",
 }
 

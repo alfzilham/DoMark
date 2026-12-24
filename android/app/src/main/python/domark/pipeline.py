@@ -14,18 +14,19 @@ import posixpath
 import traceback
 import zipfile
 
-from . import docx_conv, pdf_conv, pptx_conv, xlsx_conv
-from .common import safe_stem
+from . import csv_conv, docx_conv, pdf_conv, pptx_conv, xlsx_conv
+from .common import escape_md, safe_stem
 from .images import MODE_OBSIDIAN, ImageCollector, replace_placeholders
 from .progress import ProgressReporter
 
-FORMATS = ("docx", "pptx", "xlsx", "pdf")
+FORMATS = ("docx", "pptx", "xlsx", "csv", "pdf")
 
 CONVERTERS = {
     "docx": docx_conv,
     "pptx": pptx_conv,
     "xlsx": xlsx_conv,
     "pdf": pdf_conv,
+    "csv": csv_conv,
 }
 
 # Format yang SUDAH bisa dilanjutkan lewat checkpoint.
@@ -214,6 +215,10 @@ def convert(path, image_mode=MODE_OBSIDIAN, keep_blobs=False, job_id=None,
     try:
         format_options = ({"include_hidden_sheets": include_hidden_sheets}
                           if fmt == "xlsx" else {})
+        if fmt == "csv":
+            # Heading memakai nama asli, bukan path internal ber-timestamp.
+            title = os.path.splitext(display_name or filename)[0]
+            format_options = {"title": escape_md(title)}
         # Semua konverter menerima signature yang sama. `progress` opsional
         # supaya test lama yang memanggil tanpa progress tetap jalan.
         result = CONVERTERS[fmt].convert(

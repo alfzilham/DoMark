@@ -531,7 +531,7 @@ class _FormatGrid extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      for (final format in const ['DOCX', 'PPTX', 'XLSX', 'PDF'])
+      for (final format in const ['DOCX', 'PPTX', 'XLSX', 'CSV', 'PDF'])
         Expanded(
           child: Column(
             children: [

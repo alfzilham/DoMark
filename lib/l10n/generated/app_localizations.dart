@@ -407,7 +407,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSupportedFormats.
   ///
   /// In en, this message translates to:
-  /// **'Choose .docx, .pptx, .xlsx, or .pdf. Everything is processed on this device.'**
+  /// **'Choose .docx, .pptx, .xlsx, .csv, or .pdf. Everything is processed on this device.'**
   String get homeSupportedFormats;
 
   /// No description provided for @homeSupportedFormatsHeading.
@@ -635,7 +635,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourConvertBody.
   ///
   /// In en, this message translates to:
-  /// **'Choose a DOCX, PPTX, XLSX, or PDF file. Everything is processed on this device, without a server.'**
+  /// **'Choose a DOCX, PPTX, XLSX, CSV, or PDF file. Everything is processed on this device, without a server.'**
   String get tourConvertBody;
 
   /// No description provided for @tourHistoryTitle.
@@ -1655,7 +1655,7 @@ abstract class AppLocalizations {
   /// No description provided for @quotaMsgFormat.
   ///
   /// In en, this message translates to:
-  /// **'This file format is not supported. Supported: .docx, .pptx, .xlsx, and .pdf.'**
+  /// **'This file format is not supported. Supported: .docx, .pptx, .xlsx, .csv, and .pdf.'**
   String get quotaMsgFormat;
 
   /// No description provided for @quotaMsgClock.
@@ -1817,7 +1817,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqFormatsA.
   ///
   /// In en, this message translates to:
-  /// **'DOCX, PPTX, XLSX, and PDFs with selectable text. The old .xls format is not supported.'**
+  /// **'DOCX, PPTX, XLSX, CSV, and PDFs with selectable text. The old .xls format is not supported.'**
   String get faqFormatsA;
 
   /// No description provided for @faqPdfQ.
@@ -1961,7 +1961,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsServiceBody.
   ///
   /// In en, this message translates to:
-  /// **'DoMark converts DOCX, PPTX, XLSX, and text-based PDF to Markdown.'**
+  /// **'DoMark converts DOCX, PPTX, XLSX, CSV, and text-based PDF to Markdown.'**
   String get termsServiceBody;
 
   /// No description provided for @termsResultTitle.
@@ -2033,13 +2033,13 @@ abstract class AppLocalizations {
   /// No description provided for @limitsFormats.
   ///
   /// In en, this message translates to:
-  /// **'Convert 4 formats'**
+  /// **'Convert 5 formats'**
   String get limitsFormats;
 
   /// No description provided for @limitsFormatsSub.
   ///
   /// In en, this message translates to:
-  /// **'DOCX, PPTX, XLSX, text PDF'**
+  /// **'DOCX, PPTX, XLSX, CSV, text PDF'**
   String get limitsFormatsSub;
 
   /// No description provided for @limitsPreview.

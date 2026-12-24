@@ -44,7 +44,7 @@ void main() {
   const smallFile = 1024; // jauh di bawah 15 MB
 
   group('cek format', () {
-    for (final fmt in ['docx', 'pptx', 'xlsx', 'pdf', 'DOCX', '.pdf']) {
+    for (final fmt in ['docx', 'pptx', 'xlsx', 'csv', 'pdf', 'DOCX', '.pdf']) {
       test('format $fmt diterima', () async {
         final r = await guard().check(fileSizeBytes: smallFile, format: fmt);
         expect(r.allowed, isTrue, reason: quotaMessage(_l10n, r) ?? '');

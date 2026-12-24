@@ -334,37 +334,12 @@ def _paragraph_inline_md(para):
     rendered_parts = []
     for part in parts:
         if part is None:
-            rendered_parts.append("<br><!-- DoMark: page break -->")
+            rendered_parts.append("<br>")
         elif isinstance(part, tuple) and part[0] == "chart":
             rendered_parts.append("<br>" + escape_md(part[2]))
         else:
             rendered_parts.append(part)
-    rendered = "".join(rendered_parts)
-    annotation = _paragraph_format_annotation(para)
-    return (annotation + " " if annotation else "") + rendered
-
-
-def _paragraph_format_annotation(para):
-    """Komentar metadata untuk properti visual yang tidak direpresentasikan Markdown."""
-    values = []
-    alignment = para.alignment
-    alignments = {0: "left", 1: "center", 2: "right", 3: "justify"}
-    if alignment is not None and int(alignment) in alignments:
-        values.append("alignment=" + alignments[int(alignment)])
-    sizes = []
-    for run in para.runs:
-        size = run.font.size
-        if size is not None:
-            sizes.append(size.pt)
-    if (not sizes and para.style is not None and para.style.name != "Normal"
-            and para.style.font is not None):
-        if para.style.font.size is not None:
-            sizes.append(para.style.font.size.pt)
-    if sizes:
-        size = max(sizes)
-        rendered = str(int(size)) if size.is_integer() else ("%.2f" % size).rstrip("0").rstrip(".")
-        values.append("font-size=%spt" % rendered)
-    return "<!-- DoMark DOCX: %s -->" % "; ".join(values) if values else ""
+    return "".join(rendered_parts)
 
 
 def _list_style(style_name):
@@ -749,9 +724,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 continue
 
             if toc_style:
-                annotation = _paragraph_format_annotation(block)
-                suffix = " " + annotation if annotation else ""
-                blocks.append(("para", "- " + inline + suffix))
+                blocks.append(("para", "- " + inline))
                 continue
 
             if m:
@@ -760,23 +733,17 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 heading_sources["style"] += 1
                 for name in _paragraph_bookmarks(block):
                     blocks.append(("para", '<a id="%s"></a>' % re.sub(r"[^A-Za-z0-9_.:-]", "", name)))
-                annotation = _paragraph_format_annotation(block)
-                heading = _strip_bold(inline)
-                if annotation:
-                    heading += " " + annotation
-                blocks.append(("heading", level, heading))
+                blocks.append(("heading", level, _strip_bold(inline)))
                 continue
             if low == "title":
                 headings["1"] += 1
                 heading_sources["style"] += 1
-                annotation = _paragraph_format_annotation(block)
-                blocks.append(("heading", 1, inline + (" " + annotation if annotation else "")))
+                blocks.append(("heading", 1, inline))
                 continue
             if low == "subtitle":
                 headings["2"] += 1
                 heading_sources["style"] += 1
-                annotation = _paragraph_format_annotation(block)
-                blocks.append(("heading", 2, inline + (" " + annotation if annotation else "")))
+                blocks.append(("heading", 2, inline))
                 continue
 
             lvl = _fallback_level(size_pt, body_pt, bold)
@@ -785,11 +752,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 heading_sources["heuristic"] += 1
                 for name in _paragraph_bookmarks(block):
                     blocks.append(("para", '<a id="%s"></a>' % re.sub(r"[^A-Za-z0-9_.:-]", "", name)))
-                annotation = _paragraph_format_annotation(block)
-                heading = _strip_bold(inline)
-                if annotation:
-                    heading += " " + annotation
-                blocks.append(("heading", lvl, heading))
+                blocks.append(("heading", lvl, _strip_bold(inline)))
                 if len(fallback_notes) < 20:
                     fallback_notes.append(
                         {"text": text[:60], "size_pt": size_pt, "level": lvl})
@@ -797,16 +760,10 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             numbering_info = _numbering_info(block, d)
             if list_info is not None or numbering_info is not None or numpr is not None:
                 marker, depth = list_info or numbering_info or ("-", 0)
-                annotation = _paragraph_format_annotation(block)
-                if annotation:
-                    inline += " " + annotation
                 blocks.append(("list", marker, depth, inline))
                 continue
-            annotation = _paragraph_format_annotation(block)
             bookmarks = _paragraph_bookmarks(block)
             blocks.extend(("para", '<a id="%s"></a>' % escape_md(name)) for name in bookmarks)
-            if annotation:
-                blocks.append(("para", annotation))
             blocks.append(("para", inline))
 
         blocks.extend(image_blocks)
