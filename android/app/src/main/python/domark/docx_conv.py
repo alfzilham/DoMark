@@ -631,6 +631,14 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             image_index += 1
         return found
 
+    def row_contents(row, seen):
+        """Isi tiap kolom; sel gabungan hanya ditulis di posisi kiri-atas."""
+        out = []
+        for cell in row.cells:
+            out.append([] if cell._tc in seen else cell_content(cell))
+            seen.add(cell._tc)
+        return out
+
     def cell_content(cell):
         """Jaga urutan paragraf, tabel bersarang, dan gambar dalam sel."""
         from docx.table import Table as DocxTable
@@ -645,12 +653,11 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
                 content.extend(_img_ph(pic) for pic in extract_pictures(child))
             elif child.tag == W_NS + "tbl":
                 nested = DocxTable(child, cell)
-                nested_rows = []
-                for row in nested.rows:
-                    nested_rows.append([
-                        "<br>".join(cell_content(nested_cell))
-                        for nested_cell in row.cells
-                    ])
+                seen = set()
+                nested_rows = [
+                    ["<br>".join(parts) for parts in row_contents(row, seen)]
+                    for row in nested.rows
+                ]
                 nested_md = table_to_markdown(nested_rows).replace("|", "\\|")
                 if nested_md:
                     content.append(tr("nested_table") + nested_md.replace("\n", "<br>"))
@@ -665,13 +672,11 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             # biasa - lihat `extract_pictures`. Placeholder-nya ditulis
             # inline di dalam sel supaya posisi gambar di dokumen tetap
             # terjaga, bukan ditumpuk setelah tabel.
-            rows = []
-            for row in block.rows:
-                cells_out = []
-                for cell in row.cells:
-                    parts = cell_content(cell)
-                    cells_out.append(" ".join(parts).strip())
-                rows.append(cells_out)
+            seen = set()
+            rows = [
+                [" ".join(parts).strip() for parts in row_contents(row, seen)]
+                for row in block.rows
+            ]
             blocks.append(("table", table_to_markdown(rows)))
             table_count += 1
             continue
@@ -699,7 +704,9 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         size_pt, bold, text = _para_metrics(block, d)
 
 
-        if not text and not any(part for part in inline_parts):
+        # `None` = page/section break: paragraf yang isinya hanya break
+        # tetap harus menghasilkan pembatas.
+        if not text and not any(part is None or part for part in inline_parts):
             # Paragraf tanpa teks TIDAK boleh di-skip: isinya bisa
             # seluruhnya gambar.
             blocks.extend(image_blocks)
@@ -769,6 +776,10 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
             blocks.append(("para", inline))
 
         blocks.extend(image_blocks)
+
+    # Break di akhir isi tidak memisahkan apa pun.
+    while blocks and blocks[-1][0] == "divider":
+        blocks.pop()
 
     # Header/footer merupakan bagian konten DOCX. Ekspor tiap section yang
     # tidak tertaut ke section sebelumnya; linked section berbagi konten yang sama.

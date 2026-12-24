@@ -37,7 +37,9 @@ def table_to_markdown(rows, max_col=None):
     karena karakter CJK/fullwidth mengisi 2 kolom terminal - kalau tidak,
     tabel Markdown akan rusak untuk dokumen berbahasa Mandarin/Jepang.
     """
-    rows = [[("" if c is None else str(c)) for c in r] for r in rows if r is not None]
+    # Baris baru di dalam sel memecah tabel Markdown, jadi ditulis <br>.
+    rows = [[("" if c is None else str(c)).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
+             for c in r] for r in rows if r is not None]
     if not rows:
         return ""
     ncols = max(len(r) for r in rows)
