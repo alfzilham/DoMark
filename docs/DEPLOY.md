@@ -32,6 +32,12 @@ Deployments tab, open the previous production deployment, choose Instant Rollbac
 
 ## Release data
 
+**v0.1.1, required:** set `effectiveDate` in `web/src/data/legal.json` to the v0.1.1
+release date (YYYY-MM-DD) as part of that release. The owner approved Privacy and
+Terms (id and en) on 2026-12-26 with that date as their effective date. Leave it
+`null` until then. The app and the site read the same file, so set it before
+building the release APK.
+
 `web/src/data/release.json` and `web/src/data/changelog.ts` are filled by hand
 for each release. A release asset must be named `DoMark.apk` so `/apk` works.
 

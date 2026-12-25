@@ -14,6 +14,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Situs: halaman Harga, Pengembalian dana, Hapus akun, kembali dari PayPal, tiga pilihan tema, animasi, dan changelog dari GitHub Releases.
 - Privasi dan Ketentuan diperbarui.
 - Email kontak publik menjadi support@domark.xyz.
+- Menghapus akun juga menghapus kode email yang tersisa, dan data langganan tidak muncul lagi lewat webhook PayPal; langganan yang disetujui setelah akun dihapus langsung dibatalkan.
 - Batas ukuran file Pro diturunkan dari 50 MB menjadi 35 MB.
 - Pengguna v0.1.0 tetap mendapat 1 konversi tanpa akun setelah memperbarui (riwayat lama tidak dihitung).
 - Batas ukuran di Beranda, konfirmasi, FAQ, dan onboarding mengikuti paket, bukan angka tetap 15 MB.

@@ -28,6 +28,7 @@ function fakePayPal() {
     if (!sub) return reply({}, 404);
     if (action === 'cancel') {
       if (cancelFails) return reply({}, 500);
+      if (sub.status === 'APPROVAL_PENDING') return reply({}, 422);
       sub.status = 'CANCELLED';
       sub.billing_info = {};
       return new Response(null, { status: 204 });
@@ -101,6 +102,16 @@ describe('accounts', () => {
     const me = await c.call('/me');
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ user: { email: EMAIL }, entitlement: { plan: 'free' }, billingEnabled: false });
+  });
+
+  it('leaves no email code behind when the account is deleted', async () => {
+    const c = await signedUp(backend);
+    const other = await signedUp(backend, `x${EMAIL}`);
+    await other.call('/auth/email-otp/request-password-reset', { email: `x${EMAIL}` });
+    await c.call('/auth/email-otp/request-password-reset', { email: EMAIL });
+    await c.call('/auth/delete-user', { password: PASSWORD });
+    const left = await backend.db.query<{ identifier: string }>('SELECT identifier FROM verification');
+    expect(left.map((r) => r.identifier)).toEqual([`forget-password-otp-x${EMAIL}`]);
   });
 
   it('keeps one account per email address', async () => {
@@ -239,6 +250,30 @@ describe('subscriptions', () => {
     expect((await c.call('/auth/delete-user', { password: PASSWORD })).status).toBe(200);
     expect(paypal.subs.get(subscriptionId)!.status).toBe('CANCELLED');
     expect(await backend.db.query('SELECT * FROM subscription')).toHaveLength(0);
+  });
+
+  const stored = async () => [
+    ...(await backend.db.query('SELECT id FROM subscription')),
+    ...(await backend.db.query('SELECT id FROM payment')),
+  ];
+
+  it('stores nothing when PayPal reports on a deleted account', async () => {
+    const { subscriptionId } = await subscribe();
+    paypal.activate(subscriptionId, until);
+    await c.call('/billing/refresh', {});
+    await c.call('/auth/delete-user', { password: PASSWORD });
+    await webhook(c, 'WH-9', 'BILLING.SUBSCRIPTION.CANCELLED', { id: subscriptionId });
+    await webhook(c, 'WH-10', 'PAYMENT.SALE.COMPLETED', { id: 'SALE-9', billing_agreement_id: subscriptionId, amount: { total: '2.99', currency: 'USD' } });
+    expect(await stored()).toHaveLength(0);
+  });
+
+  it('cancels a subscription that is approved after the account was deleted', async () => {
+    const { subscriptionId } = await subscribe();
+    expect((await c.call('/auth/delete-user', { password: PASSWORD })).status).toBe(200);
+    paypal.activate(subscriptionId, until);
+    expect((await webhook(c, 'WH-11', 'BILLING.SUBSCRIPTION.ACTIVATED', { id: subscriptionId })).status).toBe(200);
+    expect(paypal.subs.get(subscriptionId)!.status).toBe('CANCELLED');
+    expect(await stored()).toHaveLength(0);
   });
 });
 
