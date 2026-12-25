@@ -63,6 +63,9 @@ main { flex: 1; padding-bottom: 48px; }
   width: 42px; height: 42px; flex: none; padding: 0; border-radius: 50%; border: 1px solid var(--line);
   background: var(--sf); color: var(--t); display: flex; align-items: center; justify-content: center;
 }
+/* Tanpa ini ikon duduk di baseline teks dan terlihat tidak di tengah. */
+.icon-btn > span { line-height: 0; }
+.icon-btn svg { display: block; }
 
 /* ---------- surfaces ---------- */
 .card { background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-card); padding: 18px; box-shadow: var(--sh); }

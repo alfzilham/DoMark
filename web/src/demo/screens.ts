@@ -98,7 +98,7 @@ export function screen(name: DemoScreen, lang: Locale): string {
   switch (name) {
     case 'onboarding': {
       const steps = `<div style="display:flex;gap:6px;padding:14px 24px 0">${[0, 1, 2].map((i) => `<span style="flex:1;height:8px;border-radius:8px;background:${V(i < 1 ? 'gold' : 'sf2')}"></span>`).join('')}</div>`;
-      const field = `<div style="display:flex;flex-direction:column;gap:7px">${T(w.name, 13, 700)}<span style="display:flex;align-items:center;gap:10px;height:54px;border-radius:18px;border:2px solid ${V('p')};background:${V('sf')};padding:0 16px">${ic('user-round', 19)}Alfiz</span></div>`;
+      const field = `<div style="display:flex;flex-direction:column;gap:7px">${T(w.name, 13, 700)}<span style="display:flex;align-items:center;gap:10px;height:54px;border-radius:18px;border:2px solid ${V('p')};background:${V('sf')};padding:0 16px">${ic('user-round', 19)}User</span></div>`;
       return F(steps + col(`<div>${mark(64)}</div>${T(w.askName, 32, 700, '', 'letter-spacing:-.03em;line-height:1.15')}${T(w.askNameText, 15, 500, V('t2'))}${field}`, 14, '28px 24px') + bottom(btn(w.next, 'arrow-right', { full: true, h: 56 })));
     }
     case 'home': {
@@ -155,7 +155,7 @@ export function screen(name: DemoScreen, lang: Locale): string {
     case 'settings': {
       const li = (i: string, t: string, right: string) => `<div style="display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 14px;border-bottom:1px solid ${V('line')}">${tile(i, 'soft', 't', 34)}<span style="flex:1;min-width:0">${T(t, 14.5, 700)}</span>${right}</div>`;
       const group = (h: string, x: string) => `<div style="display:flex;flex-direction:column;gap:6px">${T(h, 14, 700)}<div style="background:${V('sf')};border:1px solid ${V('line')};border-radius:22px;overflow:hidden">${x}</div></div>`;
-      const profile = hero(`<div style="display:flex;gap:14px;align-items:center">${avatar(52)}<span style="flex:1">${T('Alfiz', 19, 700)}${T(w.role, 13, 500, V('onhero2'))}</span>${ibtn('pencil', V('onhero'))}</div>`, 14, 26);
+      const profile = hero(`<div style="display:flex;gap:14px;align-items:center">${avatar(52)}<span style="flex:1">${T('User', 19, 700)}${T(w.role, 13, 500, V('onhero2'))}</span>${ibtn('pencil', V('onhero'))}</div>`, 14, 26);
       const theme = card(T(w.themeLabel, 13, 700) + '<div style="height:6px"></div>' + chips(w.themes, 2) + '<div style="height:10px"></div>' + T(w.languageLabel, 13, 700) + '<div style="height:6px"></div>' + chips(w.languages, 0), 14, '', 22);
       const conv = group(w.conversion, li('image', w.wikilink, toggle(false)) + li('bell', w.notify, toggle(true)));
       const data = group(w.data, li('trash-2', w.deleteAll, ic('chevron-right', 18)));

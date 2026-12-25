@@ -1,0 +1,56 @@
+/** In-memory backend for tests and local development: PGlite, captured codes, fake or real PayPal. */
+import { PGlite } from '@electric-sql/pglite';
+import { PGliteDialect } from 'kysely';
+import { createApp, deleteUserData, type AppDeps } from './app.js';
+import { createAuth, type AuthDeps, type CodeKind } from './auth.js';
+import { createBilling } from './billing.js';
+import type { Db } from './db.js';
+import { migrate } from './migrate.js';
+import { createPayPal, type PayPalDeps } from './paypal.js';
+
+export async function memoryDb(): Promise<Db> {
+  const pg = new PGlite();
+  return {
+    auth: { dialect: new PGliteDialect({ pglite: pg }), type: 'postgres' },
+    query: async <T>(sql: string, params?: unknown[]) => (await pg.query<T>(sql, params)).rows,
+  };
+}
+
+export interface TestOptions {
+  baseUrl?: string;
+  paypal?: PayPalDeps | null;
+  github?: AppDeps['github'];
+  rateLimit?: boolean;
+  onCode?: (email: string, code: string, kind: CodeKind) => void;
+}
+
+export async function testBackend(o: TestOptions = {}) {
+  const db = await memoryDb();
+  const baseUrl = o.baseUrl ?? 'https://api.test';
+  const codes = new Map<string, string>();
+  const paypal = o.paypal ? createPayPal(o.paypal) : null;
+  const service = paypal ? createBilling(db, paypal) : null;
+  const deps: AuthDeps = {
+    database: db.auth,
+    baseUrl,
+    secret: 'test-secret-that-is-long-enough-for-better-auth',
+    rateLimit: o.rateLimit ?? false,
+    sendCode: async (email, code, kind) => {
+      codes.set(email, code);
+      o.onCode?.(email, code, kind);
+    },
+    beforeDelete: async (userId) => {
+      await service?.cancelAll(userId);
+      await deleteUserData(db, userId);
+    },
+  };
+  await migrate(db, deps);
+  const app = createApp({
+    db,
+    auth: createAuth(deps),
+    baseUrl,
+    billing: paypal && service ? { service, paypal } : null,
+    github: o.github,
+  });
+  return { app, db, codes, baseUrl, service };
+}

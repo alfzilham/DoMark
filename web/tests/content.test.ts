@@ -71,6 +71,11 @@ describe('public content rules', () => {
     expect(readFileSync(join(src, 'config/site.ts'), 'utf8')).toContain("apk: 'https://domark.xyz/apk'");
   });
 
+  it('keeps the owner name out of the mockups and the demo', () => {
+    const offenders = files.filter(([n, text]) => !n.startsWith('content/legal/') && /alfiz(?!ilham)\b/i.test(text.replace(/alfzilham|alfizilham/gi, '')));
+    expect(offenders.map(([n]) => n)).toEqual([]);
+  });
+
   it('names the governing law and the PDP law', () => {
     const read = (lang: string, kind: string) => readFileSync(join(src, 'content/legal', lang, kind), 'utf8');
     expect(read('id', 'terms.md')).toMatch(/hukum Republik Indonesia/);
