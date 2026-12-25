@@ -13,8 +13,12 @@ Dipakai untuk memberi tahu saat konversi selesai. Bisa ditolak; konversi tetap b
 
 DoMark membuka pemilih file Android dan menerima hanya dokumen yang Anda pilih.
 
+## Internet
+
+Dipakai hanya untuk akun, langganan, dan sinkron angka aktivitas harian, lewat HTTPS. Konversi berjalan tanpa internet dan isi dokumen tidak pernah dikirim.
+
 ## Akun
 
 > **Catatan**
 >
-> Tidak ada akun atau login.
+> Akun diperlukan setelah konversi pertama. Anda bisa menghapusnya kapan saja di aplikasi.

@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import legal from '../data/legal.json';
 import { t, type Locale } from '../i18n';
 
-interface Props { lang: Locale; kind: 'privacy' | 'terms' }
+interface Props { lang: Locale; kind: 'privacy' | 'terms' | 'refund' }
 const { lang, kind } = Astro.props;
 const d = t(lang);
 const entry = await getEntry('legal', `${lang}/${kind}`);

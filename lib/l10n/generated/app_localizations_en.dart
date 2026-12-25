@@ -989,7 +989,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limitsTitle => 'Ready to go';
 
   @override
-  String get limitsSubtitle => 'Everything runs on your phone, no account.';
+  String get limitsSubtitle => 'Conversion runs on your phone.';
 
   @override
   String get limitsFormats => 'Convert 5 formats';
@@ -1640,4 +1640,348 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickNoApp => 'No file manager app is available on this device.';
+
+  @override
+  String get accSignIn => 'Sign in';
+
+  @override
+  String get accSignUp => 'Create account';
+
+  @override
+  String get accSignOut => 'Sign out';
+
+  @override
+  String get accEmail => 'Email';
+
+  @override
+  String get accPassword => 'Password';
+
+  @override
+  String get accName => 'Name';
+
+  @override
+  String get accCode => '6-digit code';
+
+  @override
+  String get accNewPassword => 'New password';
+
+  @override
+  String get accCurrentPassword => 'Current password';
+
+  @override
+  String get accNewEmail => 'New email';
+
+  @override
+  String get accPasswordHint => 'At least 8 characters';
+
+  @override
+  String get accConsent => 'I agree to the Terms of Service and Privacy Policy';
+
+  @override
+  String get accReadTerms => 'Read the Terms';
+
+  @override
+  String get accReadPrivacy => 'Read the Privacy Policy';
+
+  @override
+  String get accNoAccount => 'No account yet? Create one';
+
+  @override
+  String get accForgot => 'Forgot password?';
+
+  @override
+  String get accVerifyTitle => 'Check your email';
+
+  @override
+  String accVerifyBody(String email) {
+    return 'We sent a code to $email. It is valid for 10 minutes.';
+  }
+
+  @override
+  String get accVerify => 'Verify';
+
+  @override
+  String get accResend => 'Send the code again';
+
+  @override
+  String get accCodeSent => 'Code sent.';
+
+  @override
+  String get accForgotTitle => 'Reset password';
+
+  @override
+  String get accForgotBody => 'Enter your email and we will send a reset code.';
+
+  @override
+  String get accSendCode => 'Send code';
+
+  @override
+  String get accContinue => 'Continue';
+
+  @override
+  String get accSavePassword => 'Save password';
+
+  @override
+  String get accPasswordSaved =>
+      'Password saved. Sign in with the new password.';
+
+  @override
+  String get accTitle => 'Account';
+
+  @override
+  String get accGuest => 'You are not signed in';
+
+  @override
+  String get accGuestBody =>
+      'Sign in for 5 files per day and to keep your activity.';
+
+  @override
+  String get accEditProfile => 'Edit profile';
+
+  @override
+  String get accChangeEmail => 'Change email';
+
+  @override
+  String get accChangePassword => 'Change password';
+
+  @override
+  String get accDevices => 'Devices and sessions';
+
+  @override
+  String get accThisDevice => 'This device';
+
+  @override
+  String get accOtherDevice => 'Other device';
+
+  @override
+  String get accRevoke => 'Sign out this device';
+
+  @override
+  String get accDelete => 'Delete account';
+
+  @override
+  String get accDeleteBody =>
+      'This removes your account and synced activity and cancels an active subscription. Files and history on this device stay. It cannot be undone.';
+
+  @override
+  String get accDeleteConfirm => 'Delete my account';
+
+  @override
+  String get accDeleted => 'Account deleted.';
+
+  @override
+  String get accSaved => 'Saved.';
+
+  @override
+  String get accEmailChanged => 'Email changed.';
+
+  @override
+  String get actTitle => 'Activity';
+
+  @override
+  String get actChars => 'Characters';
+
+  @override
+  String get actFiles => 'Files';
+
+  @override
+  String get actStreak => 'Day streak';
+
+  @override
+  String get actFormats => 'By format';
+
+  @override
+  String get actEmpty => 'No conversions yet.';
+
+  @override
+  String actDay(String day, String chars) {
+    return '$day: $chars characters';
+  }
+
+  @override
+  String actHeatmapLabel(String weeks) {
+    return 'Characters converted per day, last $weeks weeks';
+  }
+
+  @override
+  String get planTitle => 'Plans';
+
+  @override
+  String get planCurrent => 'Current plan';
+
+  @override
+  String get planGuest => 'Guest';
+
+  @override
+  String get planFree => 'Free';
+
+  @override
+  String get planPlus => 'Plus';
+
+  @override
+  String get planPro => 'Pro';
+
+  @override
+  String planRemaining(String remaining, String limit) {
+    return '$remaining of $limit files left today';
+  }
+
+  @override
+  String get planUnlimited => 'Unlimited files per day';
+
+  @override
+  String planLimits(String files, String mb) {
+    return '$files files per day, up to $mb MB each';
+  }
+
+  @override
+  String planLimitsUnlimited(String mb) {
+    return 'Unlimited files, up to $mb MB each';
+  }
+
+  @override
+  String planPrice(String price) {
+    return 'USD $price per month';
+  }
+
+  @override
+  String planChoose(String plan) {
+    return 'Choose $plan';
+  }
+
+  @override
+  String get checkoutTitle => 'Checkout';
+
+  @override
+  String get checkoutNote =>
+      'Billed monthly by PayPal. No trial. You can cancel at any time; access stays until the end of the paid period.';
+
+  @override
+  String get checkoutSandbox => 'Test mode: no real money is charged.';
+
+  @override
+  String get checkoutPay => 'Continue to PayPal';
+
+  @override
+  String get payProcessing => 'Checking your payment...';
+
+  @override
+  String get paySuccess => 'Subscription active';
+
+  @override
+  String get paySuccessBody => 'Thank you. Your new limits apply now.';
+
+  @override
+  String get payPending => 'Payment not confirmed yet';
+
+  @override
+  String get payPendingBody =>
+      'PayPal has not confirmed it. Nothing changes until it does.';
+
+  @override
+  String get payCheckAgain => 'Check again';
+
+  @override
+  String get payCanceled => 'Payment canceled';
+
+  @override
+  String get payCanceledBody => 'You were not charged.';
+
+  @override
+  String get payFailed => 'Payment failed';
+
+  @override
+  String get payFailedBody => 'Try again, or check your PayPal account.';
+
+  @override
+  String get subManage => 'Manage subscription';
+
+  @override
+  String subRenews(String date) {
+    return 'Renews on $date';
+  }
+
+  @override
+  String subEnds(String date) {
+    return 'Access ends on $date';
+  }
+
+  @override
+  String get subCancel => 'Cancel subscription';
+
+  @override
+  String get subCancelAsk => 'Cancel the subscription?';
+
+  @override
+  String get subCancelBody =>
+      'No further charges. Access stays until the paid period ends.';
+
+  @override
+  String get subKeep => 'Keep subscription';
+
+  @override
+  String get subHistory => 'Payment history';
+
+  @override
+  String get subNoPayments => 'No payments yet.';
+
+  @override
+  String get subPaid => 'Paid';
+
+  @override
+  String get subFailedRow => 'Failed';
+
+  @override
+  String get stQuotaTitle => 'Daily quota used up';
+
+  @override
+  String get stSeePlans => 'See plans';
+
+  @override
+  String get stExpiredTitle => 'Session expired';
+
+  @override
+  String get stExpiredBody => 'Sign in again to continue with your account.';
+
+  @override
+  String get stOfflineTitle => 'No internet';
+
+  @override
+  String get stOfflineBody =>
+      'Accounts and subscriptions need a connection. Converting works offline.';
+
+  @override
+  String get stRetry => 'Try again';
+
+  @override
+  String get errAccCredentials => 'Wrong email or password.';
+
+  @override
+  String get errAccCode => 'That code is wrong or has expired.';
+
+  @override
+  String get errAccTooMany => 'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get errAccEmail => 'Enter a valid email address.';
+
+  @override
+  String get errAccPassword => 'The password needs at least 8 characters.';
+
+  @override
+  String get errAccConsent =>
+      'Agree to the Terms and Privacy Policy to continue.';
+
+  @override
+  String get errAccRequired => 'Fill in every field.';
+
+  @override
+  String get errAccGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get quotaMsgLogin =>
+      'Your free trial conversion is used. Sign in to keep converting.';
+
+  @override
+  String get homeQuotaUnlimited => 'unlimited files';
 }

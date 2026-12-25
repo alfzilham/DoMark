@@ -61,5 +61,9 @@ const fullTitle = title.startsWith(site.name) ? title : `${title} | ${site.name}
     <Header lang={lang} page={page === "404" ? "" : page} active={active} />
     <main id="content" tabindex="-1"><slot /></main>
     <Footer lang={lang} />
+    <script>
+      import { startMotion } from '../lib/motion';
+      startMotion();
+    </script>
   </body>
 </html>

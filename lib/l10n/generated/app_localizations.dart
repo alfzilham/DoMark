@@ -1853,7 +1853,7 @@ abstract class AppLocalizations {
   /// No description provided for @limitsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Everything runs on your phone, no account.'**
+  /// **'Conversion runs on your phone.'**
   String get limitsSubtitle;
 
   /// No description provided for @limitsFormats.
@@ -2935,6 +2935,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No file manager app is available on this device.'**
   String get pickNoApp;
+
+  /// No description provided for @accSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get accSignIn;
+
+  /// No description provided for @accSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get accSignUp;
+
+  /// No description provided for @accSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get accSignOut;
+
+  /// No description provided for @accEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get accEmail;
+
+  /// No description provided for @accPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get accPassword;
+
+  /// No description provided for @accName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get accName;
+
+  /// No description provided for @accCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get accCode;
+
+  /// No description provided for @accNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get accNewPassword;
+
+  /// No description provided for @accCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get accCurrentPassword;
+
+  /// No description provided for @accNewEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'New email'**
+  String get accNewEmail;
+
+  /// No description provided for @accPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get accPasswordHint;
+
+  /// No description provided for @accConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the Terms of Service and Privacy Policy'**
+  String get accConsent;
+
+  /// No description provided for @accReadTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Terms'**
+  String get accReadTerms;
+
+  /// No description provided for @accReadPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Privacy Policy'**
+  String get accReadPrivacy;
+
+  /// No description provided for @accNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No account yet? Create one'**
+  String get accNoAccount;
+
+  /// No description provided for @accForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get accForgot;
+
+  /// No description provided for @accVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get accVerifyTitle;
+
+  /// No description provided for @accVerifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to {email}. It is valid for 10 minutes.'**
+  String accVerifyBody(String email);
+
+  /// No description provided for @accVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get accVerify;
+
+  /// No description provided for @accResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code again'**
+  String get accResend;
+
+  /// No description provided for @accCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent.'**
+  String get accCodeSent;
+
+  /// No description provided for @accForgotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get accForgotTitle;
+
+  /// No description provided for @accForgotBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we will send a reset code.'**
+  String get accForgotBody;
+
+  /// No description provided for @accSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get accSendCode;
+
+  /// No description provided for @accContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get accContinue;
+
+  /// No description provided for @accSavePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Save password'**
+  String get accSavePassword;
+
+  /// No description provided for @accPasswordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Password saved. Sign in with the new password.'**
+  String get accPasswordSaved;
+
+  /// No description provided for @accTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accTitle;
+
+  /// No description provided for @accGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not signed in'**
+  String get accGuest;
+
+  /// No description provided for @accGuestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in for 5 files per day and to keep your activity.'**
+  String get accGuestBody;
+
+  /// No description provided for @accEditProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get accEditProfile;
+
+  /// No description provided for @accChangeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get accChangeEmail;
+
+  /// No description provided for @accChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get accChangePassword;
+
+  /// No description provided for @accDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices and sessions'**
+  String get accDevices;
+
+  /// No description provided for @accThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get accThisDevice;
+
+  /// No description provided for @accOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Other device'**
+  String get accOtherDevice;
+
+  /// No description provided for @accRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out this device'**
+  String get accRevoke;
+
+  /// No description provided for @accDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accDelete;
+
+  /// No description provided for @accDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your account and synced activity and cancels an active subscription. Files and history on this device stay. It cannot be undone.'**
+  String get accDeleteBody;
+
+  /// No description provided for @accDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get accDeleteConfirm;
+
+  /// No description provided for @accDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deleted.'**
+  String get accDeleted;
+
+  /// No description provided for @accSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get accSaved;
+
+  /// No description provided for @accEmailChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Email changed.'**
+  String get accEmailChanged;
+
+  /// No description provided for @actTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get actTitle;
+
+  /// No description provided for @actChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters'**
+  String get actChars;
+
+  /// No description provided for @actFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get actFiles;
+
+  /// No description provided for @actStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Day streak'**
+  String get actStreak;
+
+  /// No description provided for @actFormats.
+  ///
+  /// In en, this message translates to:
+  /// **'By format'**
+  String get actFormats;
+
+  /// No description provided for @actEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversions yet.'**
+  String get actEmpty;
+
+  /// No description provided for @actDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: {chars} characters'**
+  String actDay(String day, String chars);
+
+  /// No description provided for @actHeatmapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters converted per day, last {weeks} weeks'**
+  String actHeatmapLabel(String weeks);
+
+  /// No description provided for @planTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get planTitle;
+
+  /// No description provided for @planCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get planCurrent;
+
+  /// No description provided for @planGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get planGuest;
+
+  /// No description provided for @planFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get planFree;
+
+  /// No description provided for @planPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus'**
+  String get planPlus;
+
+  /// No description provided for @planPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get planPro;
+
+  /// No description provided for @planRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} of {limit} files left today'**
+  String planRemaining(String remaining, String limit);
+
+  /// No description provided for @planUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited files per day'**
+  String get planUnlimited;
+
+  /// No description provided for @planLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} files per day, up to {mb} MB each'**
+  String planLimits(String files, String mb);
+
+  /// No description provided for @planLimitsUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited files, up to {mb} MB each'**
+  String planLimitsUnlimited(String mb);
+
+  /// No description provided for @planPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'USD {price} per month'**
+  String planPrice(String price);
+
+  /// No description provided for @planChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {plan}'**
+  String planChoose(String plan);
+
+  /// No description provided for @checkoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get checkoutTitle;
+
+  /// No description provided for @checkoutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed monthly by PayPal. No trial. You can cancel at any time; access stays until the end of the paid period.'**
+  String get checkoutNote;
+
+  /// No description provided for @checkoutSandbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: no real money is charged.'**
+  String get checkoutSandbox;
+
+  /// No description provided for @checkoutPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to PayPal'**
+  String get checkoutPay;
+
+  /// No description provided for @payProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your payment...'**
+  String get payProcessing;
+
+  /// No description provided for @paySuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription active'**
+  String get paySuccess;
+
+  /// No description provided for @paySuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Your new limits apply now.'**
+  String get paySuccessBody;
+
+  /// No description provided for @payPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not confirmed yet'**
+  String get payPending;
+
+  /// No description provided for @payPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PayPal has not confirmed it. Nothing changes until it does.'**
+  String get payPendingBody;
+
+  /// No description provided for @payCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get payCheckAgain;
+
+  /// No description provided for @payCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment canceled'**
+  String get payCanceled;
+
+  /// No description provided for @payCanceledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not charged.'**
+  String get payCanceledBody;
+
+  /// No description provided for @payFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment failed'**
+  String get payFailed;
+
+  /// No description provided for @payFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or check your PayPal account.'**
+  String get payFailedBody;
+
+  /// No description provided for @subManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get subManage;
+
+  /// No description provided for @subRenews.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews on {date}'**
+  String subRenews(String date);
+
+  /// No description provided for @subEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Access ends on {date}'**
+  String subEnds(String date);
+
+  /// No description provided for @subCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel subscription'**
+  String get subCancel;
+
+  /// No description provided for @subCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the subscription?'**
+  String get subCancelAsk;
+
+  /// No description provided for @subCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No further charges. Access stays until the paid period ends.'**
+  String get subCancelBody;
+
+  /// No description provided for @subKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep subscription'**
+  String get subKeep;
+
+  /// No description provided for @subHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get subHistory;
+
+  /// No description provided for @subNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet.'**
+  String get subNoPayments;
+
+  /// No description provided for @subPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get subPaid;
+
+  /// No description provided for @subFailedRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get subFailedRow;
+
+  /// No description provided for @stQuotaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily quota used up'**
+  String get stQuotaTitle;
+
+  /// No description provided for @stSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get stSeePlans;
+
+  /// No description provided for @stExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired'**
+  String get stExpiredTitle;
+
+  /// No description provided for @stExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to continue with your account.'**
+  String get stExpiredBody;
+
+  /// No description provided for @stOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get stOfflineTitle;
+
+  /// No description provided for @stOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and subscriptions need a connection. Converting works offline.'**
+  String get stOfflineBody;
+
+  /// No description provided for @stRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get stRetry;
+
+  /// No description provided for @errAccCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get errAccCredentials;
+
+  /// No description provided for @errAccCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired.'**
+  String get errAccCode;
+
+  /// No description provided for @errAccTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
+  String get errAccTooMany;
+
+  /// No description provided for @errAccEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get errAccEmail;
+
+  /// No description provided for @errAccPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password needs at least 8 characters.'**
+  String get errAccPassword;
+
+  /// No description provided for @errAccConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to the Terms and Privacy Policy to continue.'**
+  String get errAccConsent;
+
+  /// No description provided for @errAccRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in every field.'**
+  String get errAccRequired;
+
+  /// No description provided for @errAccGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errAccGeneric;
+
+  /// No description provided for @quotaMsgLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free trial conversion is used. Sign in to keep converting.'**
+  String get quotaMsgLogin;
+
+  /// No description provided for @homeQuotaUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'unlimited files'**
+  String get homeQuotaUnlimited;
 }
 
 class _AppLocalizationsDelegate

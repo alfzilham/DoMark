@@ -2,6 +2,7 @@
 import { t, path, locales, type Locale } from '../i18n';
 import Icon from './Icon.astro';
 import Mark from './Mark.astro';
+import { account } from '../i18n/account';
 
 interface Props {
   lang: Locale;
@@ -10,6 +11,7 @@ interface Props {
 }
 const { lang, page, active } = Astro.props;
 const d = t(lang);
+const theme = account(lang).theme;
 const links = [
   { key: 'download', label: d.common.downloadNav },
   { key: 'docs', label: d.common.docs },
@@ -29,10 +31,17 @@ const links = [
           <a href={path(x, page)} hreflang={x} lang={x} data-lang={x} aria-current={x === lang ? 'true' : undefined}>{x.toUpperCase()}</a>
         ))}
       </div>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label={d.common.theme}>
-        <span class="only-light"><Icon name="moon" size={20} /></span>
-        <span class="only-dark"><Icon name="sun" size={20} /></span>
-      </button>
+      <details class="theme-menu">
+        <summary class="icon-btn" id="theme-toggle" aria-label={theme.label} data-tip={theme.label}>
+          <span class="only-light"><Icon name="moon" size={20} /></span>
+          <span class="only-dark"><Icon name="sun" size={20} /></span>
+        </summary>
+        <div class="dropdown" role="group" aria-label={theme.label}>
+          <button type="button" data-theme-set="light">{theme.light}</button>
+          <button type="button" data-theme-set="dark">{theme.dark}</button>
+          <button type="button" data-theme-set="system">{theme.system}</button>
+        </div>
+      </details>
       <a class="btn btn-primary btn-small download" href={path(lang, 'download')}><Icon name="download" size={18} />{d.common.download}</a>
       <details class="menu">
         <summary class="icon-btn" aria-label={d.common.openMenu}><Icon name="menu" /></summary>
@@ -45,16 +54,32 @@ const links = [
 </header>
 
 <script>
+  import { swipeTheme, type ThemeMode } from '../lib/theme';
   const root = document.documentElement;
   const store = (k: string, v: string) => {
     try { localStorage.setItem(k, v); } catch { /* storage can be blocked */ }
   };
-  document.getElementById('theme-toggle')?.addEventListener('click', () => {
-    const dark = root.dataset.theme
-      ? root.dataset.theme === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    store('theme', root.dataset.theme);
+  const themeMenu = document.querySelector<HTMLDetailsElement>('details.theme-menu');
+  const choices = document.querySelectorAll<HTMLButtonElement>('[data-theme-set]');
+  const mark = () => choices.forEach((b) =>
+    b.setAttribute('aria-pressed', String((root.dataset.theme ?? 'system') === b.dataset.themeSet)));
+  mark();
+  choices.forEach((b) =>
+    b.addEventListener('click', () => {
+      const mode = b.dataset.themeSet as ThemeMode;
+      if (themeMenu) themeMenu.open = false;
+      store('theme', mode);
+      swipeTheme(mode, mark);
+    }),
+  );
+  document.addEventListener('click', (e) => {
+    if (themeMenu?.open && !themeMenu.contains(e.target as Node)) themeMenu.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && themeMenu?.open) {
+      themeMenu.open = false;
+      themeMenu.querySelector('summary')?.focus();
+    }
   });
   document.querySelectorAll<HTMLAnchorElement>('[data-lang]').forEach((a) =>
     a.addEventListener('click', () => store('lang', a.dataset.lang ?? 'id')),

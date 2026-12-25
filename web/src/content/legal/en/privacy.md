@@ -11,6 +11,22 @@ DoMark is an open source project run by Alfiz Ilham. This policy covers the webs
 
 The app copies a document you choose into its internal storage, then converts it on your device. Documents and results are not sent to our servers, not sent to a conversion service and not processed by AI. If you choose a document from cloud storage, that storage app downloads it under its own policy.
 
+## Account and data on our server
+
+An account is optional for the first conversion and needed after it. When you create one we store:
+
+- Name, email address and a hash of your password (never the password itself).
+- Sessions: a session token, IP address, user agent and times, so you can see and sign out your devices.
+- Short-lived email codes for verification, password reset and email change, and counters used to limit repeated attempts.
+- Activity per day and per device: number of characters converted, number of files and format counts. No document content and no file names.
+- Subscriptions and payments: PayPal subscription and transaction identifiers, plan, status, amounts and dates. We never receive your card or bank details.
+
+The server runs on Vercel, the database on Neon, and email codes are sent by Resend. These providers may process data outside Indonesia.
+
+## PayPal
+
+Payments are made on PayPal's own pages. PayPal receives what you enter there and handles it under its privacy policy. We send PayPal the plan and an internal account identifier, and PayPal tells us the status of the subscription and its payments.
+
 ## Data on your device
 
 The app keeps the following only on your phone:
@@ -26,7 +42,7 @@ The app database (history, quota, profile, settings and the resume index) is enc
 
 ## Why it is processed
 
-The data is used to convert the documents you ask for, show history and your greeting, count the daily limit and resume an interrupted conversion. We do not receive this data, do not sell it and do not use it for ads or analytics.
+Data on your device is used to convert the documents you ask for, show history and your greeting, count limits and resume an interrupted conversion. Data on our server is used to run your account, apply your plan, show your activity across devices and protect the service against abuse. We do not sell data and do not use it for ads.
 
 ## Retention and deletion
 
@@ -35,6 +51,7 @@ The data is used to convert the documents you ask for, show history and your gre
 - History and converted files are kept until you delete the entry or use Delete all history.
 - Your profile is kept until you change it. Quota records and settings are kept while the app is installed.
 - Uninstalling the app removes all app data from the phone.
+- Account data is kept until you delete the account, in the app or on the [account deletion page](/en/delete-account/). Deleting it cancels an active subscription first and removes the account, sessions, activity numbers and subscription records. Backups held by our providers expire on their own schedule. PayPal keeps its records under its policy.
 
 ## Android backup and moving phones
 
@@ -42,11 +59,11 @@ Document copies, converted files, resume points and the database with its key ar
 
 ## Permissions, network and other apps
 
-There is no account or sign-in. The app asks for notification permission to tell you a conversion has finished, and does not ask for internet permission. When you share or copy a result, or open the source code, license, email or WhatsApp link, the receiving app handles what you send or open under its own policy.
+The app asks for notification permission and uses the internet only for signing in, checking your subscription and syncing daily activity numbers, over HTTPS. Conversion works offline and documents never leave your device. A paid plan is remembered on the phone for up to 7 days without a connection. When you share or copy a result, or open a link, the receiving app handles what you send or open under its own policy.
 
 ## Website
 
-The website is static. It has no accounts, no document upload, no tracking, no cookies and no ads. Your language and theme choices are kept in your browser local storage. The hosting provider may log page requests, such as IP address and browser type, to run and protect its service. APK downloads and issue reports are on GitHub, which has its own policy.
+The website has no document upload, tracking or ads. Your language and theme choices are kept in your browser local storage. A cookie is set only if you sign in on the account deletion page, to carry out that request. The hosting provider may log page requests, such as IP address and browser type, to run and protect its service. APK downloads and issue reports are on GitHub, which has its own policy.
 
 ## Messages you send
 

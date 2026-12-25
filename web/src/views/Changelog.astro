@@ -14,9 +14,9 @@ const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(d.
   <div class="wrap page">
     <h1 class="h1">{c.title}</h1>
     <p class="banner"><Icon name="info" size={19} />{c.note}</p>
-    <ol>
+    <ol id="releases">
       {changelog.map((e) => (
-        <li class:list={{ next: !e.version }}>
+        <li class:list={{ next: !e.version }} data-version={e.version ?? ''}>
           <div class="card">
             <div class="head">
               <h2>{e.version ?? c.unreleased}</h2>
@@ -31,6 +31,41 @@ const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(d.
     </ol>
   </div>
 </Base>
+
+<script>
+  // Releases published after this build, from the GitHub webhook. The page above is the fallback.
+  interface Release { version: string; date: string; notes: string }
+  const list = document.querySelector<HTMLOListElement>('#releases');
+  const template = list?.querySelector<HTMLLIElement>('li[data-version^="v"]');
+  if (list && template) {
+    fetch('/api/changelog')
+      .then((r) => (r.ok ? (r.json() as Promise<{ releases: Release[] }>) : { releases: [] }))
+      .then(({ releases }) => {
+        const known = new Set([...list.querySelectorAll('li')].map((li) => li.dataset.version));
+        for (const release of [...releases].reverse()) {
+          if (known.has(release.version)) continue;
+          const item = template.cloneNode(true) as HTMLLIElement;
+          item.dataset.version = release.version;
+          item.querySelector('[data-aos]')?.classList.add('aos-animate');
+          const heading = item.querySelector('h2');
+          const time = item.querySelector('time');
+          const notes = item.querySelector('ul');
+          if (!heading || !time || !notes) continue;
+          heading.textContent = release.version;
+          time.dateTime = release.date;
+          time.textContent = release.date;
+          const lines = release.notes
+            .split('\n')
+            .filter((l) => /^\s*[-*] /.test(l))
+            .map((l) => l.replace(/^\s*[-*] /, '').replace(/[*`]/g, ''));
+          // Release text is data: set as text, never as markup.
+          notes.replaceChildren(...lines.slice(0, 20).map((line) => Object.assign(template.querySelector('li')!.cloneNode(), { textContent: line })));
+          list.prepend(item);
+        }
+      })
+      .catch(() => {});
+  }
+</script>
 
 <style>
   .page { --max: 820px; }

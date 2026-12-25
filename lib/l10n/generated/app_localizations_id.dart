@@ -991,7 +991,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get limitsTitle => 'Siap dipakai';
 
   @override
-  String get limitsSubtitle => 'Semua diproses di ponsel Anda, tanpa akun.';
+  String get limitsSubtitle => 'Konversi berjalan di ponsel Anda.';
 
   @override
   String get limitsFormats => 'Konversi 5 format';
@@ -1639,4 +1639,352 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pickNoApp => 'Tidak ada aplikasi file manager di perangkat ini.';
+
+  @override
+  String get accSignIn => 'Masuk';
+
+  @override
+  String get accSignUp => 'Buat akun';
+
+  @override
+  String get accSignOut => 'Keluar';
+
+  @override
+  String get accEmail => 'Email';
+
+  @override
+  String get accPassword => 'Kata sandi';
+
+  @override
+  String get accName => 'Nama';
+
+  @override
+  String get accCode => 'Kode 6 digit';
+
+  @override
+  String get accNewPassword => 'Kata sandi baru';
+
+  @override
+  String get accCurrentPassword => 'Kata sandi saat ini';
+
+  @override
+  String get accNewEmail => 'Email baru';
+
+  @override
+  String get accPasswordHint => 'Minimal 8 karakter';
+
+  @override
+  String get accConsent =>
+      'Saya menyetujui Ketentuan Layanan dan Kebijakan Privasi';
+
+  @override
+  String get accReadTerms => 'Baca Ketentuan';
+
+  @override
+  String get accReadPrivacy => 'Baca Kebijakan Privasi';
+
+  @override
+  String get accNoAccount => 'Belum punya akun? Buat akun';
+
+  @override
+  String get accForgot => 'Lupa kata sandi?';
+
+  @override
+  String get accVerifyTitle => 'Periksa email Anda';
+
+  @override
+  String accVerifyBody(String email) {
+    return 'Kami mengirim kode ke $email. Berlaku 10 menit.';
+  }
+
+  @override
+  String get accVerify => 'Verifikasi';
+
+  @override
+  String get accResend => 'Kirim ulang kode';
+
+  @override
+  String get accCodeSent => 'Kode sudah dikirim.';
+
+  @override
+  String get accForgotTitle => 'Atur ulang kata sandi';
+
+  @override
+  String get accForgotBody =>
+      'Masukkan email Anda, kami kirim kode atur ulang.';
+
+  @override
+  String get accSendCode => 'Kirim kode';
+
+  @override
+  String get accContinue => 'Lanjutkan';
+
+  @override
+  String get accSavePassword => 'Simpan kata sandi';
+
+  @override
+  String get accPasswordSaved =>
+      'Kata sandi tersimpan. Masuk dengan kata sandi baru.';
+
+  @override
+  String get accTitle => 'Akun';
+
+  @override
+  String get accGuest => 'Anda belum masuk';
+
+  @override
+  String get accGuestBody =>
+      'Masuk untuk 5 file per hari dan menyimpan aktivitas Anda.';
+
+  @override
+  String get accEditProfile => 'Ubah profil';
+
+  @override
+  String get accChangeEmail => 'Ganti email';
+
+  @override
+  String get accChangePassword => 'Ganti kata sandi';
+
+  @override
+  String get accDevices => 'Perangkat dan sesi';
+
+  @override
+  String get accThisDevice => 'Perangkat ini';
+
+  @override
+  String get accOtherDevice => 'Perangkat lain';
+
+  @override
+  String get accRevoke => 'Keluarkan perangkat ini';
+
+  @override
+  String get accDelete => 'Hapus akun';
+
+  @override
+  String get accDeleteBody =>
+      'Ini menghapus akun dan aktivitas tersinkron serta membatalkan langganan aktif. File dan riwayat di perangkat ini tetap ada. Tidak bisa dibatalkan.';
+
+  @override
+  String get accDeleteConfirm => 'Hapus akun saya';
+
+  @override
+  String get accDeleted => 'Akun dihapus.';
+
+  @override
+  String get accSaved => 'Tersimpan.';
+
+  @override
+  String get accEmailChanged => 'Email diganti.';
+
+  @override
+  String get actTitle => 'Aktivitas';
+
+  @override
+  String get actChars => 'Karakter';
+
+  @override
+  String get actFiles => 'File';
+
+  @override
+  String get actStreak => 'Hari beruntun';
+
+  @override
+  String get actFormats => 'Per format';
+
+  @override
+  String get actEmpty => 'Belum ada konversi.';
+
+  @override
+  String actDay(String day, String chars) {
+    return '$day: $chars karakter';
+  }
+
+  @override
+  String actHeatmapLabel(String weeks) {
+    return 'Karakter yang dikonversi per hari, $weeks minggu terakhir';
+  }
+
+  @override
+  String get planTitle => 'Paket';
+
+  @override
+  String get planCurrent => 'Paket saat ini';
+
+  @override
+  String get planGuest => 'Tamu';
+
+  @override
+  String get planFree => 'Gratis';
+
+  @override
+  String get planPlus => 'Plus';
+
+  @override
+  String get planPro => 'Pro';
+
+  @override
+  String planRemaining(String remaining, String limit) {
+    return 'Sisa $remaining dari $limit file hari ini';
+  }
+
+  @override
+  String get planUnlimited => 'File tanpa batas per hari';
+
+  @override
+  String planLimits(String files, String mb) {
+    return '$files file per hari, maksimal $mb MB per file';
+  }
+
+  @override
+  String planLimitsUnlimited(String mb) {
+    return 'File tanpa batas, maksimal $mb MB per file';
+  }
+
+  @override
+  String planPrice(String price) {
+    return 'USD $price per bulan';
+  }
+
+  @override
+  String planChoose(String plan) {
+    return 'Pilih $plan';
+  }
+
+  @override
+  String get checkoutTitle => 'Ringkasan pembayaran';
+
+  @override
+  String get checkoutNote =>
+      'Ditagih bulanan lewat PayPal. Tanpa masa coba. Bisa dibatalkan kapan saja; akses berlaku sampai akhir periode yang sudah dibayar.';
+
+  @override
+  String get checkoutSandbox =>
+      'Mode uji: tidak ada uang sungguhan yang ditagih.';
+
+  @override
+  String get checkoutPay => 'Lanjut ke PayPal';
+
+  @override
+  String get payProcessing => 'Memeriksa pembayaran...';
+
+  @override
+  String get paySuccess => 'Langganan aktif';
+
+  @override
+  String get paySuccessBody => 'Terima kasih. Batas baru langsung berlaku.';
+
+  @override
+  String get payPending => 'Pembayaran belum terkonfirmasi';
+
+  @override
+  String get payPendingBody =>
+      'PayPal belum mengonfirmasi. Tidak ada perubahan sampai terkonfirmasi.';
+
+  @override
+  String get payCheckAgain => 'Periksa lagi';
+
+  @override
+  String get payCanceled => 'Pembayaran dibatalkan';
+
+  @override
+  String get payCanceledBody => 'Anda tidak ditagih.';
+
+  @override
+  String get payFailed => 'Pembayaran gagal';
+
+  @override
+  String get payFailedBody => 'Coba lagi, atau periksa akun PayPal Anda.';
+
+  @override
+  String get subManage => 'Kelola langganan';
+
+  @override
+  String subRenews(String date) {
+    return 'Diperpanjang $date';
+  }
+
+  @override
+  String subEnds(String date) {
+    return 'Akses berakhir $date';
+  }
+
+  @override
+  String get subCancel => 'Batalkan langganan';
+
+  @override
+  String get subCancelAsk => 'Batalkan langganan?';
+
+  @override
+  String get subCancelBody =>
+      'Tidak ada tagihan lagi. Akses tetap sampai periode yang dibayar berakhir.';
+
+  @override
+  String get subKeep => 'Tetap berlangganan';
+
+  @override
+  String get subHistory => 'Riwayat pembayaran';
+
+  @override
+  String get subNoPayments => 'Belum ada pembayaran.';
+
+  @override
+  String get subPaid => 'Dibayar';
+
+  @override
+  String get subFailedRow => 'Gagal';
+
+  @override
+  String get stQuotaTitle => 'Kuota harian habis';
+
+  @override
+  String get stSeePlans => 'Lihat paket';
+
+  @override
+  String get stExpiredTitle => 'Sesi berakhir';
+
+  @override
+  String get stExpiredBody => 'Masuk lagi untuk melanjutkan dengan akun Anda.';
+
+  @override
+  String get stOfflineTitle => 'Tidak ada internet';
+
+  @override
+  String get stOfflineBody =>
+      'Akun dan langganan butuh koneksi. Konversi tetap berjalan offline.';
+
+  @override
+  String get stRetry => 'Coba lagi';
+
+  @override
+  String get errAccCredentials => 'Email atau kata sandi salah.';
+
+  @override
+  String get errAccCode => 'Kode salah atau sudah kedaluwarsa.';
+
+  @override
+  String get errAccTooMany =>
+      'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+
+  @override
+  String get errAccEmail => 'Masukkan alamat email yang benar.';
+
+  @override
+  String get errAccPassword => 'Kata sandi minimal 8 karakter.';
+
+  @override
+  String get errAccConsent =>
+      'Setujui Ketentuan dan Kebijakan Privasi untuk melanjutkan.';
+
+  @override
+  String get errAccRequired => 'Isi semua kolom.';
+
+  @override
+  String get errAccGeneric => 'Terjadi kesalahan. Coba lagi.';
+
+  @override
+  String get quotaMsgLogin =>
+      'Konversi percobaan sudah terpakai. Masuk untuk melanjutkan.';
+
+  @override
+  String get homeQuotaUnlimited => 'file tanpa batas';
 }

@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { account } from '../i18n/account';
+import type { Locale } from '../i18n';
+
+interface Props { lang: Locale; result: 'success' | 'cancel' }
+const { lang, result } = Astro.props;
+const a = account(lang).paypal;
+const title = result === 'success' ? a.successTitle : a.cancelTitle;
+---
+<Base lang={lang} page={`paypal/${result}`} title={title} description={a.description} noindex>
+  <div class="wrap page">
+    <div class="card stack">
+      <h1 class="h1">{title}</h1>
+      <p>{result === 'success' ? a.successText : a.cancelText}</p>
+      <a class="btn btn-primary" href={`domark://billing/${result}`}>{a.open}</a>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page { --max: 560px; }
+</style>

@@ -93,7 +93,7 @@ export function screen(name: DemoScreen, lang: Locale): string {
   const thumb = (tw: number) =>
     `<div style="width:${tw}px;aspect-ratio:3/4;background:#fffdf8;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:7px;box-shadow:0 18px 30px -18px rgba(0,0,0,.55)">${[70, 100, 92, 96, 60, 100, 88, 40].map((p, i) => `<span style="height:${i === 0 ? 9 : 5}px;width:${p}%;border-radius:3px;background:${i === 0 ? '#16473a' : '#d8cdb9'}"></span>`).join('')}</div>`;
   const avatar = (s: number) =>
-    `<span style="width:${s}px;height:${s}px;border-radius:50%;background:${V('gold')};color:${V('ongold')};display:flex;align-items:center;justify-content:center;flex:none;font-weight:700;font-size:19px">A</span>`;
+    `<span style="width:${s}px;height:${s}px;border-radius:50%;background:${V('gold')};color:${V('ongold')};display:flex;align-items:center;justify-content:center;flex:none;font-weight:700;font-size:19px">U</span>`;
 
   switch (name) {
     case 'onboarding': {

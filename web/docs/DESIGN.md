@@ -330,3 +330,16 @@ Warna `error` memakai nilai standar merah (konvensi UI universal), sama seperti 
 - `SPEC.md` section 4-7: struktur docs, changelog, landing, legal yang memakai token dan layout di sini
 - `ARCHITECTURE.md` section 6: integrasi Theme Toggler dan `next-themes`
 - `DESIGN.md` mobile: sumber token warna, font, dan ikon
+
+## Custom controls (v0.1.1)
+
+Browser defaults are replaced; the styles live at the end of `src/styles/global.css`.
+
+- Scrollbar: thin, `--edge` thumb on a transparent track.
+- Modal: native `<dialog class="dialog">` with `--scrim` backdrop and `.dialog-actions`; keeps focus trapping and Escape.
+- Dropdown: `<details>` plus `.dropdown` of buttons with `aria-pressed`; closes on Escape and outside click.
+- Select: `select.select` (native behaviour and keyboard, own look). The site has no select yet.
+- Tooltip: `data-tip="..."` on a focusable element that already has an accessible name.
+- Theme switch: Light, Dark, System with a left-to-right swipe layer (`src/lib/theme.ts`); no swipe under reduced motion.
+- Entrance motion: AOS `fade-up`, added by `src/lib/motion.ts`; off under reduced motion, content visible without JavaScript.
+

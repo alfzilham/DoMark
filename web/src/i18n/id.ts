@@ -5,7 +5,7 @@ export const id: Dict = {
   numberLocale: 'id-ID',
   meta: {
     landingTitle: 'DoMark: ubah dokumen jadi Markdown di ponsel',
-    landingDescription: 'Ubah DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android. Tanpa AI, tanpa server konversi, tanpa akun.',
+    landingDescription: 'Ubah DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android. Tanpa AI dan tanpa server konversi; dokumen tetap di ponsel Anda.',
   },
   common: {
     skip: 'Langsung ke isi', download: 'Unduh APK', docs: 'Dokumentasi', downloadNav: 'Unduh', changelog: 'Changelog', demo: 'Demo',
@@ -20,7 +20,7 @@ export const id: Dict = {
   landing: {
     badge: 'Panduan DoMark',
     title: 'Ubah dokumen jadi Markdown, langsung di ponsel',
-    lede: 'DoMark mengubah DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android Anda. Tanpa AI, tanpa server konversi, tanpa akun.',
+    lede: 'DoMark mengubah DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android Anda. Tanpa AI dan tanpa server konversi; dokumen tetap di ponsel Anda.',
     demoButton: 'Lihat demo antarmuka', androidMin: 'Android 7.0 ke atas', noRelease: 'APK belum dirilis', released: 'Versi',
     phoneLabel: 'Tampilan beranda aplikasi DoMark dengan data contoh',
     toc: { how: 'Cara kerja', formats: 'Format yang didukung', privacy: 'Privasi', limits: 'Batas pemakaian', faq: 'Pertanyaan umum' },
@@ -40,16 +40,17 @@ export const id: Dict = {
     privacyTitle: 'Dokumen diproses di perangkat ini',
     privacyPoints: [
       'Konversi berjalan di ponsel. Dokumen tidak diunggah ke server konversi.',
-      'Tidak ada akun dan tidak ada pendaftaran.',
+      'Akun hanya untuk kuota dan langganan; isi dokumen tidak pernah dikirim.',
       'Riwayat disimpan di perangkat dalam basis data terenkripsi.',
     ],
-    filesPerDay: 'file per hari', maxSize: 'Maksimal 15 MB per file.',
-    limitsText: 'Kuota diatur ulang setiap hari pukul 07.00 WIB (00.00 UTC). Batas ini sama untuk semua orang.',
+    filesPerDay: 'file per hari', maxSize: 'Akun Gratis: maksimal 15 MB per file.',
+    limitsText: 'Kuota diatur ulang setiap hari pukul 07.00 WIB (00.00 UTC). Tanpa akun tersedia 1 konversi. Paket berbayar menaikkan batas.',
     faq: [
       ['Apakah DoMark memakai AI?', 'Tidak. Konversi dikerjakan pustaka pembaca dokumen di perangkat Anda, sehingga tidak ada token AI yang terpakai.'],
       ['Apakah perlu internet?', 'Tidak untuk mengonversi. Semua proses berjalan di ponsel.'],
       ['Bisakah membaca PDF hasil pindaian?', 'Tidak. DoMark hanya membaca PDF yang berisi teks.'],
-      ['Apakah ada versi berbayar?', 'Tidak ada. Semua fitur dan batas pemakaian sama untuk semua orang.'],
+      ['Apakah ada versi berbayar?', 'Ada. Plus dan Pro menaikkan jumlah harian dan ukuran file. Lihat halaman Harga.'],
+      ['Apakah perlu akun?', 'Setelah konversi pertama, ya. Gratis dan memberi 5 file per hari.'],
       ['Bagaimana cara memasangnya?', 'Unduh APK bertanda tangan dari GitHub Releases, lalu buka file tersebut di ponsel.'],
       ['Apa yang terjadi jika kuota habis?', 'Konversi baru menunggu sampai pukul 07.00 WIB. Riwayat, pratinjau, dan editor tetap bisa dipakai.'],
     ],
@@ -80,7 +81,7 @@ export const id: Dict = {
     emptyTitle: 'Tidak ada artikel yang cocok', emptyText: 'Coba kata yang lebih pendek, misalnya "PDF" atau "kuota".', all: 'Semua dokumentasi', contact: 'Hubungi kami',
     error: 'Indeks pencarian gagal dimuat. Muat ulang halaman.', noscript: 'Pencarian membutuhkan JavaScript. Buka daftar dokumentasi.',
   },
-  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'APK tersedia mulai v1.1.2. Rilis sebelumnya hanya berisi kode sumber dan catatan.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
+  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'APK tersedia mulai v0.1.0. Entri lama disimpan sebagai riwayat.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
   legal: { effective: 'Tanggal berlaku', onPublication: 'sejak dipublikasikan', toc: 'Isi dokumen' },
   errors: {
     notFoundTitle: 'Halaman tidak ditemukan', notFoundText: 'Alamatnya mungkin salah ketik atau halaman sudah dipindahkan.',

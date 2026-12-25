@@ -11,6 +11,22 @@ DoMark adalah proyek sumber terbuka yang dikelola Alfiz Ilham. Kebijakan ini men
 
 Aplikasi menyalin dokumen yang Anda pilih ke penyimpanan internal aplikasi, lalu mengonversinya di perangkat. Dokumen dan hasilnya tidak dikirim ke server kami, tidak dikirim ke layanan konversi, dan tidak diproses AI. Jika Anda memilih dokumen dari penyimpanan awan, aplikasi penyimpanan itu yang mengunduhnya menurut kebijakannya sendiri.
 
+## Akun dan data di server
+
+Akun tidak diperlukan untuk konversi pertama dan diperlukan sesudahnya. Saat Anda membuatnya, kami menyimpan:
+
+- Nama, alamat email, dan hash kata sandi (bukan kata sandinya).
+- Sesi: token sesi, alamat IP, user agent, dan waktu, supaya Anda bisa melihat dan mengeluarkan perangkat.
+- Kode email berumur pendek untuk verifikasi, atur ulang kata sandi, dan ganti email, serta penghitung untuk membatasi percobaan berulang.
+- Aktivitas per hari dan per perangkat: jumlah karakter yang dikonversi, jumlah file, dan hitungan format. Tanpa isi dokumen dan tanpa nama file.
+- Langganan dan pembayaran: nomor langganan dan transaksi PayPal, paket, status, nominal, dan tanggal. Kami tidak pernah menerima data kartu atau rekening.
+
+Server berjalan di Vercel, basis data di Neon, dan kode email dikirim oleh Resend. Penyedia ini dapat memproses data di luar Indonesia.
+
+## PayPal
+
+Pembayaran dilakukan di halaman PayPal. PayPal menerima yang Anda masukkan di sana dan mengelolanya menurut kebijakan privasinya. Kami mengirim paket dan penanda akun internal ke PayPal, dan PayPal memberi tahu status langganan serta pembayarannya.
+
 ## Data di perangkat
 
 Aplikasi menyimpan data berikut hanya di ponsel Anda:
@@ -26,7 +42,7 @@ Basis data aplikasi (riwayat, kuota, profil, pengaturan, dan indeks titik lanjut
 
 ## Tujuan pemrosesan
 
-Data dipakai untuk mengonversi dokumen yang Anda minta, menampilkan riwayat dan sapaan, menghitung batas harian, dan melanjutkan konversi yang terputus. Kami tidak menerima data ini, tidak menjualnya, dan tidak memakainya untuk iklan atau analitik.
+Data di perangkat dipakai untuk mengonversi dokumen yang Anda minta, menampilkan riwayat dan sapaan, menghitung batas, dan melanjutkan konversi yang terputus. Data di server dipakai untuk menjalankan akun, menerapkan paket, menampilkan aktivitas antar perangkat, dan melindungi layanan dari penyalahgunaan. Kami tidak menjual data dan tidak memakainya untuk iklan.
 
 ## Penyimpanan dan penghapusan
 
@@ -35,6 +51,7 @@ Data dipakai untuk mengonversi dokumen yang Anda minta, menampilkan riwayat dan 
 - Riwayat dan file hasil disimpan sampai Anda menghapus entrinya atau memakai Hapus semua riwayat.
 - Profil disimpan sampai Anda mengubahnya. Catatan kuota dan pengaturan disimpan selama aplikasi terpasang.
 - Mencopot aplikasi menghapus seluruh data aplikasi dari ponsel.
+- Data akun disimpan sampai Anda menghapus akun, di aplikasi atau di [halaman hapus akun](/id/delete-account/). Penghapusan membatalkan langganan aktif lebih dulu lalu menghapus akun, sesi, angka aktivitas, dan catatan langganan. Cadangan di penyedia kami habis sesuai jadwal mereka. PayPal menyimpan catatannya menurut kebijakannya.
 
 ## Cadangan Android dan pindah ponsel
 
@@ -42,11 +59,11 @@ Salinan dokumen, file hasil, titik lanjut, dan basis data beserta kuncinya tidak
 
 ## Izin, jaringan, dan aplikasi lain
 
-Tidak ada akun atau login. Aplikasi meminta izin notifikasi untuk memberi tahu bahwa konversi selesai, dan tidak meminta izin internet. Saat Anda membagikan atau menyalin hasil, atau membuka tautan sumber kode, lisensi, email, atau WhatsApp, data yang Anda kirim atau halaman yang Anda buka ditangani aplikasi tujuan menurut kebijakannya sendiri.
+Aplikasi meminta izin notifikasi dan memakai internet hanya untuk masuk, memeriksa langganan, dan menyinkronkan angka aktivitas harian, lewat HTTPS. Konversi berjalan offline dan dokumen tidak pernah keluar dari perangkat. Paket berbayar diingat di ponsel paling lama 7 hari tanpa koneksi. Saat Anda membagikan atau menyalin hasil, atau membuka tautan, aplikasi tujuan menanganinya menurut kebijakannya sendiri.
 
 ## Situs web
 
-Situs ini statis. Tidak ada akun, unggahan dokumen, pelacakan, kuki, atau iklan. Pilihan bahasa dan tema disimpan di penyimpanan lokal browser Anda. Penyedia hosting dapat mencatat permintaan halaman, misalnya alamat IP dan jenis browser, untuk menjalankan dan mengamankan layanannya. Unduhan APK dan laporan masalah berada di GitHub, yang punya kebijakan sendiri.
+Situs ini tidak punya unggahan dokumen, pelacakan, atau iklan. Pilihan bahasa dan tema disimpan di penyimpanan lokal browser Anda. Kuki hanya dipasang bila Anda masuk di halaman hapus akun, untuk menjalankan permintaan itu. Penyedia hosting dapat mencatat permintaan halaman, misalnya alamat IP dan jenis browser, untuk menjalankan dan mengamankan layanannya. Unduhan APK dan laporan masalah berada di GitHub, yang punya kebijakan sendiri.
 
 ## Pesan yang Anda kirim
 
