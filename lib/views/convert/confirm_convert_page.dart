@@ -211,7 +211,7 @@ class ConfirmConvertPage extends ConsumerWidget {
         DmNote(
           icon: LucideIcons.circleAlert,
           text: tooLarge
-              ? l10n.confirmTooLargeNote
+              ? l10n.confirmTooLargeNote(PlanLimits.current.maxFileMb)
               : quotaMessage(l10n, quota)!,
           tone: DmTone.error,
         ),

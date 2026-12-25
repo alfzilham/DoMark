@@ -12,7 +12,7 @@ order: 15
 | Tanpa akun | 1 konversi seluruhnya | 15 MB |
 | Gratis | 5 | 15 MB |
 | Plus | 30 | 25 MB |
-| Pro | tanpa batas | 50 MB |
+| Pro | tanpa batas | 35 MB |
 
 Hitungan harian diatur ulang pukul 00.00 UTC (07.00 WIB). Harga ada di halaman [Harga](/id/pricing/).
 

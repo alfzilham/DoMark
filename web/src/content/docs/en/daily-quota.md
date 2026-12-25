@@ -12,7 +12,7 @@ order: 15
 | No account | 1 conversion in total | 15 MB |
 | Free | 5 | 15 MB |
 | Plus | 30 | 25 MB |
-| Pro | no limit | 50 MB |
+| Pro | no limit | 35 MB |
 
 The daily count resets at 00:00 UTC (07:00 WIB). Prices are on the [pricing page](/en/pricing/).
 

@@ -657,13 +657,6 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  /// Konversi berhasil sepanjang waktu (batas tamu).
-  Future<int> totalUsage() async {
-    final sum = dailyUsage.usageCount.sum();
-    final row = await (selectOnly(dailyUsage)..addColumns([sum])).getSingle();
-    return row.read(sum) ?? 0;
-  }
-
   /// Baris kuota dengan tanggal TERAKHIR yang tercatat.
   ///
   /// PENTING: pencarian ini TIDAK memakai jam perangkat, hanya mengurutkan

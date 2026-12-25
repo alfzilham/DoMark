@@ -25,6 +25,6 @@
 3. **Batas tamu** hilang bila aplikasi dipasang ulang atau datanya dihapus.
 4. **Pengguna 0.1.0** yang sudah pernah mengonversi langsung diminta masuk setelah memperbarui (batas tamu menghitung semua konversi).
 5. **Ketergantungan pada backend:** tanpa backend aktif, pengguna tanpa akun berhenti setelah satu konversi. Jangan rilis APK sebelum backend produksi hidup.
-6. **Pro 50 MB** belum diverifikasi di ponsel fisik (lihat TESTING.md).
+6. **Pro 35 MB** diukur di emulator (lihat TESTING.md), belum di ponsel fisik.
 7. **Kebijakan refund** (`web/src/content/legal/*/refund.md`) adalah usulan: **butuh persetujuan pemilik**.
 8. Data diproses penyedia di luar Indonesia (disebut di Privasi). Tinjauan hukum belum dilakukan.

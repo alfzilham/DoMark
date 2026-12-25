@@ -1373,8 +1373,8 @@ abstract class AppLocalizations {
   /// No description provided for @homeResetNote.
   ///
   /// In en, this message translates to:
-  /// **'Resets at {time}. Max 15 MB per file.'**
-  String homeResetNote(String time);
+  /// **'Resets at {time}. Max {mb} MB per file.'**
+  String homeResetNote(String time, int mb);
 
   /// No description provided for @homeSeeAll.
   ///
@@ -1415,8 +1415,8 @@ abstract class AppLocalizations {
   /// No description provided for @confirmTooLargeNote.
   ///
   /// In en, this message translates to:
-  /// **'This file is larger than 15 MB. Choose a smaller file. Your quota is unchanged.'**
-  String get confirmTooLargeNote;
+  /// **'This file is larger than {mb} MB. Choose a smaller file. Your quota is unchanged.'**
+  String confirmTooLargeNote(int mb);
 
   /// No description provided for @confirmQuotaNote.
   ///
@@ -1787,7 +1787,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqPdfA.
   ///
   /// In en, this message translates to:
-  /// **'A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit is 15 MB.'**
+  /// **'A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit depends on your plan: 15 MB free, 25 MB Plus, 35 MB Pro.'**
   String get faqPdfA;
 
   /// No description provided for @faqQuotaQ.
@@ -1895,7 +1895,7 @@ abstract class AppLocalizations {
   /// No description provided for @limitsPerDay.
   ///
   /// In en, this message translates to:
-  /// **'files per day, max 15 MB per file'**
+  /// **'files per day with a free account, max 15 MB per file. Without an account: 1 conversion.'**
   String get limitsPerDay;
 
   /// No description provided for @limitsReset.

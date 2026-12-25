@@ -691,8 +691,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get homeOnDevice => 'Di perangkat';
 
   @override
-  String homeResetNote(String time) {
-    return 'Diatur ulang pukul $time. Maks. 15 MB per file.';
+  String homeResetNote(String time, int mb) {
+    return 'Diatur ulang pukul $time. Maks. $mb MB per file.';
   }
 
   @override
@@ -715,8 +715,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get confirmRejected => 'Ditolak';
 
   @override
-  String get confirmTooLargeNote =>
-      'Ukuran file melebihi 15 MB. Pilih file yang lebih kecil. Kuota Anda tidak berkurang.';
+  String confirmTooLargeNote(int mb) {
+    return 'Ukuran file melebihi $mb MB. Pilih file yang lebih kecil. Kuota Anda tidak berkurang.';
+  }
 
   @override
   String confirmQuotaNote(int remaining, int limit) {
@@ -954,7 +955,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get faqPdfA =>
-      'PDF hasil pindaian tidak berisi teks, dan PDF terkunci harus dibuka dulu di aplikasi asalnya. Ukuran maksimal 15 MB.';
+      'PDF hasil pindaian tidak berisi teks, dan PDF terkunci harus dibuka dulu di aplikasi asalnya. Ukuran maksimal mengikuti paket: 15 MB Gratis, 25 MB Plus, 35 MB Pro.';
 
   @override
   String get faqQuotaQ => 'Kapan kuota diatur ulang?';
@@ -1012,7 +1013,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get limitsMergeSub => 'Satukan beberapa file';
 
   @override
-  String get limitsPerDay => 'file per hari, maks. 15 MB per file';
+  String get limitsPerDay =>
+      'file per hari dengan akun gratis, maks. 15 MB per file. Tanpa akun: 1 konversi.';
 
   @override
   String limitsReset(String time) {

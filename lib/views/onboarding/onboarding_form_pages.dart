@@ -16,7 +16,6 @@ import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_line_art.dart';
 import 'package:domark/views/widgets/app_text_field.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
-import 'package:domark/views/widgets/quota_segments.dart';
 import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/models/onboarding/user_role.dart';
@@ -319,11 +318,6 @@ class OnboardingLimitsPage extends StatelessWidget {
                 l10n.limitsReset(quotaResetClock()),
                 size: 13,
                 color: colors.onHeroMuted,
-              ),
-              const SizedBox(height: 12),
-              const QuotaSegments(
-                total: kDailyFileLimit,
-                remaining: kDailyFileLimit,
               ),
             ],
           ),

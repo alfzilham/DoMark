@@ -489,7 +489,10 @@ class _QuotaHero extends ConsumerWidget {
           QuotaSegments(total: total, remaining: left ?? 0),
           const SizedBox(height: 10),
           DmText(
-            l10n.homeResetNote(quotaResetClock(quota?.resetAtUtc)),
+            l10n.homeResetNote(
+              quotaResetClock(quota?.resetAtUtc),
+              PlanLimits.current.maxFileMb,
+            ),
             size: 12.5,
             color: colors.onHeroMuted,
           ),
