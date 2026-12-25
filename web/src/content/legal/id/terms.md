@@ -49,4 +49,4 @@ Ketentuan ini tunduk pada hukum Republik Indonesia.
 
 ## Kontak
 
-Kirim email ke [alfizilham@gmail.com](mailto:alfizilham@gmail.com).
+Kirim email ke [support@domark.xyz](mailto:support@domark.xyz).

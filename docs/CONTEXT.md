@@ -42,7 +42,7 @@ Tidak boleh ditulis:
 | D-8 | 2026-12-09 | Tiga sesi agent: Frontend Developer, Fullstack Developer, Mobile Developer (`WORKFLOW.md`). |
 | D-11 | 2026-12-09 | Premium dibuka untuk semua. Tidak ada tier berbayar, tidak ada pembelian. Preview, Editor, Gabung File, dan multi-file tersedia untuk semua pengguna. |
 | D-13 | 2026-12-09 | Satu set batas untuk semua pengguna: 5 file per hari dan 15 MB per file. Batas 50 MiB dan "tanpa batas harian" milik Premium dibatalkan. Gerbang 50 MiB di kode (PR #65) harus dihapus dan batas disatukan. |
-| D-12 | 2026-12-09 | Kontak publik: email alfizilham@gmail.com dan WhatsApp +62 878-2206-5257 (WhatsApp hanya untuk pertanyaan umum; keamanan lewat email). |
+| D-12 | 2026-12-09 | Kontak publik: email support@domark.xyz dan WhatsApp +62 878-2206-5257 (WhatsApp hanya untuk pertanyaan umum; keamanan lewat email). Email diganti pemilik pada 2026-12-26. |
 | D-9 | 2026-11-15 **[catatan]** | Rilis v1.0.8 hanya berisi catatan dan sumber, tanpa APK, karena keystore produksi tidak tersedia. Tidak pernah menerbitkan APK debug. |
 | D-10 | sebelumnya **[catatan]** | Refactor MVC (ADR-002) selesai dan merged (PR #157 sampai #176). Arah dependensi `views -> controllers -> services -> models`. |
 | D-14 | 2026-12-24 | Situs memakai Astro dengan keluaran statis. Tanpa backend, tanpa Rust, tanpa login, tanpa pelacakan. Menggantikan Next.js. |

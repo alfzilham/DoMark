@@ -79,4 +79,4 @@ If this policy changes, the new version is published on the website and in an ap
 
 ## Contact
 
-For privacy questions or requests, email [alfizilham@gmail.com](mailto:alfizilham@gmail.com).
+For privacy questions or requests, email [support@domark.xyz](mailto:support@domark.xyz).

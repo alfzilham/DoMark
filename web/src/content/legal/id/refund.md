@@ -13,7 +13,7 @@ Dana dikembalikan bila Anda ditagih dua kali untuk periode yang sama, ditagih se
 
 ## Cara meminta
 
-Kirim email ke [alfizilham@gmail.com](mailto:alfizilham@gmail.com) dari alamat akun Anda, sertakan ID transaksi PayPal. Kami menjawab dalam 7 hari. Pengembalian yang disetujui masuk ke pembayaran PayPal yang sama; lama sampainya ditentukan PayPal.
+Kirim email ke [support@domark.xyz](mailto:support@domark.xyz) dari alamat akun Anda, sertakan ID transaksi PayPal. Kami menjawab dalam 7 hari. Pengembalian yang disetujui masuk ke pembayaran PayPal yang sama; lama sampainya ditentukan PayPal.
 
 ## Hak Anda
 

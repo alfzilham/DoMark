@@ -6,7 +6,7 @@ export const site = {
   repo: 'https://github.com/alfzilham/DoMark',
   releases: 'https://github.com/alfzilham/DoMark/releases',
   apk: 'https://domark.xyz/apk',
-  email: 'alfizilham@gmail.com',
+  email: 'support@domark.xyz',
   whatsapp: '+62 878-2206-5257',
   whatsappUrl: 'https://wa.me/6287822065257',
   license: 'Apache-2.0',

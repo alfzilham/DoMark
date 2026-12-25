@@ -79,4 +79,4 @@ Jika kebijakan ini berubah, versi baru dimuat di situs dan di pembaruan aplikasi
 
 ## Kontak
 
-Untuk pertanyaan atau permintaan privasi, kirim email ke [alfizilham@gmail.com](mailto:alfizilham@gmail.com).
+Untuk pertanyaan atau permintaan privasi, kirim email ke [support@domark.xyz](mailto:support@domark.xyz).

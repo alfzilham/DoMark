@@ -115,7 +115,9 @@ void main() {
         '|domark\\.api|python/domark|/data/data/|library: *\'domark/'
         // Alamat situs, kunci penyimpanan, dan skema tautan - bukan teks UI.
         '|https://domark\\.xyz|\'domark\\.(session|account|device)\'|domark://'
-        '|kLinkScheme = \'domark\'',
+        '|kLinkScheme = \'domark\''
+        // Alamat email kontak.
+        '|support@domark\\.xyz',
         caseSensitive: true,
       );
       final RegExp nama = RegExp(r'\bdomark\b', caseSensitive: true);

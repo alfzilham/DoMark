@@ -11,7 +11,7 @@ sebisanya, tanpa jaminan waktu respons.
 
 ## Kontak langsung
 
-- Email: alfizilham@gmail.com
+- Email: support@domark.xyz
 - WhatsApp: +62 878-2206-5257 (pertanyaan umum saja, tanpa jaminan waktu balas)
 
 Untuk bug dan permintaan fitur, issue GitHub lebih diutamakan supaya jawabannya

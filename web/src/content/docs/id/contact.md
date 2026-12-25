@@ -9,7 +9,7 @@ order: 21
 
 | Hal | Keterangan |
 | --- | --- |
-| Email | alfizilham@gmail.com |
+| Email | support@domark.xyz |
 | WhatsApp | +62 878-2206-5257, pertanyaan umum saja |
 | GitHub | github.com/alfzilham/DoMark |
 

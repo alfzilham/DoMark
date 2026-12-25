@@ -166,7 +166,7 @@ export const product = {
   // Periode penagihan dan masa berlaku diskon belum ditentukan: jangan dikarang.
   pricing: { regularIdr: 34999, discountIdr: 13999, period: null },
   contact: {
-    email: "alfizilham@gmail.com",
+    email: "support@domark.xyz",
     whatsapp: "0878-2206-5257",
     github: "github.com/alfzilham",
   },
