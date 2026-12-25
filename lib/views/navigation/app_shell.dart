@@ -89,6 +89,9 @@ class AppShell extends ConsumerStatefulWidget {
 
 class AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
+
+  /// Tab yang dilalui sebelum yang sekarang, untuk back sistem.
+  final _trail = <int>[];
   final _convertPageKey = GlobalKey<ConvertPageState>();
 
   /// Lebar mulai rail tablet (DESIGN.md: tablet mulai 700).
@@ -130,7 +133,24 @@ class AppShellState extends ConsumerState<AppShell> {
 
   void select(AppTab tab) {
     if (!mounted || _index == tab.index) return;
-    setState(() => _index = tab.index);
+    setState(() {
+      _trail
+        ..remove(tab.index)
+        ..add(_index);
+      if (tab == AppTab.convert) _trail.clear();
+      _index = tab.index;
+    });
+  }
+
+  /// Back di shell: tutup mode pilih, lalu tab sebelumnya. Aplikasi hanya
+  /// tertutup dari Beranda.
+  void _onBack(bool didPop, Object? result) {
+    if (didPop) return;
+    if (historySelecting.value) {
+      historySelecting.value = false;
+      return;
+    }
+    setState(() => _index = _trail.isEmpty ? 0 : _trail.removeLast());
   }
 
   @override
@@ -154,7 +174,7 @@ class AppShellState extends ConsumerState<AppShell> {
       await _convertPageKey.currentState?.startFromBottomBar();
     }
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: colors.background,
       endDrawerEnableOpenDragGesture: false,
       endDrawer: AppDrawer(
@@ -202,6 +222,15 @@ class AppShellState extends ConsumerState<AppShell> {
                 anchors: anchors,
               ),
             ),
+    );
+    return ValueListenableBuilder<bool>(
+      valueListenable: historySelecting,
+      builder: (context, selecting, child) => PopScope<Object?>(
+        canPop: _index == 0 && !selecting,
+        onPopInvokedWithResult: _onBack,
+        child: child!,
+      ),
+      child: scaffold,
     );
   }
 }
