@@ -202,6 +202,17 @@ ALLOW_FILE = {
 
 
 # ------------------------------------------------------------- INTI
+# Satu-satunya berkas yang boleh diawali BOM: Windows PowerShell 5.1 perlu BOM
+# untuk membacanya sebagai UTF-8. Hanya karakter pertama; isinya tetap diaudit.
+BOM_FILES = ("tools/paypal_setup.ps1",)
+
+
+def tanpa_bom_sah(teks, nama):
+    if nama in BOM_FILES and teks.startswith(chr(0xFEFF)):
+        return teks[1:]
+    return teks
+
+
 def di_rentang(ch):
     o = ord(ch)
     for lo, hi in RANGES:
@@ -290,6 +301,7 @@ def audit_berkas(path, strictly=None):
     # sekali - pengecualiannya diam-diam tidak aktif.
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     nama = os.path.relpath(os.path.abspath(path), root).replace("\\", "/")
+    teks = tanpa_bom_sah(teks, nama)
     if nama in ALLOW_FILE:
         return audit_teks(teks, path, False, allow=ALLOW_FILE[nama])
     return audit_teks(teks, path, strictly)

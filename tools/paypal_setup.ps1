@@ -1,4 +1,4 @@
-# Creates the DoMark product and the two monthly plans in the PayPal SANDBOX.
+﻿# Creates the DoMark product and the two monthly plans in the PayPal SANDBOX.
 # Reads credentials from the root .env and appends the new ids to it.
 # Safe to run again: ids that already exist are kept. Never prints secrets.
 $ErrorActionPreference = 'Stop'
