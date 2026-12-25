@@ -17,6 +17,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Pengguna v0.1.0 tetap mendapat 1 konversi tanpa akun setelah memperbarui (riwayat lama tidak dihitung).
 - Batas ukuran di Beranda, konfirmasi, FAQ, dan onboarding mengikuti paket, bukan angka tetap 15 MB.
 - Tanpa akun, aplikasi tidak lagi menyebut reset harian atau kuota harian habis.
+- Tombol Periksa lagi pada pembayaran dan pencabutan sesi memperbarui layar pada build debug.
 
 ## v0.1.0 - 24 Desember 2026
 

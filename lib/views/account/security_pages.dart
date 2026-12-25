@@ -54,8 +54,7 @@ class _ChangeEmailPageState extends ConsumerState<ChangeEmailPage> {
         ActionButton(
           key: ValueKey(_sent),
           label: _sent ? l10n.accVerify : l10n.accSendCode,
-          validate: () =>
-              _email.text.contains('@') ? null : l10n.errAccEmail,
+          validate: () => _email.text.contains('@') ? null : l10n.errAccEmail,
           action: () async {
             if (!_sent) {
               await account.requestEmailChange(_email.text.trim());
@@ -111,8 +110,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
         ),
         ActionButton(
           label: l10n.accSavePassword,
-          validate: () =>
-              _next.text.length >= 8 ? null : l10n.errAccPassword,
+          validate: () => _next.text.length >= 8 ? null : l10n.errAccPassword,
           action: () async {
             await ref
                 .read(accountProvider.notifier)
@@ -188,7 +186,11 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
                               showNotice(context, accountError(l10n, e));
                             }
                           }
-                          if (mounted) setState(() => _sessions = _load());
+                          if (mounted) {
+                            setState(() {
+                              _sessions = _load();
+                            });
+                          }
                         },
                       ),
                     ),
@@ -237,8 +239,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
         ActionButton(
           label: l10n.accDeleteConfirm,
           variant: AppButtonVariant.danger,
-          validate: () =>
-              _password.text.isEmpty ? l10n.errAccRequired : null,
+          validate: () => _password.text.isEmpty ? l10n.errAccRequired : null,
           action: () async {
             await ref
                 .read(accountProvider.notifier)

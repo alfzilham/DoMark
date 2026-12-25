@@ -28,8 +28,7 @@ String planLimits(AppLocalizations l10n, Tier tier) {
       : l10n.planLimits('${limits.dailyFiles}', '${limits.maxFileMb}');
 }
 
-String _date(DateTime? d) =>
-    d == null ? '-' : ActivityDay.keyOf(d.toLocal());
+String _date(DateTime? d) => d == null ? '-' : ActivityDay.keyOf(d.toLocal());
 
 class PlansPage extends ConsumerWidget {
   const PlansPage({super.key});
@@ -135,9 +134,10 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     return FutureBuilder<Tier>(
       future: _result,
       builder: (context, snapshot) {
-        void retry() => setState(() => _result = _check());
-        void done() =>
-            Navigator.of(context).popUntil((route) => route.isFirst);
+        void retry() => setState(() {
+          _result = _check();
+        });
+        void done() => Navigator.of(context).popUntil((route) => route.isFirst);
         if (snapshot.connectionState != ConnectionState.done) {
           return StatusScaffold(
             good: true,
@@ -228,8 +228,7 @@ class ManageSubscriptionPage extends ConsumerWidget {
         AppButton(
           label: l10n.subHistory,
           variant: AppButtonVariant.secondary,
-          onPressed: () =>
-              openPage<void>(context, const PaymentHistoryPage()),
+          onPressed: () => openPage<void>(context, const PaymentHistoryPage()),
         ),
         if (active)
           ActionButton(
