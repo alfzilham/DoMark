@@ -112,7 +112,10 @@ void main() {
       // penyaringan ini lebih dulu, saat tes pertama dijalankan.
       final RegExp internal = RegExp(
         'package:domark/|com\\.domark|domark\\.sqlite|domark_db_key'
-        '|domark\\.api|python/domark|/data/data/|library: *\'domark/',
+        '|domark\\.api|python/domark|/data/data/|library: *\'domark/'
+        // Alamat situs, kunci penyimpanan, dan skema tautan - bukan teks UI.
+        '|https://domark\\.xyz|\'domark\\.(session|account|device)\'|domark://'
+        '|kLinkScheme = \'domark\'',
         caseSensitive: true,
       );
       final RegExp nama = RegExp(r'\bdomark\b', caseSensitive: true);

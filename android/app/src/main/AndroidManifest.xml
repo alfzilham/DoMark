@@ -4,12 +4,17 @@
          tidak punya server, jadi tidak ada push dari jaringan. Android 13+
          mewajibkan runtime permission; di bawahnya izinnya implisit. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Hanya untuk akun, langganan, dan angka aktivitas harian (HTTPS;
+         cleartext ditolak). Konversi tetap sepenuhnya di perangkat dan isi
+         dokumen tidak pernah dikirim. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="DoMark"
         android:name="com.chaquo.python.android.PyApplication"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
+        android:usesCleartextTraffic="false"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
@@ -33,6 +38,16 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Kembali dari PayPal. Tautan ini tidak memberi hak apa pun. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="domark" android:host="billing"/>
+            </intent-filter>
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"/>
         </activity>
         <!-- FileProvider milik app sendiri: dipakai untuk membagikan file hasil
              konversi (ACTION_SEND). Hanya folder di filesDir yang diekspos. -->

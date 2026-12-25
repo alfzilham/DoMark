@@ -21,7 +21,16 @@ class AppTextField extends StatelessWidget {
     this.maxLength,
     this.autofocus = false,
     this.icon,
+    this.obscureText = false,
+    this.keyboardType,
+    this.autofillHints,
+    this.onSubmitted,
   });
+
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onSubmitted;
 
   final IconData? icon;
 
@@ -53,6 +62,12 @@ class AppTextField extends StatelessWidget {
         TextField(
           controller: controller,
           onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          obscureText: obscureText,
+          enableSuggestions: !obscureText,
+          autocorrect: !obscureText && keyboardType == null,
+          keyboardType: keyboardType,
+          autofillHints: autofillHints,
           autofocus: autofocus,
           textInputAction: textInputAction,
           maxLength: maxLength,

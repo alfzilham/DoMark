@@ -13,6 +13,8 @@
 
 import 'dart:typed_data';
 
+import 'package:domark/models/plan_limits.dart';
+import 'package:domark/views/account/status_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -62,6 +64,9 @@ class ConfirmConvertPage extends ConsumerWidget {
     }
 
     final quota = flow.quota;
+    if (!flow.isBatch && quota != null && quota.reason == 'login_required') {
+      return QuotaExhaustedPage(body: l10n.quotaMsgLogin);
+    }
     if (!flow.isBatch && quota != null && quota.reason == 'daily_limit') {
       return DmErrorView(
         icon: LucideIcons.timer,
@@ -220,7 +225,7 @@ class ConfirmConvertPage extends ConsumerWidget {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     final today = ref.watch(quotaTodayProvider).asData?.value;
-    final remaining = today?.remaining ?? kDailyFileLimit;
+    final remaining = today?.remaining ?? PlanLimits.current.dailyFiles;
     final ready = flow.batchResults.where((item) => !item.isRejected).length;
     final used = ready < remaining ? ready : remaining;
 
@@ -239,9 +244,12 @@ class ConfirmConvertPage extends ConsumerWidget {
             DmText(l10n.batchSequential, size: 13.5, color: colors.onHeroMuted),
             const SizedBox(height: 14),
             QuotaSegments(
-              total: kDailyFileLimit,
+              total: today?.dailyLimit ?? PlanLimits.current.dailyFiles,
               remaining: used,
-              semanticsLabel: l10n.quotaBatchSegments(used, kDailyFileLimit),
+              semanticsLabel: l10n.quotaBatchSegments(
+                used,
+                today?.dailyLimit ?? PlanLimits.current.dailyFiles,
+              ),
             ),
             const SizedBox(height: 10),
             DmText(

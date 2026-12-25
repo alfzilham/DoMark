@@ -23,6 +23,7 @@
 // baru lalu memberitahu user file-nya melebihi batas adalah cara yang
 // paling membuang waktu dan kesabaran.
 
+import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/l10n/current_l10n.dart';
 
 import 'dart:async';
@@ -846,6 +847,13 @@ class ConvertFlowController extends Notifier<ConvertFlowState> {
     int fallbackSourceSize = 0,
   }) async {
     try {
+      // Angka aktivitas untuk profil; kegagalannya tidak boleh mengganggu.
+      unawaited(
+        ref
+            .read(accountProvider.notifier)
+            .recordConversion(doc.format, converted.markdown?.length ?? 0)
+            .catchError((Object _) {}),
+      );
       final db = await ref.read(databaseProvider.future);
       final output = converted.outputPath;
       return await db.addConversion(

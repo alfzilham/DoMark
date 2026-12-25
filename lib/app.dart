@@ -9,6 +9,9 @@
 // Karena itu gerbang di bawah tidak pernah "berhenti diloading" diam-diam -
 // errorpun punya jalan keluar yang eksplisit (SPEC.md section 7).
 
+import 'package:domark/controllers/account/account_controller.dart';
+import 'package:domark/controllers/app/deep_link_controller.dart';
+import 'package:domark/views/account/billing_pages.dart';
 import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -27,6 +30,8 @@ import 'package:domark/controllers/onboarding/onboarding_controller.dart';
 import 'package:domark/models/onboarding/onboarding_validation.dart';
 import 'package:domark/views/onboarding/onboarding_flow.dart';
 
+final _navigator = GlobalKey<NavigatorState>();
+
 class DoMarkApp extends ConsumerWidget {
   const DoMarkApp({super.key});
 
@@ -35,7 +40,22 @@ class DoMarkApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final appLanguage = ref.watch(appLanguageProvider).asData?.value;
 
+    // Muat akun sejak awal supaya batas paket sudah benar sebelum konversi.
+    ref.watch(accountProvider);
+    ref.listen(billingReturnProvider, (_, next) {
+      final result = next.value;
+      if (result == null) return;
+      _navigator.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => result == BillingReturn.success
+              ? const PaymentPage()
+              : const PaymentCanceledPage(),
+        ),
+      );
+    });
+
     return MaterialApp(
+      navigatorKey: _navigator,
       title: 'DoMark',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),

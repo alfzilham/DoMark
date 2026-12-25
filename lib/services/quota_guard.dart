@@ -45,6 +45,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:domark/models/database/app_database.dart';
+import 'package:domark/models/plan_limits.dart';
 import 'package:domark/services/database_provider.dart';
 
 /// Sumber waktu untuk deteksi anomali jam.
@@ -178,7 +179,10 @@ const Set<String> kSupportedFormats = {
 /// menunggu pergantian tanggal UTC - bukan membuka jalan pintas. Jalur
 /// pintas selalu menghapus bukti resume yang justru sedang diuji.
 class QuotaGuard {
-  QuotaGuard(this.db, {this.clock = const DeviceClock()});
+  QuotaGuard(this.db, {this.clock = const DeviceClock(), PlanLimits? limits})
+    : limits = limits ?? PlanLimits.current;
+
+  final PlanLimits limits;
 
   final AppDatabase db;
   final TrustedClock clock;
@@ -199,7 +203,7 @@ class QuotaGuard {
       return QuotaCheck(
         allowed: false,
         usedToday: latest?.usageCount ?? 0,
-        dailyLimit: kDailyFileLimit,
+        dailyLimit: limits.dailyFiles,
         reason: 'clock_rollback',
         anomaly: anomaly,
         resetAtUtc: _nextUtcMidnight(clock.now().toUtc()),
@@ -211,29 +215,43 @@ class QuotaGuard {
       return QuotaCheck(
         allowed: false,
         usedToday: 0,
-        dailyLimit: kDailyFileLimit,
+        dailyLimit: limits.dailyFiles,
         reason: 'unsupported_format',
         anomaly: anomaly,
       );
     }
 
-    if (fileSizeBytes > kMaxFileBytes) {
+    if (fileSizeBytes > limits.maxFileBytes) {
       return QuotaCheck(
         allowed: false,
         usedToday: 0,
-        dailyLimit: kDailyFileLimit,
+        dailyLimit: limits.dailyFiles,
         reason: 'file_too_large',
         anomaly: anomaly,
       );
     }
 
+    final total = limits.totalFiles;
+    if (total != null) {
+      final used = await db.totalUsage();
+      if (used >= total) {
+        return QuotaCheck(
+          allowed: false,
+          usedToday: used,
+          dailyLimit: total,
+          reason: 'login_required',
+          anomaly: anomaly,
+        );
+      }
+    }
+
     final now = clock.now().toUtc();
     final usage = await _usageFor(now);
-    if (usage.usageCount >= kDailyFileLimit) {
+    if (usage.usageCount >= limits.dailyFiles) {
       return QuotaCheck(
         allowed: false,
         usedToday: usage.usageCount,
-        dailyLimit: kDailyFileLimit,
+        dailyLimit: limits.dailyFiles,
         reason: 'daily_limit',
         anomaly: anomaly,
         resetAtUtc: _nextUtcMidnight(now),
@@ -242,7 +260,7 @@ class QuotaGuard {
     return QuotaCheck(
       allowed: true,
       usedToday: usage.usageCount,
-      dailyLimit: kDailyFileLimit,
+      dailyLimit: limits.dailyFiles,
       anomaly: anomaly,
       resetAtUtc: _nextUtcMidnight(now),
     );

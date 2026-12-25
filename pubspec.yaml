@@ -55,6 +55,11 @@ dependencies:
   flutter_markdown_plus: 1.0.12
   markdown: ^7.3.0
 
+  # v0.1.1: akun dan langganan.
+  http: ^1.5.0
+  flutter_secure_storage: ^9.2.4
+  app_links: ^7.0.0
+
 dev_dependencies:
   integration_test:
     sdk: flutter

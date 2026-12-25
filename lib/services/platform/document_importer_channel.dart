@@ -11,10 +11,10 @@
 //   - hasil salinan bit-identik (sha256 dari dua sisi cocok)
 //   - 925 KB dalam 4 ms, dialirkan 256 KB demi 256 KB
 
+import 'package:domark/models/plan_limits.dart';
 import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/services.dart';
 
-import 'package:domark/services/quota_guard.dart';
 
 /// Hasil impor satu file.
 class ImportedDocument {
@@ -54,7 +54,7 @@ class ImportedDocument {
   /// sebelumnya menulis ulang `10 * 1024 * 1024` di sini, jadi kalau kuota
   /// diubah, `QuotaGuard` dan getter ini bisa berbeda - dua sumber
   /// kebenaran untuk aturan yang sama, dan yang salah diam-diam.
-  bool get exceedsSizeLimit => copiedBytes > kMaxFileBytes;
+  bool get exceedsSizeLimit => copiedBytes > PlanLimits.current.maxFileBytes;
 
   /// Hanya PDF yang punya renderer bawaan Android. Format lain memakai
   /// ikon format - sesuai keputusan Fase 4: tidak menambah renderer

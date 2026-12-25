@@ -2,6 +2,7 @@
 //
 // Di ponsel, Bantuan, Privasi, Ketentuan, dan Tentang ada di drawer.
 
+import 'package:domark/views/account/account_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -101,6 +102,13 @@ class SettingsPage extends ConsumerWidget {
       ),
     );
 
+    final accountRow = DmRow(
+      lead: const DmTile(LucideIcons.circleUser),
+      title: l10n.accTitle,
+      trailing: const Icon(LucideIcons.chevronRight, size: 19),
+      onTap: () => open(const AccountPage()),
+    );
+
     final appearance = DmCard(
       radius: AppRadii.listRow,
       padding: const EdgeInsets.all(14),
@@ -197,6 +205,8 @@ class SettingsPage extends ConsumerWidget {
                             padding: EdgeInsets.zero,
                             children: [
                               profileCard,
+                              const SizedBox(height: 12),
+                              accountRow,
                               appearanceTitle,
                               appearance,
                               conversion,
@@ -217,7 +227,13 @@ class SettingsPage extends ConsumerWidget {
                     DmColumn(
                       gap: 10,
                       padding: EdgeInsets.zero,
-                      children: [profileCard, appearance, conversion, data],
+                      children: [
+                        profileCard,
+                        accountRow,
+                        appearance,
+                        conversion,
+                        data,
+                      ],
                     ),
                   ],
           ),
