@@ -1,5 +1,6 @@
 // Privasi dan Ketentuan dibaca dari file yang sama dengan situs.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:domark/controllers/app/legal_provider.dart';
@@ -44,9 +45,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hukum yang berlaku'), findsOneWidget);
-    expect(
-      find.text('Berlaku sejak Kamis, 24 Desember 2026.'),
-      findsOneWidget,
-    );
+    // Tanggal dikosongkan sampai teks baru dirilis (web/src/data/legal.json).
+    final data = jsonDecode(File('web/src/data/legal.json').readAsStringSync());
+    expect(data['effectiveDate'], isNull);
+    expect(find.text('Berlaku sejak dipublikasikan.'), findsOneWidget);
   });
 }

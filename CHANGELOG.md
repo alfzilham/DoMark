@@ -9,6 +9,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Kuota: 1 konversi tanpa akun, lalu 5, 30, atau tanpa batas per hari sesuai paket.
 - Profil dengan peta aktivitas, runtun, dan rincian format.
 - Aplikasi meminta izin INTERNET (hanya akun, langganan, dan angka harian).
+- Ganti tema di aplikasi memakai animasi geser (mati kalau animasi sistem dimatikan); paket tanpa batas tidak lagi menampilkan angka penanda.
 - Back sistem kembali ke layar sebelumnya; `<br>` di pratinjau menjadi baris baru.
 - Situs: halaman Harga, Pengembalian dana, Hapus akun, kembali dari PayPal, tiga pilihan tema, animasi, dan changelog dari GitHub Releases.
 - Privasi dan Ketentuan diperbarui.
