@@ -28,7 +28,8 @@ function fakePayPal() {
     if (!sub) return reply({}, 404);
     if (action === 'cancel') {
       if (cancelFails) return reply({}, 500);
-      if (sub.status === 'APPROVAL_PENDING') return reply({}, 422);
+      // Real PayPal (sandbox): cancelling a subscription nobody approved is a 404.
+      if (sub.status === 'APPROVAL_PENDING') return reply({ name: 'RESOURCE_NOT_FOUND' }, 404);
       sub.status = 'CANCELLED';
       sub.billing_info = {};
       return new Response(null, { status: 204 });
@@ -256,6 +257,14 @@ describe('subscriptions', () => {
     ...(await backend.db.query('SELECT id FROM subscription')),
     ...(await backend.db.query('SELECT id FROM payment')),
   ];
+
+  it('deletes an account that left a checkout unfinished', async () => {
+    await subscribe();
+    expect((await c.call('/billing/cancel', {})).status).toBe(200);
+    expect((await c.call('/auth/delete-user', { password: PASSWORD })).status).toBe(200);
+    expect(await backend.db.query('SELECT id FROM "user"')).toHaveLength(0);
+    expect(await stored()).toHaveLength(0);
+  });
 
   it('stores nothing when PayPal reports on a deleted account', async () => {
     const { subscriptionId } = await subscribe();

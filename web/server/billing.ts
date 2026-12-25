@@ -11,6 +11,9 @@ export interface Entitlement {
 const GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 const RANK = { free: 0, plus: 1, pro: 2 };
 
+/** Statuses in which PayPal can still take money, and therefore accepts a cancel. */
+const CHARGEABLE = ['APPROVED', 'ACTIVE', 'SUSPENDED'];
+
 export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.now) {
   /** Stores PayPal's current view of one subscription. PayPal is the source of truth. */
   async function save(sub: PayPalSubscription, userId: string) {
@@ -35,7 +38,7 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
     if (!account) {
       // Deleted account: store nothing, and stop anything that could still charge
       // (a checkout left open can be approved after the deletion).
-      if (['APPROVED', 'ACTIVE', 'SUSPENDED'].includes(sub.status)) await paypal.cancel(id);
+      if (CHARGEABLE.includes(sub.status)) await paypal.cancel(id);
       return null;
     }
     await save(sub, userId);
@@ -67,7 +70,9 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
       [userId],
     );
     for (const r of rows) {
-      await paypal.cancel(r.id);
+      // PayPal rejects cancelling a checkout nobody approved, and such a checkout cannot charge.
+      const sub = await paypal.getSubscription(r.id);
+      if (sub && CHARGEABLE.includes(sub.status)) await paypal.cancel(r.id);
       await refresh(r.id);
     }
   }
