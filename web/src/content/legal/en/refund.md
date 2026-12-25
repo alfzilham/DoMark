@@ -13,7 +13,7 @@ We refund a payment when you were charged twice for the same period, charged aft
 
 ## How to ask
 
-Email [alfizilham@gmail.com](mailto:alfizilham@gmail.com) from the address of your account, with the PayPal transaction ID. We answer within 7 days. An approved refund goes back to the same PayPal payment; PayPal decides how long it takes to reach you.
+Email [support@domark.xyz](mailto:support@domark.xyz) from the address of your account, with the PayPal transaction ID. We answer within 7 days. An approved refund goes back to the same PayPal payment; PayPal decides how long it takes to reach you.
 
 ## Your rights
 

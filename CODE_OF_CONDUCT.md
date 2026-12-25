@@ -50,7 +50,7 @@ resmi mewakili komunitas di ruang publik.
 ## Penegakan
 
 Perilaku yang melanggar dapat dilaporkan kepada pemimpin komunitas di:
-alfizilham@gmail.com
+support@domark.xyz
 
 Semua laporan ditinjau dan diselidiki dengan cepat dan adil. Pemimpin wajib
 menjaga kerahasiaan pelapor.

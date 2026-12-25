@@ -339,7 +339,7 @@ Footer profesional dengan **4 kolom grid** dan baris bawah.
 | 1. Brand | Logo lockup dan tagline: "Save your AI tokens by converting document files to Markdown with 0 AI" |
 | 2. Product | Features, How It Works, FAQ (anchor landing) |
 | 3. Resources | Docs, Changelog, GitHub (repo `alfzilham/DoMark-Mobile`) |
-| 4. Contact | Email `alfizilham@gmail.com`; WhatsApp `0878-2206-5257` (tautan `https://wa.me/6287822065257`); GitHub `github.com/alfzilham` (profil) |
+| 4. Contact | Email `support@domark.xyz`; WhatsApp `0878-2206-5257` (tautan `https://wa.me/6287822065257`); GitHub `github.com/alfzilham` (profil) |
 
 - **Baris bawah** (dipertahankan dari keputusan sebelumnya), satu baris dua sisi:
   - **Kiri:** Copyright "(c) {tahun} DoMark" (tahun otomatis)
@@ -429,7 +429,7 @@ Isi dikunci pada fakta teknis yang terverifikasi di `SPEC.md` dan `ARCHITECTURE.
 | Situs web | Tanpa analytics dan cookie pelacak; cookie fungsional untuk bahasa dan penyimpanan lokal untuk tema; log server standar oleh penyedia hosting |
 | Pengambilan changelog | Dilakukan server-side oleh situs; data pengunjung tidak dikirim ke GitHub |
 | Ulasan dan rating Google Play | Situs menampilkan ulasan publik dan rating rata-rata dari Google Play. Pengambilan dilakukan server-side oleh cron; data pengunjung tidak dikirim ke Google. Salinan ulasan publik disimpan di penyimpanan server sebagai snapshot (tanpa data pengunjung); batas retensi ditentukan di section 14 |
-| Kontak | Email `alfizilham@gmail.com`; WhatsApp `0878-2206-5257`; GitHub `github.com/alfzilham` (ditetapkan user 2026-10-31, sama dengan kontak di footer) |
+| Kontak | Email `support@domark.xyz`; WhatsApp `0878-2206-5257`; GitHub `github.com/alfzilham` (ditetapkan user 2026-10-31, sama dengan kontak di footer) |
 
 ### 7.2 Cakupan Terms of Service
 Penggunaan aplikasi, lisensi penggunaan, batas dan kuota gratis, langganan (pembatalan dan pengembalian dana mengikuti Google Play), tanggung jawab pengguna atas hak atas dokumen yang dikonversi, batasan jaminan (hasil konversi perlu diperiksa pengguna), penghentian, perubahan ketentuan, kontak, hukum yang berlaku (section 14).

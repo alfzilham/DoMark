@@ -49,4 +49,4 @@ These terms are governed by the law of the Republic of Indonesia.
 
 ## Contact
 
-Email [alfizilham@gmail.com](mailto:alfizilham@gmail.com).
+Email [support@domark.xyz](mailto:support@domark.xyz).
