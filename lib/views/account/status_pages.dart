@@ -134,25 +134,25 @@ class QuotaExhaustedPage extends ConsumerWidget {
         account?.tier() != Tier.pro;
     return StatusScaffold(
       icon: LucideIcons.timer,
-      title: l10n.stQuotaTitle,
+      title: signedIn ? l10n.stQuotaTitle : l10n.stTrialTitle,
       body: body,
       actions: [
         if (!signedIn)
           AppButton(
             label: l10n.accSignIn,
             size: AppButtonSize.large,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const LoginPage())),
           ),
         if (plans)
           AppButton(
             label: l10n.stSeePlans,
             size: AppButtonSize.large,
             variant: AppButtonVariant.gold,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const PlansPage()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const PlansPage())),
           ),
         ...extraActions,
       ],

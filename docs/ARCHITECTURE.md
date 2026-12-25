@@ -55,10 +55,10 @@ Engine konversi ditulis di Python (python-docx, python-pptx, openpyxl, pypdf), h
 | Kontrol strategi transfer data | Terbatas (umumnya asumsi data kecil) | Penuh - bisa pilih byte array vs JSON string sesuai kebutuhan per kasus |
 | Maintenance jangka panjang | Risiko - dependency pada maintainer individu, bisa breaking saat Chaquopy update | Risiko lebih rendah - kontrol update ada di tangan tim sendiri |
 | Kompleksitas setup awal | Rendah | Sedang-tinggi |
-| Kesesuaian dengan file besar (≤50MB premium) | Berisiko OOM tanpa kontrol transfer | Aman jika strategi byte array diterapkan benar |
+| Kesesuaian dengan file besar (≤35MB paket Pro) | Berisiko OOM tanpa kontrol transfer | Aman jika strategi byte array diterapkan benar |
 
 ### Trade-off Analysis
-File dokumen di DoMark bisa besar (≤50MB untuk premium, `SPEC.md` section 4), dan proses konversi harus tetap presisi terhadap struktur formatting kompleks. Package pihak ketiga menyederhanakan setup tapi mengorbankan kontrol atas dua hal paling kritis: threading (mencegah UI freeze) dan strategi transfer data (mencegah OOM). Untuk produk yang prioritas utamanya reliability, trade-off ini tidak sepadan dengan kemudahan setup yang didapat.
+File dokumen di DoMark bisa besar (≤35MB untuk paket Pro, `SPEC.md` section 4), dan proses konversi harus tetap presisi terhadap struktur formatting kompleks. Package pihak ketiga menyederhanakan setup tapi mengorbankan kontrol atas dua hal paling kritis: threading (mencegah UI freeze) dan strategi transfer data (mencegah OOM). Untuk produk yang prioritas utamanya reliability, trade-off ini tidak sepadan dengan kemudahan setup yang didapat.
 
 ### Consequences
 - Setup awal integrasi Chaquopy butuh effort lebih di fase awal development (konfigurasi Gradle, `PyApplication` di manifest, ABI filter)

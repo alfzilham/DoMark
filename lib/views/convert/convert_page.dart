@@ -437,6 +437,8 @@ class _QuotaHero extends ConsumerWidget {
     final total = quota?.dailyLimit ?? PlanLimits.current.dailyFiles;
     final unlimited = total >= kUnlimitedFiles;
     final left = quota?.remaining;
+    // Jatah tamu tidak pernah direset, jadi jangan sebut "hari ini".
+    final guest = PlanLimits.current.totalFiles != null;
 
     return DmHero(
       child: Column(
@@ -449,7 +451,7 @@ class _QuotaHero extends ConsumerWidget {
             runSpacing: 6,
             children: [
               DmText(
-                l10n.homeQuotaToday,
+                guest ? l10n.guestQuotaLabel : l10n.homeQuotaToday,
                 size: 13.5,
                 color: colors.onHeroMuted,
               ),
@@ -489,7 +491,12 @@ class _QuotaHero extends ConsumerWidget {
           QuotaSegments(total: total, remaining: left ?? 0),
           const SizedBox(height: 10),
           DmText(
-            l10n.homeResetNote(quotaResetClock(quota?.resetAtUtc)),
+            guest
+                ? l10n.guestQuotaNote(PlanLimits.current.maxFileMb)
+                : l10n.homeResetNote(
+                    quotaResetClock(quota?.resetAtUtc),
+                    PlanLimits.current.maxFileMb,
+                  ),
             size: 12.5,
             color: colors.onHeroMuted,
           ),

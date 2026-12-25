@@ -25,3 +25,11 @@
 
 - Persetujuan pembeli sandbox dan webhook asli (menunggu preview dan env).
 - Pengiriman email Resend (menunggu kunci dan verifikasi domain).
+
+## Postgres asli
+
+- `TEST_DATABASE_URL=<DIRECT_URL> npx vitest run tests/api.test.ts --testTimeout=120000 --hookTimeout=120000` membuat schema `test_*` sementara lalu menghapusnya.
+
+## Batas Pro 35 MB
+
+Emulator x86_64, APK validation debug, 25 Desember 2026. DOCX hanya teks, 34,1 MiB (20.000 paragraf): 203,5 detik, puncak PSS 913 MB (awal 396 MB). File 35,1 MiB ditolak. Belum diukur di ponsel fisik atau build release.

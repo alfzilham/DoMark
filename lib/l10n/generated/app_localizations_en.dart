@@ -679,6 +679,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRetry => 'Try again';
 
   @override
+  String get guestQuotaLabel => 'Without an account';
+
+  @override
+  String guestQuotaNote(int mb) {
+    return 'Sign in for 5 files per day. Max $mb MB per file.';
+  }
+
+  @override
+  String get stTrialTitle => 'Free trial used';
+
+  @override
+  String confirmGuestNote(int remaining, int limit) {
+    return 'Without an account: $remaining of $limit conversion left.';
+  }
+
+  @override
   String get homeQuotaToday => 'Left today';
 
   @override
@@ -690,8 +706,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeOnDevice => 'On device';
 
   @override
-  String homeResetNote(String time) {
-    return 'Resets at $time. Max 15 MB per file.';
+  String homeResetNote(String time, int mb) {
+    return 'Resets at $time. Max $mb MB per file.';
   }
 
   @override
@@ -714,8 +730,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmRejected => 'Rejected';
 
   @override
-  String get confirmTooLargeNote =>
-      'This file is larger than 15 MB. Choose a smaller file. Your quota is unchanged.';
+  String confirmTooLargeNote(int mb) {
+    return 'This file is larger than $mb MB. Choose a smaller file. Your quota is unchanged.';
+  }
 
   @override
   String confirmQuotaNote(int remaining, int limit) {
@@ -952,7 +969,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqPdfA =>
-      'A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit is 15 MB.';
+      'A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit depends on your plan: 15 MB free, 25 MB Plus, 35 MB Pro.';
 
   @override
   String get faqQuotaQ => 'When does the quota reset?';
@@ -1010,7 +1027,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limitsMergeSub => 'Combine several files';
 
   @override
-  String get limitsPerDay => 'files per day, max 15 MB per file';
+  String get limitsPerDay =>
+      'files per day with a free account, max 15 MB per file. Without an account: 1 conversion.';
 
   @override
   String limitsReset(String time) {

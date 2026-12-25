@@ -13,7 +13,7 @@ DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown
 
 ## Batas pemakaian
 
-Tanpa akun: 1 konversi. Akun Gratis: 5 file per hari, maksimal 15 MB per file. Plus: 30 file per hari, maksimal 25 MB. Pro: tanpa batas file harian, maksimal 50 MB. Hitungan harian diatur ulang pukul 00.00 UTC (07.00 WIB). File yang sangat besar atau rumit bisa gagal di ponsel dengan memori kecil.
+Tanpa akun: 1 konversi. Akun Gratis: 5 file per hari, maksimal 15 MB per file. Plus: 30 file per hari, maksimal 25 MB. Pro: tanpa batas file harian, maksimal 35 MB. Hitungan harian diatur ulang pukul 00.00 UTC (07.00 WIB). File yang sangat besar atau rumit bisa gagal di ponsel dengan memori kecil.
 
 ## Akun
 

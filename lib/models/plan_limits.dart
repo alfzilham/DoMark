@@ -39,7 +39,7 @@ class PlanLimits {
   static const pro = PlanLimits(
     tier: Tier.pro,
     dailyFiles: kUnlimitedFiles,
-    maxFileMb: 50,
+    maxFileMb: 35,
   );
 
   static PlanLimits of(Tier tier) => switch (tier) {

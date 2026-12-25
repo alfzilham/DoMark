@@ -298,6 +298,12 @@
   "actionShare": "Bagikan",
   "actionEdit": "Edit",
   "actionRetry": "Coba lagi",
+  "guestQuotaLabel": "Tanpa akun",
+  "guestQuotaNote": "Masuk untuk 5 file per hari. Maks. {mb} MB per file.",
+  "@guestQuotaNote": {"placeholders": {"mb": {"type": "int"}}},
+  "stTrialTitle": "Jatah tanpa akun sudah dipakai",
+  "confirmGuestNote": "Tanpa akun: sisa {remaining} dari {limit} konversi.",
+  "@confirmGuestNote": {"placeholders": {"remaining": {"type": "int"}, "limit": {"type": "int"}}},
   "homeQuotaToday": "Sisa kuota hari ini",
   "homeQuotaOf": "dari {limit} file",
   "@homeQuotaOf": {
@@ -308,11 +314,14 @@
     }
   },
   "homeOnDevice": "Di perangkat",
-  "homeResetNote": "Diatur ulang pukul {time}. Maks. 15 MB per file.",
+  "homeResetNote": "Diatur ulang pukul {time}. Maks. {mb} MB per file.",
   "@homeResetNote": {
     "placeholders": {
       "time": {
         "type": "String"
+      },
+      "mb": {
+        "type": "int"
       }
     }
   },
@@ -322,7 +331,8 @@
   "confirmReady": "Siap",
   "confirmTooLarge": "Terlalu besar",
   "confirmRejected": "Ditolak",
-  "confirmTooLargeNote": "Ukuran file melebihi 15 MB. Pilih file yang lebih kecil. Kuota Anda tidak berkurang.",
+  "confirmTooLargeNote": "Ukuran file melebihi {mb} MB. Pilih file yang lebih kecil. Kuota Anda tidak berkurang.",
+  "@confirmTooLargeNote": {"placeholders": {"mb": {"type": "int"}}},
   "confirmQuotaNote": "Sisa kuota hari ini: {remaining} dari {limit}.",
   "@confirmQuotaNote": {
     "placeholders": {
@@ -545,7 +555,7 @@
   "faqFormatsQ": "Format apa yang didukung?",
   "faqFormatsA": "DOCX, PPTX, XLSX, CSV, dan PDF yang teksnya bisa diseleksi. Format .xls lama tidak didukung.",
   "faqPdfQ": "Mengapa PDF saya ditolak?",
-  "faqPdfA": "PDF hasil pindaian tidak berisi teks, dan PDF terkunci harus dibuka dulu di aplikasi asalnya. Ukuran maksimal 15 MB.",
+  "faqPdfA": "PDF hasil pindaian tidak berisi teks, dan PDF terkunci harus dibuka dulu di aplikasi asalnya. Ukuran maksimal mengikuti paket: 15 MB Gratis, 25 MB Plus, 35 MB Pro.",
   "faqQuotaQ": "Kapan kuota diatur ulang?",
   "faqQuotaA": "Setiap hari pukul {time}. Batasnya 5 file per hari.",
   "@faqQuotaA": {
@@ -570,7 +580,7 @@
   "limitsPreviewSub": "Baca, salin, rapikan",
   "limitsMerge": "Gabungkan hasil",
   "limitsMergeSub": "Satukan beberapa file",
-  "limitsPerDay": "file per hari, maks. 15 MB per file",
+  "limitsPerDay": "file per hari dengan akun gratis, maks. 15 MB per file. Tanpa akun: 1 konversi.",
   "limitsReset": "Diatur ulang pukul {time}.",
   "@limitsReset": {
     "placeholders": {

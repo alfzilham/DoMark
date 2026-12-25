@@ -10,7 +10,7 @@ import { testBackend } from '../server/testing.js';
 const env: Record<string, string> = {};
 for (const line of readFileSync(new URL('../../.env', import.meta.url), 'utf8').split(/\r?\n/)) {
   const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
-  if (m) env[m[1]] = m[2];
+  if (m) env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, '$2');
 }
 const port = Number(process.env.PORT ?? 8787);
 const baseUrl = process.env.BASE_URL ?? `http://10.0.2.2:${port}`;

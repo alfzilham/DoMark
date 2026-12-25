@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { testBackend } from '../server/testing.js';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { dropTestSchemas, testBackend } from '../server/testing.js';
 
 type Backend = Awaited<ReturnType<typeof testBackend>>;
 
@@ -82,6 +82,8 @@ async function signedUp(backend: Backend, email = EMAIL) {
 
 const webhook = (c: ReturnType<typeof client>, id: string, type: string, resource: unknown) =>
   c.call('/paypal/webhook', { id, event_type: type, resource }, 'POST');
+
+afterAll(dropTestSchemas, 120_000);
 
 describe('accounts', () => {
   let backend: Backend;

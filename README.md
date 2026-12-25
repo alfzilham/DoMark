@@ -41,7 +41,7 @@ dan angka aktivitas harian; isi dokumen tidak pernah dikirim.
 | Tanpa akun | 1 konversi seluruhnya | 15 MB |
 | Gratis | 5 | 15 MB |
 | Plus (USD 2.99/bulan) | 30 | 25 MB |
-| Pro (USD 5.99/bulan) | tanpa batas | 50 MB |
+| Pro (USD 5.99/bulan) | tanpa batas | 35 MB |
 
 Hitungan harian diatur ulang pukul 00.00 UTC (07.00 WIB). Tabel XLSX dan CSV
 dibatasi 5.000 baris dan 60 kolom. Sumber batas: `web/src/data/plans.json`.

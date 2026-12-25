@@ -13,6 +13,10 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Back sistem kembali ke layar sebelumnya; `<br>` di pratinjau menjadi baris baru.
 - Situs: halaman Harga, Pengembalian dana, Hapus akun, kembali dari PayPal, tiga pilihan tema, animasi, dan changelog dari GitHub Releases.
 - Privasi dan Ketentuan diperbarui.
+- Batas ukuran file Pro diturunkan dari 50 MB menjadi 35 MB.
+- Pengguna v0.1.0 tetap mendapat 1 konversi tanpa akun setelah memperbarui (riwayat lama tidak dihitung).
+- Batas ukuran di Beranda, konfirmasi, FAQ, dan onboarding mengikuti paket, bukan angka tetap 15 MB.
+- Tanpa akun, aplikasi tidak lagi menyebut reset harian atau kuota harian habis.
 
 ## v0.1.0 - 24 Desember 2026
 

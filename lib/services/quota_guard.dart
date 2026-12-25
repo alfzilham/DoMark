@@ -134,13 +134,7 @@ const int kDailyFileLimit = 5;
 const int kMaxFileBytes = 15 * 1024 * 1024;
 
 /// Format yang didukung, untuk pesan penolakan.
-const Set<String> kSupportedFormats = {
-  'docx',
-  'pptx',
-  'xlsx',
-  'csv',
-  'pdf',
-};
+const Set<String> kSupportedFormats = {'docx', 'pptx', 'xlsx', 'csv', 'pdf'};
 
 /// Penjaga kuota. Injeksi [AppDatabase] dan [TrustedClock] supaya seluruh
 /// aturan bisa diuji tanpa device dan tanpa monkey-patching global.
@@ -233,16 +227,16 @@ class QuotaGuard {
 
     final total = limits.totalFiles;
     if (total != null) {
-      final used = await db.totalUsage();
-      if (used >= total) {
-        return QuotaCheck(
-          allowed: false,
-          usedToday: used,
-          dailyLimit: total,
-          reason: 'login_required',
-          anomaly: anomaly,
-        );
-      }
+      // Penghitung tamu terpisah dari riwayat harian: pengguna yang
+      // memperbarui dari v0.1.0 tetap mendapat jatah tamunya.
+      final used = await _guestUsed();
+      return QuotaCheck(
+        allowed: used < total,
+        usedToday: used,
+        dailyLimit: total,
+        reason: used < total ? null : 'login_required',
+        anomaly: anomaly,
+      );
     }
 
     final now = clock.now().toUtc();
@@ -271,7 +265,17 @@ class QuotaGuard {
   /// Wajib dipanggil SETELAH `_ingestReply` mengembalikan sukses. Kalau
   /// dipanggil lebih awal, satu file corrupt cukup untuk menghabiskan
   /// kuota user.
-  Future<int> recordSuccess() => db.incrementUsage(clock.now().toUtc());
+  Future<int> recordSuccess() async {
+    if (limits.totalFiles != null) {
+      await db.writePreference(_guestKey, '${await _guestUsed() + 1}');
+    }
+    return db.incrementUsage(clock.now().toUtc());
+  }
+
+  static const _guestKey = 'guest_conversions';
+
+  Future<int> _guestUsed() async =>
+      int.tryParse(await db.readPreference(_guestKey) ?? '') ?? 0;
 
   /// Pemakaian kuota yang berlaku saat ini.
   ///

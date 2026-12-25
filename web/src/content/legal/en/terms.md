@@ -13,7 +13,7 @@ DoMark converts DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on an And
 
 ## Usage limits
 
-Without an account: 1 conversion. Free account: 5 files per day, up to 15 MB each. Plus: 30 files per day, up to 25 MB each. Pro: no daily file limit, up to 50 MB each. The daily count resets at 00:00 UTC (07:00 WIB). Very large or complex files can fail on phones with little memory.
+Without an account: 1 conversion. Free account: 5 files per day, up to 15 MB each. Plus: 30 files per day, up to 25 MB each. Pro: no daily file limit, up to 35 MB each. The daily count resets at 00:00 UTC (07:00 WIB). Very large or complex files can fail on phones with little memory.
 
 ## Accounts
 

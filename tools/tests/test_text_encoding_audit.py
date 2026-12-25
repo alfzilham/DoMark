@@ -254,6 +254,23 @@ def bagian_5b_tidak_ada_entri_tak_terpakai():
         print("       tak terpakai: U+%04X %r" % (cp, chr(cp)))
 
 
+def bagian_5c_bom_hanya_satu_berkas():
+    print("")
+    print("BAGIAN 5c - BOM hanya di awal tools/paypal_setup.ps1")
+    bom = chr(0xFEFF)
+    target = "tools/paypal_setup.ps1"
+    cek("BOM di awal berkas itu diterima",
+        not audit.audit_teks(audit.tanpa_bom_sah(bom + "x", target),
+                             target, False))
+    cek("BOM kedua di berkas itu tetap ditolak",
+        0xFEFF in audit.audit_teks(
+            audit.tanpa_bom_sah(bom + "x" + bom, target), target, False))
+    lain = "tools/lain.ps1"
+    cek("BOM di berkas lain tetap ditolak",
+        0xFEFF in audit.audit_teks(
+            audit.tanpa_bom_sah(bom + "x", lain), lain, False))
+
+
 def bagian_6_berkas_asli_bersih():
     print("")
     print("BAGIAN 6 - berkas yang benar-benar ada di repo")
@@ -276,6 +293,7 @@ def main():
     bagian_4_struktur_rentang()
     bagian_5_strict_vs_dokumen()
     bagian_5b_tidak_ada_entri_tak_terpakai()
+    bagian_5c_bom_hanya_satu_berkas()
     bagian_6_berkas_asli_bersih()
 
     print("")

@@ -298,6 +298,12 @@
   "actionShare": "Share",
   "actionEdit": "Edit",
   "actionRetry": "Try again",
+  "guestQuotaLabel": "Without an account",
+  "guestQuotaNote": "Sign in for 5 files per day. Max {mb} MB per file.",
+  "@guestQuotaNote": {"placeholders": {"mb": {"type": "int"}}},
+  "stTrialTitle": "Free trial used",
+  "confirmGuestNote": "Without an account: {remaining} of {limit} conversion left.",
+  "@confirmGuestNote": {"placeholders": {"remaining": {"type": "int"}, "limit": {"type": "int"}}},
   "homeQuotaToday": "Left today",
   "homeQuotaOf": "of {limit} files",
   "@homeQuotaOf": {
@@ -308,11 +314,14 @@
     }
   },
   "homeOnDevice": "On device",
-  "homeResetNote": "Resets at {time}. Max 15 MB per file.",
+  "homeResetNote": "Resets at {time}. Max {mb} MB per file.",
   "@homeResetNote": {
     "placeholders": {
       "time": {
         "type": "String"
+      },
+      "mb": {
+        "type": "int"
       }
     }
   },
@@ -322,7 +331,8 @@
   "confirmReady": "Ready",
   "confirmTooLarge": "Too large",
   "confirmRejected": "Rejected",
-  "confirmTooLargeNote": "This file is larger than 15 MB. Choose a smaller file. Your quota is unchanged.",
+  "confirmTooLargeNote": "This file is larger than {mb} MB. Choose a smaller file. Your quota is unchanged.",
+  "@confirmTooLargeNote": {"placeholders": {"mb": {"type": "int"}}},
   "confirmQuotaNote": "Left today: {remaining} of {limit}.",
   "@confirmQuotaNote": {
     "placeholders": {
@@ -545,7 +555,7 @@
   "faqFormatsQ": "Which formats are supported?",
   "faqFormatsA": "DOCX, PPTX, XLSX, CSV, and PDFs with selectable text. The old .xls format is not supported.",
   "faqPdfQ": "Why was my PDF rejected?",
-  "faqPdfA": "A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit is 15 MB.",
+  "faqPdfA": "A scanned PDF has no text, and a locked PDF must be unlocked first in the app that made it. The size limit depends on your plan: 15 MB free, 25 MB Plus, 35 MB Pro.",
   "faqQuotaQ": "When does the quota reset?",
   "faqQuotaA": "Every day at {time}. The limit is 5 files per day.",
   "@faqQuotaA": {
@@ -570,7 +580,7 @@
   "limitsPreviewSub": "Read, copy, tidy up",
   "limitsMerge": "Merge results",
   "limitsMergeSub": "Combine several files",
-  "limitsPerDay": "files per day, max 15 MB per file",
+  "limitsPerDay": "files per day with a free account, max 15 MB per file. Without an account: 1 conversion.",
   "limitsReset": "Resets at {time}.",
   "@limitsReset": {
     "placeholders": {

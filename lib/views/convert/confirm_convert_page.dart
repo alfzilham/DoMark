@@ -205,13 +205,15 @@ class ConfirmConvertPage extends ConsumerWidget {
           icon: LucideIcons.gauge,
           text: quota.dailyLimit >= kUnlimitedFiles
               ? l10n.planUnlimited
+              : PlanLimits.current.totalFiles != null
+              ? l10n.confirmGuestNote(quota.remaining, quota.dailyLimit)
               : l10n.confirmQuotaNote(quota.remaining, quota.dailyLimit),
         )
       else
         DmNote(
           icon: LucideIcons.circleAlert,
           text: tooLarge
-              ? l10n.confirmTooLargeNote
+              ? l10n.confirmTooLargeNote(PlanLimits.current.maxFileMb)
               : quotaMessage(l10n, quota)!,
           tone: DmTone.error,
         ),
