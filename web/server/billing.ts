@@ -31,6 +31,13 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
     const [row] = await db.query<{ user_id: string }>('SELECT user_id FROM subscription WHERE id = $1', [id]);
     const userId = row?.user_id ?? sub.custom_id;
     if (!userId) return null;
+    const [account] = await db.query('SELECT id FROM "user" WHERE id = $1', [userId]);
+    if (!account) {
+      // Deleted account: store nothing, and stop anything that could still charge
+      // (a checkout left open can be approved after the deletion).
+      if (['APPROVED', 'ACTIVE', 'SUSPENDED'].includes(sub.status)) await paypal.cancel(id);
+      return null;
+    }
     await save(sub, userId);
     return userId;
   }

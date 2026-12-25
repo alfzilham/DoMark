@@ -214,6 +214,13 @@ export function createApp(deps: AppDeps) {
 
 /** Rows that belong to an account, removed with it. Payments stay with PayPal. */
 export async function deleteUserData(db: Db, userId: string): Promise<void> {
+  // Email codes are keyed "<kind>-otp-<email>"; a change of email adds "-<new email>".
+  await db.query(
+    `DELETE FROM verification v USING "user" u WHERE u.id = $1
+       AND (right(v.identifier, length(u.email) + 5) = '-otp-' || u.email
+         OR starts_with(v.identifier, 'change-email-otp-' || u.email || '-'))`,
+    [userId],
+  );
   for (const table of ['activity', 'payment', 'subscription']) {
     await db.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);
   }
