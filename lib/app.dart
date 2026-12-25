@@ -9,6 +9,7 @@
 // Karena itu gerbang di bawah tidak pernah "berhenti diloading" diam-diam -
 // errorpun punya jalan keluar yang eksplisit (SPEC.md section 7).
 
+import 'package:domark/views/widgets/theme_swipe.dart';
 import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/controllers/app/deep_link_controller.dart';
 import 'package:domark/views/account/billing_pages.dart';
@@ -61,6 +62,8 @@ class DoMarkApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
+      // Pergantian tema dianimasikan oleh ThemeSwipe, bukan cross-fade.
+      themeAnimationDuration: Duration.zero,
       locale: appLanguage?.locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -73,7 +76,7 @@ class DoMarkApp extends ConsumerWidget {
       // teks dari sini, yang ikut diperbarui saat bahasa berganti.
       builder: (context, child) {
         setCurrentL10n(AppLocalizations.of(context));
-        return child!;
+        return ThemeSwipe(child: child!);
       },
       // Transisi antar halaman memakai bawaan Flutter, tidak dikustomisasi
       // (DESIGN.md section 4.4).

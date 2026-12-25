@@ -22,11 +22,25 @@ const paypal = env.PAYPAL_PLAN_PLUS_SANDBOX
       plans: { plus: env.PAYPAL_PLAN_PLUS_SANDBOX, pro: env.PAYPAL_PLAN_PRO_SANDBOX },
     }
   : null;
-const { app } = await testBackend({
+const { app, db } = await testBackend({
   baseUrl,
   paypal,
   onCode: (email, code, kind) => console.log(`[dev code] ${kind} for ${email}: ${code}`),
 });
+
+// DEV_GRANT=email:plan marks that account as subscribed, to try paid limits
+// without a PayPal buyer. Local development only.
+const [grantEmail, grantPlan] = (process.env.DEV_GRANT ?? '').split(':');
+if (grantEmail && grantPlan) {
+  setInterval(() => {
+    void db.query(
+      `INSERT INTO subscription (id, user_id, plan, status, period_end)
+       SELECT 'DEV-GRANT', id, $2, 'ACTIVE', now() + interval '30 days' FROM "user" WHERE email = $1
+       ON CONFLICT (id) DO NOTHING`,
+      [grantEmail, grantPlan],
+    );
+  }, 1000);
+}
 
 createServer(async (req, res) => {
   const chunks: Buffer[] = [];
