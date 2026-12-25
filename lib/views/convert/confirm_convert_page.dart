@@ -203,7 +203,9 @@ class ConfirmConvertPage extends ConsumerWidget {
       else if (quota.allowed)
         DmNote(
           icon: LucideIcons.gauge,
-          text: l10n.confirmQuotaNote(quota.remaining, quota.dailyLimit),
+          text: quota.dailyLimit >= kUnlimitedFiles
+              ? l10n.planUnlimited
+              : l10n.confirmQuotaNote(quota.remaining, quota.dailyLimit),
         )
       else
         DmNote(
@@ -253,7 +255,10 @@ class ConfirmConvertPage extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
             DmText(
-              l10n.batchUsesQuota(used, remaining),
+              (today?.dailyLimit ?? PlanLimits.current.dailyFiles) >=
+                      kUnlimitedFiles
+                  ? l10n.planUnlimited
+                  : l10n.batchUsesQuota(used, remaining),
               size: 12.5,
               color: colors.onHeroMuted,
             ),

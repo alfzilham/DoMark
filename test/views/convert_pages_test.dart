@@ -19,6 +19,8 @@
 // diuji manual di device. Yang diuji di sini adalah apa yang terjadi
 // setelah file ada di tangan.
 
+import 'package:domark/l10n/generated/app_localizations.dart';
+import 'package:domark/models/plan_limits.dart';
 import 'package:domark/services/platform/document_importer_channel.dart';
 import 'package:domark/models/validators/conversion_validator.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
@@ -208,6 +210,61 @@ void main() {
 
       expect(find.text('Memo_Rapat.docx'), findsOneWidget);
       expect(find.text('DOCX, 36 KB'), findsOneWidget);
+    });
+
+    testWidgets('paket tanpa batas tidak menampilkan angka penanda', (
+      tester,
+    ) async {
+      await pumpConfirm(
+        tester,
+        _flow(
+          quota: QuotaCheck(
+            allowed: true,
+            usedToday: 2,
+            dailyLimit: kUnlimitedFiles,
+            resetAtUtc: DateTime.utc(2026, 9, 29),
+          ),
+        ),
+      );
+
+      expect(find.textContaining('$kUnlimitedFiles'), findsNothing);
+      expect(find.textContaining('999998'), findsNothing);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ConfirmConvertPage)),
+      );
+      expect(find.text(l10n.planUnlimited), findsOneWidget);
+      await unmountApp(tester);
+    });
+
+    testWidgets('batch paket tanpa batas tidak menampilkan angka penanda', (
+      tester,
+    ) async {
+      PlanLimits.current = PlanLimits.pro;
+      addTearDown(() => PlanLimits.current = PlanLimits.free);
+
+      await pumpConfirm(
+        tester,
+        ConvertFlowState(
+          stage: FlowStage.confirming,
+          document: _doc(),
+          documents: [
+            _doc(name: 'a.docx'),
+            _doc(name: 'b.docx'),
+          ],
+          batchResults: [
+            for (final name in ['a.docx', 'b.docx'])
+              BatchDocumentResult(document: _doc(name: name), success: false),
+          ],
+          quota: _quota(allowed: true),
+        ),
+      );
+
+      expect(find.textContaining('$kUnlimitedFiles'), findsNothing);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ConfirmConvertPage)),
+      );
+      expect(find.text(l10n.planUnlimited), findsOneWidget);
+      await unmountApp(tester);
     });
 
     testWidgets('kuota cukup: tombol Konversi aktif', (tester) async {
