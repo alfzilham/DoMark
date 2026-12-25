@@ -2,6 +2,17 @@
 
 Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikasi tidak otomatis berubah mengikuti tag release.
 
+## Unreleased
+
+- Akun (email dan kata sandi dengan kode verifikasi), sesi perangkat, dan hapus akun.
+- Paket Free, Plus, dan Pro lewat PayPal (masih sandbox, disembunyikan di build rilis).
+- Kuota: 1 konversi tanpa akun, lalu 5, 30, atau tanpa batas per hari sesuai paket.
+- Profil dengan peta aktivitas, runtun, dan rincian format.
+- Aplikasi meminta izin INTERNET (hanya akun, langganan, dan angka harian).
+- Back sistem kembali ke layar sebelumnya; `<br>` di pratinjau menjadi baris baru.
+- Situs: halaman Harga, Pengembalian dana, Hapus akun, kembali dari PayPal, tiga pilihan tema, animasi, dan changelog dari GitHub Releases.
+- Privasi dan Ketentuan diperbarui.
+
 ## v0.1.0 - 24 Desember 2026
 
 Penomoran versi dimulai ulang: 0.1.0 (versionCode 5) menggantikan 1.1.2 (versionCode 4) sebagai rilis publik pertama. Release dan tag v1.0.0 sampai v1.1.2 dihapus; catatannya tetap di bawah sebagai riwayat.

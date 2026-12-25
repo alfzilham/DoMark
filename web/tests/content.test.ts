@@ -33,7 +33,7 @@ describe('language parity', () => {
 describe('public content rules', () => {
   const forbidden: [string, RegExp][] = [
     ['OCR', /\bOCR\b/i],
-    ['paid tier', /premium|langganan|subscri|\bpro badge/i],
+    ['paid tier', /premium|\bpro badge/i],
     ['Google Play', /google play|play store/i],
     ['price', /\bRp ?\d|\$\d{2,}/],
     ['old limit', /\b2 (files|file) (per|a) (day|hari)|\b10 MB\b/i],
@@ -74,6 +74,15 @@ describe('public content rules', () => {
   it('keeps the owner name out of the mockups and the demo', () => {
     const offenders = files.filter(([n, text]) => !n.startsWith('content/legal/') && /alfiz(?!ilham)\b/i.test(text.replace(/alfzilham|alfizilham/gi, '')));
     expect(offenders.map(([n]) => n)).toEqual([]);
+  });
+
+  it('shows the same prices as the central plan config', () => {
+    const plans = JSON.parse(readFileSync(join(src, 'data/plans.json'), 'utf8'));
+    for (const lang of ['id', 'en']) {
+      const terms = readFileSync(join(src, 'content/legal', lang, 'terms.md'), 'utf8');
+      expect(terms, lang).toContain(`USD ${plans.plus.priceUsd}`);
+      expect(terms, lang).toContain(`USD ${plans.pro.priceUsd}`);
+    }
   });
 
   it('names the governing law and the PDP law', () => {

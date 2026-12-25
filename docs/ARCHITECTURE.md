@@ -1,5 +1,7 @@
 # ARCHITECTURE.md - DoMark Mobile
 
+> **v0.1.1:** akun dan langganan memakai backend dan izin INTERNET (SPEC.md section 11). Konversi tetap sepenuhnya di perangkat.
+
 **Status:** Approved for planning
 **Tanggal:** 2026-09-26
 **Diperbarui:** 2026-12-09 (ADR-003 distribusi APK dan open source, ADR-004 platform web, pipeline rilis)

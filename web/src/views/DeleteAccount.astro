@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import { account } from '../i18n/account';
+import { site } from '../config/site';
+import type { Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const a = account(lang).deletion;
+---
+<Base lang={lang} page="delete-account" title={a.title} description={a.description}>
+  <div class="wrap page">
+    <h1 class="h1">{a.title}</h1>
+    <div class="card stack">
+      <p>{a.inApp}</p>
+      <p>{a.what}</p>
+      <p>{a.web}</p>
+      <form id="delete-form" data-done={a.done} data-wrong={a.wrong} data-failed={a.failed}>
+        <label>{a.email}<input type="email" name="email" autocomplete="username" required /></label>
+        <label>{a.password}<input type="password" name="password" autocomplete="current-password" required /></label>
+        <button type="submit" class="btn btn-primary">{a.submit}</button>
+      </form>
+      <noscript><p>{a.noscript}</p></noscript>
+      <p role="status" id="delete-status"></p>
+      <p class="muted small">{a.help} <a href={`mailto:${site.email}`}>{site.email}</a></p>
+    </div>
+    <dialog class="dialog" id="delete-dialog" aria-labelledby="delete-ask">
+      <p id="delete-ask">{a.ask}</p>
+      <form method="dialog" class="dialog-actions">
+        <button class="btn btn-secondary" value="no">{a.no}</button>
+        <button class="btn btn-primary" value="yes">{a.yes}</button>
+      </form>
+    </dialog>
+  </div>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#delete-form');
+  const dialog = document.querySelector<HTMLDialogElement>('#delete-dialog');
+  const status = document.querySelector<HTMLElement>('#delete-status');
+  const post = (path: string, body: unknown) =>
+    fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (dialog) {
+      dialog.returnValue = 'no';
+      dialog.showModal();
+    }
+  });
+  dialog?.addEventListener('close', async () => {
+    if (dialog.returnValue !== 'yes' || !form || !status) return;
+    const data = new FormData(form);
+    const password = String(data.get('password'));
+    status.textContent = '';
+    try {
+      const signedIn = await post('/api/auth/sign-in/email', { email: data.get('email'), password });
+      if (!signedIn.ok) {
+        status.textContent = (signedIn.status === 401 ? form.dataset.wrong : form.dataset.failed) ?? '';
+        return;
+      }
+      const deleted = await post('/api/auth/delete-user', { password });
+      status.textContent = (deleted.ok ? form.dataset.done : form.dataset.failed) ?? '';
+      if (deleted.ok) form.reset();
+    } catch {
+      status.textContent = form.dataset.failed ?? '';
+    }
+  });
+</script>
+
+<style>
+  .page { --max: 720px; gap: 18px; }
+  form#delete-form { display: flex; flex-direction: column; gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
+  input { font: inherit; padding: 12px 16px; border-radius: 18px; border: 1.5px solid var(--edge); background: var(--sf); color: var(--t); }
+</style>

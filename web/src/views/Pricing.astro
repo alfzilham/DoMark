@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import plans from '../data/plans.json';
+import { account } from '../i18n/account';
+import type { Locale } from '../i18n';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const a = account(lang).pricing;
+// Paid plans are announced as on sale only in a build made after Live is approved.
+const onSale = import.meta.env.PUBLIC_BILLING === 'true';
+const size = (mb: number) => a.maxSize.replace('{mb}', String(mb));
+const cards = [
+  { name: a.free, price: null, files: `${plans.free.dailyFiles} ${a.perDay}`, size: size(plans.free.maxFileMb) },
+  { name: 'Plus', price: plans.plus.priceUsd, files: `${plans.plus.dailyFiles} ${a.perDay}`, size: size(plans.plus.maxFileMb) },
+  { name: 'Pro', price: plans.pro.priceUsd, files: a.unlimited, size: size(plans.pro.maxFileMb) },
+];
+---
+<Base lang={lang} page="pricing" title={a.title} description={a.description}>
+  <div class="wrap page">
+    <h1 class="h1">{a.title}</h1>
+    <p class="muted">{a.intro}</p>
+    {!onSale && <p class="banner"><Icon name="info" size={19} />{a.soon}</p>}
+    <div class="plans">
+      {cards.map((c) => (
+        <div class="card">
+          <h2>{c.name}</h2>
+          <p class="price">{c.price ? <><strong>USD {c.price}</strong> {a.month}</> : <strong>USD 0</strong>}</p>
+          <ul class="check-list"><li>{c.files}</li><li>{c.size}</li></ul>
+        </div>
+      ))}
+    </div>
+    <p>{a.guest}</p>
+    <p class="muted">{a.how}</p>
+  </div>
+</Base>
+
+<style>
+  .page { --max: 960px; gap: 18px; }
+  .plans { display: grid; gap: 14px; }
+  .card { display: flex; flex-direction: column; gap: 10px; }
+  h2 { font-size: 22px; }
+  .price strong { font-size: 28px; }
+  @media (min-width: 700px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>

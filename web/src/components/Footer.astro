@@ -2,10 +2,12 @@
 import { site } from '../config/site';
 import { t, path, type Locale } from '../i18n';
 import Mark from './Mark.astro';
+import { account } from '../i18n/account';
 
 interface Props { lang: Locale }
 const { lang } = Astro.props;
 const d = t(lang);
+const a = account(lang).footer;
 ---
 <footer>
   <div class="inner">
@@ -20,12 +22,15 @@ const d = t(lang);
         <a href={path(lang, 'download')}>{d.common.download}</a>
         <a href={path(lang, 'demo')}>{d.footer.uiDemo}</a>
         <a href={path(lang, 'changelog')}>{d.common.changelog}</a>
+        <a href={path(lang, 'pricing')}>{a.pricing}</a>
       </div>
       <div>
         <h2>{d.footer.help}</h2>
         <a href={path(lang, 'docs')}>{d.common.docs}</a>
         <a href={path(lang, 'privacy')}>{d.common.privacy}</a>
         <a href={path(lang, 'terms')}>{d.common.terms}</a>
+        <a href={path(lang, 'refund')}>{a.refund}</a>
+        <a href={path(lang, 'delete-account')}>{a.deletion}</a>
         <a href={site.repo} rel="noopener">GitHub</a>
       </div>
       <div class="contact">

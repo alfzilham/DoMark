@@ -5,7 +5,7 @@ export const en: Dict = {
   numberLocale: 'en-US',
   meta: {
     landingTitle: 'DoMark: turn documents into Markdown on your phone',
-    landingDescription: 'Turn DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
+    landingDescription: 'Turn DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on your Android device. No AI and no conversion server; documents stay on your phone.',
   },
   common: {
     skip: 'Skip to content', download: 'Download APK', docs: 'Documentation', downloadNav: 'Download', changelog: 'Changelog', demo: 'Demo',
@@ -20,7 +20,7 @@ export const en: Dict = {
   landing: {
     badge: 'DoMark guide',
     title: 'Turn documents into Markdown, right on your phone',
-    lede: 'DoMark turns DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on your Android device. No AI, no conversion server, no account.',
+    lede: 'DoMark turns DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on your Android device. No AI and no conversion server; documents stay on your phone.',
     demoButton: 'See the UI demo', androidMin: 'Android 7.0 or newer', noRelease: 'APK not released yet', released: 'Version',
     phoneLabel: 'The DoMark home screen with sample data',
     toc: { how: 'How it works', formats: 'Supported formats', privacy: 'Privacy', limits: 'Usage limits', faq: 'Common questions' },
@@ -40,16 +40,17 @@ export const en: Dict = {
     privacyTitle: 'Documents are processed on this device',
     privacyPoints: [
       'Conversion runs on the phone. Documents are not uploaded to a conversion server.',
-      'There is no account and no sign-up.',
+      'An account is only for quotas and subscriptions; document content is never sent.',
       'History is kept on the device in an encrypted database.',
     ],
-    filesPerDay: 'files per day', maxSize: 'Up to 15 MB per file.',
-    limitsText: 'The quota resets every day at 00:00 UTC (07:00 WIB). The limit is the same for everyone.',
+    filesPerDay: 'files per day', maxSize: 'Free account: up to 15 MB per file.',
+    limitsText: 'The quota resets every day at 00:00 UTC (07:00 WIB). Without an account you get 1 conversion. Paid plans raise the limits.',
     faq: [
       ['Does DoMark use AI?', 'No. Document reading libraries on your device do the conversion, so no AI tokens are used.'],
       ['Do I need the internet?', 'Not to convert. Everything runs on the phone.'],
       ['Can it read scanned PDFs?', 'No. DoMark only reads PDFs that contain text.'],
-      ['Is there a paid version?', 'No. All features and limits are the same for everyone.'],
+      ['Is there a paid version?', 'Yes. Plus and Pro raise the daily count and file size. See the pricing page.'],
+      ['Do I need an account?', 'After the first conversion, yes. It is free and gives 5 files per day.'],
       ['How do I install it?', 'Download the signed APK from GitHub Releases, then open the file on your phone.'],
       ['What happens when the quota runs out?', 'New conversions wait until 00:00 UTC. History, preview and editor keep working.'],
     ],
@@ -80,7 +81,7 @@ export const en: Dict = {
     emptyTitle: 'No matching article', emptyText: 'Try a shorter word, for example "PDF" or "quota".', all: 'All documentation', contact: 'Contact us',
     error: 'The search index could not be loaded. Reload the page.', noscript: 'Search needs JavaScript. Open the documentation list.',
   },
-  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'An APK is included from v1.1.2. Earlier releases contain source code and notes only.', unreleased: 'Unreleased', next: 'Next' },
+  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'An APK is included from v0.1.0. Older entries are kept as history.', unreleased: 'Unreleased', next: 'Next' },
   legal: { effective: 'Effective date', onPublication: 'from the date of publication', toc: 'Contents' },
   errors: {
     notFoundTitle: 'Page not found', notFoundText: 'The address may be mistyped or the page has moved.',
