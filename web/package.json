@@ -15,21 +15,29 @@
     "test": "vitest run",
     "screenshots": "node scripts/screenshots.mjs",
     "behaviour": "node scripts/behaviour.mjs",
-    "hosting": "node scripts/vercel-config.mjs"
+    "hosting": "node scripts/vercel-config.mjs",
+    "dev:api": "tsx scripts/dev-api.ts",
+    "migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@neondatabase/serverless": "^1.2.2",
     "astro": "^7.5.3",
-    "lucide-static": "^1.96.0"
+    "better-auth": "^1.7.32",
+    "lucide-static": "^1.96.0",
+    "resend": "^6.51.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.3",
     "playwright-core": "^1.66.1",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"

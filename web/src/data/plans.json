@@ -1,0 +1,7 @@
+{
+  "offlineEntitlementDays": 7,
+  "guest": { "totalFiles": 1, "maxFileMb": 15 },
+  "free": { "dailyFiles": 5, "maxFileMb": 15 },
+  "plus": { "dailyFiles": 30, "maxFileMb": 25, "priceUsd": "2.99" },
+  "pro": { "dailyFiles": null, "maxFileMb": 50, "priceUsd": "5.99" }
+}

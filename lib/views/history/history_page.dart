@@ -49,6 +49,27 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   int? _previewId;
 
   @override
+  void initState() {
+    super.initState();
+    historySelecting.addListener(_onSelectingChanged);
+  }
+
+  @override
+  void dispose() {
+    historySelecting.removeListener(_onSelectingChanged);
+    super.dispose();
+  }
+
+  /// Back sistem mematikan mode pilih lewat shell.
+  void _onSelectingChanged() {
+    if (historySelecting.value || !_selectionMode || !mounted) return;
+    setState(() {
+      _selectionMode = false;
+      _selected.clear();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final async = ref.watch(recentConversionsProvider);
     final filter = ref.watch(historyFilterProvider);

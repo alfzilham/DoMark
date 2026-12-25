@@ -85,6 +85,6 @@ const sections = headings.filter((h) => h.depth === 2);
     h1 { font-size: 44px; }
     .layout { grid-template-columns: 250px minmax(0, 1fr) 220px; gap: 44px; }
     .side-card { padding: 16px; }
-    .right { display: block; }
+    .right { display: block; position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; }
   }
 </style>

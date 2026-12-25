@@ -23,6 +23,10 @@
       }
     },
     {
+      "src": "/api/(.*)",
+      "dest": "/api/index"
+    },
+    {
       "handle": "filesystem"
     },
     {

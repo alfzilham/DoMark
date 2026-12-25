@@ -15,6 +15,7 @@ const config = {
   routes: [
     { src: '/(.*)', headers: { 'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()' }, continue: true },
     { src: '/apk/?', status: 307, headers: { Location: 'https://github.com/alfzilham/DoMark/releases/latest/download/DoMark.apk' } },
+    { src: '/api/(.*)', dest: '/api/index' },
     { handle: 'filesystem' },
     { src: '/en/.*', status: 404, dest: '/en/404/index.html' },
     { src: '/.*', status: 404, dest: '/404.html' },

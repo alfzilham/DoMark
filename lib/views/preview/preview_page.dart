@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:domark/views/widgets/markdown_break.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
@@ -506,6 +507,7 @@ class _RenderedMarkdown extends StatelessWidget {
     final base = MarkdownStyleSheet.fromTheme(Theme.of(context));
     return Markdown(
       data: _markdownForPreview(load),
+      inlineSyntaxes: [BreakTagSyntax()],
       selectable: true,
       shrinkWrap: shrinkWrap,
       padding: const EdgeInsets.all(20),
