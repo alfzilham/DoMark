@@ -1,5 +1,7 @@
 /** In-memory backend for tests and local development: PGlite, captured codes, fake or real PayPal. */
+import { randomBytes } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
+import { neonConfig, Pool } from '@neondatabase/serverless';
 import { PGliteDialect } from 'kysely';
 import { createApp, deleteUserData, type AppDeps } from './app.js';
 import { createAuth, type AuthDeps, type CodeKind } from './auth.js';
@@ -16,6 +18,29 @@ export async function memoryDb(): Promise<Db> {
   };
 }
 
+const schemas: { pool: Pool; name: string }[] = [];
+
+/** A real Postgres confined to a new throwaway schema; `dropTestSchemas` removes it. */
+export async function postgresDb(url: string): Promise<Db> {
+  neonConfig.webSocketConstructor = globalThis.WebSocket;
+  const name = `test_${randomBytes(6).toString('hex')}`;
+  const pool = new Pool({ connectionString: url });
+  pool.on('connect', (client: { query: (sql: string) => Promise<unknown> }) => {
+    void client.query(`SET search_path TO ${name}`);
+  });
+  await pool.query(`CREATE SCHEMA ${name}`);
+  schemas.push({ pool, name });
+  return { auth: pool, query: async (sql, params) => (await pool.query(sql, params)).rows };
+}
+
+/** Drops only the schemas this process created. */
+export async function dropTestSchemas(): Promise<void> {
+  for (const { pool, name } of schemas.splice(0)) {
+    await pool.query(`DROP SCHEMA ${name} CASCADE`);
+    await pool.end();
+  }
+}
+
 export interface TestOptions {
   baseUrl?: string;
   paypal?: PayPalDeps | null;
@@ -25,7 +50,8 @@ export interface TestOptions {
 }
 
 export async function testBackend(o: TestOptions = {}) {
-  const db = await memoryDb();
+  const url = process.env.TEST_DATABASE_URL;
+  const db = url ? await postgresDb(url) : await memoryDb();
   const baseUrl = o.baseUrl ?? 'https://api.test';
   const codes = new Map<string, string>();
   const paypal = o.paypal ? createPayPal(o.paypal) : null;
