@@ -12,6 +12,7 @@
 // relevan karena aplikasi ini menerima dokumen terstruktur, bukan
 // gambar - mengambil foto berarti butuh OCR yang di luar scope.
 
+import 'package:domark/models/plan_limits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -433,7 +434,8 @@ class _QuotaHero extends ConsumerWidget {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     final quota = ref.watch(quotaTodayProvider).asData?.value;
-    final total = quota?.dailyLimit ?? kDailyFileLimit;
+    final total = quota?.dailyLimit ?? PlanLimits.current.dailyFiles;
+    final unlimited = total >= kUnlimitedFiles;
     final left = quota?.remaining;
 
     return DmHero(
@@ -467,7 +469,7 @@ class _QuotaHero extends ConsumerWidget {
               ),
               children: [
                 TextSpan(
-                  text: left?.toString() ?? '-',
+                  text: unlimited ? '\u221e' : left?.toString() ?? '-',
                   style: TextStyle(
                     fontSize: 52,
                     height: 1,
@@ -476,7 +478,10 @@ class _QuotaHero extends ConsumerWidget {
                     color: colors.onHero,
                   ),
                 ),
-                TextSpan(text: '  ${l10n.homeQuotaOf(total)}'),
+                TextSpan(
+                  text:
+                      '  ${unlimited ? l10n.homeQuotaUnlimited : l10n.homeQuotaOf(total)}',
+                ),
               ],
             ),
           ),

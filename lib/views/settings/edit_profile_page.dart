@@ -1,5 +1,7 @@
 // Ubah profil, dibuka dari ikon pensil di Pengaturan.
 
+import 'dart:async';
+import 'package:domark/controllers/account/account_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -61,6 +63,15 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             customRole: _customRole.text,
             major: _major.text,
           );
+      if (ref.read(accountProvider).value?.signedIn ?? false) {
+        // Nama akun ikut; gagal (mis. offline) tidak membatalkan simpan lokal.
+        unawaited(
+          ref
+              .read(accountProvider.notifier)
+              .updateName(_name.text.trim())
+              .catchError((Object _) {}),
+        );
+      }
       messenger.showSnackBar(SnackBar(content: Text(l10n.profileSaved)));
       navigator.pop();
     } catch (_) {

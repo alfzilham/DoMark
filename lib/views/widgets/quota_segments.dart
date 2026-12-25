@@ -2,6 +2,7 @@
 // Terisi = emas, kosong = putih 20% (untuk di atas kartu hero gelap) atau
 // warna yang diberikan pemanggil.
 
+import 'package:domark/models/plan_limits.dart';
 import 'package:flutter/material.dart';
 
 import 'package:domark/l10n/generated/app_localizations.dart';
@@ -36,6 +37,8 @@ class QuotaSegments extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
+    // Paket tanpa batas tidak digambar sebagai batang.
+    if (total >= kUnlimitedFiles) return const SizedBox.shrink();
     final filled = remaining.clamp(0, total);
 
     return Semantics(
@@ -45,7 +48,7 @@ class QuotaSegments extends StatelessWidget {
       child: Row(
         children: [
           for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) SizedBox(width: total > 10 ? 2 : 6),
             Expanded(
               child: Container(
                 key: ValueKey('quota-segment-$i'),

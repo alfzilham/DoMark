@@ -15,6 +15,7 @@
 // tidak boleh membatalkan hasil yang sudah berhasil.
 
 import 'dart:ui' show Locale;
+import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/widgets/quota_message.dart';
 import 'dart:convert';
@@ -28,6 +29,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../account_helpers.dart';
+
 const MethodChannel importChannel =
     MethodChannel('com.domark/documentImporter');
 const MethodChannel convertChannel =
@@ -36,6 +39,7 @@ const EventChannel progressChannel = EventChannel('com.domark/progress');
 const MethodChannel outputChannel = MethodChannel('com.domark/output');
 
 final _l10n = lookupAppLocalizations(const Locale('id'));
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -126,6 +130,7 @@ void main() {
   ProviderContainer makeContainer() {
     final c = ProviderContainer(
       overrides: [
+        accountProvider.overrideWith(SignedInFree.new),
         databaseProvider.overrideWith((ref) async => db),
         // Kuota dibatasi 2 file/hari; untuk tes ini jam device apa adanya,
         // jadi tidak perlu TrustedClock palsu kecuali tes rollback.
@@ -273,6 +278,7 @@ void main() {
         () async {
       final c = ProviderContainer(
         overrides: [
+          accountProvider.overrideWith(SignedInFree.new),
           // DB yang selalu melempar. Ini mereproduksi keadaan nyata saat
           // file database terenkripsi belum selesai dibuka - kondisi yang
           // boleh terjadi karena user bisa menekan CTA sebelum gate

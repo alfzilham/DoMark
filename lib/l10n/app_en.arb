@@ -917,5 +917,189 @@
   "editorSavingMsg": "Saving changes",
   "editorSavedMsg": "All changes saved",
   "fallbackFileName": "document",
-  "pickNoApp": "No file manager app is available on this device."
+  "pickNoApp": "No file manager app is available on this device.",
+  "accSignIn": "Sign in",
+  "accSignUp": "Create account",
+  "accSignOut": "Sign out",
+  "accEmail": "Email",
+  "accPassword": "Password",
+  "accName": "Name",
+  "accCode": "6-digit code",
+  "accNewPassword": "New password",
+  "accCurrentPassword": "Current password",
+  "accNewEmail": "New email",
+  "accPasswordHint": "At least 8 characters",
+  "accConsent": "I agree to the Terms of Service and Privacy Policy",
+  "accReadTerms": "Read the Terms",
+  "accReadPrivacy": "Read the Privacy Policy",
+  "accNoAccount": "No account yet? Create one",
+  "accForgot": "Forgot password?",
+  "accVerifyTitle": "Check your email",
+  "accVerifyBody": "We sent a code to {email}. It is valid for 10 minutes.",
+  "@accVerifyBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "accVerify": "Verify",
+  "accResend": "Send the code again",
+  "accCodeSent": "Code sent.",
+  "accForgotTitle": "Reset password",
+  "accForgotBody": "Enter your email and we will send a reset code.",
+  "accSendCode": "Send code",
+  "accContinue": "Continue",
+  "accSavePassword": "Save password",
+  "accPasswordSaved": "Password saved. Sign in with the new password.",
+  "accTitle": "Account",
+  "accGuest": "You are not signed in",
+  "accGuestBody": "Sign in for 5 files per day and to keep your activity.",
+  "accEditProfile": "Edit profile",
+  "accChangeEmail": "Change email",
+  "accChangePassword": "Change password",
+  "accDevices": "Devices and sessions",
+  "accThisDevice": "This device",
+  "accOtherDevice": "Other device",
+  "accRevoke": "Sign out this device",
+  "accDelete": "Delete account",
+  "accDeleteBody": "This removes your account and synced activity and cancels an active subscription. Files and history on this device stay. It cannot be undone.",
+  "accDeleteConfirm": "Delete my account",
+  "accDeleted": "Account deleted.",
+  "accSaved": "Saved.",
+  "accEmailChanged": "Email changed.",
+  "actTitle": "Activity",
+  "actChars": "Characters",
+  "actFiles": "Files",
+  "actStreak": "Day streak",
+  "actFormats": "By format",
+  "actEmpty": "No conversions yet.",
+  "actDay": "{day}: {chars} characters",
+  "@actDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "chars": {
+        "type": "String"
+      }
+    }
+  },
+  "actHeatmapLabel": "Characters converted per day, last {weeks} weeks",
+  "@actHeatmapLabel": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "planTitle": "Plans",
+  "planCurrent": "Current plan",
+  "planGuest": "Guest",
+  "planFree": "Free",
+  "planPlus": "Plus",
+  "planPro": "Pro",
+  "planRemaining": "{remaining} of {limit} files left today",
+  "@planRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "planUnlimited": "Unlimited files per day",
+  "planLimits": "{files} files per day, up to {mb} MB each",
+  "@planLimits": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "planLimitsUnlimited": "Unlimited files, up to {mb} MB each",
+  "@planLimitsUnlimited": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "planPrice": "USD {price} per month",
+  "@planPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planChoose": "Choose {plan}",
+  "@planChoose": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "checkoutTitle": "Checkout",
+  "checkoutNote": "Billed monthly by PayPal. No trial. You can cancel at any time; access stays until the end of the paid period.",
+  "checkoutSandbox": "Test mode: no real money is charged.",
+  "checkoutPay": "Continue to PayPal",
+  "payProcessing": "Checking your payment...",
+  "paySuccess": "Subscription active",
+  "paySuccessBody": "Thank you. Your new limits apply now.",
+  "payPending": "Payment not confirmed yet",
+  "payPendingBody": "PayPal has not confirmed it. Nothing changes until it does.",
+  "payCheckAgain": "Check again",
+  "payCanceled": "Payment canceled",
+  "payCanceledBody": "You were not charged.",
+  "payFailed": "Payment failed",
+  "payFailedBody": "Try again, or check your PayPal account.",
+  "subManage": "Manage subscription",
+  "subRenews": "Renews on {date}",
+  "@subRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subEnds": "Access ends on {date}",
+  "@subEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subCancel": "Cancel subscription",
+  "subCancelAsk": "Cancel the subscription?",
+  "subCancelBody": "No further charges. Access stays until the paid period ends.",
+  "subKeep": "Keep subscription",
+  "subHistory": "Payment history",
+  "subNoPayments": "No payments yet.",
+  "subPaid": "Paid",
+  "subFailedRow": "Failed",
+  "stQuotaTitle": "Daily quota used up",
+  "stSeePlans": "See plans",
+  "stExpiredTitle": "Session expired",
+  "stExpiredBody": "Sign in again to continue with your account.",
+  "stOfflineTitle": "No internet",
+  "stOfflineBody": "Accounts and subscriptions need a connection. Converting works offline.",
+  "stRetry": "Try again",
+  "errAccCredentials": "Wrong email or password.",
+  "errAccCode": "That code is wrong or has expired.",
+  "errAccTooMany": "Too many attempts. Wait a minute and try again.",
+  "errAccEmail": "Enter a valid email address.",
+  "errAccPassword": "The password needs at least 8 characters.",
+  "errAccConsent": "Agree to the Terms and Privacy Policy to continue.",
+  "errAccRequired": "Fill in every field.",
+  "errAccGeneric": "Something went wrong. Try again.",
+  "quotaMsgLogin": "Your free trial conversion is used. Sign in to keep converting.",
+  "homeQuotaUnlimited": "unlimited files"
 }

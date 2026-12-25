@@ -5,6 +5,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/controllers/convert/convert_flow_controller.dart';
 import 'package:domark/services/database_provider.dart';
 import 'package:domark/services/quota_guard.dart';
@@ -42,6 +43,7 @@ final quotaTodayProvider = FutureProvider.autoDispose<QuotaCheck>((ref) async {
     ),
   );
   ref.watch(convertFlowProvider.select((flow) => flow.batchIndex));
+  ref.watch(accountProvider);
   final db = await ref.watch(databaseProvider.future);
   return QuotaGuard(db).check(fileSizeBytes: 0, format: 'docx');
 });
