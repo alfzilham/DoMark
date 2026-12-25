@@ -1,5 +1,7 @@
 # PRD.md - DoMark
 
+> **v0.1.1:** akun dan langganan memakai backend dan izin INTERNET (SPEC.md section 11). Konversi tetap sepenuhnya di perangkat.
+
 **Status:** Draf untuk persetujuan pemilik
 **Diperbarui:** 2026-12-09
 **Melengkapi:** SPEC.md (perilaku rinci), ARCHITECTURE.md, DESIGN.md, CONTEXT.md, ROADMAP.md

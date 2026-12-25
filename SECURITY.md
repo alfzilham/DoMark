@@ -40,9 +40,13 @@ Di luar cakupan:
 
 ## Model keamanan singkat
 
-- Konversi berjalan sepenuhnya di perangkat. Rilis APK tidak meminta izin
-  INTERNET.
-- Dokumen tidak diunggah ke server mana pun dan tidak ada akun pengguna.
+- Konversi berjalan sepenuhnya di perangkat. Izin INTERNET hanya dipakai untuk
+  akun, langganan, dan angka aktivitas harian, lewat HTTPS.
+- Dokumen tidak diunggah ke server mana pun.
+- Kata sandi disimpan server sebagai hash (Better Auth); token sesi di ponsel
+  disimpan terenkripsi oleh Android Keystore.
+- Hak paket ditentukan server; kuota ditegakkan di perangkat sehingga bisa
+  diakali pada ponsel yang dimodifikasi.
 - Riwayat disimpan di database lokal terenkripsi; kunci dibungkus oleh Android
   Keystore.
 - APK rilis ditandatangani dengan keystore rilis yang disimpan di luar

@@ -10,8 +10,8 @@
 > **Save your AI token with 0 AI**
 
 Aplikasi Android sumber terbuka yang mengubah dokumen menjadi Markdown
-**sepenuhnya di perangkat**. Tanpa AI, tanpa server konversi, tanpa akun,
-tanpa izin internet.
+**sepenuhnya di perangkat**. Tanpa AI dan tanpa server konversi. Internet hanya dipakai untuk akun, langganan,
+dan angka aktivitas harian; isi dokumen tidak pernah dikirim.
 
 ## Format
 
@@ -36,9 +36,16 @@ tanpa izin internet.
 
 ## Batas
 
-5 file per hari dan maksimal 15 MB per file, sama untuk semua orang. Kuota
-diatur ulang pukul 00.00 UTC (07.00 WIB). Tabel XLSX dan CSV dibatasi 5.000
-baris dan 60 kolom.
+| Paket | File per hari | Ukuran per file |
+| --- | --- | --- |
+| Tanpa akun | 1 konversi seluruhnya | 15 MB |
+| Gratis | 5 | 15 MB |
+| Plus (USD 2.99/bulan) | 30 | 25 MB |
+| Pro (USD 5.99/bulan) | tanpa batas | 50 MB |
+
+Hitungan harian diatur ulang pukul 00.00 UTC (07.00 WIB). Tabel XLSX dan CSV
+dibatasi 5.000 baris dan 60 kolom. Sumber batas: `web/src/data/plans.json`.
+Langganan masih memakai PayPal sandbox; lihat `docs/subscriptions/`.
 
 ## Memasang
 

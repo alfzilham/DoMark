@@ -34,3 +34,12 @@ Deployments tab, open the previous production deployment, choose Instant Rollbac
 
 `web/src/data/release.json` and `web/src/data/changelog.ts` are filled by hand
 for each release. A release asset must be named `DoMark.apk` so `/apk` works.
+
+## Backend environment (accounts and subscriptions)
+
+Set these in the Vercel project (Settings > Environment Variables), Preview and Production separately:
+`DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_BASE_URL`,
+`BILLING_ENABLED`, `PAYPAL_CLIENT_ID_SANDBOX`, `PAYPAL_CLIENT_SECRET_SANDBOX`,
+`PAYPAL_PLAN_PLUS_SANDBOX`, `PAYPAL_PLAN_PRO_SANDBOX`, `PAYPAL_WEBHOOK_ID_SANDBOX`,
+`GITHUB_WEBHOOK_SECRET`. Keep `BILLING_ENABLED` unset or `false` in Production until Live is approved.
+After setting `DATABASE_URL`, create the tables once: `cd web && npm run migrate` with that variable set.
