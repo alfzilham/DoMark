@@ -1352,6 +1352,30 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get actionRetry;
 
+  /// No description provided for @guestQuotaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Without an account'**
+  String get guestQuotaLabel;
+
+  /// No description provided for @guestQuotaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in for 5 files per day. Max {mb} MB per file.'**
+  String guestQuotaNote(int mb);
+
+  /// No description provided for @stTrialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial used'**
+  String get stTrialTitle;
+
+  /// No description provided for @confirmGuestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Without an account: {remaining} of {limit} conversion left.'**
+  String confirmGuestNote(int remaining, int limit);
+
   /// No description provided for @homeQuotaToday.
   ///
   /// In en, this message translates to:

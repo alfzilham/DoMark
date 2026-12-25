@@ -679,6 +679,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRetry => 'Try again';
 
   @override
+  String get guestQuotaLabel => 'Without an account';
+
+  @override
+  String guestQuotaNote(int mb) {
+    return 'Sign in for 5 files per day. Max $mb MB per file.';
+  }
+
+  @override
+  String get stTrialTitle => 'Free trial used';
+
+  @override
+  String confirmGuestNote(int remaining, int limit) {
+    return 'Without an account: $remaining of $limit conversion left.';
+  }
+
+  @override
   String get homeQuotaToday => 'Left today';
 
   @override

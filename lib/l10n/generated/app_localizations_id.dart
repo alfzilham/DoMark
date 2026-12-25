@@ -680,6 +680,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionRetry => 'Coba lagi';
 
   @override
+  String get guestQuotaLabel => 'Tanpa akun';
+
+  @override
+  String guestQuotaNote(int mb) {
+    return 'Masuk untuk 5 file per hari. Maks. $mb MB per file.';
+  }
+
+  @override
+  String get stTrialTitle => 'Jatah tanpa akun sudah dipakai';
+
+  @override
+  String confirmGuestNote(int remaining, int limit) {
+    return 'Tanpa akun: sisa $remaining dari $limit konversi.';
+  }
+
+  @override
   String get homeQuotaToday => 'Sisa kuota hari ini';
 
   @override

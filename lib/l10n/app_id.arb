@@ -298,6 +298,12 @@
   "actionShare": "Bagikan",
   "actionEdit": "Edit",
   "actionRetry": "Coba lagi",
+  "guestQuotaLabel": "Tanpa akun",
+  "guestQuotaNote": "Masuk untuk 5 file per hari. Maks. {mb} MB per file.",
+  "@guestQuotaNote": {"placeholders": {"mb": {"type": "int"}}},
+  "stTrialTitle": "Jatah tanpa akun sudah dipakai",
+  "confirmGuestNote": "Tanpa akun: sisa {remaining} dari {limit} konversi.",
+  "@confirmGuestNote": {"placeholders": {"remaining": {"type": "int"}, "limit": {"type": "int"}}},
   "homeQuotaToday": "Sisa kuota hari ini",
   "homeQuotaOf": "dari {limit} file",
   "@homeQuotaOf": {

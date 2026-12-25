@@ -1,6 +1,7 @@
 import 'package:domark/controllers/convert/quota_today_provider.dart';
 import 'package:domark/models/plan_limits.dart';
 import 'package:domark/services/database_provider.dart';
+import 'package:domark/views/account/status_pages.dart';
 import 'package:domark/views/convert/convert_page.dart';
 import 'package:domark/views/onboarding/onboarding_form_pages.dart';
 import 'package:flutter/material.dart';
@@ -63,6 +64,49 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Tanpa akun: 1 konversi'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('tamu tidak dijanjikan reset harian', (tester) async {
+    PlanLimits.current = PlanLimits.guest;
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    useTallTestSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWith((ref) async => db),
+          quotaTodayProvider.overrideWith(
+            (ref) async => const QuotaCheck(
+              allowed: false,
+              usedToday: 1,
+              dailyLimit: 1,
+              reason: 'login_required',
+            ),
+          ),
+        ],
+        child: const LocalizedTestApp(home: Scaffold(body: ConvertPage())),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.textContaining('Diatur ulang'), findsNothing);
+    expect(find.text('Tanpa akun'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('judul kuota habis untuk tamu bukan "harian"', (tester) async {
+    final db = createTestDatabase();
+    addTearDown(db.close);
+    useTallTestSurface(tester);
+    await tester.pumpWidget(
+      wrapTestApp(const QuotaExhaustedPage(body: 'x'), db: db),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Jatah tanpa akun sudah dipakai'), findsOneWidget);
+    expect(find.text('Kuota harian habis'), findsNothing);
     await unmountApp(tester);
   });
 }

@@ -298,6 +298,12 @@
   "actionShare": "Share",
   "actionEdit": "Edit",
   "actionRetry": "Try again",
+  "guestQuotaLabel": "Without an account",
+  "guestQuotaNote": "Sign in for 5 files per day. Max {mb} MB per file.",
+  "@guestQuotaNote": {"placeholders": {"mb": {"type": "int"}}},
+  "stTrialTitle": "Free trial used",
+  "confirmGuestNote": "Without an account: {remaining} of {limit} conversion left.",
+  "@confirmGuestNote": {"placeholders": {"remaining": {"type": "int"}, "limit": {"type": "int"}}},
   "homeQuotaToday": "Left today",
   "homeQuotaOf": "of {limit} files",
   "@homeQuotaOf": {
