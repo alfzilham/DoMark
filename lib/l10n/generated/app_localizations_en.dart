@@ -1455,8 +1455,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This result file is outside app storage, so the app cannot read it. Convert the document again.';
 
   @override
+  String get copyTooLarge => 'Too large to copy. Share the file instead.';
+
+  @override
   String get readErrTooLarge =>
-      'The Markdown is too large to show here. Share the .zip file instead.';
+      'The Markdown is too large to show here. Share the file instead.';
 
   @override
   String get readErrType =>

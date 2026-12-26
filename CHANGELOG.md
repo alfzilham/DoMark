@@ -16,6 +16,10 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 - Email kontak publik menjadi support@domark.xyz.
 - Menghapus akun juga menghapus kode email yang tersisa, dan data langganan tidak muncul lagi lewat webhook PayPal; langganan yang disetujui setelah akun dihapus langsung dibatalkan.
 - Akun dengan checkout PayPal yang belum selesai sekarang bisa dihapus.
+- DOCX yang sangat besar tidak lagi tersangkut di "Menyiapkan": pencarian style disimpan sementara.
+- Hasil konversi yang sangat besar tidak lagi gagal karena kehabisan memori saat dikirim ke aplikasi.
+- Persentase progres tampil lagi pada build release.
+- Menyalin hasil yang terlalu besar memberi pesan, tidak lagi gagal diam-diam.
 - Batas ukuran file Pro diturunkan dari 50 MB menjadi 35 MB.
 - Pengguna v0.1.0 tetap mendapat 1 konversi tanpa akun setelah memperbarui (riwayat lama tidak dihitung).
 - Batas ukuran di Beranda, konfirmasi, FAQ, dan onboarding mengikuti paket, bukan angka tetap 15 MB.

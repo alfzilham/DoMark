@@ -7,6 +7,7 @@
 import 'package:domark/l10n/current_l10n.dart';
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -32,6 +33,22 @@ import 'package:domark/services/platform/native_call_retry.dart';
 const Duration kNativeCallTimeout = Duration(seconds: 10);
 
 class ConverterChannel {
+  /// Balasan konversi. Hasil yang besar tidak lewat kanal sebagai teks:
+  /// Python menulisnya ke berkas dan hanya mengirim lokasinya.
+  static Future<Map<String, dynamic>> _decodeReply(String json) async {
+    var reply = jsonDecode(json) as Map<String, dynamic>;
+    final path = reply['envelope_file'];
+    if (path is String) {
+      final file = File(path);
+      try {
+        reply = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      } finally {
+        await file.delete();
+      }
+    }
+    return reply;
+  }
+
   ConverterChannel._();
 
   // Channel name fixed by the Fase 0 task.
@@ -94,7 +111,7 @@ class ConverterChannel {
       'checkpointId': checkpointId,
       'includeHiddenSheets': includeHiddenSheets,
     });
-    return jsonDecode(json!) as Map<String, dynamic>;
+    return _decodeReply(json!);
   }
 
   /// Membaca nama dan status visibilitas sheet sebelum meminta konfirmasi.
@@ -398,7 +415,7 @@ class ConverterChannel {
       'jobId': jobId,
       'displayName': displayName,
     });
-    return jsonDecode(json!) as Map<String, dynamic>;
+    return _decodeReply(json!);
   }
 
   /// Minta pekerjaan [jobId] berhenti. Balasan konversinya tetap datang

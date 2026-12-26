@@ -23,4 +23,5 @@
     <exclude domain="file" path="imported/" />
     <exclude domain="file" path="converted/" />
     <exclude domain="file" path="checkpoints/" />
+    <exclude domain="file" path="replies/" />
 </full-backup-content>

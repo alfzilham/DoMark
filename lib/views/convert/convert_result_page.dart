@@ -11,6 +11,7 @@
 //   - Warning validasi kalau ada (mis. gambar tidak semuanya terekstraksi)
 //   - Aksi: Copy, Share, Preview, Convert lagi
 
+import 'package:domark/views/widgets/copy_value.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -174,12 +175,10 @@ class ConvertResultPage extends ConsumerWidget {
                       icon: LucideIcons.copy,
                       variant: AppButtonVariant.secondary,
                       onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: state!.markdown ?? ''),
-                        );
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l10n.markdownCopied)),
+                        await copyMarkdown(
+                          context,
+                          state!.markdown ?? '',
+                          l10n.markdownCopied,
                         );
                       },
                     ),

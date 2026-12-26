@@ -1452,8 +1452,12 @@ class AppLocalizationsId extends AppLocalizations {
       'File hasil ini berada di luar penyimpanan aplikasi, jadi aplikasi tidak bisa membacanya. Coba convert ulang dokumennya.';
 
   @override
+  String get copyTooLarge =>
+      'Terlalu besar untuk disalin. Bagikan berkasnya saja.';
+
+  @override
   String get readErrTooLarge =>
-      'Isi markdown-nya terlalu besar untuk ditampilkan di sini. Bagikan file .zip-nya sebagai gantinya.';
+      'Isi markdown-nya terlalu besar untuk ditampilkan di sini. Bagikan file hasilnya saja.';
 
   @override
   String get readErrType =>
