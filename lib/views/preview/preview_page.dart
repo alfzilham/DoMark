@@ -1,3 +1,4 @@
+import 'package:domark/views/widgets/copy_value.dart';
 import 'package:flutter/material.dart';
 import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/services.dart';
@@ -237,10 +238,10 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
   }
 
   Future<void> _copy(BuildContext context, String markdown) async {
-    await Clipboard.setData(ClipboardData(text: markdown));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).detailCopied)),
+    await copyMarkdown(
+      context,
+      markdown,
+      AppLocalizations.of(context).detailCopied,
     );
   }
 
@@ -438,15 +439,11 @@ class _ResultPreviewPaneState extends State<ResultPreviewPane> {
                         label: l10n.actionCopy,
                         icon: LucideIcons.copy,
                         expand: false,
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          await Clipboard.setData(
-                            ClipboardData(text: load.markdown),
-                          );
-                          messenger.showSnackBar(
-                            SnackBar(content: Text(l10n.detailCopied)),
-                          );
-                        },
+                        onPressed: () => copyMarkdown(
+                          context,
+                          load.markdown,
+                          l10n.detailCopied,
+                        ),
                       ),
                       AppButton(
                         label: l10n.actionEdit,

@@ -34,6 +34,29 @@ def _home():
     return os.environ.get("HOME") or os.getcwd()
 
 
+# Di atas ukuran ini balasan konversi ditulis ke berkas, karena Java harus
+# memegangnya sebagai satu String dan heap aplikasi terbatas.
+LARGE_REPLY_CHARS = 2_000_000
+
+
+def _reply(envelope):
+    """JSON balasan, atau `{"envelope_file": path}` kalau terlalu besar."""
+    markdown = (envelope.get("data") or {}).get("markdown") or ""
+    if len(markdown) < LARGE_REPLY_CHARS:
+        text = _dump(envelope)
+        if len(text) < LARGE_REPLY_CHARS:
+            return text
+    folder = os.path.join(_home(), "replies")
+    os.makedirs(folder, exist_ok=True)
+    # Sisa balasan yang tidak sempat dibaca (proses mati) dibuang di sini.
+    for name in os.listdir(folder):
+        os.remove(os.path.join(folder, name))
+    path = os.path.join(folder, "%d.json" % time.time_ns())
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(envelope, f, ensure_ascii=False, default=str)
+    return _dump({"envelope_file": path})
+
+
 def _dump(obj):
     return json.dumps(obj, ensure_ascii=False, default=str)
 
@@ -141,7 +164,7 @@ def convert_document(path, image_mode=MODE_OBSIDIAN, write_output=True,
         envelope["traceback"] = envelope["data"].get("traceback")
         # data sengaja tidak dihapus: sisi Dart membaca data hanya
         # untuk kasus sukses, jadi sisanya tidak mengganggu.
-    return _dump(envelope)
+    return _reply(envelope)
 
 
 def _cancellable(run, job_id):
@@ -173,6 +196,16 @@ def prune_imports(max_age_seconds=_IMPORT_MAX_AGE_SECONDS):
     Buang salinan dokumen impor yang tertinggal (misalnya dari konversi yang
     gagal). Yang masih dibutuhkan checkpoint, atau masih baru, dipertahankan.
     """
+    # Balasan besar yang tidak sempat dibaca memuat isi dokumen. Saat aplikasi
+    # baru dibuka tidak ada konversi berjalan, jadi semuanya sisa.
+    replies = os.path.join(_home(), "replies")
+    if os.path.isdir(replies):
+        for name in os.listdir(replies):
+            try:
+                os.remove(os.path.join(replies, name))
+            except OSError:
+                pass
+
     folder = os.path.join(_home(), "imported")
     if not os.path.isdir(folder):
         return _dump({"ok": True, "removed": 0})
@@ -401,7 +434,7 @@ def resume_parse(path, checkpoint_id, image_mode=MODE_OBSIDIAN, job_id=None,
             or pipeline.friendly_error(Exception("gagal"))
         envelope["error_code"] = envelope["data"].get("error_code")
         envelope["traceback"] = envelope["data"].get("traceback")
-    return _dump(envelope)
+    return _reply(envelope)
 
 
 def library_manifest():

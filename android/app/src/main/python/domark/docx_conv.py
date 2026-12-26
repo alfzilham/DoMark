@@ -527,7 +527,22 @@ def _segments_md(merged):
     return "".join(out)
 
 
-def _para_metrics(para, doc):
+def _cached_style(cache, proxy, element):
+    """
+    `proxy.style` dengan cache per dokumen.
+
+    python-docx mencari style lewat pemindaian seluruh daftar style setiap
+    kali dipanggil (termasuk style default saat paragraf/run tidak menyebut
+    style). Pada dokumen dengan ratusan ribu paragraf itu makan waktu
+    puluhan menit, padahal hasilnya sama untuk (jenis elemen, id style).
+    """
+    key = (element.tag, element.style)
+    if key not in cache:
+        cache[key] = proxy.style
+    return cache[key]
+
+
+def _para_metrics(para, doc, styles):
     """
     Ambil (max_font_pt, any_bold, text) untuk fallback heuristic.
 
@@ -539,13 +554,15 @@ def _para_metrics(para, doc):
     for run in para.runs:
         if run.font.size is not None:
             sizes.append(run.font.size.pt)
-        elif run.style is not None and run.style.font is not None \
-                and run.style.font.size is not None:
-            sizes.append(run.style.font.size.pt)
+        else:
+            run_style = _cached_style(styles, run, run._r)
+            if run_style is not None and run_style.font is not None \
+                    and run_style.font.size is not None:
+                sizes.append(run_style.font.size.pt)
         if run.font.bold:
             any_bold = True
     if not sizes:
-        st = para.style
+        st = _cached_style(styles, para, para._p)
         if st is not None and st.font is not None and st.font.size is not None:
             sizes.append(st.font.size.pt)
     text = para.text.strip()
@@ -632,6 +649,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         progress.stage("buka", done=0, total=1)
     d = docx.Document(path)
     body_pt = _body_size_pt(d)
+    styles = {}
     if progress is not None:
         progress.stage("parse", done=0, total=len(d.paragraphs))
 
@@ -763,8 +781,9 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         # paragraf
         style_name = ""
         try:
-            if block.style is not None and block.style.name:
-                style_name = block.style.name
+            style = _cached_style(styles, block, block._p)
+            if style is not None and style.name:
+                style_name = style.name
         except Exception:
             style_name = ""
 
@@ -780,7 +799,7 @@ def convert(path, extract_images=False, image_sink=None, progress=None):
         # berubah satu byte pun.
         image_blocks = extract_pictures(block._element)
 
-        size_pt, bold, text = _para_metrics(block, d)
+        size_pt, bold, text = _para_metrics(block, d, styles)
 
 
         # `None` = page/section break: paragraf yang isinya hanya break

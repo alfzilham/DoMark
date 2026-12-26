@@ -24,6 +24,7 @@
         <exclude domain="file" path="imported/" />
         <exclude domain="file" path="converted/" />
         <exclude domain="file" path="checkpoints/" />
+        <exclude domain="file" path="replies/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="app_flutter/flutter_assets" />
@@ -47,5 +48,6 @@
         <exclude domain="file" path="imported/" />
         <exclude domain="file" path="converted/" />
         <exclude domain="file" path="checkpoints/" />
+        <exclude domain="file" path="replies/" />
     </device-transfer>
 </data-extraction-rules>

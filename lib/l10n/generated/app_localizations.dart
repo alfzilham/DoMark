@@ -2618,10 +2618,16 @@ abstract class AppLocalizations {
   /// **'This result file is outside app storage, so the app cannot read it. Convert the document again.'**
   String get readErrOutside;
 
+  /// No description provided for @copyTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large to copy. Share the file instead.'**
+  String get copyTooLarge;
+
   /// No description provided for @readErrTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'The Markdown is too large to show here. Share the .zip file instead.'**
+  /// **'The Markdown is too large to show here. Share the file instead.'**
   String get readErrTooLarge;
 
   /// No description provided for @readErrType.

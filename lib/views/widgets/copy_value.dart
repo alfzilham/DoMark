@@ -11,3 +11,21 @@ Future<void> copyValue(BuildContext context, String value) async {
   await Clipboard.setData(ClipboardData(text: value));
   messenger.showSnackBar(SnackBar(content: Text(message)));
 }
+
+/// Salin Markdown. Android menolak clipboard di atas sekitar 1 MB, jadi hasil
+/// besar harus dibagikan sebagai berkas.
+Future<void> copyMarkdown(
+  BuildContext context,
+  String markdown,
+  String copied,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final tooLarge = AppLocalizations.of(context).copyTooLarge;
+  var message = copied;
+  try {
+    await Clipboard.setData(ClipboardData(text: markdown));
+  } on PlatformException {
+    message = tooLarge;
+  }
+  messenger.showSnackBar(SnackBar(content: Text(message)));
+}
