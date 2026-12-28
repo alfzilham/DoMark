@@ -20,6 +20,13 @@ const a = account(lang).deletion;
         <label>{a.password}<input type="password" name="password" autocomplete="current-password" required /></label>
         <button type="submit" class="btn btn-primary">{a.submit}</button>
       </form>
+      <p>{a.google}</p>
+      <form id="code-form" data-sent={a.codeSent} data-wrong={a.wrongCode}>
+        <label>{a.email}<input type="email" name="email" autocomplete="username" required /></label>
+        <button type="button" class="btn btn-secondary" id="send-code">{a.sendCode}</button>
+        <label>{a.code}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
+        <button type="submit" class="btn btn-primary">{a.submit}</button>
+      </form>
       <noscript><p>{a.noscript}</p></noscript>
       <p role="status" id="delete-status"></p>
       <p class="muted small">{a.help} <a href={`mailto:${site.email}`}>{site.email}</a></p>
@@ -41,27 +48,52 @@ const a = account(lang).deletion;
   const post = (path: string, body: unknown) =>
     fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-  form?.addEventListener('submit', (e) => {
+  const codeForm = document.querySelector<HTMLFormElement>('#code-form');
+  // The form whose deletion is waiting for the confirmation.
+  let pending = form;
+  const confirmFor = (target: HTMLFormElement) => (e: Event) => {
     e.preventDefault();
+    pending = target;
     if (dialog) {
       dialog.returnValue = 'no';
       dialog.showModal();
     }
-  });
-  dialog?.addEventListener('close', async () => {
-    if (dialog.returnValue !== 'yes' || !form || !status) return;
-    const data = new FormData(form);
-    const password = String(data.get('password'));
+  };
+  form?.addEventListener('submit', confirmFor(form));
+  codeForm?.addEventListener('submit', confirmFor(codeForm));
+
+  document.querySelector('#send-code')?.addEventListener('click', async () => {
+    const email = codeForm?.querySelector<HTMLInputElement>('input[name="email"]');
+    if (!codeForm || !status || !email?.reportValidity()) return;
     status.textContent = '';
     try {
-      const signedIn = await post('/api/auth/sign-in/email', { email: data.get('email'), password });
+      const sent = await post('/api/auth/email-otp/send-verification-otp', { email: email.value, type: 'sign-in' });
+      status.textContent = (sent.ok ? codeForm.dataset.sent : form?.dataset.failed) ?? '';
+    } catch {
+      status.textContent = form?.dataset.failed ?? '';
+    }
+  });
+
+  dialog?.addEventListener('close', async () => {
+    const target = pending;
+    if (dialog.returnValue !== 'yes' || !form || !target || !status) return;
+    const data = new FormData(target);
+    const byCode = target === codeForm;
+    const password = byCode ? undefined : String(data.get('password'));
+    status.textContent = '';
+    try {
+      const signedIn = byCode
+        ? await post('/api/auth/sign-in/email-otp', { email: data.get('email'), otp: data.get('code') })
+        : await post('/api/auth/sign-in/email', { email: data.get('email'), password });
       if (!signedIn.ok) {
-        status.textContent = (signedIn.status === 401 ? form.dataset.wrong : form.dataset.failed) ?? '';
+        const refused = signedIn.status === 400 || signedIn.status === 401;
+        status.textContent = (refused ? target.dataset.wrong : form.dataset.failed) ?? '';
         return;
       }
-      const deleted = await post('/api/auth/delete-user', { password });
+      // Without a password the server accepts the deletion because this sign-in is fresh.
+      const deleted = await post('/api/auth/delete-user', password ? { password } : {});
       status.textContent = (deleted.ok ? form.dataset.done : form.dataset.failed) ?? '';
-      if (deleted.ok) form.reset();
+      if (deleted.ok) target.reset();
     } catch {
       status.textContent = form.dataset.failed ?? '';
     }
@@ -70,7 +102,7 @@ const a = account(lang).deletion;
 
 <style>
   .page { --max: 720px; gap: 18px; }
-  form#delete-form { display: flex; flex-direction: column; gap: 12px; }
+  form#delete-form, form#code-form { display: flex; flex-direction: column; gap: 12px; }
   label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
   input { font: inherit; padding: 12px 16px; border-radius: 18px; border: 1.5px solid var(--edge); background: var(--sf); color: var(--t); }
 </style>

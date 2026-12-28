@@ -171,3 +171,17 @@ select.select, .select select { appearance: none; font: inherit; color: var(--t)
 
 .theme-swipe { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { [data-aos] { opacity: 1 !important; transform: none !important; transition: none !important; } }
+
+/* ---------- loading placeholders ---------- */
+.skeleton-row { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; background: var(--sf); border: 1px solid var(--line); border-radius: var(--r-card); }
+.skeleton { display: block; width: 55%; height: 14px; border-radius: 10px; background: linear-gradient(90deg, var(--line) 25%, var(--soft) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton:first-child { width: 34%; height: 18px; }
+.skeleton:last-child { width: 72%; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.img-loading { background: var(--line); border-radius: 8px; animation: pulse 1.1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* ---------- page transitions ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}

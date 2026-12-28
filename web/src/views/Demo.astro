@@ -35,8 +35,12 @@ const m = d.demo;
 
 <script>
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-screen]');
-  buttons.forEach((b) =>
+  let current = 0;
+  buttons.forEach((b, i) =>
     b.addEventListener('click', () => {
+      // The next screen slides in from the side the choice moved towards.
+      document.querySelector<HTMLElement>('.device')?.style.setProperty('--from', i < current ? '-48px' : '48px');
+      current = i;
       buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
         p.hidden = p.dataset.panel !== b.dataset.screen;
@@ -51,6 +55,9 @@ const m = d.demo;
   .menu { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px; }
   button { min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 1.5px solid var(--edge); background: var(--sf); color: var(--t); text-align: left; font-weight: 700; font-size: 14px; }
   button[aria-pressed='true'] { background: var(--p); border-color: var(--p); color: var(--op); }
+  [data-panel]:not([hidden]) { animation: screen-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes screen-in { from { opacity: 0; transform: translateX(var(--from, 48px)) scale(0.97); } to { opacity: 1; transform: none; } }
+  button { transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
   .phone { width: calc(406px * var(--z)); height: calc(860px * var(--z)); }
   .device { width: 406px; height: 860px; border: 8px solid #0b1f17; border-radius: 52px; overflow: hidden; transform: scale(var(--z)); transform-origin: top left; }
   @media (max-width: 389px) { .stage { --z: 0.76; } }
