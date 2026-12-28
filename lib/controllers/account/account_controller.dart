@@ -11,12 +11,15 @@ import 'package:domark/models/account.dart';
 import 'package:domark/models/activity_day.dart';
 import 'package:domark/models/plan_limits.dart';
 import 'package:domark/services/account/activity_store.dart';
+import 'package:domark/services/account/google_identity.dart';
 import 'package:domark/services/account/api_client.dart';
 
 export 'package:domark/models/account.dart';
 export 'package:domark/models/activity_day.dart';
 export 'package:domark/models/plan_limits.dart';
 export 'package:domark/services/account/api_client.dart' show ApiException;
+export 'package:domark/services/account/google_identity.dart'
+    show googleIdentityProvider;
 
 /// Langganan disembunyikan di rilis sampai pembayaran Live disetujui.
 const bool kBillingFlag = bool.fromEnvironment('DOMARK_BILLING');
@@ -108,6 +111,55 @@ class AccountController extends AsyncNotifier<AccountState> {
     await refresh();
   }
 
+  Future<void> _postGoogle(String idToken) =>
+      _api.post('/auth/sign-in/social', {
+        'provider': 'google',
+        'idToken': {'token': idToken},
+      });
+
+  Future<GoogleLogin?> _askGoogle() async {
+    try {
+      return await ref.read(googleIdentityProvider)!.signIn();
+    } on Exception {
+      throw const ApiException(0, 'google_unavailable');
+    }
+  }
+
+  /// False kalau pengguna menutup pemilih akun.
+  Future<bool> signInWithGoogle() async {
+    final login = await _askGoogle();
+    if (login == null) return false;
+    await _postGoogle(login.idToken);
+    await refresh();
+    return true;
+  }
+
+  /// Akun yang dibuat lewat Google tidak punya kata sandi.
+  Future<bool> hasPassword() async {
+    final accounts = await _api.get('/auth/list-accounts') as List;
+    return accounts.any((a) => (a as Map)['providerId'] == 'credential');
+  }
+
+  /// Hapus akun tanpa kata sandi: masuk ulang dengan akun Google yang sama,
+  /// supaya sesinya baru. Akun Google lain ditolak sebelum menyentuh server,
+  /// karena masuk dengannya akan membuat atau menghapus akun yang salah.
+  Future<bool> deleteGoogleAccount() async {
+    final current = state.value?.account?.email.toLowerCase();
+    final google = ref.read(googleIdentityProvider)!;
+    await google.signOut();
+    final login = await _askGoogle();
+    if (login == null) return false;
+    if (login.email.toLowerCase() != current) {
+      await google.signOut();
+      throw const ApiException(0, 'google_other_account');
+    }
+    await _postGoogle(login.idToken);
+    await _api.post('/auth/delete-user', <String, Object?>{});
+    await google.signOut();
+    await _clear();
+    return true;
+  }
+
   Future<void> signUp(String name, String email, String password) => _api.post(
     '/auth/sign-up/email',
     {'name': name, 'email': email, 'password': password},
@@ -182,6 +234,11 @@ class AccountController extends AsyncNotifier<AccountState> {
     } on ApiException {
       // Keluar tetap berlaku di perangkat ini walau sedang offline.
     }
+    try {
+      await ref.read(googleIdentityProvider)?.signOut();
+    } on Exception {
+      // Akun DoMark tetap keluar walau layanan Google tidak menjawab.
+    }
     await _clear();
   }
 
@@ -191,9 +248,10 @@ class AccountController extends AsyncNotifier<AccountState> {
   }
 
   Future<String> subscribe(Tier plan, String lang) async {
-    final json =
-        await _api.post('/billing/subscribe', {'plan': plan.name, 'lang': lang})
-            as Map<String, dynamic>;
+    final json = await _api.post('/billing/subscribe', {
+      'plan': plan.name,
+      'lang': lang,
+    }) as Map<String, dynamic>;
     return json['approveUrl'] as String;
   }
 

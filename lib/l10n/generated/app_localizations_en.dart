@@ -2005,4 +2005,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeQuotaUnlimited => 'unlimited files';
+
+  @override
+  String get loadingLabel => 'Loading';
+
+  @override
+  String get accGoogle => 'Continue with Google';
+
+  @override
+  String get accOr => 'or';
+
+  @override
+  String get accGoogleConsent =>
+      'By continuing with Google you agree to the Terms of Service and the Privacy Policy.';
+
+  @override
+  String get accDeleteGoogle => 'Confirm with Google and delete';
+
+  @override
+  String get errAccGoogle => 'Could not sign in with Google. Try again.';
+
+  @override
+  String get errAccGoogleLink =>
+      'This email already has an account that was not verified. Use your password, or reset it.';
+
+  @override
+  String get errAccGoogleOther =>
+      'Choose the Google account that has the same email as this account.';
 }

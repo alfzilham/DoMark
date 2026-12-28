@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:domark/views/theme/app_theme.dart';
 import 'package:domark/views/preview/preview_page.dart';
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,7 +118,7 @@ void main() {
     await tester.pumpWidget(buildPreview());
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(DmSkeleton), findsWidgets);
 
     response.complete(
       jsonEncode({

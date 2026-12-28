@@ -1033,5 +1033,13 @@
   "errAccRequired": "Isi semua kolom.",
   "errAccGeneric": "Terjadi kesalahan. Coba lagi.",
   "quotaMsgLogin": "Konversi percobaan sudah terpakai. Masuk untuk melanjutkan.",
-  "homeQuotaUnlimited": "file tanpa batas"
+  "homeQuotaUnlimited": "file tanpa batas",
+  "loadingLabel": "Memuat",
+  "accGoogle": "Lanjutkan dengan Google",
+  "accOr": "atau",
+  "accGoogleConsent": "Dengan melanjutkan lewat Google, Anda menyetujui Ketentuan Layanan dan Kebijakan Privasi.",
+  "accDeleteGoogle": "Konfirmasi dengan Google dan hapus",
+  "errAccGoogle": "Tidak bisa masuk lewat Google. Coba lagi.",
+  "errAccGoogleLink": "Email ini sudah punya akun yang belum diverifikasi. Masuk dengan kata sandi, atau atur ulang kata sandi.",
+  "errAccGoogleOther": "Pilih akun Google dengan email yang sama dengan akun ini."
 }

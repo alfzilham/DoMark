@@ -18,17 +18,18 @@ String accountError(AppLocalizations l10n, ApiException e) => switch (e.code) {
   'INVALID_EMAIL' => l10n.errAccEmail,
   'PASSWORD_TOO_SHORT' => l10n.errAccPassword,
   'offline' => l10n.stOfflineBody,
+  'google_unavailable' => l10n.errAccGoogle,
+  'google_other_account' => l10n.errAccGoogleOther,
+  'OAUTH_LINK_ERROR' => l10n.errAccGoogleLink,
   _ when e.status == 429 || e.code == 'TOO_MANY_ATTEMPTS' => l10n.errAccTooMany,
   _ => l10n.errAccGeneric,
 };
 
-Future<T?> openPage<T>(BuildContext context, Widget page) => Navigator.of(
-  context,
-).push<T>(MaterialPageRoute<T>(builder: (_) => page));
+Future<T?> openPage<T>(BuildContext context, Widget page) =>
+    Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => page));
 
-void showNotice(BuildContext context, String text) => ScaffoldMessenger.of(
-  context,
-).showSnackBar(SnackBar(content: Text(text)));
+void showNotice(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 /// Halaman dengan judul, tombol kembali, dan isi yang bisa digulir.
 class AccountScaffold extends StatelessWidget {

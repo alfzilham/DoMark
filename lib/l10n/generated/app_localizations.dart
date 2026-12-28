@@ -3595,6 +3595,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'unlimited files'**
   String get homeQuotaUnlimited;
+
+  /// No description provided for @loadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingLabel;
+
+  /// No description provided for @accGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get accGoogle;
+
+  /// No description provided for @accOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get accOr;
+
+  /// No description provided for @accGoogleConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing with Google you agree to the Terms of Service and the Privacy Policy.'**
+  String get accGoogleConsent;
+
+  /// No description provided for @accDeleteGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with Google and delete'**
+  String get accDeleteGoogle;
+
+  /// No description provided for @errAccGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in with Google. Try again.'**
+  String get errAccGoogle;
+
+  /// No description provided for @errAccGoogleLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an account that was not verified. Use your password, or reset it.'**
+  String get errAccGoogleLink;
+
+  /// No description provided for @errAccGoogleOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the Google account that has the same email as this account.'**
+  String get errAccGoogleOther;
 }
 
 class _AppLocalizationsDelegate

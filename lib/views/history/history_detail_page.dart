@@ -14,6 +14,7 @@
 // Share dan hapus - jadi kegagalannya tidak diblokir total, hanya tombol
 // Copy yang nonaktif.
 
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:domark/l10n/current_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,10 +153,7 @@ class _HistoryDetailPageState extends ConsumerState<HistoryDetailPage> {
       );
     }
     if (load == null) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const DmSkeletonText(lines: 6);
     }
     // Pesan berasal dari kode alasan native atau pelaporan channel yang
     // rusak. "Coba lagi" hanya muncul kalau mencoba ulang masuk akal.

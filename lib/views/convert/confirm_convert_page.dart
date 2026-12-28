@@ -11,6 +11,8 @@
 // tombol aktif yang ditolak saat ditekan. Itu keputusan yang sama dengan
 // CTA Home di Fase 3.
 
+import 'package:domark/views/widgets/skeleton.dart';
+
 import 'dart:typed_data';
 
 import 'package:domark/models/plan_limits.dart';
@@ -425,7 +427,7 @@ class _PdfThumbnail extends ConsumerWidget {
     return SizedBox(
       height: height,
       child: thumb.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => DmSkeleton(height: height, radius: 16),
         // Thumbnail gagal BUKAN kondisi fatal. Konversi PDF tetap berjalan;
         // yang hilang cuma konfirmasi visual.
         error: (_, _) => Center(

@@ -12,9 +12,8 @@ import 'package:domark/views/widgets/app_text_field.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 
 /// Kembali ke layar pertama sebelum alur masuk dibuka.
-void _finish(BuildContext context) => Navigator.of(
-  context,
-).popUntil((route) => route.isFirst);
+void _finish(BuildContext context) =>
+    Navigator.of(context).popUntil((route) => route.isFirst);
 
 mixin _Fields<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   final email = TextEditingController();
@@ -58,6 +57,38 @@ mixin _Fields<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   );
 }
 
+/// Tombol Google, hanya bila build ini membawa client id.
+class _GoogleSection extends ConsumerWidget {
+  const _GoogleSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(googleIdentityProvider) == null) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ActionButton(
+          label: l10n.accGoogle,
+          variant: AppButtonVariant.secondary,
+          action: () async {
+            final signedIn = await ref
+                .read(accountProvider.notifier)
+                .signInWithGoogle();
+            if (signedIn && context.mounted) _finish(context);
+          },
+        ),
+        const SizedBox(height: 8),
+        DmText(l10n.accGoogleConsent, size: 12.5),
+        const SizedBox(height: 8),
+        Center(child: DmText(l10n.accOr, size: 12.5)),
+      ],
+    );
+  }
+}
+
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
@@ -72,6 +103,7 @@ class _LoginPageState extends ConsumerState<LoginPage> with _Fields {
     return AccountScaffold(
       title: l10n.accSignIn,
       children: [
+        const _GoogleSection(),
         emailField(l10n),
         passwordField(l10n.accPassword),
         ActionButton(
@@ -126,6 +158,7 @@ class _SignupPageState extends ConsumerState<SignupPage> with _Fields {
     return AccountScaffold(
       title: l10n.accSignUp,
       children: [
+        const _GoogleSection(),
         AppTextField(
           label: l10n.accName,
           controller: name,
@@ -200,8 +233,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
         codeField(l10n),
         ActionButton(
           label: l10n.accVerify,
-          validate: () =>
-              code.text.trim().length == 6 ? null : l10n.errAccCode,
+          validate: () => code.text.trim().length == 6 ? null : l10n.errAccCode,
           action: () async {
             await account.verifyEmail(widget.email, code.text.trim());
             if (context.mounted) _finish(context);
@@ -239,8 +271,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
         emailField(l10n),
         ActionButton(
           label: l10n.accSendCode,
-          validate: () =>
-              email.text.contains('@') ? null : l10n.errAccEmail,
+          validate: () => email.text.contains('@') ? null : l10n.errAccEmail,
           action: () async {
             await account.requestPasswordReset(email.text.trim());
             if (context.mounted) {
@@ -276,8 +307,7 @@ class _ResetCodePageState extends ConsumerState<ResetCodePage> with _Fields {
         codeField(l10n),
         ActionButton(
           label: l10n.accContinue,
-          validate: () =>
-              code.text.trim().length == 6 ? null : l10n.errAccCode,
+          validate: () => code.text.trim().length == 6 ? null : l10n.errAccCode,
           action: () async {
             await account.checkResetCode(widget.email, code.text.trim());
             if (context.mounted) {

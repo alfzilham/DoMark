@@ -48,6 +48,7 @@ export interface TestOptions {
   paypal?: PayPalDeps | null;
   github?: AppDeps['github'];
   rateLimit?: boolean;
+  googleClientId?: string;
   onCode?: (email: string, code: string, kind: CodeKind) => void;
 }
 
@@ -62,6 +63,7 @@ export async function testBackend(o: TestOptions = {}) {
     database: db.auth,
     baseUrl,
     secret: 'test-secret-that-is-long-enough-for-better-auth',
+    googleClientId: o.googleClientId,
     rateLimit: o.rateLimit ?? false,
     sendCode: async (email, code, kind) => {
       codes.set(email, code);

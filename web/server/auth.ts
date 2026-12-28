@@ -11,10 +11,26 @@ export interface AuthDeps {
   /** Runs before an account is removed; throwing keeps the account. */
   beforeDelete: (userId: string) => Promise<void>;
   rateLimit?: boolean;
+  /** OAuth client id(s) whose Google ID tokens are accepted. Google is off without one. */
+  googleClientId?: string;
 }
 
 export function authOptions(d: AuthDeps) {
+  const googleClientIds = d.googleClientId?.split(',').map((v) => v.trim()).filter(Boolean) ?? [];
   return {
+    // The app sends the ID token it got from Android, so no client secret and no redirect.
+    // Accounts are linked by email only when Google says it is verified, and only to
+    // accounts that verified their own email (Better Auth's defaults).
+    socialProviders: googleClientIds.length
+      ? {
+          google: {
+            clientId: googleClientIds,
+            requireEmailVerification: true,
+            // The profile picture is not needed, so it is not stored.
+            mapProfileToUser: () => ({ image: undefined }),
+          },
+        }
+      : {},
     database: d.database as never,
     baseURL: d.baseUrl,
     secret: d.secret,
@@ -35,6 +51,7 @@ export function authOptions(d: AuthDeps) {
       max: 100,
       customRules: {
         '/sign-in/email': { window: 60, max: 5 },
+        '/sign-in/social': { window: 60, max: 10 }, '/sign-in/email-otp': { window: 60, max: 5 },
         '/sign-up/email': { window: 60, max: 5 },
         '/email-otp/*': { window: 60, max: 5 },
         '/delete-user': { window: 60, max: 3 },
@@ -47,6 +64,8 @@ export function authOptions(d: AuthDeps) {
         sendVerificationOnSignUp: true,
         expiresIn: 600,
         allowedAttempts: 5,
+        // A code signs in an existing account (web account deletion); it never creates one.
+        disableSignUp: true,
         storeOTP: 'hashed',
         changeEmail: { enabled: true },
         sendVerificationOTP: ({ email, otp, type }) => d.sendCode(email, otp, type as CodeKind),
