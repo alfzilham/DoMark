@@ -327,6 +327,13 @@ describe('sandbox and live share one database', () => {
     expect((await live.call('/auth/delete-user', { password: PASSWORD })).status).toBe(200);
   });
 
+  it('cancels a live subscription and then deletes the account in live mode', async () => {
+    const { paypal, backend, c, subscriptionId } = await subscriber('live');
+    expect((await c.call('/auth/delete-user', { password: PASSWORD })).status).toBe(200);
+    expect(paypal.subs.get(subscriptionId)!.status).toBe('CANCELLED');
+    expect(await backend.db.query('SELECT id FROM "user"')).toHaveLength(0);
+  });
+
   it.each(['sandbox', 'off'])('keeps an account whose live subscription a %s deployment cannot cancel', async (kind) => {
     const first = await subscriber('live');
     const other = await deployment(first, kind === 'off' ? null : fakePayPal(), 'sandbox');
