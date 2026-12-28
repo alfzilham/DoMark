@@ -5,7 +5,8 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 ## Unreleased
 
 - Akun (email dan kata sandi dengan kode verifikasi), sesi perangkat, dan hapus akun.
-- Paket Free, Plus, dan Pro lewat PayPal (masih sandbox, disembunyikan di build rilis).
+- Paket Free, Plus, dan Pro lewat PayPal (penjualan belum dibuka, disembunyikan di build rilis).
+- Server mendukung PayPal mode live (`PAYPAL_MODE`); langganan uji tidak berlaku di live, dan catatan "Mode uji" hanya tampil saat sandbox.
 - Kuota: 1 konversi tanpa akun, lalu 5, 30, atau tanpa batas per hari sesuai paket.
 - Profil dengan peta aktivitas, runtun, dan rincian format.
 - Aplikasi meminta izin INTERNET (hanya akun, langganan, dan angka harian).

@@ -10,6 +10,7 @@ class Account {
     this.status,
     this.periodEnd,
     this.billingEnabled = false,
+    this.testPayments = true,
   });
 
   factory Account.fromJson(Map<String, dynamic> json, {DateTime? checkedAt}) {
@@ -22,6 +23,7 @@ class Account {
       status: grant['status'] as String?,
       periodEnd: DateTime.tryParse(grant['periodEnd'] as String? ?? ''),
       billingEnabled: json['billingEnabled'] == true,
+      testPayments: json['billingMode'] != 'live',
       checkedAt:
           checkedAt ??
           DateTime.tryParse(json['checkedAt'] as String? ?? '') ??
@@ -35,6 +37,10 @@ class Account {
   final String? status;
   final DateTime? periodEnd;
   final bool billingEnabled;
+
+  /// Pembayaran uji (PayPal sandbox). Hanya server dalam mode live yang
+  /// mematikannya.
+  final bool testPayments;
 
   /// Kapan server terakhir mengonfirmasi.
   final DateTime checkedAt;
@@ -57,6 +63,7 @@ class Account {
       'periodEnd': periodEnd?.toIso8601String(),
     },
     'billingEnabled': billingEnabled,
+    'billingMode': testPayments ? 'sandbox' : 'live',
     'checkedAt': checkedAt.toIso8601String(),
   };
 }

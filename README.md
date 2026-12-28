@@ -45,7 +45,8 @@ dan angka aktivitas harian; isi dokumen tidak pernah dikirim.
 
 Hitungan harian diatur ulang pukul 00.00 UTC (07.00 WIB). Tabel XLSX dan CSV
 dibatasi 5.000 baris dan 60 kolom. Sumber batas: `web/src/data/plans.json`.
-Langganan masih memakai PayPal sandbox; lihat `docs/subscriptions/`.
+Penjualan langganan belum dibuka. Server memakai PayPal sandbox kecuali `PAYPAL_MODE=live`;
+lihat `docs/subscriptions/` dan `docs/DEPLOY.md`.
 
 ## Memasang
 
