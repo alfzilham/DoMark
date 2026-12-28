@@ -21,6 +21,10 @@ CREATE TABLE IF NOT EXISTS payment (
 );
 CREATE INDEX IF NOT EXISTS payment_user ON payment (user_id);
 
+-- Sandbox and live can share a database, so a row only counts in the mode that wrote it.
+ALTER TABLE subscription ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'sandbox';
+ALTER TABLE payment ADD COLUMN IF NOT EXISTS mode text NOT NULL DEFAULT 'sandbox';
+
 CREATE TABLE IF NOT EXISTS webhook_event (
   id text PRIMARY KEY,
   type text NOT NULL,

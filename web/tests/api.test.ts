@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchemas, testBackend } from '../server/testing.js';
+import { dropTestSchemas, testBackend, memoryDb } from '../server/testing.js';
+import { schema } from '../server/schema.js';
 
 type Backend = Awaited<ReturnType<typeof testBackend>>;
 
@@ -37,7 +38,7 @@ function fakePayPal() {
     return reply(sub);
   }) as typeof fetch;
   return {
-    deps: { clientId: 'id', clientSecret: 'secret', webhookId: 'WH', plans: { plus: 'P-PLUS', pro: 'P-PRO' }, fetch: fetchImpl },
+    deps: { mode: 'sandbox' as 'sandbox' | 'live', clientId: 'id', clientSecret: 'secret', webhookId: 'WH', plans: { plus: 'P-PLUS', pro: 'P-PRO' }, fetch: fetchImpl },
     subs,
     calls,
     activate(id: string, until: string) {
@@ -283,6 +284,65 @@ describe('subscriptions', () => {
     expect((await webhook(c, 'WH-11', 'BILLING.SUBSCRIPTION.ACTIVATED', { id: subscriptionId })).status).toBe(200);
     expect(paypal.subs.get(subscriptionId)!.status).toBe('CANCELLED');
     expect(await stored()).toHaveLength(0);
+  });
+});
+
+describe('sandbox and live share one database', () => {
+  const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
+
+  /** A sandbox deployment with one active Plus subscriber. */
+  async function subscriber(mode: 'sandbox' | 'live') {
+    const paypal = fakePayPal();
+    const backend = await testBackend({ paypal: { ...paypal.deps, mode } });
+    const c = await signedUp(backend);
+    const { subscriptionId } = (await c.call('/billing/subscribe', { plan: 'plus' })).body as unknown as { subscriptionId: string };
+    paypal.activate(subscriptionId, until);
+    await webhook(c, 'WH-S', 'PAYMENT.SALE.COMPLETED', { id: 'SALE-S', billing_agreement_id: subscriptionId, amount: { total: '2.99', currency: 'USD' } });
+    expect((await c.call('/me')).body).toMatchObject({ entitlement: { plan: 'plus' }, billingMode: mode });
+    return { paypal, backend, c, subscriptionId };
+  }
+
+  /** Another deployment on the same database. */
+  async function deployment(first: Awaited<ReturnType<typeof subscriber>>, paypal: ReturnType<typeof fakePayPal> | null, mode: 'sandbox' | 'live') {
+    const backend = await testBackend({ db: first.backend.db, paypal: paypal && { ...paypal.deps, mode } });
+    const c = client(backend);
+    await c.call('/auth/sign-in/email', { email: EMAIL, password: PASSWORD });
+    return c;
+  }
+
+  it('gives no live entitlement or payment history for a sandbox subscription', async () => {
+    const first = await subscriber('sandbox');
+    const livePayPal = fakePayPal();
+    const live = await deployment(first, livePayPal, 'live');
+    expect((await live.call('/me')).body).toMatchObject({ entitlement: { plan: 'free' }, billingMode: 'live' });
+    expect((await live.call('/billing/payments')).body).toEqual({ payments: [] });
+    expect((await live.call('/billing/refresh', {})).body).toMatchObject({ plan: 'free' });
+    expect(livePayPal.calls).toEqual([]);
+    expect((await live.call('/billing/subscribe', { plan: 'plus' })).status).toBe(200);
+  });
+
+  it('deletes a live account that only has a sandbox subscription', async () => {
+    const first = await subscriber('sandbox');
+    const live = await deployment(first, fakePayPal(), 'live');
+    expect((await live.call('/auth/delete-user', { password: PASSWORD })).status).toBe(200);
+  });
+
+  it.each(['sandbox', 'off'])('keeps an account whose live subscription a %s deployment cannot cancel', async (kind) => {
+    const first = await subscriber('live');
+    const other = await deployment(first, kind === 'off' ? null : fakePayPal(), 'sandbox');
+    expect((await other.call('/auth/delete-user', { password: PASSWORD })).status).toBeGreaterThanOrEqual(400);
+    expect(await first.backend.db.query('SELECT id FROM "user"')).toHaveLength(1);
+    expect(await first.backend.db.query('SELECT id FROM subscription')).toHaveLength(1);
+  });
+});
+
+describe('upgrading an existing database', () => {
+  it('marks stored subscriptions and payments as sandbox', async () => {
+    const db = await memoryDb();
+    await db.query('CREATE TABLE subscription (id text PRIMARY KEY, user_id text NOT NULL, plan text NOT NULL, status text NOT NULL, period_end timestamptz, updated_at timestamptz NOT NULL DEFAULT now())');
+    await db.query("INSERT INTO subscription (id, user_id, plan, status) VALUES ('I-OLD','u','pro','ACTIVE')");
+    for (const s of schema.split(';')) if (s.replace(/--.*$/gm, '').trim()) await db.query(s);
+    expect(await db.query('SELECT mode FROM subscription')).toEqual([{ mode: 'sandbox' }]);
   });
 });
 

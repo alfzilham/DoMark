@@ -94,9 +94,9 @@ export function createApp(deps: AppDeps) {
       if (userId && (sale || failed)) {
         const amount = event.resource.amount;
         await db.query(
-          `INSERT INTO payment (id, user_id, subscription_id, amount, currency, status) VALUES ($1,$2,$3,$4,$5,$6)
+          `INSERT INTO payment (id, user_id, subscription_id, amount, currency, status, mode) VALUES ($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT (id) DO NOTHING`,
-          [sale ? event.resource.id : event.id, userId, subscriptionId, amount?.total ?? '', amount?.currency ?? 'USD', sale ? 'COMPLETED' : 'FAILED'],
+          [sale ? event.resource.id : event.id, userId, subscriptionId, amount?.total ?? '', amount?.currency ?? 'USD', sale ? 'COMPLETED' : 'FAILED', paypal.mode],
         );
       }
     }
@@ -121,15 +121,15 @@ export function createApp(deps: AppDeps) {
       });
       // Pending until PayPal says otherwise; returning to the app grants nothing.
       await db.query(
-        `INSERT INTO subscription (id, user_id, plan, status) VALUES ($1,$2,$3,'APPROVAL_PENDING') ON CONFLICT (id) DO NOTHING`,
-        [created.id, userId, body.plan],
+        `INSERT INTO subscription (id, user_id, plan, status, mode) VALUES ($1,$2,$3,'APPROVAL_PENDING',$4) ON CONFLICT (id) DO NOTHING`,
+        [created.id, userId, body.plan, paypal.mode],
       );
       return json({ subscriptionId: created.id, approveUrl: created.approveUrl });
     }
     if (path === '/billing/refresh' && req.method === 'POST') {
       const rows = await db.query<{ id: string }>(
-        "SELECT id FROM subscription WHERE user_id = $1 AND status NOT IN ('CANCELLED','EXPIRED')",
-        [userId],
+        "SELECT id FROM subscription WHERE user_id = $1 AND mode = $2 AND status NOT IN ('CANCELLED','EXPIRED')",
+        [userId, paypal.mode],
       );
       for (const r of rows) await service.refresh(r.id);
       return json(await service.entitlement(userId));
@@ -140,8 +140,8 @@ export function createApp(deps: AppDeps) {
     }
     if (path === '/billing/payments' && req.method === 'GET') {
       const payments = await db.query(
-        'SELECT id, amount, currency, status, paid_at AS "paidAt" FROM payment WHERE user_id = $1 ORDER BY paid_at DESC LIMIT 50',
-        [userId],
+        'SELECT id, amount, currency, status, paid_at AS "paidAt" FROM payment WHERE user_id = $1 AND mode = $2 ORDER BY paid_at DESC LIMIT 50',
+        [userId, paypal.mode],
       );
       return json({ payments });
     }
@@ -193,6 +193,7 @@ export function createApp(deps: AppDeps) {
         user: { id: user.id, email: user.email, name: user.name },
         entitlement,
         billingEnabled: deps.billing !== null,
+        billingMode: deps.billing?.paypal.mode ?? null,
       });
     }
     if (path === '/activity' && req.method === 'PUT') return syncActivity(req, user.id);
@@ -214,6 +215,14 @@ export function createApp(deps: AppDeps) {
 
 /** Rows that belong to an account, removed with it. Payments stay with PayPal. */
 export async function deleteUserData(db: Db, userId: string): Promise<void> {
+  // A live subscription that was not cancelled first would keep charging: keep the
+  // account. This happens when billing is off or the deployment runs in sandbox mode.
+  const charging = await db.query(
+    "SELECT id FROM subscription WHERE user_id = $1 AND mode = 'live' AND status IN ('APPROVED','ACTIVE','SUSPENDED')",
+    [userId],
+  );
+  if (charging.length) throw new Error('live_subscription_not_cancelled');
+
   // Email codes are keyed "<kind>-otp-<email>"; a change of email adds "-<new email>".
   await db.query(
     `DELETE FROM verification v USING "user" u WHERE u.id = $1

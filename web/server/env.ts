@@ -4,7 +4,7 @@ import { createAuth } from './auth.js';
 import { createBilling } from './billing.js';
 import type { Db } from './db.js';
 import { resendSender } from './email.js';
-import { createPayPal } from './paypal.js';
+import { createPayPal, paypalFromEnv } from './paypal.js';
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];
@@ -24,12 +24,7 @@ export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const baseUrl = env.APP_BASE_URL || (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : 'https://domark.xyz');
   const paypal =
     env.BILLING_ENABLED === 'true'
-      ? createPayPal({
-          clientId: required(env, 'PAYPAL_CLIENT_ID_SANDBOX'),
-          clientSecret: required(env, 'PAYPAL_CLIENT_SECRET_SANDBOX'),
-          webhookId: required(env, 'PAYPAL_WEBHOOK_ID_SANDBOX'),
-          plans: { plus: required(env, 'PAYPAL_PLAN_PLUS_SANDBOX'), pro: required(env, 'PAYPAL_PLAN_PRO_SANDBOX') },
-        })
+      ? createPayPal(paypalFromEnv(env))
       : null;
   const service = paypal ? createBilling(db, paypal) : null;
   const auth = createAuth({
