@@ -1,3 +1,5 @@
+import 'package:domark/views/widgets/skeleton.dart';
+
 import 'dart:async';
 
 import 'package:domark/l10n/current_l10n.dart';
@@ -281,7 +283,7 @@ class _MarkdownEditorPageState extends ConsumerState<MarkdownEditorPage> {
               AppPageHeader(title: l10n.editorMarkdown, onBack: back),
               Expanded(
                 child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const DmSkeletonText()
                     : DmCenter(
                         children: [
                           DmText(

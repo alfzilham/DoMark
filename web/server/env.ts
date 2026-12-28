@@ -30,6 +30,7 @@ export function appFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const auth = createAuth({
     database: db.auth,
     baseUrl,
+    googleClientId: env.GOOGLE_CLIENT_ID,
     secret: required(env, 'BETTER_AUTH_SECRET'),
     sendCode: resendSender(required(env, 'RESEND_API_KEY'), env.EMAIL_FROM || 'DoMark <no-reply@domark.xyz>'),
     beforeDelete: async (userId) => {

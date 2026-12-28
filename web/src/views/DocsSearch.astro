@@ -40,6 +40,7 @@ const s = d.search;
 
 <script>
   import { searchEntries, type SearchEntry } from '../lib/search';
+  import { skeletonRows } from '../lib/skeleton';
 
   const input = document.getElementById('q') as HTMLInputElement;
   const status = document.getElementById('status') as HTMLElement;
@@ -70,6 +71,7 @@ const s = d.search;
   }
 
   input.value = new URLSearchParams(location.search).get('q') ?? '';
+  list.replaceChildren(...skeletonRows(3));
   fetch(list.dataset.index!)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((data: SearchEntry[]) => {
@@ -78,6 +80,7 @@ const s = d.search;
       input.addEventListener('input', show);
     })
     .catch(() => {
+      list.replaceChildren();
       status.textContent = status.dataset.error!;
     });
   document.getElementById('search-form')!.addEventListener('submit', (e) => {
@@ -90,6 +93,7 @@ const s = d.search;
 <style is:global>
   #results { list-style: none; display: flex; flex-direction: column; gap: 12px; }
   #results li { display: flex; gap: 16px; align-items: center; }
+  #results li.skeleton-row { align-items: flex-start; }
   #results li > div { flex: 1; min-width: 0; }
   #results a { display: block; font-size: 19px; font-weight: 700; margin-top: 6px; }
   #results p { color: var(--t2); font-size: 14.5px; }

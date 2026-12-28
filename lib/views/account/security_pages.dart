@@ -1,5 +1,6 @@
 // Ganti email, ganti kata sandi, perangkat, dan hapus akun.
 
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -160,7 +161,7 @@ class _DevicesPageState extends ConsumerState<DevicesPage> {
             }
             final items = snapshot.data;
             if (items == null) {
-              return const Center(child: CircularProgressIndicator());
+              return const DmSkeletonList();
             }
             return Column(
               children: [
@@ -214,6 +215,21 @@ class DeleteAccountPage extends ConsumerStatefulWidget {
 class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
   final _password = TextEditingController();
 
+  /// Akun dari Google tidak punya kata sandi. Bila daftar akun gagal dibaca
+  /// (offline), tetap tampilkan kolom kata sandi.
+  late final Future<bool> _hasPassword =
+      ref.read(googleIdentityProvider) == null
+      ? Future.value(true)
+      : ref
+            .read(accountProvider.notifier)
+            .hasPassword()
+            .catchError((Object _) => true);
+
+  void _deleted(BuildContext context) {
+    showNotice(context, AppLocalizations.of(context).accDeleted);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   void dispose() {
     _password.dispose();
@@ -231,23 +247,43 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
           text: l10n.accDeleteBody,
           tone: DmTone.error,
         ),
-        AppTextField(
-          label: l10n.accPassword,
-          controller: _password,
-          obscureText: true,
-        ),
-        ActionButton(
-          label: l10n.accDeleteConfirm,
-          variant: AppButtonVariant.danger,
-          validate: () => _password.text.isEmpty ? l10n.errAccRequired : null,
-          action: () async {
-            await ref
-                .read(accountProvider.notifier)
-                .deleteAccount(_password.text);
-            if (context.mounted) {
-              showNotice(context, l10n.accDeleted);
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            }
+        FutureBuilder<bool>(
+          future: _hasPassword,
+          builder: (context, snapshot) => switch (snapshot.data) {
+            null => const DmSkeletonList(rows: 1),
+            true => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppTextField(
+                  label: l10n.accPassword,
+                  controller: _password,
+                  obscureText: true,
+                ),
+                const SizedBox(height: 14),
+                ActionButton(
+                  label: l10n.accDeleteConfirm,
+                  variant: AppButtonVariant.danger,
+                  validate: () =>
+                      _password.text.isEmpty ? l10n.errAccRequired : null,
+                  action: () async {
+                    await ref
+                        .read(accountProvider.notifier)
+                        .deleteAccount(_password.text);
+                    if (context.mounted) _deleted(context);
+                  },
+                ),
+              ],
+            ),
+            false => ActionButton(
+              label: l10n.accDeleteGoogle,
+              variant: AppButtonVariant.danger,
+              action: () async {
+                final done = await ref
+                    .read(accountProvider.notifier)
+                    .deleteGoogleAccount();
+                if (done && context.mounted) _deleted(context);
+              },
+            ),
           },
         ),
       ],

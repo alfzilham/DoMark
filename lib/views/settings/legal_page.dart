@@ -1,5 +1,6 @@
 // Kebijakan Privasi dan Ketentuan Layanan di dalam aplikasi.
 
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,7 +45,7 @@ class LegalPage extends ConsumerWidget {
             ),
             Expanded(
               child: text == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const DmSkeletonText()
                   : ListView(
                       children: [
                         DmColumn(

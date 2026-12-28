@@ -1,5 +1,6 @@
 // Paket, ringkasan pembayaran, hasil dari PayPal, kelola langganan, riwayat.
 
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -145,7 +146,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
             icon: LucideIcons.loader,
             title: l10n.checkoutTitle,
             body: l10n.payProcessing,
-            actions: const [CircularProgressIndicator()],
+            actions: const [DmSkeletonList(rows: 1)],
           );
         }
         if (snapshot.hasError) {
@@ -293,7 +294,7 @@ class _PaymentHistoryPageState extends ConsumerState<PaymentHistoryPage> {
             }
             final items = snapshot.data;
             if (items == null) {
-              return const Center(child: CircularProgressIndicator());
+              return const DmSkeletonList();
             }
             if (items.isEmpty) return DmText(l10n.subNoPayments, size: 14.5);
             return Column(

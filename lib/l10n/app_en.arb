@@ -1112,5 +1112,13 @@
   "errAccRequired": "Fill in every field.",
   "errAccGeneric": "Something went wrong. Try again.",
   "quotaMsgLogin": "Your free trial conversion is used. Sign in to keep converting.",
-  "homeQuotaUnlimited": "unlimited files"
+  "homeQuotaUnlimited": "unlimited files",
+  "loadingLabel": "Loading",
+  "accGoogle": "Continue with Google",
+  "accOr": "or",
+  "accGoogleConsent": "By continuing with Google you agree to the Terms of Service and the Privacy Policy.",
+  "accDeleteGoogle": "Confirm with Google and delete",
+  "errAccGoogle": "Could not sign in with Google. Try again.",
+  "errAccGoogleLink": "This email already has an account that was not verified. Use your password, or reset it.",
+  "errAccGoogleOther": "Choose the Google account that has the same email as this account."
 }

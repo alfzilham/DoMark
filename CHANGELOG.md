@@ -5,6 +5,9 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 ## Unreleased
 
 - Akun (email dan kata sandi dengan kode verifikasi), sesi perangkat, dan hapus akun.
+- Masuk dan daftar dengan Google di aplikasi (aktif bila client id diisi); akun Google bisa dihapus di aplikasi atau di situs dengan kode email.
+- Situs: gulir halus, animasi masuk yang lebih terasa, transisi layar di demo, FAQ membuka dan menutup dengan mulus, "Di halaman ini" tetap terlihat di desktop.
+- Penanda muat (skeleton) di situs dan aplikasi.
 - Paket Free, Plus, dan Pro lewat PayPal (penjualan belum dibuka, disembunyikan di build rilis).
 - Server mendukung PayPal mode live (`PAYPAL_MODE`); langganan uji tidak berlaku di live, dan catatan "Mode uji" hanya tampil saat sandbox.
 - Kuota: 1 konversi tanpa akun, lalu 5, 30, atau tanpa batas per hari sesuai paket.

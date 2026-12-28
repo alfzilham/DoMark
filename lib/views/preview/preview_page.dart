@@ -1,3 +1,4 @@
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:domark/views/widgets/copy_value.dart';
 import 'package:flutter/material.dart';
 import 'package:domark/l10n/current_l10n.dart';
@@ -189,7 +190,7 @@ class _PreviewPageState extends ConsumerState<PreviewPage> {
             title: AppLocalizations.of(context).previewLoading,
             onBack: () => Navigator.of(context).maybePop(),
           ),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
+          const Expanded(child: DmSkeletonText()),
         ],
       ),
     ),
@@ -403,7 +404,7 @@ class _ResultPreviewPaneState extends State<ResultPreviewPane> {
         builder: (context, snapshot) {
           final load = snapshot.data;
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const DmSkeletonText();
           }
           final short =
               load is MarkdownLoaded && !load.isEmpty && _isShort(load);
@@ -577,6 +578,9 @@ class _ResultImage extends StatelessWidget {
       builder: (context, snapshot) {
         final asset = snapshot.data;
         final bytes = asset is ResultAssetLoaded ? asset.bytes : null;
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const DmSkeleton(height: 160, radius: 12);
+        }
         if (bytes == null) return _ImageUnavailable(alt: alt);
         return ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 360),

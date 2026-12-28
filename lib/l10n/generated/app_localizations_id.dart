@@ -2009,4 +2009,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get homeQuotaUnlimited => 'file tanpa batas';
+
+  @override
+  String get loadingLabel => 'Memuat';
+
+  @override
+  String get accGoogle => 'Lanjutkan dengan Google';
+
+  @override
+  String get accOr => 'atau';
+
+  @override
+  String get accGoogleConsent =>
+      'Dengan melanjutkan lewat Google, Anda menyetujui Ketentuan Layanan dan Kebijakan Privasi.';
+
+  @override
+  String get accDeleteGoogle => 'Konfirmasi dengan Google dan hapus';
+
+  @override
+  String get errAccGoogle => 'Tidak bisa masuk lewat Google. Coba lagi.';
+
+  @override
+  String get errAccGoogleLink =>
+      'Email ini sudah punya akun yang belum diverifikasi. Masuk dengan kata sandi, atau atur ulang kata sandi.';
+
+  @override
+  String get errAccGoogleOther =>
+      'Pilih akun Google dengan email yang sama dengan akun ini.';
 }

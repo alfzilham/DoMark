@@ -9,6 +9,7 @@
 // Karena itu gerbang di bawah tidak pernah "berhenti diloading" diam-diam -
 // errorpun punya jalan keluar yang eksplisit (SPEC.md section 7).
 
+import 'package:domark/views/widgets/skeleton.dart';
 import 'package:domark/views/widgets/theme_swipe.dart';
 import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/controllers/app/deep_link_controller.dart';
@@ -106,12 +107,12 @@ class _FirstLaunchGate extends ConsumerWidget {
         AsyncError(:final error) => _BootstrapError(error: error),
         _ => Scaffold(
           backgroundColor: colors.background,
-          body: const Center(child: CircularProgressIndicator()),
+          body: const SafeArea(child: DmSkeletonText(lines: 10)),
         ),
       },
       _ => Scaffold(
         backgroundColor: colors.background,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SafeArea(child: DmSkeletonText(lines: 10)),
       ),
     };
   }

@@ -43,7 +43,7 @@ const effective = legal.effectiveDate
   @media (min-width: 1100px) {
     .page { --max: 1060px; }
     .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; }
-    aside { display: block; }
+    aside { display: block; position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; }
     .text { padding: 32px; }
   }
 </style>
