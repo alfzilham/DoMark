@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { paypalFromEnv } from '../server/paypal.js';
 import { testBackend } from '../server/testing.js';
 
 const env: Record<string, string> = {};
@@ -14,13 +15,9 @@ for (const line of readFileSync(new URL('../../.env', import.meta.url), 'utf8').
 }
 const port = Number(process.env.PORT ?? 8787);
 const baseUrl = process.env.BASE_URL ?? `http://10.0.2.2:${port}`;
+// Always sandbox here, whatever PAYPAL_MODE says: a local run must never charge anyone.
 const paypal = env.PAYPAL_PLAN_PLUS_SANDBOX
-  ? {
-      clientId: env.PAYPAL_CLIENT_ID_SANDBOX,
-      clientSecret: env.PAYPAL_CLIENT_SECRET_SANDBOX,
-      webhookId: env.PAYPAL_WEBHOOK_ID_SANDBOX ?? '',
-      plans: { plus: env.PAYPAL_PLAN_PLUS_SANDBOX, pro: env.PAYPAL_PLAN_PRO_SANDBOX },
-    }
+  ? paypalFromEnv({ PAYPAL_WEBHOOK_ID_SANDBOX: 'none', ...env, PAYPAL_MODE: 'sandbox' })
   : null;
 const { app, db } = await testBackend({
   baseUrl,

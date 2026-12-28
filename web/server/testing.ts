@@ -43,6 +43,8 @@ export async function dropTestSchemas(): Promise<void> {
 
 export interface TestOptions {
   baseUrl?: string;
+  /** Reuse a database, to act as a second deployment on it. */
+  db?: Db;
   paypal?: PayPalDeps | null;
   github?: AppDeps['github'];
   rateLimit?: boolean;
@@ -51,7 +53,7 @@ export interface TestOptions {
 
 export async function testBackend(o: TestOptions = {}) {
   const url = process.env.TEST_DATABASE_URL;
-  const db = url ? await postgresDb(url) : await memoryDb();
+  const db = o.db ?? (url ? await postgresDb(url) : await memoryDb());
   const baseUrl = o.baseUrl ?? 'https://api.test';
   const codes = new Map<string, string>();
   const paypal = o.paypal ? createPayPal(o.paypal) : null;

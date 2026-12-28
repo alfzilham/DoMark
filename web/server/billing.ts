@@ -20,10 +20,10 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
     const plan = paypal.planOf(sub.plan_id);
     if (!plan) return;
     await db.query(
-      `INSERT INTO subscription (id, user_id, plan, status, period_end) VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO subscription (id, user_id, plan, status, period_end, mode) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (id) DO UPDATE SET plan = $3, status = $4,
          period_end = COALESCE($5, subscription.period_end), updated_at = now()`,
-      [sub.id, userId, plan, sub.status, sub.billing_info?.next_billing_time ?? null],
+      [sub.id, userId, plan, sub.status, sub.billing_info?.next_billing_time ?? null, paypal.mode],
     );
   }
 
@@ -47,8 +47,8 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
 
   async function entitlement(userId: string): Promise<Entitlement> {
     const rows = await db.query<{ id: string; plan: 'plus' | 'pro'; status: string; period_end: Date | null }>(
-      'SELECT id, plan, status, period_end FROM subscription WHERE user_id = $1',
-      [userId],
+      'SELECT id, plan, status, period_end FROM subscription WHERE user_id = $1 AND mode = $2',
+      [userId, paypal.mode],
     );
     let best: Entitlement = { plan: 'free', status: null, periodEnd: null, subscriptionId: null };
     for (const r of rows) {
@@ -66,8 +66,8 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
   /** Cancels every subscription that can still charge. Throws if PayPal refuses. */
   async function cancelAll(userId: string): Promise<void> {
     const rows = await db.query<{ id: string }>(
-      "SELECT id FROM subscription WHERE user_id = $1 AND status IN ('APPROVAL_PENDING','APPROVED','ACTIVE','SUSPENDED')",
-      [userId],
+      "SELECT id FROM subscription WHERE user_id = $1 AND mode = $2 AND status IN ('APPROVAL_PENDING','APPROVED','ACTIVE','SUSPENDED')",
+      [userId, paypal.mode],
     );
     for (const r of rows) {
       // PayPal rejects cancelling a checkout nobody approved, and such a checkout cannot charge.

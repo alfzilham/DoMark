@@ -1,5 +1,10 @@
-/** PayPal REST, sandbox only until Live is approved. */
-export const PAYPAL_BASE = 'https://api-m.sandbox.paypal.com';
+/** PayPal REST. Sandbox unless PAYPAL_MODE=live. */
+const PAYPAL_BASES = {
+  sandbox: 'https://api-m.sandbox.paypal.com',
+  live: 'https://api-m.paypal.com',
+} as const;
+
+export type PayPalMode = keyof typeof PAYPAL_BASES;
 
 export type Plan = 'plus' | 'pro';
 
@@ -12,6 +17,7 @@ export interface PayPalSubscription {
 }
 
 export interface PayPalDeps {
+  mode: PayPalMode;
   clientId: string;
   clientSecret: string;
   webhookId: string;
@@ -19,13 +25,36 @@ export interface PayPalDeps {
   fetch?: typeof fetch;
 }
 
+/**
+ * Credentials and ids for one mode only: PAYPAL_*_SANDBOX or PAYPAL_*_LIVE.
+ * Throws on an unknown mode or a missing variable, so the modes never mix.
+ */
+export function paypalFromEnv(env: Record<string, string | undefined>): PayPalDeps {
+  const mode = env.PAYPAL_MODE || 'sandbox';
+  if (mode !== 'sandbox' && mode !== 'live') throw new Error('invalid_env:PAYPAL_MODE');
+  const value = (name: string) => {
+    const key = `PAYPAL_${name}_${mode.toUpperCase()}`;
+    const found = env[key];
+    if (!found) throw new Error(`missing_env:${key}`);
+    return found;
+  };
+  return {
+    mode,
+    clientId: value('CLIENT_ID'),
+    clientSecret: value('CLIENT_SECRET'),
+    webhookId: value('WEBHOOK_ID'),
+    plans: { plus: value('PLAN_PLUS'), pro: value('PLAN_PRO') },
+  };
+}
+
 export function createPayPal(d: PayPalDeps) {
+  const base = PAYPAL_BASES[d.mode];
   const http = d.fetch ?? fetch;
   let token: { value: string; until: number } | null = null;
 
   async function accessToken(): Promise<string> {
     if (token && token.until > Date.now()) return token.value;
-    const res = await http(`${PAYPAL_BASE}/v1/oauth2/token`, {
+    const res = await http(`${base}/v1/oauth2/token`, {
       method: 'POST',
       headers: {
         authorization: `Basic ${Buffer.from(`${d.clientId}:${d.clientSecret}`).toString('base64')}`,
@@ -45,10 +74,12 @@ export function createPayPal(d: PayPalDeps) {
       'content-type': 'application/json',
     };
     if (init.requestId) headers['paypal-request-id'] = init.requestId;
-    return http(`${PAYPAL_BASE}${path}`, { method: init.method ?? 'GET', headers, body: init.body });
+    return http(`${base}${path}`, { method: init.method ?? 'GET', headers, body: init.body });
   }
 
   return {
+    mode: d.mode,
+
     planOf(planId: string): Plan | null {
       return planId === d.plans.plus ? 'plus' : planId === d.plans.pro ? 'pro' : null;
     },

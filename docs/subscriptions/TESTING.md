@@ -7,7 +7,7 @@
 
 ## Lokal dengan emulator
 
-1. `tools/paypal_setup.ps1` (sekali) membuat produk dan plan sandbox, menulis ID ke `.env`.
+1. `tools/paypal_setup.ps1` membuat produk, plan, dan webhook sandbox, menulis ID ke `.env` (aman diulang; `-Mode live` untuk uang sungguhan).
 2. `cd web && npm run dev:api` : backend di `127.0.0.1:8787`, database di memori, kode email dicetak di terminal.
 3. `flutter run --flavor validation --dart-define=DOMARK_API_URL=http://10.0.2.2:8787 --dart-define=DOMARK_BILLING=true` (build debug).
 4. Daftar, salin kode dari terminal, masuk, buka Akun > Paket.

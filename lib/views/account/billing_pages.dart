@@ -93,7 +93,8 @@ class CheckoutPage extends ConsumerWidget {
           ),
         ),
         DmText(l10n.checkoutNote, size: 13.5),
-        DmNote(icon: LucideIcons.flaskConical, text: l10n.checkoutSandbox),
+        if (ref.watch(accountProvider).value?.account?.testPayments ?? true)
+          DmNote(icon: LucideIcons.flaskConical, text: l10n.checkoutSandbox),
         ActionButton(
           label: l10n.checkoutPay,
           icon: LucideIcons.externalLink,

@@ -4,7 +4,7 @@
 
 - `web/api/index.ts` satu fungsi Vercel; logika di `web/server/`.
 - Better Auth (email + kata sandi, kode email, bearer token untuk aplikasi, rate limit di database).
-- Neon Postgres; Resend untuk kode; PayPal REST **sandbox** (`PAYPAL_BASE` tidak bisa diarahkan ke Live lewat env).
+- Neon Postgres; Resend untuk kode; PayPal REST, sandbox kecuali `PAYPAL_MODE=live` (alamat API dan variabel `*_SANDBOX`/`*_LIVE` dipilih bersama; baris database ditandai per mode).
 - Aplikasi dan situs hanya memanggil backend; tidak pernah PayPal API.
 
 ## Keputusan dan alasannya

@@ -43,9 +43,55 @@ for each release. A release asset must be named `DoMark.apk` so `/apk` works.
 
 ## Backend environment (accounts and subscriptions)
 
-Set these in the Vercel project (Settings > Environment Variables), Preview and Production separately:
-`DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_BASE_URL`,
-`BILLING_ENABLED`, `PAYPAL_CLIENT_ID_SANDBOX`, `PAYPAL_CLIENT_SECRET_SANDBOX`,
-`PAYPAL_PLAN_PLUS_SANDBOX`, `PAYPAL_PLAN_PRO_SANDBOX`, `PAYPAL_WEBHOOK_ID_SANDBOX`,
-`GITHUB_WEBHOOK_SECRET`. Keep `BILLING_ENABLED` unset or `false` in Production until Live is approved.
-After setting `DATABASE_URL`, create the tables once: `cd web && npm run migrate` with that variable set.
+Set these in the Vercel project (Settings > Environment Variables). Preview and Production are separate.
+
+### Production (PayPal live)
+
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | Neon connection string |
+| `BETTER_AUTH_SECRET` | long random string |
+| `RESEND_API_KEY` | Resend key |
+| `EMAIL_FROM` | `DoMark <no-reply@domark.xyz>` |
+| `APP_BASE_URL` | `https://domark.xyz` |
+| `PAYPAL_MODE` | `live` |
+| `PAYPAL_CLIENT_ID_LIVE` | from the Live REST app |
+| `PAYPAL_CLIENT_SECRET_LIVE` | from the Live REST app |
+| `PAYPAL_PLAN_PLUS_LIVE` | written to `.env` by the setup script |
+| `PAYPAL_PLAN_PRO_LIVE` | written to `.env` by the setup script |
+| `PAYPAL_WEBHOOK_ID_LIVE` | written to `.env` by the setup script |
+| `BILLING_ENABLED` | `false` until selling is approved, then `true` |
+| `PUBLIC_BILLING` | `false` until selling is approved, then `true` |
+| `GITHUB_WEBHOOK_SECRET` | for the changelog webhook |
+
+`PAYPAL_PRODUCT_ID_LIVE` is only used by the setup script. Enter values without quotes.
+Do not add any `*_SANDBOX` variable to Production.
+
+### Preview (PayPal sandbox)
+
+Same names, with `PAYPAL_MODE` unset or `sandbox` and the `PAYPAL_*_SANDBOX` variables.
+An unknown `PAYPAL_MODE` or a missing variable for the chosen mode makes the whole API answer
+503 `not_configured` while `BILLING_ENABLED=true`.
+
+Preferably give Preview its own Neon database. Rows are tagged `sandbox` or `live`, so a shared
+database grants nothing across modes, but test data and real accounts would still live together.
+
+### PayPal setup
+
+`tools/paypal_setup.ps1 -Mode live` creates the product, the Plus and Pro plans (monthly, no
+trial) and the webhook `https://domark.xyz/api/paypal/webhook`, and writes their ids to `.env`.
+It can be run again safely. Without `-Mode` it works on sandbox.
+
+### Deploy order for live payments
+
+1. Migrate the production database first: `cd web && npm run migrate` with its `DATABASE_URL`
+   set. It adds the `mode` column; rows that already exist count as sandbox.
+2. Set the Production variables above with `BILLING_ENABLED=false` and `PUBLIC_BILLING=false`.
+3. Deploy `main` to Production. Check that `/api/health` answers `{"ok":true,"billing":false}`.
+4. When selling is approved, set `BILLING_ENABLED=true` and `PUBLIC_BILLING=true`, then deploy again.
+5. Check `/api/health` shows `"billing":true`, and that an unsigned POST to
+   `/api/paypal/webhook` answers 400.
+6. Make one real purchase with your own PayPal account (not the business account that receives
+   the money), check the plan in the app, cancel, and refund it in PayPal.
+7. Release v0.1.1: build the APK with `--dart-define=DOMARK_BILLING=true` after setting the
+   legal effective date (see Release data).
