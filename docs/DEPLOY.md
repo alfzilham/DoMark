@@ -63,6 +63,7 @@ Set these in the Vercel project (Settings > Environment Variables). Preview and 
 | `BILLING_ENABLED` | `false` until selling is approved, then `true` |
 | `PUBLIC_BILLING` | `false` until selling is approved, then `true` |
 | `GITHUB_WEBHOOK_SECRET` | for the changelog webhook |
+| `GOOGLE_CLIENT_ID` | Web OAuth client id; only after the Privacy text for Google is published |
 
 `PAYPAL_PRODUCT_ID_LIVE` is only used by the setup script. Enter values without quotes.
 Do not add any `*_SANDBOX` variable to Production.
@@ -95,3 +96,18 @@ It can be run again safely. Without `-Mode` it works on sandbox.
    the money), check the plan in the app, cancel, and refund it in PayPal.
 7. Release v0.1.1: build the APK with `--dart-define=DOMARK_BILLING=true` after setting the
    legal effective date (see Release data).
+
+## Google sign-in
+
+The app gets an ID token from Android and the server verifies it, so there is no client
+secret and no redirect URL. In one Google Cloud project create:
+
+- one OAuth client of type **Web application**. Its client id goes into `GOOGLE_CLIENT_ID`
+  on the server and `--dart-define=DOMARK_GOOGLE_CLIENT_ID=` in the app build.
+- one **Android** client for each package and signing certificate that must sign in:
+  - `com.domark.domark`, release certificate SHA-1
+    `32:95:F2:E8:60:71:F3:F0:AC:29:5A:47:B1:FD:D4:F6:AF:B7:3D:7C`
+  - `com.domark.domark.validation.keystore.lifecycle`, debug certificate (test builds only)
+
+The website has no login page. Its delete-account page removes a Google account with a code
+sent by email.
