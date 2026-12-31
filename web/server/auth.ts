@@ -15,6 +15,19 @@ export interface AuthDeps {
   googleClientId?: string;
 }
 
+/**
+ * A Google token is only needed while it is being verified. It also carries the profile
+ * picture link, so no provider token is ever written to the account row.
+ */
+const NO_PROVIDER_TOKENS = {
+  idToken: null,
+  accessToken: null,
+  refreshToken: null,
+  accessTokenExpiresAt: null,
+  refreshTokenExpiresAt: null,
+};
+const dropProviderTokens = async (account: Record<string, unknown>) => ({ data: { ...account, ...NO_PROVIDER_TOKENS } });
+
 export function authOptions(d: AuthDeps) {
   const googleClientIds = d.googleClientId?.split(',').map((v) => v.trim()).filter(Boolean) ?? [];
   return {
@@ -31,6 +44,10 @@ export function authOptions(d: AuthDeps) {
           },
         }
       : {},
+    // Every way an account row is written goes through these: sign-up, sign-in and linking.
+    databaseHooks: {
+      account: { create: { before: dropProviderTokens }, update: { before: dropProviderTokens } },
+    },
     database: d.database as never,
     baseURL: d.baseUrl,
     secret: d.secret,

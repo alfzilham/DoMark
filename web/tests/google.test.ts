@@ -127,6 +127,63 @@ describe('Google sign-in', () => {
     expect(await users()).toHaveLength(0);
   });
 
+  /** Every value in every table, as one string. */
+  async function everythingStored() {
+    const tables = await backend.db.query<{ name: string }>(
+      'SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema()',
+    );
+    expect(tables.map((t) => t.name)).toContain('account');
+    const rows = await Promise.all(tables.map((t) => backend.db.query(`SELECT * FROM "${t.name}"`)));
+    return JSON.stringify(rows);
+  }
+
+  const PICTURE = 'https://example.org/p.png';
+
+  async function signInWithAllTokens(call: ReturnType<typeof client>, token: string) {
+    return call('/auth/sign-in/social', {
+      provider: 'google',
+      idToken: { token, accessToken: 'google-access-secret', refreshToken: 'google-refresh-secret' },
+    });
+  }
+
+  async function expectNothingFromGoogleKept(...tokens: string[]) {
+    const stored = await everythingStored();
+    // The payload part of a token carries the picture link, encoded.
+    for (const secret of [PICTURE, 'google-access-secret', 'google-refresh-secret', ...tokens.flatMap((t) => [t, t.split('.')[1]])]) {
+      expect(stored).not.toContain(secret);
+    }
+    expect(await backend.db.query(
+      `SELECT "idToken", "accessToken", "refreshToken" FROM account WHERE "providerId" = 'google'`,
+    )).toEqual([{ idToken: null, accessToken: null, refreshToken: null }]);
+  }
+
+  it('keeps no Google token or picture link, on the first sign-in and on later ones', async () => {
+    const first = await idToken();
+    expect((await signInWithAllTokens(client(backend), first)).status).toBe(200);
+    await expectNothingFromGoogleKept(first);
+
+    const later = await idToken({ name: 'QA again' });
+    expect((await signInWithAllTokens(client(backend), later)).status).toBe(200);
+    await expectNothingFromGoogleKept(first, later);
+  });
+
+  it('keeps no Google token when linking to an existing account', async () => {
+    await passwordAccount(true);
+    const token = await idToken();
+    expect((await signInWithAllTokens(client(backend), token)).status).toBe(200);
+    await expectNothingFromGoogleKept(token);
+  });
+
+  it('keeps no Google token when a signed-in person links Google', async () => {
+    const call = await passwordAccount(true);
+    await call('/auth/sign-in/email', { email: EMAIL, password: PASSWORD });
+    const token = await idToken();
+    expect((await call('/auth/link-social', {
+      provider: 'google', idToken: { token, accessToken: 'google-access-secret', refreshToken: 'google-refresh-secret' },
+    })).status).toBe(200);
+    await expectNothingFromGoogleKept(token);
+  });
+
   it('is off without a client id', async () => {
     const off = await testBackend();
     expect((await google(client(off), await idToken())).status).toBeGreaterThanOrEqual(400);

@@ -438,7 +438,7 @@ Dihapus: tidak ada tier berbayar (D-11).
 ## 11. Akun, Paket, dan Jaringan (v0.1.1)
 
 - Konversi pertama tanpa akun; sesudahnya wajib masuk. Satu orang, satu akun (email unik).
-- Email dan kata sandi dengan kode verifikasi email, atau akun Google (ID token diverifikasi server; digabung ke akun lama hanya bila email terverifikasi di kedua sisi); atur ulang kata sandi dengan kode; daftar dan pencabutan sesi; hapus akun (membatalkan langganan aktif lebih dulu).
+- Email dan kata sandi dengan kode verifikasi email, atau akun Google (ID token diverifikasi server lalu dibuang, tidak disimpan; digabung ke akun lama hanya bila email terverifikasi di kedua sisi); atur ulang kata sandi dengan kode; daftar dan pencabutan sesi; hapus akun (membatalkan langganan aktif lebih dulu).
 - Paket: Tamu 1 konversi seluruhnya, Free 5/hari 15 MB, Plus 30/hari 25 MB (USD 2.99/bulan), Pro tanpa batas harian 35 MB (USD 5.99/bulan). Sumber tunggal `web/src/data/plans.json`.
 - PayPal hanya dipanggil backend; mode sandbox (bawaan) atau live dipilih lewat `PAYPAL_MODE`, dan data satu mode tidak berlaku di mode lain. Hak paket dari server, tidak pernah dari tautan kembali. Hak berbayar tersimpan di perangkat paling lama 7 hari.
 - Aktivitas yang disinkronkan hanya angka per hari (karakter, file, format). Isi dokumen tidak pernah keluar dari perangkat.

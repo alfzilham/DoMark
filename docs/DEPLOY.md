@@ -34,7 +34,8 @@ Deployments tab, open the previous production deployment, choose Instant Rollbac
 
 **v0.1.1, required:** set `effectiveDate` in `web/src/data/legal.json` to the v0.1.1
 release date (YYYY-MM-DD) as part of that release. The owner approved Privacy and
-Terms (id and en) on 2026-12-26 with that date as their effective date. Leave it
+Terms (id and en) on 2026-12-26, and the Google sign-in paragraph in Privacy (without
+the token phrase) on 2026-12-31, with that date as their effective date. Leave it
 `null` until then. The app and the site read the same file, so set it before
 building the release APK.
 
@@ -63,7 +64,7 @@ Set these in the Vercel project (Settings > Environment Variables). Preview and 
 | `BILLING_ENABLED` | `false` until selling is approved, then `true` |
 | `PUBLIC_BILLING` | `false` until selling is approved, then `true` |
 | `GITHUB_WEBHOOK_SECRET` | for the changelog webhook |
-| `GOOGLE_CLIENT_ID` | the Web client id under Google sign-in; only after the Privacy text for Google is published |
+| `GOOGLE_CLIENT_ID` | the Web client id under Google sign-in |
 
 `PAYPAL_PRODUCT_ID_LIVE` is only used by the setup script. Enter values without quotes.
 Do not add any `*_SANDBOX` variable to Production.
