@@ -63,7 +63,7 @@ Set these in the Vercel project (Settings > Environment Variables). Preview and 
 | `BILLING_ENABLED` | `false` until selling is approved, then `true` |
 | `PUBLIC_BILLING` | `false` until selling is approved, then `true` |
 | `GITHUB_WEBHOOK_SECRET` | for the changelog webhook |
-| `GOOGLE_CLIENT_ID` | Web OAuth client id; only after the Privacy text for Google is published |
+| `GOOGLE_CLIENT_ID` | the Web client id under Google sign-in; only after the Privacy text for Google is published |
 
 `PAYPAL_PRODUCT_ID_LIVE` is only used by the setup script. Enter values without quotes.
 Do not add any `*_SANDBOX` variable to Production.
@@ -100,14 +100,32 @@ It can be run again safely. Without `-Mode` it works on sandbox.
 ## Google sign-in
 
 The app gets an ID token from Android and the server verifies it, so there is no client
-secret and no redirect URL. In one Google Cloud project create:
+secret and no redirect URL.
+
+Web client id (public, not a secret):
+
+```
+901162604780-laige7cv4e4dblb6ka1r2jntfq5b9dd1.apps.googleusercontent.com
+```
+
+It is the value of `GOOGLE_CLIENT_ID` on the server and of the app's build flag:
+
+```
+flutter build apk --release --flavor production \
+  --dart-define=DOMARK_BILLING=true \
+  --dart-define=DOMARK_GOOGLE_CLIENT_ID=901162604780-laige7cv4e4dblb6ka1r2jntfq5b9dd1.apps.googleusercontent.com
+```
+
+The Google Cloud project `DoMark` has (consent screen External, in Testing: only listed test
+users can sign in until it is published):
 
 - one OAuth client of type **Web application**. Its client id goes into `GOOGLE_CLIENT_ID`
   on the server and `--dart-define=DOMARK_GOOGLE_CLIENT_ID=` in the app build.
 - one **Android** client for each package and signing certificate that must sign in:
   - `com.domark.domark`, release certificate SHA-1
     `32:95:F2:E8:60:71:F3:F0:AC:29:5A:47:B1:FD:D4:F6:AF:B7:3D:7C`
-  - `com.domark.domark.validation.keystore.lifecycle`, debug certificate (test builds only)
+  - `com.domark.domark.validation.keystore.lifecycle`, debug certificate SHA-1
+    `61:E5:40:24:4D:B0:43:59:CD:5B:1E:11:EC:99:35:AC:6A:D5:D6:39` (test builds only)
 
 The website has no login page. Its delete-account page removes a Google account with a code
 sent by email.
