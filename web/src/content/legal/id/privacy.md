@@ -21,6 +21,8 @@ Akun tidak diperlukan untuk konversi pertama dan diperlukan sesudahnya. Saat And
 - Aktivitas per hari dan per perangkat: jumlah karakter yang dikonversi, jumlah file, dan hitungan format. Tanpa isi dokumen dan tanpa nama file.
 - Langganan dan pembayaran: nomor langganan dan transaksi PayPal, paket, status, nominal, dan tanggal. Kami tidak pernah menerima data kartu atau rekening.
 
+Jika Anda masuk dengan Google, kami menerima nama, alamat email, status verifikasi email, dan nomor pengenal akun Google Anda. Kami tidak menerima kata sandi Google Anda, tidak menyimpan foto profil, dan tidak meminta akses ke Gmail, Drive, atau data Google lainnya. Google memproses proses masuk itu menurut kebijakan privasinya.
+
 Server berjalan di Vercel, basis data di Neon, dan kode email dikirim oleh Resend. Penyedia ini dapat memproses data di luar Indonesia.
 
 ## PayPal

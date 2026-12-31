@@ -5,6 +5,7 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 ## Unreleased
 
 - Akun (email dan kata sandi dengan kode verifikasi), sesi perangkat, dan hapus akun.
+- Token Google hanya dipakai untuk verifikasi dan tidak disimpan; Kebijakan Privasi menjelaskan masuk dengan Google.
 - Masuk dan daftar dengan Google di aplikasi (aktif bila client id diisi); akun Google bisa dihapus di aplikasi atau di situs dengan kode email.
 - Situs: gulir halus, animasi masuk yang lebih terasa, transisi layar di demo, FAQ membuka dan menutup dengan mulus, "Di halaman ini" tetap terlihat di desktop.
 - Penanda muat (skeleton) di situs dan aplikasi.

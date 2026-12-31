@@ -21,6 +21,8 @@ An account is optional for the first conversion and needed after it. When you cr
 - Activity per day and per device: number of characters converted, number of files and format counts. No document content and no file names.
 - Subscriptions and payments: PayPal subscription and transaction identifiers, plan, status, amounts and dates. We never receive your card or bank details.
 
+If you sign in with Google, we receive your name, email address, whether the email is verified and your Google account identifier. We never receive your Google password, we do not store your profile picture, and we ask for no access to Gmail, Drive or other Google data. Google handles the sign-in under its own privacy policy.
+
 The server runs on Vercel, the database on Neon, and email codes are sent by Resend. These providers may process data outside Indonesia.
 
 ## PayPal
