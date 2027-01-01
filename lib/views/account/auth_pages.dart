@@ -16,10 +16,12 @@ import 'package:domark/views/widgets/google_button.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 
 /// Kembali ke layar pertama sebelum alur masuk dibuka.
-void _finish(BuildContext context, WidgetRef ref) {
+/// [created] false untuk masuk biasa: tawaran paket hanya setelah akun dibuat.
+void _finish(BuildContext context, WidgetRef ref, {bool created = true}) {
   final navigator = Navigator.of(context);
   final account = ref.read(accountProvider).value?.account;
-  final offer = shouldOfferPlans(account);
+  final offer =
+      created && shouldOfferPlans(account, flag: ref.read(billingFlagProvider));
   navigator.popUntil((route) => route.isFirst);
   if (offer) showPlanOffer(navigator.context);
 }
@@ -191,7 +193,7 @@ class _LoginPageState extends ConsumerState<LoginPage> with _Fields {
             action: () async {
               try {
                 await account.signIn(email.text.trim(), password.text);
-                if (context.mounted) _finish(context, ref);
+                if (context.mounted) _finish(context, ref, created: false);
               } on ApiException catch (e) {
                 if (e.code != 'EMAIL_NOT_VERIFIED') rethrow;
                 await account.resendVerification(email.text.trim());

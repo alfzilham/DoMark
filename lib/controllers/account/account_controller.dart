@@ -24,6 +24,9 @@ export 'package:domark/services/account/google_identity.dart'
 /// Langganan disembunyikan di rilis sampai pembayaran Live disetujui.
 const bool kBillingFlag = bool.fromEnvironment('DOMARK_BILLING');
 
+/// Bisa diganti di tes.
+final billingFlagProvider = Provider<bool>((ref) => kBillingFlag);
+
 const _accountKey = 'domark.account';
 const _deviceKey = 'domark.device';
 

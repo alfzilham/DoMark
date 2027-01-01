@@ -19,7 +19,7 @@ const id = {
     sendCode: 'Kirim kode', code: 'Kode 6 angka', codeSent: 'Kalau email itu punya akun, kode sudah dikirim.', wrongCode: 'Kode salah atau kedaluwarsa.',
     what: 'Yang dihapus: akun, sesi, angka aktivitas tersinkron, dan catatan langganan di DoMark. Langganan aktif dibatalkan lebih dulu. File dan riwayat di ponsel tidak tersentuh. Catatan pembayaran tetap disimpan PayPal sesuai kebijakannya.',
     email: 'Email', password: 'Kata sandi', submit: 'Hapus akun saya', ask: 'Hapus akun secara permanen?', yes: 'Ya, hapus', no: 'Batal',
-    done: 'Akun dan datanya sudah dihapus.', wrong: 'Email atau kata sandi salah.', failed: 'Belum bisa dihapus. Coba lagi nanti atau kirim email ke kami.',
+    done: 'Akun dan datanya sudah dihapus.', working: 'Sedang menghapus...', wrong: 'Email atau kata sandi salah.', failed: 'Belum bisa dihapus. Coba lagi nanti atau kirim email ke kami.',
     noscript: 'Formulir ini membutuhkan JavaScript. Anda juga bisa menghapus akun dari aplikasi atau lewat email.', help: 'Tidak bisa masuk? Kirim email ke',
   },
   paypal: {
@@ -46,7 +46,7 @@ const en: typeof id = {
     sendCode: 'Send code', code: '6-digit code', codeSent: 'If that email has an account, a code is on its way.', wrongCode: 'Wrong or expired code.',
     what: 'What is removed: the account, its sessions, synced activity numbers and the subscription records in DoMark. An active subscription is cancelled first. Files and history on your phone are not touched. PayPal keeps its own payment records under its policy.',
     email: 'Email', password: 'Password', submit: 'Delete my account', ask: 'Delete the account permanently?', yes: 'Yes, delete', no: 'Cancel',
-    done: 'The account and its data have been deleted.', wrong: 'Wrong email or password.', failed: 'It could not be deleted. Try again later or email us.',
+    done: 'The account and its data have been deleted.', working: 'Deleting...', wrong: 'Wrong email or password.', failed: 'It could not be deleted. Try again later or email us.',
     noscript: 'This form needs JavaScript. You can also delete the account in the app or by email.', help: 'Cannot sign in? Email',
   },
   paypal: {

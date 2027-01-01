@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/controllers/app/profile_photo_controller.dart';
 import 'package:domark/views/account/account_page.dart';
+import 'package:domark/views/account/auth_pages.dart';
 import 'package:domark/views/account/billing_pages.dart';
 import 'package:domark/views/account/plan_offer.dart';
 import 'package:domark/views/widgets/app_text_field.dart';
@@ -35,6 +36,18 @@ class _Refunded extends SignedInFree {
   Future<List<Map<String, dynamic>>> payments() async => [
     {'amount': '2.99', 'currency': 'USD', 'status': 'REFUNDED', 'paidAt': '2027-01-01T00:00:00Z'},
   ];
+}
+
+class _SignsInAsNew extends AccountController {
+  @override
+  Future<AccountState> build() async => const AccountState();
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    // Seperti di aplikasi: akun sudah dimuat sebelum layar masuk dipakai.
+    await future;
+    state = AsyncData(AccountState(account: _account()));
+  }
 }
 
 Account _account({
@@ -205,6 +218,30 @@ void main() {
         );
       }
     });
+  });
+
+  testWidgets('masuk dengan kata sandi tidak menawarkan paket lagi', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountProvider.overrideWith(_SignsInAsNew.new),
+          billingFlagProvider.overrideWithValue(true),
+          googleIdentityProvider.overrideWithValue(null),
+        ],
+        child: const LocalizedTestApp(home: LoginPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'a@b.c');
+    await tester.enterText(find.byType(TextField).at(1), 'rahasia-12');
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lihat paket'), findsNothing);
   });
 
   testWidgets('pembayaran yang dikembalikan tidak disebut gagal', (tester) async {
