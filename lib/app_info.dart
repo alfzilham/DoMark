@@ -8,7 +8,7 @@
 
 /// Versi lengkap dengan nomor build, sama persis dengan `version:` di
 /// `pubspec.yaml` (misalnya `0.1.0+5`).
-const String kAppVersion = '0.1.0+5';
+const String kAppVersion = '0.1.1+6';
 
 /// URL publik kode sumber.
 const String kAppRepositoryUrl = 'https://github.com/alfzilham/DoMark';
