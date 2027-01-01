@@ -73,3 +73,11 @@ describe('hosting rules', () => {
     expect(apk?.headers?.Location).toBe('https://github.com/alfzilham/DoMark/releases/latest/download/DoMark.apk');
   });
 });
+
+describe('database migrations', () => {
+  // A database that misses a column makes every signed-in request fail.
+  it('run on every Vercel build, before the site is built', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['vercel-build']).toBe('npm run migrate && npm run build');
+  });
+});

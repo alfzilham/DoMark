@@ -25,8 +25,8 @@ describe('language parity', () => {
       for (const f of md(kind, 'id')) expect(meta(kind, 'en', f), f).toEqual(meta(kind, 'id', f));
     });
   }
-  it('ships 22 documentation articles per language', () => {
-    expect(md('docs', 'id')).toHaveLength(22);
+  it('ships 30 documentation articles per language', () => {
+    expect(md('docs', 'id')).toHaveLength(30);
   });
 });
 

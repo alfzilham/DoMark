@@ -74,7 +74,7 @@ export const id: Dict = {
   docs: {
     title: 'Dokumentasi', description: 'Cara memasang, mengonversi, dan mengelola hasil di DoMark.', lede: 'Cara memasang, mengonversi, dan mengelola hasil di DoMark.',
     search: 'Cari dokumentasi', searchShort: 'Cari', menu: 'Menu dokumentasi', breadcrumb: 'Jejak halaman', prev: 'Sebelumnya', next: 'Berikutnya',
-    groups: { start: 'Memulai', convert: 'Konversi', formats: 'Format', results: 'Hasil Anda', limits: 'Batas dan akses', settings: 'Pengaturan dan bantuan' },
+    groups: { start: 'Memulai', convert: 'Konversi', formats: 'Format', results: 'Hasil Anda', limits: 'Batas dan akses', settings: 'Pengaturan dan bantuan', account: 'Akun dan langganan' },
   },
   search: {
     title: 'Hasil pencarian', prompt: 'Ketik kata kunci, lalu tekan Enter.', none: 'Tidak ada hasil untuk "{q}".', count: '{n} artikel cocok dengan "{q}".',

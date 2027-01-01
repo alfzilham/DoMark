@@ -17,7 +17,8 @@
     "behaviour": "node scripts/behaviour.mjs",
     "hosting": "node scripts/vercel-config.mjs",
     "dev:api": "tsx scripts/dev-api.ts",
-    "migrate": "tsx scripts/migrate.ts"
+    "migrate": "tsx scripts/migrate.ts",
+    "vercel-build": "npm run migrate && npm run build"
   },
   "dependencies": {
     "@fontsource/instrument-serif": "^5.3.1",

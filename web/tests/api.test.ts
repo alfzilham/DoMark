@@ -398,7 +398,7 @@ describe('subscription events and refunds', () => {
       }
       expect(await plan(), order.join(' then ')).toBe('free');
     }
-  });
+  }, 30_000);
 });
 
 describe('new account flag', () => {

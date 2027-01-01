@@ -40,7 +40,10 @@ the token phrase) on 2026-12-31, with that date as their effective date. Leave i
 building the release APK.
 
 `web/src/data/release.json` and `web/src/data/changelog.ts` are filled by hand
-for each release. A release asset must be named `DoMark.apk` so `/apk` works.
+for each release. `release.json` is also the update feed of the app (`/release.json`):
+`versionCode` is the number after `+` in `pubspec.yaml`, and `sha256` and `sizeBytes`
+must be those of the uploaded `DoMark.apk`, or installed apps will refuse the update.
+Deploy the website only after the GitHub release is published. A release asset must be named `DoMark.apk` so `/apk` works.
 
 ## Backend environment (accounts and subscriptions)
 
@@ -86,8 +89,7 @@ It can be run again safely. Without `-Mode` it works on sandbox.
 
 ### Deploy order for live payments
 
-1. Migrate the production database first: `cd web && npm run migrate` with its `DATABASE_URL`
-   set. It adds the `mode` column; rows that already exist count as sandbox.
+1. The deployment migrates the database by itself (see Database migrations). The Live change adds the `mode` column; rows that already exist count as sandbox.
 2. Set the Production variables above with `BILLING_ENABLED=false` and `PUBLIC_BILLING=false`.
 3. Deploy `main` to Production. Check that `/api/health` answers `{"ok":true,"billing":false}`.
 4. When selling is approved, set `BILLING_ENABLED=true` and `PUBLIC_BILLING=true`, then deploy again.
@@ -112,7 +114,7 @@ Web client id (public, not a secret):
 It is the value of `GOOGLE_CLIENT_ID` on the server and of the app's build flag:
 
 ```
-flutter build apk --release --flavor production \
+flutter build apk --release --flavor production --target-platform android-arm64 \
   --dart-define=DOMARK_BILLING=true \
   --dart-define=DOMARK_GOOGLE_CLIENT_ID=901162604780-laige7cv4e4dblb6ka1r2jntfq5b9dd1.apps.googleusercontent.com
 ```
@@ -130,3 +132,9 @@ users can sign in until it is published):
 
 The website has no login page. Its delete-account page removes a Google account with a code
 sent by email.
+
+## Database migrations
+
+Vercel runs `npm run vercel-build`, which migrates the database of that environment
+(`DATABASE_URL`) before building. Migrations only add tables and columns and are safe to
+run again. A failed migration fails the deployment, so the old code keeps serving.
