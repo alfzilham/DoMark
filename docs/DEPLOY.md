@@ -35,7 +35,8 @@ Deployments tab, open the previous production deployment, choose Instant Rollbac
 **v0.1.1, required:** set `effectiveDate` in `web/src/data/legal.json` to the v0.1.1
 release date (YYYY-MM-DD) as part of that release. The owner approved Privacy and
 Terms (id and en) on 2026-12-26, and the Google sign-in paragraph in Privacy (without
-the token phrase) on 2026-12-31, with that date as their effective date. Leave it
+the token phrase) on 2026-12-31, and the in-app update, profile photo and refund
+additions on 2027-01-01, with that date as their effective date. Leave it
 `null` until then. The app and the site read the same file, so set it before
 building the release APK.
 
