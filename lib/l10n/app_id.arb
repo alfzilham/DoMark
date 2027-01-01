@@ -1055,5 +1055,20 @@
   "authWelcome": "Selamat datang kembali",
   "authWelcomeBody": "Masuk agar kuota harian dan paket Anda ikut di ponsel mana pun.",
   "authCreate": "Buat akun Anda",
-  "authCreateBody": "Gratis: 5 file per hari. Dokumen Anda tetap di ponsel."
+  "authCreateBody": "Gratis: 5 file per hari. Dokumen Anda tetap di ponsel.",
+  "updateTitle": "Pembaruan aplikasi",
+  "updateOpen": "Perbarui",
+  "updateCheck": "Periksa lagi",
+  "updateNone": "Tidak ada versi yang lebih baru. Kalau sedang offline, periksa lagi nanti.",
+  "updateDownload": "Unduh dan pasang",
+  "updateInstall": "Pasang",
+  "updateDownloading": "Mengunduh",
+  "updateNote": "Berkas diperiksa terhadap SHA-256 yang dipublikasikan dan sertifikat aplikasi sebelum dipasang Android. Riwayat Anda tetap ada.",
+  "updatePermission": "Android perlu izin Anda agar DoMark boleh memasang pembaruan.",
+  "updateOpenSettings": "Buka setelan",
+  "updateErrDownload": "Unduhan gagal. Periksa koneksi lalu coba lagi.",
+  "updateErrChecksum": "Berkas tidak cocok dengan rilis yang dipublikasikan dan sudah dihapus.",
+  "updateErrSignature": "Berkas tidak ditandatangani DoMark dan sudah dihapus.",
+  "updateAvailable": "DoMark {version} tersedia",
+  "updateSize": "Ukuran unduhan: sekitar {mb} MB"
 }

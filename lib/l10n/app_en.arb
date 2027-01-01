@@ -1134,5 +1134,22 @@
   "authWelcome": "Welcome back",
   "authWelcomeBody": "Sign in to keep your daily quota and plan on any phone.",
   "authCreate": "Create your account",
-  "authCreateBody": "Free: 5 files a day. Your documents stay on your phone."
+  "authCreateBody": "Free: 5 files a day. Your documents stay on your phone.",
+  "updateTitle": "App update",
+  "updateOpen": "Update",
+  "updateCheck": "Check again",
+  "updateNone": "No newer version found. If you are offline, check again later.",
+  "updateDownload": "Download and install",
+  "updateInstall": "Install",
+  "updateDownloading": "Downloading",
+  "updateNote": "The file is checked against its published SHA-256 and the app signing certificate before Android installs it. Your history stays.",
+  "updatePermission": "Android needs your permission for DoMark to install updates.",
+  "updateOpenSettings": "Open settings",
+  "updateErrDownload": "The download failed. Check your connection and try again.",
+  "updateErrChecksum": "The file does not match the published release and was removed.",
+  "updateErrSignature": "The file is not signed by DoMark and was removed.",
+  "updateAvailable": "DoMark {version} is available",
+  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "updateSize": "Download size: about {mb} MB",
+  "@updateSize": {"placeholders": {"mb": {"type": "String"}}}
 }

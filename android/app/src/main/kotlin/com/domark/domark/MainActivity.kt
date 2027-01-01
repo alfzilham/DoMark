@@ -67,6 +67,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result -> handle(call, result) }
         DatabaseKeyVault.attach(flutterEngine.dartExecutor.binaryMessenger)
         ProgressBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
+        UpdateBridge.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         // `this`, BUKAN `applicationContext`. Chooser share butuh Activity
         // supaya muncul di task yang benar; `applicationContext` bukan
         // Activity, dan castingnya jadi null. Itu membuat "Bagikan file"

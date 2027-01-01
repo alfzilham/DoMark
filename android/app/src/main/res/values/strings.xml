@@ -5,4 +5,7 @@
     <string name="notif_done_title">Conversion finished</string>
     <string name="notif_done_body">Your document is now Markdown.</string>
     <string name="share_chooser_title">Share conversion result</string>
+    <string name="update_channel_name">App updates</string>
+    <string name="update_notification_title">DoMark %1$s is available</string>
+    <string name="update_notification_body">Tap to download and install it.</string>
 </resources>

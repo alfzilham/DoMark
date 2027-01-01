@@ -8,6 +8,10 @@
          cleartext ditolak). Konversi tetap sepenuhnya di perangkat dan isi
          dokumen tidak pernah dikirim. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Memasang pembaruan yang diunduh aplikasi. Pengguna tetap harus
+         mengizinkan "instal aplikasi tidak dikenal" dan mengonfirmasi di
+         pemasang Android. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:label="DoMark"
         android:name="com.chaquo.python.android.PyApplication"
