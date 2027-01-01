@@ -5,4 +5,7 @@
     <string name="notif_done_title">Konversi selesai</string>
     <string name="notif_done_body">Dokumenmu sudah jadi Markdown.</string>
     <string name="share_chooser_title">Bagikan hasil konversi</string>
+    <string name="update_channel_name">Pembaruan aplikasi</string>
+    <string name="update_notification_title">DoMark %1$s tersedia</string>
+    <string name="update_notification_body">Ketuk untuk mengunduh dan memasang.</string>
 </resources>

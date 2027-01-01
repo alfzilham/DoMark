@@ -1,6 +1,7 @@
 // Menu samping kanan (board "drawer"): kartu hero berisi profil, lalu
 // Profil, Bantuan, Privasi, Ketentuan, Tentang, dan catatan offline.
 
+import 'package:domark/views/settings/update_page.dart';
 import 'package:domark/views/account/account_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -65,6 +66,7 @@ class AppDrawer extends StatelessWidget {
         l10n.drawerTerms,
         () => open(const LegalPage.terms()),
       ),
+      (LucideIcons.download, l10n.updateTitle, () => open(const UpdatePage())),
       (LucideIcons.info, l10n.drawerAbout, () => open(const AboutPage())),
     ];
 

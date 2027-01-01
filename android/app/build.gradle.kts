@@ -87,7 +87,16 @@ android {
         // ABI default production. Flutter Gradle Plugin otherwise injects
         // its default platform list, which would re-add armeabi-v7a.
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    // DoMark.apk is downloaded directly, so its size is the download. Compressed
+    // native libraries more than halve it. Android then extracts them at install,
+    // which also lets an x86_64 emulator run the arm64 build.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 
@@ -119,9 +128,10 @@ android {
             if (productionSigningConfigured) {
                 signingConfig = signingConfigs.getByName("production")
             }
+            // x86_64 would add about 42 MB only for emulators and a few Chromebooks.
             ndk {
                 abiFilters.clear()
-                abiFilters += listOf("arm64-v8a", "x86_64")
+                abiFilters += listOf("arm64-v8a")
             }
         }
 
@@ -165,6 +175,8 @@ flutter {
 
 // Flavor validation membutuhkan integration_test saat runtime untuk hasil tes.
 dependencies {
+    // Pemeriksaan pembaruan harian (UpdateWorker).
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     add("validationImplementation", project(":integration_test"))
     add("validationImplementation", "com.google.guava:guava:28.1-android")
     add("validationBackupRestoreImplementation", project(":integration_test"))

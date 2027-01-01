@@ -30,6 +30,11 @@ class ReleaseKeepRulesTest(unittest.TestCase):
         for cls in imported:
             self.assertIn("-keep class %s { *; }" % cls, rules)
 
+    def test_room_databases_keep_their_constructor(self):
+        # WorkManager membuka databasenya lewat refleksi saat aplikasi mulai.
+        with open(RULES, encoding="utf-8") as f:
+            self.assertIn("-keep class * extends androidx.room.RoomDatabase { <init>(); }", f.read())
+
 
 if __name__ == "__main__":
     unittest.main()

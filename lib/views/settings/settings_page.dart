@@ -2,6 +2,7 @@
 //
 // Di ponsel, Bantuan, Privasi, Ketentuan, dan Tentang ada di drawer.
 
+import 'package:domark/views/settings/update_page.dart';
 import 'package:domark/views/widgets/profile_avatar.dart';
 import 'package:domark/views/account/account_page.dart';
 import 'package:flutter/material.dart';
@@ -158,6 +159,11 @@ class SettingsPage extends ConsumerWidget {
           title: l10n.drawerAbout,
           subtitle: l10n.aboutVersionPill(kAppVersion.split('+').first),
           onTap: () => open(const AboutPage()),
+        ),
+        _SettingsItem(
+          icon: LucideIcons.download,
+          title: l10n.updateTitle,
+          onTap: () => open(const UpdatePage()),
         ),
         deleteAll,
       ],

@@ -21,6 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:domark/controllers/app/update_controller.dart';
+import 'package:domark/views/settings/update_page.dart';
 import 'package:domark/controllers/onboarding/current_profile_provider.dart';
 import 'package:domark/controllers/app/import_cleanup_provider.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
@@ -153,11 +155,34 @@ class AppShellState extends ConsumerState<AppShell> {
     setState(() => _index = _trail.isEmpty ? 0 : _trail.removeLast());
   }
 
+  void _announceUpdate(AppRelease release) {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.updateAvailable(release.version)),
+        duration: const Duration(seconds: 10),
+        // Tanpa ini SnackBar beraksi tidak pernah hilang sendiri.
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.updateOpen,
+          onPressed: () => navigator.push(
+            MaterialPageRoute<void>(builder: (_) => const UpdatePage()),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final anchors = widget.tourAnchors;
     final profile = ref.watch(currentProfileProvider).value;
+    ref.listen(availableUpdateProvider, (_, next) {
+      final release = next.value;
+      if (release != null) _announceUpdate(release);
+    });
     final isWide =
         MediaQuery.sizeOf(context).width >= AppShellState.railBreakpoint;
 

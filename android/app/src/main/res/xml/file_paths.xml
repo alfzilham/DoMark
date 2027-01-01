@@ -10,4 +10,5 @@
 <paths>
     <files-path name="converted" path="converted/" />
     <files-path name="imported" path="imported/" />
+    <cache-path name="updates" path="updates/" />
 </paths>
