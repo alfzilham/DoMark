@@ -2136,4 +2136,7 @@ class AppLocalizationsId extends AppLocalizations {
   String updateSize(String mb) {
     return 'Ukuran unduhan: sekitar $mb MB';
   }
+
+  @override
+  String get subRefundedRow => 'Dikembalikan';
 }

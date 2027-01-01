@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/controllers/app/profile_photo_controller.dart';
 import 'package:domark/views/account/account_page.dart';
+import 'package:domark/views/account/billing_pages.dart';
 import 'package:domark/views/account/plan_offer.dart';
 import 'package:domark/views/widgets/app_text_field.dart';
 import 'package:domark/views/widgets/profile_avatar.dart';
@@ -27,6 +28,13 @@ class _Picker implements PhotoPicker {
 
   @override
   Future<String?> pick() async => next;
+}
+
+class _Refunded extends SignedInFree {
+  @override
+  Future<List<Map<String, dynamic>>> payments() async => [
+    {'amount': '2.99', 'currency': 'USD', 'status': 'REFUNDED', 'paidAt': '2027-01-01T00:00:00Z'},
+  ];
 }
 
 Account _account({
@@ -197,6 +205,18 @@ void main() {
         );
       }
     });
+  });
+
+  testWidgets('pembayaran yang dikembalikan tidak disebut gagal', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [accountProvider.overrideWith(_Refunded.new)],
+        child: const LocalizedTestApp(home: PaymentHistoryPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dikembalikan'), findsOneWidget);
+    expect(find.text('Gagal'), findsNothing);
   });
 
   testWidgets('kata sandi bisa ditampilkan lalu disembunyikan', (tester) async {

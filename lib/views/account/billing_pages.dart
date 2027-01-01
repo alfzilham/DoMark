@@ -307,9 +307,11 @@ class _PaymentHistoryPageState extends ConsumerState<PaymentHistoryPage> {
                       title: '${p['currency']} ${p['amount']}',
                       subtitle: '${p['paidAt'] ?? ''}'.split('T').first,
                       trailing: DmPill(
-                        p['status'] == 'COMPLETED'
-                            ? l10n.subPaid
-                            : l10n.subFailedRow,
+                        switch (p['status']) {
+                          'COMPLETED' => l10n.subPaid,
+                          'REFUNDED' => l10n.subRefundedRow,
+                          _ => l10n.subFailedRow,
+                        },
                       ),
                     ),
                   ),

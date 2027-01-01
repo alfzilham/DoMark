@@ -1151,5 +1151,6 @@
   "updateAvailable": "DoMark {version} is available",
   "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
   "updateSize": "Download size: about {mb} MB",
-  "@updateSize": {"placeholders": {"mb": {"type": "String"}}}
+  "@updateSize": {"placeholders": {"mb": {"type": "String"}}},
+  "subRefundedRow": "Refunded"
 }
