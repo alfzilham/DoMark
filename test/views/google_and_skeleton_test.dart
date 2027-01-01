@@ -57,6 +57,36 @@ void main() {
     }
   });
 
+  testWidgets('tombol Google memakai logo resmi sesuai tema', (tester) async {
+    for (final (brightness, asset) in [
+      (Brightness.light, 'assets/branding/google/g-light.png'),
+      (Brightness.dark, 'assets/branding/google/g-dark.png'),
+    ]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            accountProvider.overrideWith(() => _Account(true)),
+            googleIdentityProvider.overrideWithValue(_Google()),
+          ],
+          child: LocalizedTestApp(
+            theme: ThemeData(brightness: brightness),
+            home: const LoginPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final logos = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((i) => i.image)
+          .whereType<AssetImage>()
+          .map((i) => i.assetName);
+      expect(logos, contains(asset), reason: '$brightness');
+      // Kartu hijau selalu memakai mark gelap, juga di tema terang.
+      expect(logos, contains('assets/branding/dark-theme/mark.png'));
+      expect(find.text('atau'), findsOneWidget);
+    }
+  });
+
   testWidgets('tanpa client id tombol Google tidak ada', (tester) async {
     await open(tester, const LoginPage());
     await tester.pumpAndSettle();

@@ -76,6 +76,7 @@ class ActionButton extends ConsumerStatefulWidget {
     this.validate,
     this.variant = AppButtonVariant.primary,
     this.icon,
+    this.builder,
   });
 
   final String label;
@@ -85,6 +86,9 @@ class ActionButton extends ConsumerStatefulWidget {
   final String? Function()? validate;
   final AppButtonVariant variant;
   final IconData? icon;
+
+  /// Tombol lain dengan perilaku sibuk dan galat yang sama.
+  final Widget Function(VoidCallback run, bool busy)? builder;
 
   @override
   ConsumerState<ActionButton> createState() => _ActionButtonState();
@@ -135,14 +139,15 @@ class _ActionButtonState extends ConsumerState<ActionButton> {
         ),
         const SizedBox(height: 10),
       ],
-      AppButton(
-        label: widget.label,
-        icon: widget.icon,
-        variant: widget.variant,
-        size: AppButtonSize.large,
-        isLoading: _busy,
-        onPressed: _run,
-      ),
+      widget.builder?.call(_run, _busy) ??
+          AppButton(
+            label: widget.label,
+            icon: widget.icon,
+            variant: widget.variant,
+            size: AppButtonSize.large,
+            isLoading: _busy,
+            onPressed: _run,
+          ),
     ],
   );
 }
