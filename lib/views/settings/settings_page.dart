@@ -2,6 +2,7 @@
 //
 // Di ponsel, Bantuan, Privasi, Ketentuan, dan Tentang ada di drawer.
 
+import 'package:domark/views/widgets/profile_avatar.dart';
 import 'package:domark/views/account/account_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,28 +54,7 @@ class SettingsPage extends ConsumerWidget {
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 52,
-              height: 52,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.gold,
-                shape: BoxShape.circle,
-              ),
-              child: name.isEmpty
-                  ? Icon(LucideIcons.userRound, color: colors.onGold)
-                  : Text(
-                      name.characters.first.toUpperCase(),
-                      textScaler: TextScaler.noScaling,
-                      style: AppTypography.body.copyWith(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        color: colors.onGold,
-                      ),
-                    ),
-            ),
-          ),
+          ProfileAvatar(name: name, size: 52),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

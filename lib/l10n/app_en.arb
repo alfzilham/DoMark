@@ -1120,5 +1120,19 @@
   "accDeleteGoogle": "Confirm with Google and delete",
   "errAccGoogle": "Could not sign in with Google. Try again.",
   "errAccGoogleLink": "This email already has an account that was not verified. Use your password, or reset it.",
-  "errAccGoogleOther": "Choose the Google account that has the same email as this account."
+  "errAccGoogleOther": "Choose the Google account that has the same email as this account.",
+  "offerTitle": "Need more?",
+  "offerBody": "Your free account is ready. Paid plans raise the daily and file size limits.",
+  "offerSee": "See plans",
+  "offerLater": "Maybe later",
+  "photoChange": "Change photo",
+  "photoRemove": "Remove photo",
+  "photoNote": "The photo stays on this phone only.",
+  "photoFailed": "The photo could not be saved. Try another one.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "authWelcome": "Welcome back",
+  "authWelcomeBody": "Sign in to keep your daily quota and plan on any phone.",
+  "authCreate": "Create your account",
+  "authCreateBody": "Free: 5 files a day. Your documents stay on your phone."
 }

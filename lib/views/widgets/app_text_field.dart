@@ -5,11 +5,13 @@
 // user mengetik, dan supaya screen reader punya nama field yang stabil.
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:domark/l10n/current_l10n.dart';
 import 'package:domark/views/theme/app_colors.dart';
 import 'package:domark/views/theme/app_typography.dart';
 
-class AppTextField extends StatelessWidget {
+class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
     required this.label,
@@ -47,38 +49,58 @@ class AppTextField extends StatelessWidget {
   final bool autofocus;
 
   @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  late bool _hidden = widget.obscureText;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final hasError = errorText != null;
+    final hasError = widget.errorText != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          widget.label,
           style: AppTypography.label.copyWith(color: colors.textPrimary),
         ),
         const SizedBox(height: 7),
         TextField(
-          controller: controller,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          obscureText: obscureText,
-          enableSuggestions: !obscureText,
-          autocorrect: !obscureText && keyboardType == null,
-          keyboardType: keyboardType,
-          autofillHints: autofillHints,
-          autofocus: autofocus,
-          textInputAction: textInputAction,
-          maxLength: maxLength,
+          controller: widget.controller,
+          onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
+          obscureText: _hidden,
+          enableSuggestions: !widget.obscureText,
+          autocorrect: !widget.obscureText && widget.keyboardType == null,
+          keyboardType: widget.keyboardType,
+          autofillHints: widget.autofillHints,
+          autofocus: widget.autofocus,
+          textInputAction: widget.textInputAction,
+          maxLength: widget.maxLength,
           style: AppTypography.body.copyWith(color: colors.textPrimary),
           cursorColor: colors.primary,
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: widget.hint,
             hintStyle: AppTypography.body.copyWith(color: colors.textSecondary),
-            prefixIcon: icon == null
+            prefixIcon: widget.icon == null
                 ? null
-                : Icon(icon, size: 19, color: colors.textSecondary),
+                : Icon(widget.icon, size: 19, color: colors.textSecondary),
+            suffixIcon: !widget.obscureText
+                ? null
+                : IconButton(
+                    tooltip: _hidden
+                        ? currentL10n.showPassword
+                        : currentL10n.hidePassword,
+                    icon: Icon(
+                      _hidden ? LucideIcons.eye : LucideIcons.eyeOff,
+                      size: 19,
+                      color: colors.textSecondary,
+                    ),
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                  ),
             filled: true,
             fillColor: colors.surface,
             counterText: '',
@@ -106,7 +128,7 @@ class AppTextField extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  errorText!,
+                  widget.errorText!,
                   style: AppTypography.caption.copyWith(color: colors.error),
                 ),
               ),

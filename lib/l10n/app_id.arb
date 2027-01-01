@@ -1041,5 +1041,19 @@
   "accDeleteGoogle": "Konfirmasi dengan Google dan hapus",
   "errAccGoogle": "Tidak bisa masuk lewat Google. Coba lagi.",
   "errAccGoogleLink": "Email ini sudah punya akun yang belum diverifikasi. Masuk dengan kata sandi, atau atur ulang kata sandi.",
-  "errAccGoogleOther": "Pilih akun Google dengan email yang sama dengan akun ini."
+  "errAccGoogleOther": "Pilih akun Google dengan email yang sama dengan akun ini.",
+  "offerTitle": "Butuh lebih banyak?",
+  "offerBody": "Akun gratis Anda sudah siap. Paket berbayar menaikkan batas harian dan ukuran file.",
+  "offerSee": "Lihat paket",
+  "offerLater": "Nanti saja",
+  "photoChange": "Ganti foto",
+  "photoRemove": "Hapus foto",
+  "photoNote": "Foto hanya disimpan di ponsel ini.",
+  "photoFailed": "Foto tidak bisa disimpan. Coba foto lain.",
+  "showPassword": "Tampilkan kata sandi",
+  "hidePassword": "Sembunyikan kata sandi",
+  "authWelcome": "Selamat datang kembali",
+  "authWelcomeBody": "Masuk agar kuota harian dan paket Anda ikut di ponsel mana pun.",
+  "authCreate": "Buat akun Anda",
+  "authCreateBody": "Gratis: 5 file per hari. Dokumen Anda tetap di ponsel."
 }

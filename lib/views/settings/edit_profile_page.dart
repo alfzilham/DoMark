@@ -1,6 +1,9 @@
 // Ubah profil, dibuka dari ikon pensil di Pengaturan.
 
 import 'dart:async';
+
+import 'package:domark/controllers/app/profile_photo_controller.dart';
+import 'package:domark/views/widgets/profile_avatar.dart';
 import 'package:domark/controllers/account/account_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,6 +110,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     maxWidth: 560,
                     gap: 10,
                     children: [
+                      _PhotoRow(name: _name.text),
                       AppTextField(
                         label: l10n.settingsName,
                         icon: LucideIcons.userRound,
@@ -166,6 +170,48 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PhotoRow extends ConsumerWidget {
+  const _PhotoRow({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final hasPhoto = ref.watch(profilePhotoProvider).value != null;
+    final photos = ref.read(profilePhotoProvider.notifier);
+    Future<void> run(Future<void> Function() action) async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await action();
+      } on Exception {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.photoFailed)));
+      }
+    }
+
+    return Column(
+      children: [
+        ProfileAvatar(name: name, size: 96),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => run(photos.change),
+              child: Text(l10n.photoChange),
+            ),
+            if (hasPhoto)
+              TextButton(
+                onPressed: () => run(photos.remove),
+                child: Text(l10n.photoRemove),
+              ),
+          ],
+        ),
+        DmText(l10n.photoNote, size: 12.5),
+      ],
     );
   }
 }
