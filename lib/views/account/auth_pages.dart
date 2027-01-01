@@ -6,14 +6,52 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:domark/controllers/account/account_controller.dart';
 import 'package:domark/l10n/generated/app_localizations.dart';
 import 'package:domark/views/account/account_widgets.dart';
+import 'package:domark/views/account/plan_offer.dart';
+import 'package:domark/views/theme/app_colors.dart';
+import 'package:domark/views/widgets/app_line_art.dart';
 import 'package:domark/views/settings/legal_page.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_text_field.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 
 /// Kembali ke layar pertama sebelum alur masuk dibuka.
-void _finish(BuildContext context) =>
-    Navigator.of(context).popUntil((route) => route.isFirst);
+void _finish(BuildContext context, WidgetRef ref) {
+  final navigator = Navigator.of(context);
+  final account = ref.read(accountProvider).value?.account;
+  final offer = shouldOfferPlans(account);
+  navigator.popUntil((route) => route.isFirst);
+  if (offer) showPlanOffer(navigator.context);
+}
+
+/// Kepala layar masuk dan daftar: logo, judul, dan satu kalimat.
+class _AuthHero extends StatelessWidget {
+  const _AuthHero({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return DmHero(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AppLineArtLogo(size: 48),
+          const SizedBox(height: 14),
+          DmText(
+            title,
+            size: 26,
+            weight: FontWeight.w700,
+            color: colors.onHero,
+          ),
+          const SizedBox(height: 6),
+          DmText(body, size: 14, color: colors.onHeroMuted),
+        ],
+      ),
+    );
+  }
+}
 
 mixin _Fields<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   final email = TextEditingController();
@@ -77,7 +115,7 @@ class _GoogleSection extends ConsumerWidget {
             final signedIn = await ref
                 .read(accountProvider.notifier)
                 .signInWithGoogle();
-            if (signedIn && context.mounted) _finish(context);
+            if (signedIn && context.mounted) _finish(context, ref);
           },
         ),
         const SizedBox(height: 8),
@@ -103,6 +141,7 @@ class _LoginPageState extends ConsumerState<LoginPage> with _Fields {
     return AccountScaffold(
       title: l10n.accSignIn,
       children: [
+        _AuthHero(title: l10n.authWelcome, body: l10n.authWelcomeBody),
         const _GoogleSection(),
         emailField(l10n),
         passwordField(l10n.accPassword),
@@ -114,7 +153,7 @@ class _LoginPageState extends ConsumerState<LoginPage> with _Fields {
           action: () async {
             try {
               await account.signIn(email.text.trim(), password.text);
-              if (context.mounted) _finish(context);
+              if (context.mounted) _finish(context, ref);
             } on ApiException catch (e) {
               if (e.code != 'EMAIL_NOT_VERIFIED') rethrow;
               await account.resendVerification(email.text.trim());
@@ -158,6 +197,7 @@ class _SignupPageState extends ConsumerState<SignupPage> with _Fields {
     return AccountScaffold(
       title: l10n.accSignUp,
       children: [
+        _AuthHero(title: l10n.authCreate, body: l10n.authCreateBody),
         const _GoogleSection(),
         AppTextField(
           label: l10n.accName,
@@ -236,7 +276,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage>
           validate: () => code.text.trim().length == 6 ? null : l10n.errAccCode,
           action: () async {
             await account.verifyEmail(widget.email, code.text.trim());
-            if (context.mounted) _finish(context);
+            if (context.mounted) _finish(context, ref);
           },
         ),
         ActionButton(
@@ -354,7 +394,7 @@ class _NewPasswordPageState extends ConsumerState<NewPasswordPage>
             );
             if (!context.mounted) return;
             showNotice(context, l10n.accPasswordSaved);
-            _finish(context);
+            _finish(context, ref);
             await openPage<void>(context, const LoginPage());
           },
         ),

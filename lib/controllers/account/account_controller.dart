@@ -316,6 +316,12 @@ final accountProvider = AsyncNotifierProvider<AccountController, AccountState>(
 );
 
 /// Aktivitas untuk profil: data akun bila online, selain itu data perangkat.
+/// Akun dari Google tidak punya kata sandi untuk diganti.
+final hasPasswordProvider = FutureProvider.autoDispose<bool>((ref) {
+  ref.watch(accountProvider.select((s) => s.value?.account?.email));
+  return ref.read(accountProvider.notifier).hasPassword();
+});
+
 final activityProvider = FutureProvider.autoDispose<List<ActivityDay>>((
   ref,
 ) async {

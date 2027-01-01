@@ -353,6 +353,65 @@ describe('upgrading an existing database', () => {
   });
 });
 
+describe('subscription events and refunds', () => {
+  const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
+
+  async function paid() {
+    const paypal = fakePayPal();
+    const backend = await testBackend({ paypal: paypal.deps });
+    const c = await signedUp(backend);
+    const { subscriptionId } = (await c.call('/billing/subscribe', { plan: 'plus' })).body as unknown as { subscriptionId: string };
+    paypal.activate(subscriptionId, until);
+    await webhook(c, 'WH-1', 'PAYMENT.SALE.COMPLETED', { id: 'SALE-1', billing_agreement_id: subscriptionId, amount: { total: '2.99', currency: 'USD' } });
+    const plan = async () => ((await c.call('/me')).body as unknown as { entitlement: { plan: string } }).entitlement.plan;
+    const history = async () => ((await c.call('/billing/payments')).body as unknown as { payments: { status: string }[] }).payments.map((p) => p.status);
+    return { paypal, c, subscriptionId, plan, history };
+  }
+
+  it('follows an update and a re-activation', async () => {
+    const { paypal, c, subscriptionId, plan } = await paid();
+    const sub = paypal.subs.get(subscriptionId)!;
+    sub.plan_id = 'P-PRO';
+    await webhook(c, 'WH-2', 'BILLING.SUBSCRIPTION.UPDATED', { id: subscriptionId });
+    expect(await plan()).toBe('pro');
+    sub.status = 'EXPIRED';
+    await webhook(c, 'WH-3', 'BILLING.SUBSCRIPTION.EXPIRED', { id: subscriptionId });
+    expect(await plan()).toBe('free');
+    sub.status = 'ACTIVE';
+    await webhook(c, 'WH-4', 'BILLING.SUBSCRIPTION.RE-ACTIVATED', { id: subscriptionId });
+    expect(await plan()).toBe('pro');
+  });
+
+  it.each(['PAYMENT.SALE.REFUNDED', 'PAYMENT.SALE.REVERSED'])('records %s and keeps an active plan', async (type) => {
+    const { c, plan, history } = await paid();
+    await webhook(c, 'WH-R', type, type.endsWith('REFUNDED') ? { id: 'R-1', sale_id: 'SALE-1' } : { id: 'SALE-1' });
+    expect(await history()).toEqual(['REFUNDED']);
+    expect(await plan()).toBe('plus');
+  });
+
+  it('ends access when a cancelled subscription is refunded, in either order', async () => {
+    for (const order of [['cancel', 'refund'], ['refund', 'cancel']]) {
+      const { c, plan } = await paid();
+      for (const step of order) {
+        if (step === 'cancel') await c.call('/billing/cancel', {});
+        else await webhook(c, 'WH-R', 'PAYMENT.SALE.REFUNDED', { id: 'R-1', sale_id: 'SALE-1' });
+      }
+      expect(await plan(), order.join(' then ')).toBe('free');
+    }
+  });
+});
+
+describe('new account flag', () => {
+  it('is true right after sign-up and false later', async () => {
+    const backend = await testBackend();
+    const c = await signedUp(backend);
+    expect((await c.call('/me')).body).toMatchObject({ newAccount: true });
+    await backend.db.query(`UPDATE "user" SET "createdAt" = now() - interval '1 day'`);
+    await c.call('/auth/sign-in/email', { email: EMAIL, password: PASSWORD });
+    expect((await c.call('/me')).body).toMatchObject({ newAccount: false });
+  });
+});
+
 describe('changelog webhook', () => {
   it('accepts only a signed release event and serves the list', async () => {
     const releases = [{ tag_name: 'v9.9.9', published_at: '2026-12-25T00:00:00Z', body: 'notes', draft: false, prerelease: false }];

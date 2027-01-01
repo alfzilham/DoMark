@@ -15,6 +15,7 @@ import 'package:domark/views/account/security_pages.dart';
 import 'package:domark/views/settings/edit_profile_page.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
+import 'package:domark/views/widgets/profile_avatar.dart';
 
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
@@ -52,12 +53,25 @@ class AccountPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DmText(
-                account == null ? l10n.accGuest : account.name,
-                size: 21,
-                weight: FontWeight.w700,
+              Row(
+                children: [
+                  ProfileAvatar(name: account?.name ?? '', size: 56),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DmText(
+                          account == null ? l10n.accGuest : account.name,
+                          size: 21,
+                          weight: FontWeight.w700,
+                        ),
+                        DmText(account?.email ?? l10n.accGuestBody, size: 13.5),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              DmText(account?.email ?? l10n.accGuestBody, size: 13.5),
               const SizedBox(height: 10),
               DmPill('${l10n.planCurrent}: ${planName(l10n, tier)}'),
               if (quota != null) ...[
@@ -94,8 +108,10 @@ class AccountPage extends ConsumerWidget {
         else ...[
           DmSectionHead(l10n.actFormats),
           DmStats([
-            for (final e in (formats.entries.toList()
-              ..sort((a, b) => b.value.compareTo(a.value))).take(3))
+            for (final e
+                in (formats.entries.toList()
+                      ..sort((a, b) => b.value.compareTo(a.value)))
+                    .take(3))
               ('${e.value}', e.key.toUpperCase()),
           ]),
         ],
@@ -115,11 +131,14 @@ class AccountPage extends ConsumerWidget {
             const EditProfilePage(),
           ),
           row(LucideIcons.mail, l10n.accChangeEmail, const ChangeEmailPage()),
-          row(
-            LucideIcons.keyRound,
-            l10n.accChangePassword,
-            const ChangePasswordPage(),
-          ),
+          // Gagal memeriksa (offline) tetap menampilkan menunya.
+          if (ref.watch(hasPasswordProvider)
+              case AsyncData(value: true) || AsyncError())
+            row(
+              LucideIcons.keyRound,
+              l10n.accChangePassword,
+              const ChangePasswordPage(),
+            ),
           row(LucideIcons.smartphone, l10n.accDevices, const DevicesPage()),
           AppButton(
             label: l10n.accSignOut,
@@ -129,8 +148,7 @@ class AccountPage extends ConsumerWidget {
           AppButton(
             label: l10n.accDelete,
             variant: AppButtonVariant.text,
-            onPressed: () =>
-                openPage<void>(context, const DeleteAccountPage()),
+            onPressed: () => openPage<void>(context, const DeleteAccountPage()),
           ),
         ],
       ],

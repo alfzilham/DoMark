@@ -12,6 +12,7 @@
 // relevan karena aplikasi ini menerima dokumen terstruktur, bukan
 // gambar - mengambil foto berarti butuh OCR yang di luar scope.
 
+import 'package:domark/views/widgets/profile_avatar.dart';
 import 'package:domark/models/plan_limits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -372,28 +373,7 @@ class _HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Row(
         children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.gold,
-                shape: BoxShape.circle,
-              ),
-              child: trimmed.isEmpty
-                  ? Icon(LucideIcons.userRound, color: colors.onGold)
-                  : Text(
-                      trimmed.characters.first.toUpperCase(),
-                      textScaler: TextScaler.noScaling,
-                      style: AppTypography.body.copyWith(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        color: colors.onGold,
-                      ),
-                    ),
-            ),
-          ),
+          ProfileAvatar(name: trimmed, size: 48),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -11,6 +11,7 @@ class Account {
     this.periodEnd,
     this.billingEnabled = false,
     this.testPayments = true,
+    this.newAccount = false,
   });
 
   factory Account.fromJson(Map<String, dynamic> json, {DateTime? checkedAt}) {
@@ -24,6 +25,7 @@ class Account {
       periodEnd: DateTime.tryParse(grant['periodEnd'] as String? ?? ''),
       billingEnabled: json['billingEnabled'] == true,
       testPayments: json['billingMode'] != 'live',
+      newAccount: json['newAccount'] == true,
       checkedAt:
           checkedAt ??
           DateTime.tryParse(json['checkedAt'] as String? ?? '') ??
@@ -41,6 +43,9 @@ class Account {
   /// Pembayaran uji (PayPal sandbox). Hanya server dalam mode live yang
   /// mematikannya.
   final bool testPayments;
+
+  /// Akun baru saja dibuat. Tidak disimpan: hanya berarti tepat setelah masuk.
+  final bool newAccount;
 
   /// Kapan server terakhir mengonfirmasi.
   final DateTime checkedAt;
