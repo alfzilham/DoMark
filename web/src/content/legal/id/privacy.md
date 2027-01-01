@@ -37,6 +37,7 @@ Aplikasi menyimpan data berikut hanya di ponsel Anda:
 - File hasil konversi dan salinan dokumen yang sedang atau belum selesai diproses.
 - Pemakaian kuota harian: tanggal, jumlah file, dan waktu reset.
 - Profil: nama tampilan, peran, serta bidang atau jurusan bila diisi.
+- Foto profil, bila Anda memilihnya. Foto tidak dikirim ke server.
 - Pengaturan: pilihan bahasa dan wikilink.
 - Titik lanjut konversi: lokasi salinan dokumen, status, progres, hasil sebagian, dan gambar yang sudah diambil.
 
@@ -57,11 +58,11 @@ Data di perangkat dipakai untuk mengonversi dokumen yang Anda minta, menampilkan
 
 ## Cadangan Android dan pindah ponsel
 
-Salinan dokumen, file hasil, titik lanjut, dan basis data beserta kuncinya tidak disertakan dalam cadangan Android maupun transfer antarperangkat. Artinya dokumen, hasil, riwayat, dan profil **tidak berpindah ke ponsel baru**. Sebelum mengganti ponsel atau mencopot aplikasi, bagikan atau simpan sendiri hasil yang ingin Anda pertahankan.
+Salinan dokumen, file hasil, titik lanjut, foto profil, dan basis data beserta kuncinya tidak disertakan dalam cadangan Android maupun transfer antarperangkat. Artinya dokumen, hasil, riwayat, dan profil **tidak berpindah ke ponsel baru**. Sebelum mengganti ponsel atau mencopot aplikasi, bagikan atau simpan sendiri hasil yang ingin Anda pertahankan.
 
 ## Izin, jaringan, dan aplikasi lain
 
-Aplikasi meminta izin notifikasi dan memakai internet hanya untuk masuk, memeriksa langganan, dan menyinkronkan angka aktivitas harian, lewat HTTPS. Konversi berjalan offline dan dokumen tidak pernah keluar dari perangkat. Paket berbayar diingat di ponsel paling lama 7 hari tanpa koneksi. Saat Anda membagikan atau menyalin hasil, atau membuka tautan, aplikasi tujuan menanganinya menurut kebijakannya sendiri.
+Aplikasi meminta izin notifikasi dan izin memasang pembaruan. Aplikasi memakai internet, lewat HTTPS, hanya untuk masuk, memeriksa langganan, menyinkronkan angka aktivitas harian, serta memeriksa dan mengunduh pembaruan aplikasi. Pembaruan diperiksa saat aplikasi dibuka dan sekitar sekali sehari ke domark.xyz, dan berkasnya diunduh dari GitHub. Kedua layanan menerima alamat IP Anda seperti pada permintaan web biasa. Pemasangan selalu menunggu konfirmasi Anda. Konversi berjalan offline dan dokumen tidak pernah keluar dari perangkat. Paket berbayar diingat di ponsel paling lama 7 hari tanpa koneksi. Saat Anda membagikan atau menyalin hasil, atau membuka tautan, aplikasi tujuan menanganinya menurut kebijakannya sendiri.
 
 ## Situs web
 

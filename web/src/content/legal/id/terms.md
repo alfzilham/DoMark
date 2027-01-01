@@ -9,7 +9,7 @@ Ketentuan ini berlaku untuk situs domark.xyz dan aplikasi Android DoMark yang di
 
 ## Layanan
 
-DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android. File .xls lama tidak didukung, dan PDF hasil pindaian tidak diterima. DoMark punya paket gratis dan berbayar, dan kode sumbernya berlisensi Apache-2.0. Ketentuan ini tidak mengurangi hak Anda menurut lisensi tersebut. Nama dan logo DoMark tidak termasuk dalam lisensi.
+DoMark mengonversi DOCX, PPTX, XLSX, CSV, dan PDF berbasis teks menjadi Markdown di perangkat Android. File .xls lama tidak didukung, dan PDF hasil pindaian tidak diterima. DoMark punya paket gratis dan berbayar, dan kode sumbernya berlisensi Apache-2.0. Ketentuan ini tidak mengurangi hak Anda menurut lisensi tersebut. Nama dan logo DoMark tidak termasuk dalam lisensi. Mulai versi 0.1.1, aplikasi memerlukan ponsel Android ARM 64-bit dan dapat memperbarui dirinya atas persetujuan Anda.
 
 ## Batas pemakaian
 
@@ -21,7 +21,7 @@ Satu orang, satu akun. Jaga kata sandi Anda dan beri tahu kami bila orang lain m
 
 ## Langganan dan pembatalan
 
-Plus seharga USD 2.99 per bulan dan Pro USD 5.99 per bulan, ditagih PayPal di muka, tanpa masa coba. Langganan diperpanjang tiap bulan sampai dibatalkan. Batalkan di aplikasi (Akun, Kelola langganan) atau di PayPal; paket tetap berlaku sampai akhir periode yang sudah dibayar. Jika pembayaran gagal, paket dapat berakhir. Menghapus akun membatalkan langganan. Pengembalian dana mengikuti [kebijakan pengembalian dana](/id/refund/). Perubahan harga kami umumkan lebih dulu.
+Plus seharga USD 2.99 per bulan dan Pro USD 5.99 per bulan, ditagih PayPal di muka, tanpa masa coba. Langganan diperpanjang tiap bulan sampai dibatalkan. Batalkan di aplikasi (Akun, Kelola langganan) atau di PayPal; paket tetap berlaku sampai akhir periode yang sudah dibayar. Jika pembayaran gagal, paket dapat berakhir. Menghapus akun membatalkan langganan. Pengembalian dana mengikuti [kebijakan pengembalian dana](/id/refund/). Perubahan harga kami umumkan lebih dulu. Jika pembayaran langganan yang sudah dibatalkan dikembalikan, paket berbayar berakhir saat itu juga.
 
 ## Hasil konversi
 

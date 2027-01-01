@@ -9,7 +9,7 @@ These terms apply to the website domark.xyz and the DoMark Android app, run by A
 
 ## Service
 
-DoMark converts DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on an Android device. Old .xls files are not supported, and scanned PDFs are not accepted. DoMark has a free plan and paid plans, and its source code is licensed under Apache-2.0. These terms do not reduce your rights under that license. The DoMark name and logo are not covered by the license.
+DoMark converts DOCX, PPTX, XLSX, CSV and text-based PDF into Markdown on an Android device. Old .xls files are not supported, and scanned PDFs are not accepted. DoMark has a free plan and paid plans, and its source code is licensed under Apache-2.0. These terms do not reduce your rights under that license. The DoMark name and logo are not covered by the license. From version 0.1.1 the app needs a 64-bit ARM Android phone and can update itself with your approval.
 
 ## Usage limits
 
@@ -21,7 +21,7 @@ One person, one account. Keep your password to yourself and tell us if someone e
 
 ## Subscriptions and cancellation
 
-Plus costs USD 2.99 per month and Pro costs USD 5.99 per month, charged by PayPal in advance, with no trial. A subscription renews each month until cancelled. Cancel in the app (Account, Manage subscription) or in PayPal; you keep the plan until the end of the period already paid. If a payment fails, the plan can end. Deleting your account cancels the subscription. Refunds follow the [refund policy](/en/refund/). We announce price changes before they apply to you.
+Plus costs USD 2.99 per month and Pro costs USD 5.99 per month, charged by PayPal in advance, with no trial. A subscription renews each month until cancelled. Cancel in the app (Account, Manage subscription) or in PayPal; you keep the plan until the end of the period already paid. If a payment fails, the plan can end. Deleting your account cancels the subscription. Refunds follow the [refund policy](/en/refund/). We announce price changes before they apply to you. If the payment of a cancelled subscription is refunded, the paid plan ends at once.
 
 ## Conversion results
 

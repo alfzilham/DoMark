@@ -37,6 +37,7 @@ The app keeps the following only on your phone:
 - Converted files, and copies of documents that are being processed or did not finish.
 - Daily quota use: date, file count and reset time.
 - Profile: display name and role, plus field or major if you enter it.
+- Your profile photo, if you choose one. It is never sent to our server.
 - Settings: language and wikilink choices.
 - Conversion resume points: location of the document copy, state, progress, partial result and extracted images.
 
@@ -57,11 +58,11 @@ Data on your device is used to convert the documents you ask for, show history a
 
 ## Android backup and moving phones
 
-Document copies, converted files, resume points and the database with its key are excluded from Android backup and device-to-device transfer. This means documents, results, history and profile **do not move to a new phone**. Before you change phones or uninstall the app, share or save the results you want to keep.
+Document copies, converted files, resume points, the profile photo and the database with its key are excluded from Android backup and device-to-device transfer. This means documents, results, history and profile **do not move to a new phone**. Before you change phones or uninstall the app, share or save the results you want to keep.
 
 ## Permissions, network and other apps
 
-The app asks for notification permission and uses the internet only for signing in, checking your subscription and syncing daily activity numbers, over HTTPS. Conversion works offline and documents never leave your device. A paid plan is remembered on the phone for up to 7 days without a connection. When you share or copy a result, or open a link, the receiving app handles what you send or open under its own policy.
+The app asks for notification permission and permission to install updates. It uses the internet, over HTTPS, only for signing in, checking your subscription, syncing daily activity numbers, and checking for and downloading app updates. It checks domark.xyz when opened and about once a day, and downloads the file from GitHub. Both services receive your IP address, as with any web request. Installing always waits for your confirmation. Conversion works offline and documents never leave your device. A paid plan is remembered on the phone for up to 7 days without a connection. When you share or copy a result, or open a link, the receiving app handles what you send or open under its own policy.
 
 ## Website
 
