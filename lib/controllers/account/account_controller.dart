@@ -66,8 +66,17 @@ class AccountController extends AsyncNotifier<AccountState> {
     }
     final local = AccountState(account: cached);
     _apply(local);
-    if (cached != null) unawaited(Future(refresh));
+    // Sesi tanpa akun tersimpan (server gagal saat masuk) ditanyakan lagi.
+    if (cached != null || await _hasSession()) unawaited(Future(refresh));
     return local;
+  }
+
+  Future<bool> _hasSession() async {
+    try {
+      return await _api.hasSession;
+    } on Exception {
+      return false;
+    }
   }
 
   void _apply(AccountState next) =>
@@ -79,7 +88,7 @@ class AccountController extends AsyncNotifier<AccountState> {
   }
 
   /// Tanya server. Offline bukan kegagalan: data tersimpan tetap dipakai.
-  Future<void> refresh() async {
+  Future<void> refresh({bool required = false}) async {
     // Dipanggil juga di latar belakang: provider bisa sudah ditutup.
     if (!ref.mounted) return;
     final api = _api;
@@ -94,6 +103,9 @@ class AccountController extends AsyncNotifier<AccountState> {
       await syncActivity();
     } on ApiException catch (e) {
       if (e.signedOut && ref.mounted) await _clear(expired: true);
+      // Tepat setelah masuk, kegagalan tidak boleh diam: layar akan tampak
+      // seperti tamu tanpa penjelasan.
+      if (required) rethrow;
     }
   }
 
@@ -108,7 +120,7 @@ class AccountController extends AsyncNotifier<AccountState> {
       'email': email,
       'password': password,
     });
-    await refresh();
+    await refresh(required: true);
   }
 
   Future<void> _postGoogle(String idToken) =>
@@ -130,7 +142,7 @@ class AccountController extends AsyncNotifier<AccountState> {
     final login = await _askGoogle();
     if (login == null) return false;
     await _postGoogle(login.idToken);
-    await refresh();
+    await refresh(required: true);
     return true;
   }
 
@@ -170,7 +182,7 @@ class AccountController extends AsyncNotifier<AccountState> {
       'email': email,
       'otp': code,
     });
-    await refresh();
+    await refresh(required: true);
   }
 
   Future<void> resendVerification(String email) => _api.post(

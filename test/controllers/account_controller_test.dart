@@ -47,6 +47,30 @@ void main() {
     200,
   );
 
+  test('server gagal setelah masuk: galatnya disampaikan', () async {
+    final c = container(
+      MockClient((request) async {
+        if (request.url.path.endsWith('/sign-in/email')) {
+          return http.Response('{}', 200, headers: {'set-auth-token': 'tok'});
+        }
+        return http.Response('{"error":"server_error"}', 500);
+      }),
+    );
+    await c.read(accountProvider.future);
+    await expectLater(
+      c.read(accountProvider.notifier).signIn('qa@example.org', 'password'),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 500)),
+    );
+  });
+
+  test('sesi tanpa akun tersimpan ditanyakan lagi saat dibuka', () async {
+    await store.write('domark.session', 'tok');
+    final c = container(MockClient((_) async => me('plus')));
+    await c.read(accountProvider.future);
+    await pumpEventQueue();
+    expect(c.read(accountProvider).value?.signedIn, isTrue);
+  });
+
   test('tanpa sesi: tamu, satu konversi', () async {
     final c = container(MockClient((_) async => http.Response('', 500)));
     final state = await c.read(accountProvider.future);
