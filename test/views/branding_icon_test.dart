@@ -786,6 +786,8 @@ void main() {
             .listSync(recursive: true)
             .whereType<File>()
             .map((File f) => f.uri.pathSegments.last)
+            // .ico: pintasan folder Windows di komputer lokal, tidak dilacak git.
+            .where((String name) => !name.endsWith('.ico'))
             .toSet();
         expect(files, <String>{'mark.png', 'lockup.png'}, reason: theme);
       }

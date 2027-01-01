@@ -81,7 +81,7 @@ export const en: Dict = {
     emptyTitle: 'No matching article', emptyText: 'Try a shorter word, for example "PDF" or "quota".', all: 'All documentation', contact: 'Contact us',
     error: 'The search index could not be loaded. Reload the page.', noscript: 'Search needs JavaScript. Open the documentation list.',
   },
-  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.', note: 'An APK is included from v0.1.0. Older entries are kept as history.', unreleased: 'Unreleased', next: 'Next' },
+  changelog: { title: 'Changelog', description: 'What changed in each DoMark release.' },
   legal: { effective: 'Effective date', onPublication: 'from the date of publication', toc: 'Contents' },
   errors: {
     notFoundTitle: 'Page not found', notFoundText: 'The address may be mistyped or the page has moved.',
