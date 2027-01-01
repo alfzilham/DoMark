@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest # the repository ships SQLCipher for Windows hosts, not Linux
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
