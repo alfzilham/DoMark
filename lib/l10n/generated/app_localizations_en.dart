@@ -2132,4 +2132,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateSize(String mb) {
     return 'Download size: about $mb MB';
   }
+
+  @override
+  String get subRefundedRow => 'Refunded';
 }

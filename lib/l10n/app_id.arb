@@ -1070,5 +1070,6 @@
   "updateErrChecksum": "Berkas tidak cocok dengan rilis yang dipublikasikan dan sudah dihapus.",
   "updateErrSignature": "Berkas tidak ditandatangani DoMark dan sudah dihapus.",
   "updateAvailable": "DoMark {version} tersedia",
-  "updateSize": "Ukuran unduhan: sekitar {mb} MB"
+  "updateSize": "Ukuran unduhan: sekitar {mb} MB",
+  "subRefundedRow": "Dikembalikan"
 }

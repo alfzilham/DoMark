@@ -3817,6 +3817,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download size: about {mb} MB'**
   String updateSize(String mb);
+
+  /// No description provided for @subRefundedRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get subRefundedRow;
 }
 
 class _AppLocalizationsDelegate
