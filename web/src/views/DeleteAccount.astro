@@ -15,7 +15,7 @@ const a = account(lang).deletion;
       <p>{a.inApp}</p>
       <p>{a.what}</p>
       <p>{a.web}</p>
-      <form id="delete-form" data-done={a.done} data-wrong={a.wrong} data-failed={a.failed}>
+      <form id="delete-form" data-done={a.done} data-wrong={a.wrong} data-failed={a.failed} data-working={a.working}>
         <label>{a.email}<input type="email" name="email" autocomplete="username" required /></label>
         <label>{a.password}<input type="password" name="password" autocomplete="current-password" required /></label>
         <button type="submit" class="btn btn-primary">{a.submit}</button>
@@ -80,7 +80,10 @@ const a = account(lang).deletion;
     const data = new FormData(target);
     const byCode = target === codeForm;
     const password = byCode ? undefined : String(data.get('password'));
-    status.textContent = '';
+    // Deleting can take a while (a subscription may have to be cancelled first).
+    const buttons = document.querySelectorAll<HTMLButtonElement>('#delete-form button, #code-form button');
+    buttons.forEach((b) => (b.disabled = true));
+    status.textContent = form.dataset.working ?? '';
     try {
       const signedIn = byCode
         ? await post('/api/auth/sign-in/email-otp', { email: data.get('email'), otp: data.get('code') })
@@ -96,6 +99,8 @@ const a = account(lang).deletion;
       if (deleted.ok) target.reset();
     } catch {
       status.textContent = form.dataset.failed ?? '';
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
     }
   });
 </script>
