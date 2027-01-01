@@ -81,7 +81,7 @@ export const id: Dict = {
     emptyTitle: 'Tidak ada artikel yang cocok', emptyText: 'Coba kata yang lebih pendek, misalnya "PDF" atau "kuota".', all: 'Semua dokumentasi', contact: 'Hubungi kami',
     error: 'Indeks pencarian gagal dimuat. Muat ulang halaman.', noscript: 'Pencarian membutuhkan JavaScript. Buka daftar dokumentasi.',
   },
-  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.', note: 'APK tersedia mulai v0.1.0. Entri lama disimpan sebagai riwayat.', unreleased: 'Belum dirilis', next: 'Berikutnya' },
+  changelog: { title: 'Changelog', description: 'Perubahan per rilis DoMark.' },
   legal: { effective: 'Tanggal berlaku', onPublication: 'sejak dipublikasikan', toc: 'Isi dokumen' },
   errors: {
     notFoundTitle: 'Halaman tidak ditemukan', notFoundText: 'Alamatnya mungkin salah ketik atau halaman sudah dipindahkan.',

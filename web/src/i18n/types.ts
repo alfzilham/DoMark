@@ -138,9 +138,6 @@ export interface Dict {
   changelog: {
     title: string;
     description: string;
-    note: string;
-    unreleased: string;
-    next: string;
   };
   legal: {
     effective: string;
