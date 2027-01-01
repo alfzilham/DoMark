@@ -170,7 +170,7 @@ class UpdateService {
       final reply = await client.send(
         http.Request('GET', Uri.parse(release.apkUrl)),
       );
-      if (reply.statusCode != 200) return reject(UpdateFailure.download);
+      if (reply.statusCode != 200) return await reject(UpdateFailure.download);
       final sink = file.openWrite();
       var received = 0;
       try {
@@ -187,19 +187,19 @@ class UpdateService {
         await sink.close();
       }
       if (received != release.sizeBytes) {
-        return reject(UpdateFailure.download);
+        return await reject(UpdateFailure.download);
       }
     } on UpdateException {
       rethrow;
     } on Exception {
-      return reject(UpdateFailure.download);
+      return await reject(UpdateFailure.download);
     }
     final digest = await sha256.bind(file.openRead()).first;
     if (digest.toString() != release.sha256) {
-      return reject(UpdateFailure.checksum);
+      return await reject(UpdateFailure.checksum);
     }
     if (!await platform.verifyApk(file.path)) {
-      return reject(UpdateFailure.signature);
+      return await reject(UpdateFailure.signature);
     }
     return file.path;
   }
