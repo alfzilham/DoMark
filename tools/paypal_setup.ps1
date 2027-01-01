@@ -24,7 +24,8 @@ $envFile = Join-Path $root '.env'
 $events = 'BILLING.SUBSCRIPTION.ACTIVATED', 'BILLING.SUBSCRIPTION.UPDATED',
     'BILLING.SUBSCRIPTION.RE-ACTIVATED', 'BILLING.SUBSCRIPTION.CANCELLED',
     'BILLING.SUBSCRIPTION.SUSPENDED', 'BILLING.SUBSCRIPTION.EXPIRED',
-    'BILLING.SUBSCRIPTION.PAYMENT.FAILED', 'PAYMENT.SALE.COMPLETED'
+    'BILLING.SUBSCRIPTION.PAYMENT.FAILED', 'PAYMENT.SALE.COMPLETED',
+    'PAYMENT.SALE.REFUNDED', 'PAYMENT.SALE.REVERSED'
 
 $values = @{}
 foreach ($line in Get-Content -LiteralPath $envFile) {
@@ -152,7 +153,14 @@ if (-not $hook) {
     }
 }
 $missing = $events | Where-Object { @($hook.event_types | ForEach-Object { $_.name }) -notcontains $_ }
-if ($missing) { Write-Host "WARNING webhook lacks events: $($missing -join ', ') (edit it at developer.paypal.com)" }
+if ($missing) {
+    $all = @($events | ForEach-Object { @{ name = $_ } })
+    $patch = ConvertTo-Json -InputObject @(@{ op = 'replace'; path = '/event_types'; value = $all }) -Depth 6
+    $null = Invoke-Api "add events to the webhook: $($missing -join ', ')" @{
+        Method = 'Patch'; Uri = "$base/v1/notifications/webhooks/$($hook.id)"; ContentType = 'application/json'
+        Headers = @{ Authorization = "Bearer $token" }; Body = $patch
+    }
+}
 if (-not $values[$webhookKey]) { Save-EnvValue $webhookKey $hook.id }
 elseif ($values[$webhookKey] -ne $hook.id) { throw "$webhookKey in .env does not match the webhook for $WebhookUrl" }
 else { Write-Host "$webhookKey already set" }

@@ -46,13 +46,18 @@ export function createBilling(db: Db, paypal: PayPal, now: () => number = Date.n
   }
 
   async function entitlement(userId: string): Promise<Entitlement> {
-    const rows = await db.query<{ id: string; plan: 'plus' | 'pro'; status: string; period_end: Date | null }>(
-      'SELECT id, plan, status, period_end FROM subscription WHERE user_id = $1 AND mode = $2',
+    const rows = await db.query<{ id: string; plan: 'plus' | 'pro'; status: string; period_end: Date | null; last_payment: string | null }>(
+      `SELECT s.id, s.plan, s.status, s.period_end,
+         (SELECT p.status FROM payment p WHERE p.subscription_id = s.id AND p.mode = s.mode AND p.status <> 'FAILED'
+           ORDER BY p.paid_at DESC, p.id DESC LIMIT 1) AS last_payment
+       FROM subscription s WHERE s.user_id = $1 AND s.mode = $2`,
       [userId, paypal.mode],
     );
     let best: Entitlement = { plan: 'free', status: null, periodEnd: null, subscriptionId: null };
     for (const r of rows) {
       if (!['ACTIVE', 'CANCELLED', 'SUSPENDED'].includes(r.status) || !r.period_end) continue;
+      // Cancelled and refunded: the money went back, so the rest of the period ends too.
+      if (r.status === 'CANCELLED' && r.last_payment === 'REFUNDED') continue;
       const end = new Date(r.period_end).getTime();
       // An active subscription gets a few days in case the renewal webhook is late.
       if (end + (r.status === 'ACTIVE' ? GRACE_MS : 0) <= now()) continue;

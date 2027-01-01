@@ -80,12 +80,19 @@ export function createApp(deps: AppDeps) {
     const event = JSON.parse(raw) as {
       id: string;
       event_type: string;
-      resource: { id?: string; billing_agreement_id?: string; amount?: { total?: string; currency?: string } };
+      resource: { id?: string; sale_id?: string; billing_agreement_id?: string; amount?: { total?: string; currency?: string } };
     };
     const [seen] = await db.query('SELECT id FROM webhook_event WHERE id = $1', [event.id]);
     if (seen) return json({ duplicate: true });
 
     const type = event.event_type;
+    if (type === 'PAYMENT.SALE.REFUNDED' || type === 'PAYMENT.SALE.REVERSED') {
+      // A refund names the sale in sale_id; a reversal is the sale itself.
+      await db.query(`UPDATE payment SET status = 'REFUNDED' WHERE id = $1 AND mode = $2`, [
+        event.resource.sale_id ?? event.resource.id,
+        paypal.mode,
+      ]);
+    }
     const sale = type === 'PAYMENT.SALE.COMPLETED';
     const subscriptionId = sale ? event.resource.billing_agreement_id : event.resource.id;
     if (subscriptionId && (sale || type.startsWith('BILLING.SUBSCRIPTION.'))) {
@@ -194,6 +201,8 @@ export function createApp(deps: AppDeps) {
         entitlement,
         billingEnabled: deps.billing !== null,
         billingMode: deps.billing?.paypal.mode ?? null,
+        // The app offers the paid plans once, right after an account is made.
+        newAccount: Date.now() - new Date(user.createdAt).getTime() < 10 * 60_000,
       });
     }
     if (path === '/activity' && req.method === 'PUT') return syncActivity(req, user.id);
