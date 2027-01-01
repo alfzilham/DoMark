@@ -1,0 +1,22 @@
+name: flutter
+
+on:
+  pull_request:
+    paths: ['lib/**', 'test/**', 'android/**', 'assets/**', 'pubspec.*', 'web/src/content/legal/**', '.github/workflows/flutter.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
