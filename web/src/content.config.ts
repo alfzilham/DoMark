@@ -9,7 +9,7 @@ const docs = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    group: z.enum(['start', 'convert', 'formats', 'results', 'limits', 'settings']),
+    group: z.enum(['start', 'convert', 'formats', 'results', 'limits', 'settings', 'account']),
     order: z.number().int(),
   }),
 });

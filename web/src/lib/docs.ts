@@ -1,10 +1,10 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { Locale } from '../i18n';
 
-export const groups = ['start', 'convert', 'formats', 'results', 'limits', 'settings'] as const;
+export const groups = ['start', 'convert', 'formats', 'results', 'limits', 'settings', 'account'] as const;
 export const groupIcons: Record<(typeof groups)[number], [string, string]> = {
   start: ['rocket', ''], convert: ['refresh-cw', 'tile-gold'], formats: ['file-text', 'tile-terra'],
-  results: ['library', ''], limits: ['gauge', 'tile-gold'], settings: ['life-buoy', 'tile-terra'],
+  results: ['library', ''], limits: ['gauge', 'tile-gold'], settings: ['life-buoy', 'tile-terra'], account: ['user-round', ''],
 };
 
 export type Doc = CollectionEntry<'docs'>;

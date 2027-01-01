@@ -437,6 +437,9 @@ Dihapus: tidak ada tier berbayar (D-11).
 
 ## 11. Akun, Paket, dan Jaringan (v0.1.1)
 
+- Foto profil disimpan hanya di perangkat, di luar cadangan Android. Setelah akun baru dibuat, paket berbayar ditawarkan sekali, hanya saat penjualan aktif.
+- Pengembalian dana: pembayaran ditandai REFUNDED; langganan yang dibatalkan dan dikembalikan berakhir saat itu juga.
+
 - Konversi pertama tanpa akun; sesudahnya wajib masuk. Satu orang, satu akun (email unik).
 - Email dan kata sandi dengan kode verifikasi email, atau akun Google (ID token diverifikasi server lalu dibuang, tidak disimpan; digabung ke akun lama hanya bila email terverifikasi di kedua sisi); atur ulang kata sandi dengan kode; daftar dan pencabutan sesi; hapus akun (membatalkan langganan aktif lebih dulu).
 - Paket: Tamu 1 konversi seluruhnya, Free 5/hari 15 MB, Plus 30/hari 25 MB (USD 2.99/bulan), Pro tanpa batas harian 35 MB (USD 5.99/bulan). Sumber tunggal `web/src/data/plans.json`.
@@ -450,9 +453,11 @@ Dihapus: tidak ada tier berbayar (D-11).
 
 Seluruh Python runtime + library konversi dibundel langsung ke dalam APK saat build (bukan didownload dinamis setelah install). Ini sesuai dengan kebijakan update Google Play soal larangan memodifikasi diri sendiri di luar mekanisme update resmi dan larangan download kode executable dari luar Google Play - pengecualian berlaku untuk kode yang berjalan di virtual machine/interpreter yang dibundel bersama app.
 
-**Catatan 2026-12-09:** aplikasi tidak lagi didistribusikan lewat Google Play, jadi kebijakan Play tidak mengikat. Prinsip tetap dipertahankan sebagai disiplin teknis: seluruh kode dibundel saat build, tidak ada unduhan kode setelah instalasi, sehingga perilaku APK dapat diaudit dari sumbernya.
+**Catatan 2026-12-09:** aplikasi tidak lagi didistribusikan lewat Google Play, jadi kebijakan Play tidak mengikat.
 
-**Batasan ke depan:** Tidak boleh menambahkan fitur "download plugin/library tambahan setelah install" - ini akan melanggar kebijakan di atas.
+**Perubahan 2026-12-31 (v0.1.1), menggantikan larangan "tidak ada unduhan kode setelah instalasi":** satu-satunya unduhan kode adalah pembaruan aplikasi itu sendiri, berupa APK rilis utuh. Syaratnya: atas tindakan pengguna; SHA-256 sama dengan umpan rilis `https://domark.xyz/release.json`; paket dan sertifikat penandatangan sama dengan aplikasi terpasang; dipasang oleh pemasang Android dengan konfirmasi pengguna. Pemeriksaan versi dilakukan saat aplikasi dibuka dan sekali sehari (WorkManager, tanpa Firebase), dengan notifikasi lokal. APK hanya `arm64-v8a` dengan library native terkompresi.
+
+**Batasan tetap:** tidak ada unduhan plugin, library, atau kode terpisah setelah instalasi.
 
 ---
 

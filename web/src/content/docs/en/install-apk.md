@@ -14,6 +14,8 @@ order: 1
 
 ## Before you install
 
+From version 0.1.1 the APK is built for 64-bit ARM phones (nearly every phone since about 2017). x86 devices are not supported. If Play Protect asks to scan the app, choose to scan it and then continue.
+
 > **Note**
 >
 > Compare the SHA-256 of the file with the value on the Download page.

@@ -10,7 +10,7 @@
 > **Save your AI token with 0 AI**
 
 Aplikasi Android sumber terbuka yang mengubah dokumen menjadi Markdown
-**sepenuhnya di perangkat**. Tanpa AI dan tanpa server konversi. Internet hanya dipakai untuk akun, langganan,
+**sepenuhnya di perangkat**. Tanpa AI dan tanpa server konversi. Internet hanya dipakai untuk akun, langganan, pemeriksaan pembaruan,
 dan angka aktivitas harian; isi dokumen tidak pernah dikirim.
 
 ## Format
@@ -53,7 +53,8 @@ lihat `docs/subscriptions/` dan `docs/DEPLOY.md`.
 Unduh APK bertanda tangan dari
 [domark.xyz/apk](https://domark.xyz/apk) atau dari
 [GitHub Releases](https://github.com/alfzilham/DoMark/releases/latest). Perlu
-Android 7.0 atau lebih baru.
+Android 7.0 atau lebih baru, ponsel ARM 64-bit. Mulai 0.1.1 aplikasi bisa memperbarui dirinya
+(memeriksa SHA-256 dan sertifikat sebelum memasang).
 
 ## Membangun dari sumber
 

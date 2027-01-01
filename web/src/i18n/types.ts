@@ -1,5 +1,5 @@
 export type Pair = [string, string];
-type Group = 'start' | 'convert' | 'formats' | 'results' | 'limits' | 'settings';
+type Group = 'start' | 'convert' | 'formats' | 'results' | 'limits' | 'settings' | 'account';
 export type ScreenKey = 'onboarding' | 'home' | 'confirm' | 'progress' | 'result' | 'preview' | 'history' | 'merge' | 'editor' | 'settings' | 'empty' | 'error';
 
 export interface Dict {

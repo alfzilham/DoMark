@@ -74,7 +74,7 @@ export const en: Dict = {
   docs: {
     title: 'Documentation', description: 'How to install, convert and manage results in DoMark.', lede: 'How to install, convert and manage results in DoMark.',
     search: 'Search documentation', searchShort: 'Search', menu: 'Documentation menu', breadcrumb: 'Breadcrumb', prev: 'Previous', next: 'Next',
-    groups: { start: 'Getting started', convert: 'Conversion', formats: 'Formats', results: 'Your results', limits: 'Limits and access', settings: 'Settings and help' },
+    groups: { start: 'Getting started', convert: 'Conversion', formats: 'Formats', results: 'Your results', limits: 'Limits and access', settings: 'Settings and help', account: 'Account and subscription' },
   },
   search: {
     title: 'Search results', prompt: 'Type a keyword, then press Enter.', none: 'No results for "{q}".', count: 'Articles matching "{q}": {n}.',

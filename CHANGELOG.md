@@ -4,6 +4,11 @@ Catatan ini mencatat perubahan per release yang telah diterbitkan. Versi aplikas
 
 ## Unreleased
 
+- Pembaruan dari dalam aplikasi, dengan notifikasi dan pemeriksaan SHA-256 serta sertifikat.
+- APK mengecil dari 96 MB menjadi sekitar 32 MB (hanya ARM 64-bit).
+- Foto profil di perangkat, tawaran paket setelah akun dibuat, layar masuk dan daftar yang baru.
+- Email kode dengan tampilan DoMark; refund tercatat; Ganti kata sandi disembunyikan untuk akun Google.
+- Dokumentasi akun, langganan, foto profil, dan pembaruan.
 - Akun (email dan kata sandi dengan kode verifikasi), sesi perangkat, dan hapus akun.
 - Token Google hanya dipakai untuk verifikasi dan tidak disimpan; Kebijakan Privasi menjelaskan masuk dengan Google.
 - Masuk dan daftar dengan Google di aplikasi (aktif bila client id diisi); akun Google bisa dihapus di aplikasi atau di situs dengan kode email.
