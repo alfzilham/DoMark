@@ -12,6 +12,7 @@ import 'package:domark/views/widgets/app_line_art.dart';
 import 'package:domark/views/settings/legal_page.dart';
 import 'package:domark/views/widgets/app_button.dart';
 import 'package:domark/views/widgets/app_text_field.dart';
+import 'package:domark/views/widgets/google_button.dart';
 import 'package:domark/views/widgets/dm_kit.dart';
 
 /// Kembali ke layar pertama sebelum alur masuk dibuka.
@@ -21,6 +22,26 @@ void _finish(BuildContext context, WidgetRef ref) {
   final offer = shouldOfferPlans(account);
   navigator.popUntil((route) => route.isFirst);
   if (offer) showPlanOffer(navigator.context);
+}
+
+/// Isian masuk dan daftar dalam satu kartu.
+class _FormCard extends StatelessWidget {
+  const _FormCard(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DmCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const SizedBox(height: 14),
+          child,
+        ],
+      ],
+    ),
+  );
 }
 
 /// Kepala layar masuk dan daftar: logo, judul, dan satu kalimat.
@@ -37,7 +58,13 @@ class _AuthHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppLineArtLogo(size: 48),
+          // Kartu hijau selalu memakai mark gelap.
+          Image.asset(
+            kDoMarkDarkLogoAssetPath,
+            width: 48,
+            height: 48,
+            excludeFromSemantics: true,
+          ),
           const SizedBox(height: 14),
           DmText(
             title,
@@ -110,7 +137,8 @@ class _GoogleSection extends ConsumerWidget {
       children: [
         ActionButton(
           label: l10n.accGoogle,
-          variant: AppButtonVariant.secondary,
+          builder: (run, busy) =>
+              GoogleButton(label: l10n.accGoogle, busy: busy, onPressed: run),
           action: () async {
             final signedIn = await ref
                 .read(accountProvider.notifier)
@@ -119,9 +147,18 @@ class _GoogleSection extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 8),
-        DmText(l10n.accGoogleConsent, size: 12.5),
-        const SizedBox(height: 8),
-        Center(child: DmText(l10n.accOr, size: 12.5)),
+        DmText(l10n.accGoogleConsent, size: 12.5, align: TextAlign.center),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const Expanded(child: Divider()),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: DmText(l10n.accOr, size: 13),
+            ),
+            const Expanded(child: Divider()),
+          ],
+        ),
       ],
     );
   }
@@ -143,29 +180,31 @@ class _LoginPageState extends ConsumerState<LoginPage> with _Fields {
       children: [
         _AuthHero(title: l10n.authWelcome, body: l10n.authWelcomeBody),
         const _GoogleSection(),
-        emailField(l10n),
-        passwordField(l10n.accPassword),
-        ActionButton(
-          label: l10n.accSignIn,
-          validate: () => email.text.trim().isEmpty || password.text.isEmpty
-              ? l10n.errAccRequired
-              : null,
-          action: () async {
-            try {
-              await account.signIn(email.text.trim(), password.text);
-              if (context.mounted) _finish(context, ref);
-            } on ApiException catch (e) {
-              if (e.code != 'EMAIL_NOT_VERIFIED') rethrow;
-              await account.resendVerification(email.text.trim());
-              if (context.mounted) {
-                await openPage<void>(
-                  context,
-                  VerifyEmailPage(email: email.text.trim()),
-                );
+        _FormCard([
+          emailField(l10n),
+          passwordField(l10n.accPassword),
+          ActionButton(
+            label: l10n.accSignIn,
+            validate: () => email.text.trim().isEmpty || password.text.isEmpty
+                ? l10n.errAccRequired
+                : null,
+            action: () async {
+              try {
+                await account.signIn(email.text.trim(), password.text);
+                if (context.mounted) _finish(context, ref);
+              } on ApiException catch (e) {
+                if (e.code != 'EMAIL_NOT_VERIFIED') rethrow;
+                await account.resendVerification(email.text.trim());
+                if (context.mounted) {
+                  await openPage<void>(
+                    context,
+                    VerifyEmailPage(email: email.text.trim()),
+                  );
+                }
               }
-            }
-          },
-        ),
+            },
+          ),
+        ]),
         AppButton(
           label: l10n.accForgot,
           variant: AppButtonVariant.text,
@@ -199,54 +238,56 @@ class _SignupPageState extends ConsumerState<SignupPage> with _Fields {
       children: [
         _AuthHero(title: l10n.authCreate, body: l10n.authCreateBody),
         const _GoogleSection(),
-        AppTextField(
-          label: l10n.accName,
-          controller: name,
-          autofillHints: const [AutofillHints.name],
-          maxLength: 60,
-        ),
-        emailField(l10n),
-        passwordField(l10n.accPassword, hint: l10n.accPasswordHint),
-        CheckboxListTile(
-          value: _agreed,
-          onChanged: (v) => setState(() => _agreed = v ?? false),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-          title: DmText(l10n.accConsent, size: 13.5),
-        ),
-        AppButton(
-          label: l10n.accReadTerms,
-          variant: AppButtonVariant.text,
-          onPressed: () => openPage<void>(context, const LegalPage.terms()),
-        ),
-        AppButton(
-          label: l10n.accReadPrivacy,
-          variant: AppButtonVariant.text,
-          onPressed: () => openPage<void>(context, const LegalPage.privacy()),
-        ),
-        ActionButton(
-          label: l10n.accSignUp,
-          validate: () {
-            if (name.text.trim().isEmpty || email.text.trim().isEmpty) {
-              return l10n.errAccRequired;
-            }
-            if (password.text.length < 8) return l10n.errAccPassword;
-            return _agreed ? null : l10n.errAccConsent;
-          },
-          action: () async {
-            await account.signUp(
-              name.text.trim(),
-              email.text.trim(),
-              password.text,
-            );
-            if (context.mounted) {
-              await openPage<void>(
-                context,
-                VerifyEmailPage(email: email.text.trim()),
+        _FormCard([
+          AppTextField(
+            label: l10n.accName,
+            controller: name,
+            autofillHints: const [AutofillHints.name],
+            maxLength: 60,
+          ),
+          emailField(l10n),
+          passwordField(l10n.accPassword, hint: l10n.accPasswordHint),
+          CheckboxListTile(
+            value: _agreed,
+            onChanged: (v) => setState(() => _agreed = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: DmText(l10n.accConsent, size: 13.5),
+          ),
+          AppButton(
+            label: l10n.accReadTerms,
+            variant: AppButtonVariant.text,
+            onPressed: () => openPage<void>(context, const LegalPage.terms()),
+          ),
+          AppButton(
+            label: l10n.accReadPrivacy,
+            variant: AppButtonVariant.text,
+            onPressed: () => openPage<void>(context, const LegalPage.privacy()),
+          ),
+          ActionButton(
+            label: l10n.accSignUp,
+            validate: () {
+              if (name.text.trim().isEmpty || email.text.trim().isEmpty) {
+                return l10n.errAccRequired;
+              }
+              if (password.text.length < 8) return l10n.errAccPassword;
+              return _agreed ? null : l10n.errAccConsent;
+            },
+            action: () async {
+              await account.signUp(
+                name.text.trim(),
+                email.text.trim(),
+                password.text,
               );
-            }
-          },
-        ),
+              if (context.mounted) {
+                await openPage<void>(
+                  context,
+                  VerifyEmailPage(email: email.text.trim()),
+                );
+              }
+            },
+          ),
+        ]),
       ],
     );
   }
